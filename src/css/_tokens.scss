@@ -2603,7 +2603,21 @@ $warning:   #F2C037;
   // top-anchored surface follows through `--media-tabs-h` as always; the
   // seam's hexagon follows through `--media-tabs-hex-h` (= this rail's face)
   // and its frame's top and bottom bands ARE these lips.
-  --media-tabs-band: calc(22px - var(--media-tabs-rim));
+  // ⭐ 25px TOTAL SINCE 2026-12-01 (user ask: "changing the neon friezebar on
+  // the header … into a checkered pattern, like the one on the footer … make
+  // those tiles transparent so i can see the starry background … make the
+  // friezebar slightly higher. just a little, and adapt the height of the
+  // inner draggable elements too"): the waves are gone (MediaTabsBar's
+  // `.media-tabs__checker`), and the band grew 17 → 20 so its inner span —
+  // between the two 1px rules — is 18px = THREE ROWS of
+  // `--media-tabs-check-cell` (6px, the footer board's ~6.25 on whole
+  // pixels). coat 2 · [rule 1 · 6 · 6 · 6 · rule 1] · coat 2 · rim 1 = 25.
+  // Everything between the lips (Back/Forward, the stack strip, the top
+  // dock's buttons, the grips' ovals) reads `--media-tabs-frieze-h`, so it
+  // grew the same 3px with no restatement. Keep the inner span a multiple
+  // of the cell or the bottom row is cut.
+  --media-tabs-band: calc(25px - var(--media-tabs-rim));
+  --media-tabs-check-cell: 6px;
   // ⚠ THE `+ Npx` IS THE RIM, and the two must move together. The band is
   // `border-box`, so its `height` has to carry the rim's own pixels or the
   // FACE thins by exactly what the rim gains; and this token is what every

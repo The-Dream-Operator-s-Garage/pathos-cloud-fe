@@ -204,14 +204,19 @@
          `title`. The seam's gap is NARROWER than the hexagon — 24 against
          40 — so the friezes' ends run under its wedges at every row of the
          band and the badge reads as set INTO the band. -->
+    <!-- ⭐ 2026-12-01 — THE BAND IS A CHECKER (user ask: "changing the neon
+         friezebar on the header from the friezebar pattern into a checkered
+         pattern, like the one on the footer, but instead of colored tiles,
+         make those tiles transparent so i can see the starry background
+         behind through"). The two aurora friezes and their `useAurora` sky
+         are RETIRED; one board fills the row — the footer's own cream tile
+         (`--nav-band-check`: cream squares, the grey-5 inner line, the
+         bathroom glaze) whose other half is OPEN, and nothing under it is
+         opaque (the rail's coat paints the lip rows only — `.media-tabs`'s
+         background note), so the holes are the page's starfield. The row
+         (`ref="band"`) stays the seam's measuring box for `logoFrac`. -->
     <div ref="band" class="media-tabs__band" :style="{ '--logo-frac': logoFrac }">
-      <FriezeBar slim class="media-tabs__frieze media-tabs__frieze--left" />
-      <!-- ⭐ 2026-10-08: THE SEAM IS EMPTY — the badge left the band for the
-           rail's face, right of Forward (the planet note below). The two
-           friezes still converge here, and the seam FOLLOWS the planet
-           (`logoFrac` is its measured centre; the script note). -->
-      <div class="media-tabs__logo" aria-hidden="true" />
-      <FriezeBar slim flip class="media-tabs__frieze media-tabs__frieze--right" />
+      <div class="media-tabs__checker" aria-hidden="true" />
     </div>
     <!-- ── THE BACK BUTTON (2026-08-31, user ask: "relocate the back button
          from the left drawer into the top header nav bar"; the drawer is
@@ -453,8 +458,6 @@
 import { defineComponent, computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
-import FriezeBar from 'src/components/layout/FriezeBar.vue'
-import { useAurora } from 'src/composables/useAurora'
 import { seamEdge, seamRails, shiftSeam } from 'src/composables/useSeamAnchor'
 import { headerY, slideTo, rememberSlide, maxSlide, engageHeaderSlide, releaseHeaderSlide } from 'src/composables/useHeaderSlide'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
@@ -465,7 +468,6 @@ import { phonePortrait } from 'src/composables/usePhonePortrait'
 
 export default defineComponent({
   name: 'MediaTabsBar',
-  components: { FriezeBar },
   props: {
     // ⭐ 2026-10-08: whether this rail SLIDES (the planet's drag, useHeaderSlide).
     // MainLayout's rail does; AuthLayout's — the landing page, nothing to
@@ -484,8 +486,10 @@ export default defineComponent({
     // both bands must read one sky), and `mirror` asks for the second
     // property — the same stops at 270deg — the right frieze reads. See the
     // template note and composables/useAurora.js.
+    // ⭐ 2026-12-01: the sky is RETIRED with the waves — the band is a
+    // transparent checker now (template note) — and `band` is only the
+    // seam's measuring box.
     const band = ref(null)
-    useAurora(band, { mirror: '--aurora-paint-mirror' })
 
     // ── THE SEAM (2026-09-28, user ask: a slidable logo section splitting
     // the band, "the friezes expand or contract horizontally accordingly").
@@ -909,7 +913,15 @@ export default defineComponent({
   flex-direction: column;
   justify-content: flex-end;
   padding: var(--media-tabs-lead) 0 var(--media-tabs-frieze-pad);
-  background: var(--plaque-coat);
+  // ⭐ 2026-12-01 — THE COAT PAINTS THE LIPS ONLY (the checker ask, template
+  // note): two flat strips, the lead on top and the pad at the foot — the
+  // footer bar's own construction (`.nav-bar`'s two `--nav-bar-margin`
+  // strips) — so the band's rows have NOTHING opaque under them and the
+  // checker's open squares see the starfield. `--plaque-flat` is the coat's
+  // measured composite (a gradient layer cannot be sized as a strip).
+  background:
+    linear-gradient(var(--plaque-flat), var(--plaque-flat)) top / 100% var(--media-tabs-lead) no-repeat,
+    linear-gradient(var(--plaque-flat), var(--plaque-flat)) bottom / 100% var(--media-tabs-frieze-pad) no-repeat;
   // ── THE RIM: 1px of --grey-6 (1px → 2px 2026-08-17 → 3px 2026-08-18 →
   // 1px 2026-08-21, thinned in the same ask that grew the face to 14px) ──
   // It was 1px of `--indigo-4` — the tabs' own border continued across the
@@ -1357,6 +1369,27 @@ export default defineComponent({
   // not like overlapped and slipped to the bottom"). Top at the bar's top
   // edge, bottom on the rim, the rim running UNBROKEN beneath it — unlike
   // a parked tab, which hangs through the line.
+}
+
+// ── ⭐ THE CHECKER (2026-12-01 — the template note has the ask) ──────────
+// One board across the row: a 1px `--grey-6` rule top and bottom (the frieze's
+// two rules, the ones the lips layer repaints) round an 18px span of
+// `--nav-band-check` — the FOOTER's tile, cream squares + grey-5 inner line +
+// the white glaze, the other half of every 2×2 open. The tile is 4 squares a
+// side, sized to `4 × --media-tabs-check-cell` so each square is the cell;
+// the span is three cells, so the board shows rows 0–2 of it. No background
+// colour anywhere under it: the open squares are the page's starfield.
+.media-tabs__checker {
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+  border-top: 1px solid var(--grey-6, #9e9e9e);
+  border-bottom: 1px solid var(--grey-6, #9e9e9e);
+  background-image: var(--nav-band-check);
+  background-size: calc(4 * var(--media-tabs-check-cell)) calc(4 * var(--media-tabs-check-cell));
+  background-repeat: repeat;
+  background-position: 0 0;
+  background-origin: padding-box; // phase 0 under the top rule, not on it
 }
 
 // THE LEFT FRIEZE — the band as it was (mask b-mirror, the sky at 90deg)
@@ -2240,7 +2273,7 @@ export default defineComponent({
 // vertical frieze below, so the channel reads shaded the whole way up.
 .media-tabs__grip {
   --grip-hole-w: 7px;
-  --grip-hole-h: 15px;
+  --grip-hole-h: calc(var(--media-tabs-frieze-h) - 2px); // ⭐ 2026-12-01: the inner span between the rules (15 → 18 with the checker band), was a flat 15px
   pointer-events: auto;
   position: absolute;
   // ⭐ 2026-11-16 — BETWEEN THE LIPS: the frieze's own box (lead → pad), so
