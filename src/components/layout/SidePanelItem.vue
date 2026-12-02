@@ -88,8 +88,11 @@
 
     <!-- The collapsed button, still present but palette-inverted. Purely a
          face — the whole row is the click surface. -->
+    <!-- ⭐ 2026-12-01 — `tile` SLOT: a caller may stand its own face in the
+         tile (StackPanel: an entity stop's profile picture); the kind glyph
+         is the default. -->
     <span class="side-item__btn side-item__btn--inverse">
-      <q-icon :name="displayIcon" size="15px" />
+      <slot name="tile"><q-icon :name="displayIcon" size="15px" /></slot>
     </span>
   </div>
 </template>

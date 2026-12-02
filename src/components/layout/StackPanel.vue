@@ -107,23 +107,19 @@
          NAVIGATION skeleton in the flyout viewer: PATH_REF's list is this
          very ledger, one NAV_STOP per stop, each stop's SUBSTACK its
          sub-stack (navSkeletonService § THE STOP STORY). -->
+    <!-- ⭐ 2026-12-01 — THE STRIP, GROWN (user ask: "redesign the extended
+         version of this item accordingly … re-arrange everything inside
+         because when clicked it looks like a different component"). The head
+         LEADS with what the strip leads with, on the same pixels — the drag
+         dots, then the `layers` glyph — then the name, left-aligned beside
+         them; the skeleton door and the traffic lights close the row at the
+         right. (Lights left · centred title+glyph · door, until then.) -->
     <header v-if="!win.minimized" class="side-head stack-head">
-      <div class="traffic">
-        <button type="button" class="traffic__dot traffic__dot--red"
-          title="Close — the stack parks to its strip" @click.stop="windows.minimizePanel('stack')">
-          <q-icon name="close" />
-        </button>
-        <button type="button" class="traffic__dot traffic__dot--yellow"
-          title="Park to the strip" @click.stop="windows.minimizePanel('stack')">
-          <q-icon name="remove" />
-        </button>
-        <button type="button" class="traffic__dot traffic__dot--green"
-          :title="win.maximized ? 'Restore height' : 'Full height'" @click.stop="toggleMax">
-          <q-icon :name="win.maximized ? 'close_fullscreen' : 'open_in_full'" />
-        </button>
-      </div>
-      <span class="side-head__title nasalization">
-        <q-icon name="layers" size="12px" class="side-head__glyph" />
+      <span v-if="!windows.isMobile" class="stack-grip" aria-hidden="true">
+        <q-icon name="drag_indicator" size="13px" />
+      </span>
+      <span class="stack-head__glyph"><q-icon name="layers" size="13px" /></span>
+      <span class="side-head__title stack-head__title nasalization">
         <span class="side-head__label">Navigation stack</span>
       </span>
       <button type="button" class="side-head__open" :disabled="skeletonOpening"
@@ -131,6 +127,17 @@
         @click.stop="openSkeleton">
         <q-icon name="sym_o_mitre" size="13px" />
       </button>
+      <!-- ⭐ 2026-12-01 — GREEN ALONE (user ask: "remove the streetlight
+           buttons out of the header when the stack viewer is in extended
+           mode. Leave the green 'expand' one only"). Red and yellow both
+           PARKED, which the panel already does by itself — leaving it on a
+           pointer, the foot bar's tap on a touch screen. -->
+      <div class="traffic">
+        <button type="button" class="traffic__dot traffic__dot--green"
+          :title="win.maximized ? 'Restore height' : 'Full height'" @click.stop="toggleMax">
+          <q-icon :name="win.maximized ? 'close_fullscreen' : 'open_in_full'" />
+        </button>
+      </div>
     </header>
 
     <!-- Frieze band at the expanded panel's top edge — THE FLYOUT'S BAND since
@@ -197,11 +204,20 @@
         :tooltip="entry.title
           + (entry.actions.length ? ' — ' + lastActionOf(entry).label : '')
           + (i === currentIndex ? ' — you are here' : '')"
-        rail-icon-size="12px"
+        rail-icon-size="11px"
         wide-current
         inline
         @activate="jumpToIndex(i)"
       >
+        <!-- ⭐ 2026-12-01 — AN ENTITY STOP WEARS ITS FACE (user ask: "load the
+             actual profile pics for entities on the extended stack
+             dropdown"): the row's tile is the entity's `EntityAvatar` —
+             photo, else the pioneer's star, else the monogram — resolved
+             from the bare id through the cached refs/summary. Expanded
+             rows only (the slot does not exist on the parked face). -->
+        <template v-if="isEntityStop(entry)" #tile>
+          <EntityAvatar :id="entry.id" :size="24" class="stack-item__face" />
+        </template>
         <template v-if="entry.isCheckpoint || entry.actions.length" #badges>
           <q-icon v-if="entry.isCheckpoint" name="flag" size="11px" class="text-amber" />
           <!-- The SUB-STACK's depth, as a count beside the title: the
@@ -233,12 +249,12 @@
          column instead of closing (a full close would strand it). -->
     <header v-if="!win.minimized" class="dock-bar dock-bar--park"
       title="Park to the icon column" @click="windows.minimizePanel('stack')">
-      <q-icon name="layers" size="14px" class="dock-bar__icon dock-bar__icon--stack" />
-      <span class="dock-bar__title nasalization">Navigation stack</span>
-      <q-space />
+      <!-- ⭐ 12-01: the glyph + name that stood here repeated the head's; the
+           foot keeps the count (left) and the history door (right). -->
       <span class="dock-bar__meta mono">
         {{ trail.length }} stop{{ trail.length === 1 ? '' : 's' }}
       </span>
+      <q-space />
       <!-- History control at the very right end of the info box: the clock
            glyph standing for "the stack's own history". Stops the click from
            reaching the bar (which parks the widget). -->
@@ -258,8 +274,20 @@
          buttons obey. -->
     <button v-else type="button" class="dock-side-head stack-side-head"
       @click="windows.restorePanel('stack')">
-      <q-icon name="layers" :size="windows.isMobile ? '15px' : '19px'" />
+      <q-icon name="layers" :size="windows.isMobile ? '15px' : '13px'" />
     </button>
+    <!-- ⭐ 2026-12-01 — THE DOTS (user ask: "add to it drag dots on the right,
+         like the other draggable items there"): the top dock buttons'
+         `drag_indicator`. ON THE LEFT with the head glyph (the same day's
+         correction: "put the icon and the drag dots on the left") — dots,
+         glyph, tiles, the top dock button's own order; CSS `order` seats
+         them, the DOM keeps list-then-controls. An
+         affordance, not a handle — the strip drags from anywhere on its body
+         (`onDragDown`), and the dots say so. Desktop only: the slide stands
+         down on a phone. -->
+    <span v-if="win.minimized && !windows.isMobile" class="stack-grip" aria-hidden="true">
+      <q-icon name="drag_indicator" size="13px" />
+    </span>
   </section>
 </template>
 
@@ -269,6 +297,7 @@ import { useRouter } from 'vue-router'
 import { useNavStore } from 'src/stores/navigation'
 import { useWindowsStore } from 'src/stores/windows'
 import { typeIcon, chipKind } from './navTypeIcons'
+import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import { actionIcon, actionLabel } from 'src/utils/navActions'
 import { kindFor, prefixFor } from 'src/utils/kinds'
 import { refService } from 'src/services/ref.service'
@@ -279,7 +308,7 @@ import FriezeChecker from './FriezeChecker.vue'
 
 export default defineComponent({
   name: 'StackPanel',
-  components: { SidePanelItem, FriezeChecker },
+  components: { SidePanelItem, FriezeChecker, EntityAvatar },
 
   setup () {
     const router = useRouter()
@@ -591,6 +620,7 @@ export default defineComponent({
       () => { if (win.value.open && !win.value.minimized) loadAuthors() },
       { immediate: true }
     )
+    const isEntityStop = (entry) => !!entry.id && chipKind(entry.type) === 'entity'
     const authorOf = (entry) => {
       const key = summaryKeyOf(entry)
       return key ? (summaries[key]?.author?.username || null) : null
@@ -668,6 +698,7 @@ export default defineComponent({
       onDragReset,
       toggleMax,
       authorOf,
+      isEntityStop,
       typeIcon,
       chipKind
     }
@@ -744,7 +775,12 @@ export default defineComponent({
   // the rail — the `translate` PROPERTY, as every dock does, never
   // `transform`. Back, Forward and the tabs keep their seats: the glass may
   // slide over them. Desktop only — the phone block below resets it.
-  --stack-frac: 0.6;
+  // ⭐ 2026-12-01 — DOUBLED (user ask: "double the width of the stack viewer
+  // component both for expanded and collapsed state"): 0.6 → 1.2. The free
+  // seat takes it whole (`--stack-head-w` × 1.2, still capped at half the
+  // screen); the RAILED seat caps at 1 — the feed's whole inner span, 1.67× —
+  // because 1.2 of it would stand on Forward and the planet's seam.
+  --stack-frac: 1.2;
   translate: var(--stack-dx, 0px) 0;
   touch-action: pan-y;
   &.is-dragging { cursor: grabbing; user-select: none; }
@@ -799,7 +835,7 @@ export default defineComponent({
     border-bottom: 1px solid var(--grey-6);
     border-right: 1px solid var(--grey-6);
     border-left: 1px solid var(--grey-6);
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    border-radius: 0; // ⭐ 12-01: square, the strip's corners (`0 0 --radius-lg --radius-lg` until then)
     box-shadow:
       0 10px 40px rgba(var(--ink-rgb-deep), 0.18),
       5px 0 12px rgba(var(--ink-rgb-deep), 0.16);
@@ -913,12 +949,19 @@ export default defineComponent({
     // ⭐ DENSER GLASS (tenth follow-up, corrected: "less transparent.
     // slightly more opaque pls") — 30/16/22% alpha; 22/10/16% for its first
     // hour (and a mis-read 14/6/10% for one minute).
-    background: linear-gradient(180deg,
-      rgba(255, 255, 255, 0.30) 0%,
-      rgba(252, 243, 224, 0.16) 55%,
-      rgba(252, 243, 224, 0.22) 100%);
-    backdrop-filter: blur(1.6px) saturate(1.35);
-    -webkit-backdrop-filter: blur(1.6px) saturate(1.35);
+    // ⭐⭐ OPAQUE AND SQUARE, 2026-12-01 (user ask: "remove the translucid
+    // texture off the navigation stack item on the header … remove its
+    // rounded corners (make em all square corners)"). The glass is over: the
+    // strip wears the dress of the rail's other draggables — FlyoutTopDock's
+    // button, `--grey-4` coat under a `--grey-6` rim — with no blur, no
+    // highlight, and four square corners. (Cream-tinted glass, 30/16/22%
+    // alpha under a 1.6px blur, 4px corners, from 2026-09-30 until then.)
+    // ⭐ CREAM, same day ("make the compressed chip the same cream color as
+    // the extended one"): `--plaque-coat`, the hanging panel's own sheet —
+    // `--grey-4` for the first hour.
+    background: var(--plaque-coat);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     // ⚠ SIDES ONLY STILL, but in the BAR'S INK NOW (2026-09-05): `--brown-3`,
     // which is what `.nav-left`'s `border-right` and `.nav-end`'s
     // `border-left` draw — the bar's inner-hairline doctrine. It was
@@ -927,12 +970,15 @@ export default defineComponent({
     // is bounded by the bar's own lines instead. No horizontals: the bar's
     // `--grey-6` lip closes the row above and the window floor closes it
     // below, exactly as they do for the other two end cells.
-    border: 1px solid rgba(255, 255, 255, 0.45);
-    border-bottom-color: rgba(var(--ink-rgb-deep), 0.25);
-    border-radius: 4px; // ⭐ 11-16: all four — a plate between the lips (`0 0 5px 5px`, hung from the rail's top, until then)
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.35),
-      0 1px 3px rgba(var(--ink-rgb-deep), 0.18);
+    border: 1px solid var(--grey-6);
+    // ⭐ 12-01 PM — NO TOP OR BOTTOM RIM ("the inner items … slightly bigger,
+    // with less padding around"): the strip is the frieze's 15px inner span
+    // and the rail's lips ride over its top and bottom edges, so the two
+    // horizontal rims only cost the tiles 2px. Side rims stay.
+    border-top-width: 0;
+    border-bottom-width: 0;
+    border-radius: 0; // ⭐ 12-01: square, all four (4px from 11-16; `0 0 5px 5px` before)
+    box-shadow: 0 1px 3px rgba(var(--ink-rgb-deep), 0.25);
   }
 }
 
@@ -962,7 +1008,7 @@ export default defineComponent({
 // block's 45px included — by specificity, so source order cannot undo it.
 :root.is-feed-railed .stack-window {
   left: calc(var(--feed-rail-lr) + 2 * var(--media-tabs-sep) + var(--media-tabs-pair-w));
-  width: calc((var(--feed-rail-rl) - var(--feed-rail-lr) - 2 * (2 * var(--media-tabs-sep) + var(--media-tabs-pair-w))) * var(--stack-frac, 1));
+  width: calc((var(--feed-rail-rl) - var(--feed-rail-lr) - 2 * (2 * var(--media-tabs-sep) + var(--media-tabs-pair-w))) * min(var(--stack-frac, 1), 1));
   max-width: none;
 }
 .stack-window .dock-bar {
@@ -1005,14 +1051,34 @@ export default defineComponent({
 // ⭐ THE HEAD GLYPH, BARE AND BIGGER (2026-09-30, fourth follow-up: "remove
 // the bubble, make the icon bigger and paint it the same color as the cream
 // bubble"): no plate, 19px, `--light-cream` straight on the glass.
+// ⭐ INVERTED, 2026-12-01 (user ask: "put its icon on the right and invert
+// its coloring so it looks good without the translucid background"): the
+// cream glyph was ink for glass over a dark frieze; on the opaque grey-4
+// plate it is `--grey-8` (the top dock button's own ink), 13px — the strip's
+// interior. ⭐ AT THE LEFT END (same day: "put the icon and the drag dots on
+// the left"): `order` puts the dots first and the glyph second, ahead of the
+// tiles — the DOM's last two children, the row's first two.
 .stack-window.is-parked .stack-side-head {
+  order: -1;
   align-self: center;
-  width: 22px;
-  margin-right: 2px;
-  color: var(--light-cream);
+  width: 17px;
+  margin-right: 0;
+  color: var(--grey-8);
   background: none;
   border: none;
 }
+// THE DOTS — FlyoutTopDock's `.flyout-top-dock__grip`, same glyph, size, ink.
+.stack-grip {
+  order: -2;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  padding-left: 1px;
+  color: var(--grey-7);
+  cursor: grab;
+}
+.stack-window.is-dragging .stack-grip { cursor: grabbing; }
 // ⭐ THE ICON PILLS WEAR THEIR KIND (2026-09-30, fifth follow-up: "make
 // their backgrounds be the item kind color, following their direct sibling's
 // colors from the nano pill chips … a reasonably contrasting font color"):
@@ -1067,15 +1133,25 @@ export default defineComponent({
 // `wide-current`: glyph · title · hash). Three equal thirds (~70px) from
 // 2026-09-02 until this ask.
 .stack-list.is-parked :deep(.side-item__btn--rail) {
-  flex: 0 0 var(--strip-tile-w);
-  width: var(--strip-tile-w);
-  min-width: var(--strip-tile-w);
+  // ⭐ 12-01 PM: 26px wide here (`--strip-tile-w` 20 is still the pins
+  // strip's), under an 11px glyph (`rail-icon-size` — 14 for a minute, larger
+  // than the tile's 13px interior: "slightly tinier so they fit well inside
+  // their bubble"), corners `--stack-pill-r`.
+  --stack-pill-r: 6px;
+  flex: 0 0 26px;
+  width: 26px;
+  min-width: 26px;
   // ⭐ ONE CURVE WITH THE LANE (2026-09-06, user ask: "make the item's corner
   // roundness match the roundness of their container") — `--strip-lane-radius`
   // paints the tile and the well it stands in, so they cannot drift. The
   // capsule (999px) is over: at 20×21 it drew a stadium inside a 7px-cornered
   // box, two different ideas of "rounded" at 2px of separation.
-  border-radius: var(--strip-lane-radius);
+  // ⭐ 12-01: `--stack-tile-r`, 2px — the strip went square and the tiles
+  // with it for a minute, then ("for the internal bubbles let them have
+  // slightly rounded corners") a slight round came back. `--strip-lane-radius`
+  // (7px) until the strip lost its corners. ⭐ PM: "with rounded borders" —
+  // 6px on a 15px tile, a clear round short of a capsule.
+  border-radius: var(--stack-pill-r);
 }
 // THE WIDE TILE — the last slot, always (2026-09-06: "2 tiny ones on the
 // left and then the large one on the right"). It takes whatever the two
@@ -1089,7 +1165,7 @@ export default defineComponent({
   width: auto;
   min-width: 0;
   padding: 0 7px 0 4px;
-  border-radius: var(--strip-lane-radius); // the lane's own curve (2026-09-06); a bespoke 10px until then
+  border-radius: var(--stack-pill-r); // ⭐ 12-01 PM 6px, the pills' (2px that morning; the lane's curve from 2026-09-06)
 }
 
 // (The wide tile rode the glass at 55% of its kind colour for one pass on
@@ -1098,6 +1174,14 @@ export default defineComponent({
 // the background translucid". Every tile keeps its OPAQUE face; only the
 // pane is glass.)
 
+// ⭐ 12-01 PM — the wide tile's lettering grows with it: title 10 → 11px,
+// hash / act / age 8 → 9px (SidePanelItem's inline sizes, this strip only).
+.stack-list.is-parked :deep(.side-item__rail-lines.is-inline) {
+  .side-item__rail-title { font-size: 11px; }
+  .side-item__rail-hash,
+  .side-item__rail-line--sub,
+  .side-item__rail-when { font-size: 9px; }
+}
 // The glyph does not stretch with the tile: it stays a fixed 12px mark at
 // the capsule's left, and the two lines take the rest.
 .stack-list.is-parked :deep(.side-item__btn--rail.is-current .q-icon) {
@@ -1355,9 +1439,14 @@ export default defineComponent({
     // ⭐ 2026-11-16 — BETWEEN THE LIPS: the strip is the frieze's 15px inner
     // span now, so the tiles are its 13px interior, flush with the pane's
     // rims (1px of glass a side would leave an 11px tile — too small to letter).
-    --side-item-h: 13px;
+    // ⭐ 12-01 PM — BIGGER, TIGHTER (user ask: "the inner items are slightly
+    // bigger, with less padding around and with rounded borders"): the tile
+    // is the strip's whole 15px (13 while the strip paid two rims), the
+    // lead-in 3 → 1px, the gap between tiles 2 → 1px.
+    --side-item-h: 15px;
+    --side-item-gap: 1px;
     margin: 0;
-    padding: 0 3px;
+    padding: 0 1px;
     background: transparent;
     border: none;
     border-radius: 0;
@@ -1385,6 +1474,48 @@ export default defineComponent({
 .stack-item.is-window :deep(.side-item__btn--rail) { border-style: dashed; }
 .stack-item.is-future { color: var(--ink-soft); font-style: italic; }
 .stack-item.is-checkpoint :deep(.side-item__title) { color: var(--coral-deep); }
+
+// ── ⭐ THE STRIP, GROWN (2026-12-01, user ask: "redesign the extended version
+// … accordingly … re-arrange everything inside because when clicked it looks
+// like a different component") ───────────────────────────────────────────
+// The hanging panel is the strip's own plate (`--plaque-coat`, grey-6 rim,
+// square) and keeps its ORDER: dots · glyph first in the head, on the strip's
+// pixels (the panel's 1px rim, then the same 14px grip and 17px glyph seat);
+// every row leads with its kind tile at the LEFT, as a parked tile leads with
+// its glyph; and the well, its rows and their tiles round at the tiles'
+// `--stack-tile-r` (2px) instead of `--radius-md`.
+.stack-head {
+  padding-left: 0;
+  gap: 0;
+}
+.stack-head__glyph {
+  flex: 0 0 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--grey-8);
+}
+.stack-head__title {
+  justify-content: flex-start;
+  margin-left: 5px;
+}
+.stack-head .side-head__open { margin: 0 6px; }
+.stack-list:not(.is-parked) {
+  border-radius: var(--stack-tile-r, 2px);
+  :deep(.side-item) { border-radius: var(--stack-tile-r, 2px); }
+  :deep(.side-item__btn--inverse) {
+    order: -1;
+    border-radius: var(--stack-tile-r, 2px);
+    overflow: hidden; // the face is clipped to the tile's own corners
+  }
+  // The entity's face fills the tile's 24px interior, square — the tile's
+  // rim and 2px corners frame it (EntityAvatar's own 26% curve stands down).
+  :deep(.stack-item__face) {
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+  }
+}
 
 // ── ⭐ THE PHONE (2026-09-23, user ask: "put the stack section with a single
 // item … since it is gone"). The strip parks at `--strip-phone-w` (41px — the
