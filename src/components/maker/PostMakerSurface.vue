@@ -248,7 +248,18 @@ export default defineComponent({
       setText: (next, id) => { if (draftOf(id)) store.patchDraft(draftOf(id).id, { content: next }) },
       author: (id) => draftOf(id)?.authorEntityId || null,
       labelIds: (id) => draftOf(id)?.labelIds || [],
-      insertAtCaret: (t) => editorRef.value?.insertText(t)
+      insertAtCaret: (t) => editorRef.value?.insertText(t),
+      // 2026-12-02 (user ask): a caught link / picture lands as its MINI
+      // viewer when it has one, and is staged as a reference on the draft
+      // at once — the refs column shows it without a second click.
+      miniWhenShowable: true,
+      onRef: (r, c) => {
+        const d = draftOf(c.scope)
+        if (!d || d.parent) return
+        const refs = d.references || []
+        if (refs.some(x => x.address === r.address)) return
+        store.patchDraft(d.id, { references: [...refs, r.display === 'mini' ? r : { address: r.address, primary: r.primary }] })
+      }
     })
     const onEditorPaste = (e) => catcher.onPaste(e)
 

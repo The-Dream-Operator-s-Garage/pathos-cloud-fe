@@ -41,11 +41,18 @@
 //   insertAtCaret(text) — where a pasted file's mark goes
 //   onLinkMinted(node, catch) / onFileMinted(node, catch) — the host's
 //   after-mint duties (labels ask, nav action, refresh)
+//   miniWhenShowable — write a SHOWABLE catch as its mini `![[…]]` instead
+//     of the nano pill (2026-12-02, the post composer): every link (an
+//     EMBED_RULE player or, since the HTML page displayer, its page) and a
+//     media file (image / video / audio); a binary file keeps the pill
+//   onRef({ address, primary, display }, catch) — called for every pill
+//     or mini written (Add or Use it), so a host can stage the reference
 
 import { reactive, computed, watch, onBeforeUnmount } from 'vue'
 import { embedService } from 'src/services/embed.service'
 import { nodeService } from 'src/services/node.service'
 import { findBareLinks, indexOfLink, isLinkFinished } from 'src/utils/linkCatch'
+import { MEDIA_FILE_KINDS } from 'src/utils/showable'
 
 const SCAN_MS = 450
 // The upload route's own cap (multer, routes/nodeRoutes.js).
@@ -79,7 +86,8 @@ const errText = (e, fallback) => e?.response?.data?.error?.message || e?.message
 
 export function useLinkCatch ({
   text, setText, author = () => null, labelIds = () => [], scope = () => 'one',
-  insertAtCaret = null, onLinkMinted = null, onFileMinted = null
+  insertAtCaret = null, onLinkMinted = null, onFileMinted = null,
+  miniWhenShowable = false, onRef = null
 }) {
   const state = reactive({ list: [] })
   const seen = new Map() // scope → Set of the links that are not new there
@@ -198,14 +206,25 @@ export function useLinkCatch ({
   // text moved under the request it is appended rather than lost. The
   // third argument is where the caret belongs — right after the pill — for
   // a host whose field can hold one.
+  // A catch's tier: mini where the host asks for it and the thing has a
+  // face to show (showable.js's law, read off what the catch already
+  // knows — no extra by-path read), else the nano pill.
+  const displayOf = (c, node) => {
+    if (!miniWhenShowable) return 'micro'
+    if (c.kind === 'link') return 'mini'
+    const kind = node?.file?.kind || String(c.file?.type || '').split('/')[0]
+    return MEDIA_FILE_KINDS.has(kind) ? 'mini' : 'micro'
+  }
   const writePill = (c, node, label) => {
-    const pill = `-[[pathos:${node.path}|${refLabelOf(label)}]]`
+    const display = displayOf(c, node)
+    const pill = `${display === 'mini' ? '!' : '-'}[[pathos:${node.path}|${refLabelOf(label)}]]`
     const t = text(c.scope) || ''
     const at = c.kind === 'link' ? indexOfLink(t, c.url) : t.indexOf(c.mark)
     const gone = c.kind === 'link' ? c.url.length : c.mark.length
     const lead = !t || /\s$/.test(t) ? '' : ' '
     const next = at >= 0 ? t.slice(0, at) + pill + t.slice(at + gone) : t + lead + pill
     setText(next, c.scope, at >= 0 ? at + pill.length : next.length)
+    if (onRef) { try { onRef({ address: node.path, primary: refLabelOf(label), display }, c) } catch (_) { /* the pill stands */ } }
   }
   const labelOf = (c, node) => c.kind === 'link'
     ? (c.embed?.provider || node?.provider || node?.embed?.provider || hostOf(c.url))
