@@ -2548,7 +2548,10 @@ export default defineComponent({
       if (ms) lineTimer = setTimeout(() => { line.value = null }, ms)
     }
 
-    const digestName = (id) => digestNames.value.get(id) || `label #${id}`
+    // A label reached by the seat's drill-down is not in the overview the
+    // box holds (2026-12-05): the validated spec carries its name.
+    const digestName = (id) => digestNames.value.get(id) ||
+      lensSpec.value?.labels?.find((l) => l.id === id)?.name || `label #${id}`
 
     // The ask: find-or-create the pair chat, send, and wait for the event.
     // The consent-gate refusals are CAUGHT and read back as lines — 40311
@@ -2863,6 +2866,30 @@ export default defineComponent({
       if (s.title) chips.push({ key: 'title', icon: 'title', text: 'titled "' + s.title + '"', close: () => dropClause('title') })
       if (s.geo?.place) chips.push({ key: 'place', icon: 'place', text: s.geo.place, close: () => dropClause('geo') })
       if (s.limit) chips.push({ key: 'limit', icon: 'tag', text: 'first ' + s.limit, close: () => dropClause('limit') })
+      for (const e of s.entities || []) {
+        chips.push({
+          key: 'e:' + e.id + ':' + (e.role || ''),
+          icon: 'account_balance',
+          text: (e.role ? e.role.toLowerCase() + ' ' : 'with ') + (e.name || 'entity #' + e.id),
+          title: `Posts related to ${e.name || 'entity #' + e.id}${e.role ? ' as ' + e.role : ''} — click to remove`,
+          close: () => {
+            lensSpec.value.entities = lensSpec.value.entities.filter((x) => x !== e)
+            if (!lensSpec.value.entities.length) delete lensSpec.value.entities
+            afterMutation()
+          }
+        })
+      }
+      // Stage two: Talavero READ the filtered posts and kept these, in
+      // this order. Closing it returns to the filter alone.
+      if (s.posts?.length) {
+        chips.push({
+          key: 'read',
+          icon: 'menu_book',
+          text: `${s.posts.length} picked by reading`,
+          title: `${s.read ? '“' + s.read + '” — ' : ''}Talavero read the filtered posts and kept ${s.posts.length}, best first. Click to show the whole filter again`,
+          close: () => { delete lensSpec.value.posts; delete lensSpec.value.read; afterMutation() }
+        })
+      }
       return chips
     })
 
@@ -2920,6 +2947,17 @@ export default defineComponent({
       if (spec.hash) p.hash = spec.hash
       if (spec.title) p.title = spec.title
       if (spec.limit) p.limit = spec.limit
+      // Related entities (2026-12-05): `12:FEATURED,40` — who a post is by
+      // or about, ids the lens validator checked.
+      if (spec.entities?.length) {
+        p.entities = spec.entities.map((e) => (e.role ? `${e.id}:${e.role}` : `${e.id}`)).join(',')
+      }
+      // The read stage's answer: THESE posts, in the order they were ranked.
+      // The feed still gates each id for whoever is looking.
+      if (spec.posts?.length) {
+        p.ids = spec.posts.join(',')
+        p.order = 'ranked'
+      }
       return p
     }
 
