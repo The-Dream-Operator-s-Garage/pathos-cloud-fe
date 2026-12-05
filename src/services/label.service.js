@@ -11,6 +11,25 @@ export const labelService = {
     const { data } = await api.post('/labels/inner', payload)
     return data
   },
+  // TREE CHANGES (2026-12-05): refactor proposals this identity made or
+  // must decide — { refactors: [{ id, status, tree, ops, reason, … }], waiting }.
+  async refactors (params = {}) {
+    const { data } = await api.get('/labels/refactors', { params })
+    return data
+  },
+  async approveRefactor (id) {
+    const { data } = await api.post(`/labels/refactors/${id}/approve`)
+    return data
+  },
+  async declineRefactor (id) {
+    const { data } = await api.post(`/labels/refactors/${id}/decline`)
+    return data
+  },
+  // Ask the labeling seat to review a tree you approve changes for.
+  async reviewTree (labelId) {
+    const { data } = await api.post(`/labels/${labelId}/review`)
+    return data
+  },
   async jobs (params = {}) {
     // GET /label-jobs — the acting identity's labeling queue (queued /
     // running / done / failed), open jobs first. `{ status, limit }`.

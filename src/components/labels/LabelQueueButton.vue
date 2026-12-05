@@ -19,7 +19,7 @@
          head's amber badge, in the strip's cream, since nothing here is
          unread. -->
     <q-icon name="pending_actions" class="label-queue-btn__glyph" />
-    <span v-if="openCount" class="label-queue-btn__count mono">{{ openCount > 99 ? '99+' : openCount }}</span>
+    <span v-if="openCount + waitingChanges" class="label-queue-btn__count mono" :class="{ 'is-asking': waitingChanges }">{{ openCount + waitingChanges > 99 ? '99+' : openCount + waitingChanges }}</span>
     <q-menu
       v-model="open"
       anchor="top middle" self="bottom middle" :offset="[0, 6]"
@@ -31,6 +31,12 @@
           <span>LABELING QUEUE</span>
           <span class="label-queue__seat" :class="`is-${seat}`">{{ seatWord }}</span>
         </div>
+        <!-- TREE CHANGES (2026-12-05): refactors an agent proposed for a
+             tree of yours — approve or decline. The button's own load
+             counts the waiting ones, so the chip shows them before the
+             menu is ever opened. FIRST in the menu: what waits on your
+             word leads what merely runs. -->
+        <LabelRefactorList @waiting="waitingChanges = $event" @changed="load" />
         <div v-if="!jobs.length" class="label-queue__empty">
           {{ loading ? 'reading…' : 'Nothing queued. Uploads ask for labels here.' }}
         </div>
@@ -56,6 +62,9 @@
             <span>Private labels {{ inner.paused ? 'paused' : 'on' }} · {{ Math.max(0, inner.labels - 1) }} in your tree</span>
             <!-- the labeling seat's notes on your vocabulary — yours to read -->
             <button v-if="inner.lexicon" type="button" class="label-queue__link mono" title="Open the lexicon: the labeling seat's notes on your private vocabulary. Comment on it to steer it." @click.stop="openLexicon">LEXICON</button>
+            <!-- ask the labeling seat to review the tree and PROPOSE merges,
+                 renames, moves — nothing changes until you approve it -->
+            <button v-if="inner.root?.id" type="button" class="label-queue__link mono" :disabled="tidying" :title="tidyTitle" @click.stop="tidy">{{ tidyWord }}</button>
             <button type="button" class="label-queue__enable mono" :disabled="enabling" :title="inner.paused ? 'Resume: suggestions for your things land in your private tree again' : 'Pause: stop routing suggestions into your private tree. The tree and its labels stay.'" @click.stop="togglePause">{{ inner.paused ? 'RESUME' : 'PAUSE' }}</button>
           </template>
           <template v-else>
@@ -74,13 +83,15 @@ import { useAuthStore } from 'src/stores/auth'
 import { useEventsStore } from 'src/stores/events'
 import { openInSideViewer } from 'src/stores/flyoutViewers'
 import { labelService } from 'src/services/label.service'
+import LabelRefactorList from 'src/components/labels/LabelRefactorList.vue'
 
 // The pushes that move a job: the seat answered, or an upload asked.
-const JOB_KINDS = ['labels.suggested']
+const JOB_KINDS = ['labels.suggested', 'labels.refactor']
 const SEAT_WORDS = { ready: 'seat ready', away: 'seat away', failing: 'seat failing', off: 'no seat' }
 
 export default defineComponent({
   name: 'LabelQueueButton',
+  components: { LabelRefactorList },
   setup () {
     const auth = useAuthStore()
     const events = useEventsStore()
@@ -103,6 +114,7 @@ export default defineComponent({
       loading.value = true
       try {
         labelService.innerStatus().then((i) => { if (i?.success) inner.value = i }).catch(() => {})
+        labelService.refactors({ status: 'proposed', limit: 20 }).then((r) => { if (r?.success) waitingChanges.value = r.waiting || 0 }).catch(() => {})
         const r = await labelService.jobs({ limit: 30 })
         if (r?.success) {
           jobs.value = r.jobs || []
@@ -133,6 +145,26 @@ export default defineComponent({
         enabling.value = false
       }
     }
+    // TREE CHANGES: proposals waiting for this identity's word, and the
+    // ask that brings one (the seat reviews the private tree).
+    const waitingChanges = ref(0)
+    const tidying = ref(false)
+    const tidyState = ref(null) // null | 'asked' | 'away'
+    const tidyWord = computed(() => (tidyState.value === 'asked' ? 'ASKED' : 'TIDY'))
+    const tidyTitle = computed(() => (tidyState.value === 'away'
+      ? 'The labeling seat is away — the review waits in the queue'
+      : 'Ask the labeling seat to review your private tree and propose merges, renames and moves. Nothing changes until you approve it.'))
+    const tidy = async () => {
+      if (!inner.value.root?.id) return
+      tidying.value = true
+      try {
+        const r = await labelService.reviewTree(inner.value.root.id)
+        tidyState.value = r?.dispatched ? 'asked' : 'away'
+        load()
+      } catch (_) { tidyState.value = null } finally {
+        tidying.value = false
+      }
+    }
     const openLexicon = () => {
       if (!inner.value.lexicon) return
       open.value = false
@@ -147,7 +179,7 @@ export default defineComponent({
     }
     // `entities` (2026-12-05) = who appears in a link; the other stages
     // name themselves.
-    const stageName = (s) => (s === 'entities' ? 'people' : s)
+    const stageName = (s) => (s === 'entities' ? 'people' : (s === 'evolve' ? 'tree review' : s))
     const rowTitle = (j) => `${stageName(j.stage)} · ${j.status} · asked ${new Date(j.created_at).toLocaleString()}`
     const openJob = (j) => {
       if (!j.target.path) return
@@ -159,7 +191,7 @@ export default defineComponent({
     watch(() => events.lastEvent, (e) => { if (e && JOB_KINDS.includes(e.kind)) load() })
     watch(() => auth.entityId, load)
 
-    return { open, loading, jobs, seat, seatWord, openCount, title, load, stateWord, rowTitle, openJob, inner, enabling, enableInner, togglePause, openLexicon }
+    return { open, loading, jobs, seat, seatWord, openCount, title, load, stateWord, rowTitle, openJob, inner, enabling, enableInner, togglePause, openLexicon, waitingChanges, tidying, tidyWord, tidyTitle, tidy }
   }
 })
 </script>
@@ -207,6 +239,9 @@ export default defineComponent({
   letter-spacing: 0;
   text-align: center;
   pointer-events: none;
+
+  // A tree change waits for YOUR word — the one count here that asks.
+  &.is-asking { background: var(--amber-4, #ffca28); color: var(--ink-1); }
 }
 
 .label-queue {
