@@ -52,7 +52,12 @@
              agent's suggestions for your things land there, for you alone. -->
         <div class="label-queue__inner">
           <q-icon :name="inner.enabled ? 'lock' : 'lock_open'" size="12px" />
-          <span v-if="inner.enabled">Private labels on · {{ Math.max(0, inner.labels - 1) }} in your tree</span>
+          <template v-if="inner.enabled">
+            <span>Private labels {{ inner.paused ? 'paused' : 'on' }} · {{ Math.max(0, inner.labels - 1) }} in your tree</span>
+            <!-- the labeling seat's notes on your vocabulary — yours to read -->
+            <button v-if="inner.lexicon" type="button" class="label-queue__link mono" title="Open the lexicon: the labeling seat's notes on your private vocabulary. Comment on it to steer it." @click.stop="openLexicon">LEXICON</button>
+            <button type="button" class="label-queue__enable mono" :disabled="enabling" :title="inner.paused ? 'Resume: suggestions for your things land in your private tree again' : 'Pause: stop routing suggestions into your private tree. The tree and its labels stay.'" @click.stop="togglePause">{{ inner.paused ? 'RESUME' : 'PAUSE' }}</button>
+          </template>
           <template v-else>
             <span>Private labels are off</span>
             <button type="button" class="label-queue__enable mono" :disabled="enabling" title="Plant your private label tree. Suggestions for your things will be proposed in your own vocabulary and shown only to you." @click.stop="enableInner">TURN ON</button>
@@ -119,6 +124,21 @@ export default defineComponent({
       }
     }
 
+    const togglePause = async () => {
+      enabling.value = true
+      try {
+        const i = await labelService.enableInner({ paused: !inner.value.paused })
+        if (i?.success) inner.value = i
+      } catch (_) { /* unchanged; the next press tries again */ } finally {
+        enabling.value = false
+      }
+    }
+    const openLexicon = () => {
+      if (!inner.value.lexicon) return
+      open.value = false
+      openInSideViewer({ kind: 'ref', ref: inner.value.lexicon })
+    }
+
     const stateWord = (j) => {
       if (j.status === 'done') return j.result || 'done'
       if (j.status === 'failed') return j.error || 'failed'
@@ -136,7 +156,7 @@ export default defineComponent({
     watch(() => events.lastEvent, (e) => { if (e && JOB_KINDS.includes(e.kind)) load() })
     watch(() => auth.entityId, load)
 
-    return { open, loading, jobs, seat, seatWord, openCount, title, load, stateWord, rowTitle, openJob, inner, enabling, enableInner }
+    return { open, loading, jobs, seat, seatWord, openCount, title, load, stateWord, rowTitle, openJob, inner, enabling, enableInner, togglePause, openLexicon }
   }
 })
 </script>
@@ -243,6 +263,19 @@ export default defineComponent({
   border-top: 1px solid var(--grey-6);
   font-size: 10px;
   color: var(--grey-10);
+}
+.label-queue__link {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--grey-10);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-decoration: underline;
+  cursor: pointer;
+  & + .label-queue__enable { margin-left: 0; }
 }
 .label-queue__enable {
   margin-left: auto;
