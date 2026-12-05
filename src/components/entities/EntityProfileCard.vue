@@ -181,6 +181,11 @@
             <q-icon :name="nature.icon" size="15px" class="entity-nature__icon" />
             <span>{{ nature.text }}</span>
           </div>
+          <!-- The account the platonic entity was keyed from — its own
+               address on the provider, a plain outbound link. -->
+          <a v-if="platonicAccount" class="entity-account mono" :href="platonicAccount" target="_blank" rel="noopener noreferrer">
+            <q-icon name="open_in_new" size="11px" /> {{ platonicAccount.replace(/^https?:\/\//, '') }}
+          </a>
         </template>
 
         <div class="entity-facts">
@@ -209,6 +214,10 @@
           This entity has no USER_PROFILE skeleton yet. System entities and
           pre-backfill rows won't have one until <code>seed-user-profiles.js</code> runs.
         </div>
+
+        <!-- Where this entity is referenced (backlinks) — draws only when
+             the reader can read at least one. -->
+        <EntityReferences :entity-id="entity.id" />
 
         <!-- Decoded protobuf — refs render as Info chips. -->
         <div class="decoded-section">
@@ -254,10 +263,12 @@ import EntityInfo from 'src/components/entities/EntityInfo.vue'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import LabelSlider from 'src/components/labels/LabelSlider.vue'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
+import EntityReferences from 'src/components/entities/EntityReferences.vue'
+import { PLATONIC_ICON, platonicAccount as accountOf } from 'src/utils/platonic'
 
 export default defineComponent({
   name: 'EntityProfileCard',
-  components: { InfoChip, MomentInfo, EntityInfo, EntityAvatar, LabelSlider, OrgLogoChip },
+  components: { InfoChip, MomentInfo, EntityInfo, EntityAvatar, LabelSlider, OrgLogoChip, EntityReferences },
   props: {
     // GET /entities/:id → `entity` (row + username + profile)
     entity: { type: Object, required: true },
@@ -316,6 +327,13 @@ export default defineComponent({
     // person — one line, pointing at the sky where the disclosure lives.
     const nature = computed(() => {
       if (isOrg.value) return null
+      // A PLATONIC entity (2026-12-04): nobody logs in as this — say so
+      // before anything else, and say who holds its keys.
+      if (props.entity?.platonic) {
+        const p = props.entity.platonic
+        const kind = p.kind ? String(p.kind).toLowerCase() : 'entity'
+        return { icon: PLATONIC_ICON, text: `A platonic ${kind} — nobody logs in as this. The platform read it off public links; what it owns here was published for it, not written by it. Stewarded by ${p.steward?.name || 'the DOG Library'} until its rightful owner is invited.` }
+      }
       if (props.seat) {
         return { icon: 'smart_toy', text: 'The feed\'s seat — Talavero, the platform\'s guardian, answers under this name. A non-human entity; its origin constellation names who stands behind it.' }
       }
@@ -363,6 +381,7 @@ export default defineComponent({
       inviter,
       orgCard,
       nature,
+      platonicAccount: computed(() => accountOf(props.entity?.platonic)),
       decodedRows,
       refFor,
       copyPath
@@ -640,6 +659,14 @@ export default defineComponent({
   font-size: 0.8em;
   color: rgba(var(--ink-rgb), 0.7);
   line-height: 1.4;
+}
+.entity-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--grey-10);
 }
 .entity-nature__icon { color: var(--entity-accent, #546e7a); flex: 0 0 auto; margin-top: 1px; }
 

@@ -25,6 +25,13 @@ export const entityService = {
   // The lineage chain (2026-07-30): alter-ego ancestry up to the root
   // (disclosure-gated per edge for non-owners) then the invite chain to
   // the pioneer. `concealed: true` terminates an undisclosed walk.
+  // Backlinks: the nodes and posts related to this entity that the viewer
+  // can read — { items: [{ role, cursor, address, kind, primary, … }], next }.
+  async references (id, { role = null, limit = 20, before = null } = {}) {
+    const { data } = await api.get(`/entities/${id}/references`, { params: { ...(role ? { role } : {}), limit, ...(before ? { before } : {}) } })
+    return data
+  },
+
   async origin (id) {
     const { data } = await api.get(`/entities/${id}/origin`)
     return data

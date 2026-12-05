@@ -84,6 +84,9 @@
            proposed, for the element's owner to accept or discard
            (SuggestionStrip — it draws nothing for anyone else). It takes
            the label strip's own inset. -->
+      <!-- RELATED ENTITIES (phase 4): who the element is by or about — for
+           every reader, above the owner's lock row. -->
+      <RelatedEntitiesStrip v-if="address" class="mini-panel__strip mini-panel__strip--suggested" :address="address" />
       <SuggestionStrip v-if="address" class="mini-panel__strip mini-panel__strip--suggested" :address="address" />
 
       <div
@@ -106,6 +109,7 @@ import { defineComponent, computed, ref, shallowRef, reactive, provide, watch } 
 import { useRouter } from 'vue-router'
 import MiniLabelStrip from './MiniLabelStrip.vue'
 import SuggestionStrip from 'src/components/labels/SuggestionStrip.vue'
+import RelatedEntitiesStrip from 'src/components/entities/RelatedEntitiesStrip.vue'
 import { kindFor } from 'src/utils/kinds'
 import { elementTarget } from 'src/utils/elementTarget'
 import { openInSideViewer } from 'src/stores/flyoutViewers'
@@ -124,7 +128,7 @@ const attributed = (rows) => rows.every((l) => l && (l.system_label || 'added_by
 
 export default defineComponent({
   name: 'MiniPanel',
-  components: { MiniLabelStrip, SuggestionStrip },
+  components: { MiniLabelStrip, SuggestionStrip, RelatedEntitiesStrip },
   inheritAttrs: false,
   props: {
     // A DOOR: a press on the panel opens its element in the side viewer
@@ -221,7 +225,9 @@ export default defineComponent({
       openSide
     }))
 
-    return { articleEl, kindStyle, panelClass, stripShown, labelRows, headScope, onPress, openSide }
+    // `address` feeds the two strips under the label strip — left out of
+    // this return until 2026-12-04, they never drew inside a Mini.
+    return { articleEl, kindStyle, panelClass, address, stripShown, labelRows, headScope, onPress, openSide }
   }
 })
 </script>

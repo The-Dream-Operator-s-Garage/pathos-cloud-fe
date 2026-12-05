@@ -1155,6 +1155,7 @@
                        inline): move it with the two dials. -->
                   <EntityAvatar :entity="item.author" :size="38" class="post-square__pill-face" />
                   <span class="post-square__identity-name">{{ authorName(item.author) }}</span>
+                  <q-icon v-if="item.author.platonic" :name="PLATONIC_ICON" class="post-square__platonic" :title="platonicLine(item.author.platonic)" />
                 </router-link>
                 <span class="post-square__identity-seats">
                   <span
@@ -1466,6 +1467,7 @@
                  alone (SuggestionStrip draws nothing for anyone else, so the
                  card keeps its height for every other reader). An accepted
                  label joins the rail on the next read of the feed row. -->
+            <RelatedEntitiesStrip v-if="item.skeleton_path" class="post-square__suggested" :address="item.skeleton_path" />
             <SuggestionStrip
               v-if="item.skeleton_path"
               class="post-square__suggested"
@@ -1845,6 +1847,8 @@ import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { useAuthStore } from 'src/stores/auth'
 import CommentMaker from 'src/components/comments/CommentMaker.vue'
 import SuggestionStrip from 'src/components/labels/SuggestionStrip.vue'
+import RelatedEntitiesStrip from 'src/components/entities/RelatedEntitiesStrip.vue'
+import { PLATONIC_ICON, platonicLine } from 'src/utils/platonic'
 import PostMicro from 'src/components/posts/PostMicro.vue'
 // The cap chips a post's PARENT, which may be a post, a node or some other
 // element — so it reaches for the generic chip rather than PostMicro.
@@ -1942,7 +1946,7 @@ const KIND_ICONS = {
 
 export default defineComponent({
   name: 'FeedStream',
-  components: { EntityAvatar, OrgLogoChip, PostMicro, MicroChip, MarkdownBody, FeedHeadBox, ConversationPicker, CommentMaker, FeedElement, SuggestionStrip },
+  components: { EntityAvatar, OrgLogoChip, PostMicro, MicroChip, MarkdownBody, FeedHeadBox, ConversationPicker, CommentMaker, FeedElement, SuggestionStrip, RelatedEntitiesStrip },
   props: {
     // The posts whose flyout VIEWERS are open right now (2026-08-17, the
     // fusion — it was a single `selectedId` while the feed owned one box).
@@ -3490,6 +3494,8 @@ export default defineComponent({
       standingSay,
       lensLive,
       authorName,
+      PLATONIC_ICON,
+      platonicLine,
       momentWhen,
       momentTitle,
       momentLine,
@@ -3617,6 +3623,7 @@ export default defineComponent({
 // The second labeling section under the card's byline (2026-12-04): the
 // byline's own side inset, one thin row.
 .post-square__suggested { padding: 2px 6px 0; }
+.post-square__platonic { margin-left: 3px; font-size: 11px; color: var(--grey-9); }
 // Head band + one scrolling well, filling the container between its frieze
 // edges. The pane never grows the page — everything past the fold scrolls
 // inside the well.

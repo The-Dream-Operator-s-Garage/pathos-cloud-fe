@@ -49,6 +49,9 @@
                the two dials. -->
           <EntityAvatar :entity="author" :size="38" class="element-card__pill-face" />
           <span class="element-card__identity-name">{{ authorName }}</span>
+          <!-- DISCLOSURE: a platonic author did not write this — the
+               platform published it for them (utils/platonic). -->
+          <q-icon v-if="author.platonic" :name="PLATONIC_ICON" class="element-card__platonic" :title="platonicLine(author.platonic)" />
         </router-link>
         <span class="element-card__identity-seats">
           <span
@@ -127,6 +130,7 @@
            labels an agent proposed for this element, shown to its owner
            alone (SuggestionStrip). A card that hands in its `address` gets
            it; an accepted label moves up into the rail. -->
+      <RelatedEntitiesStrip v-if="address" class="element-card__suggested" :address="address" />
       <SuggestionStrip
         v-if="address"
         class="element-card__suggested"
@@ -142,6 +146,8 @@ import { defineComponent, computed, ref } from 'vue'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import LabelBundleRail from 'src/components/labels/LabelBundleRail.vue'
 import SuggestionStrip from 'src/components/labels/SuggestionStrip.vue'
+import RelatedEntitiesStrip from 'src/components/entities/RelatedEntitiesStrip.vue'
+import { PLATONIC_ICON, platonicLine } from 'src/utils/platonic'
 import { labelsOf } from 'src/utils/elementLabels'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import { kindFor } from 'src/utils/kinds'
@@ -154,7 +160,7 @@ const momentKind = kindFor('moments')
 
 export default defineComponent({
   name: 'CardByline',
-  components: { EntityAvatar, OrgLogoChip, LabelBundleRail, SuggestionStrip },
+  components: { EntityAvatar, OrgLogoChip, LabelBundleRail, SuggestionStrip, RelatedEntitiesStrip },
   props: {
     // The WHO: an identity card ({ id, display_name, username, photo?,
     // affiliations?, pioneer? }) or null.
@@ -198,7 +204,7 @@ export default defineComponent({
       if (org?.entity_id) flyouts.spawnEntity({ id: org.entity_id, display_name: org.name })
     }
 
-    return { authorName, hasWho, momentStyle, bundles, railLabels, onDecided, roleBadgeGlyph, roleBadgeTitle, openRoleBadge }
+    return { PLATONIC_ICON, platonicLine, authorName, hasWho, momentStyle, bundles, railLabels, onDecided, roleBadgeGlyph, roleBadgeTitle, openRoleBadge }
   }
 })
 </script>
@@ -207,6 +213,7 @@ export default defineComponent({
 // The second labeling section sits one row under the rail, in the rail's
 // own inset (2026-12-04).
 .element-card__suggested { margin-top: 2px; }
+.element-card__platonic { margin-left: 3px; font-size: 11px; color: var(--grey-9); }
 // ── THE BAND (`.post-square__byline`, its 2026-10-16 dials) ──────────────
 // `--row-h` 20 (16 until 2026-10-17): every box inside derives from it, so
 // tune the two dials, nothing else. 4px under the cap's rule, 1px above the

@@ -25,6 +25,7 @@
 // section — SuggestionStrip.vue). So a SEEDED element is still asked once:
 // the seed draws the labels at once, the read brings what only the server
 // knows. `decideSuggestion` accepts or discards one and re-reads the labels.
+// It also carries the element's RELATED ENTITIES (`entities`, phase 4).
 import { reactive } from 'vue'
 import { refService } from 'src/services/ref.service'
 
@@ -35,6 +36,7 @@ const ALIAS = { posts: 'skeletons', files: 'entities' }
 const cache = reactive(new Map()) // address → rows | null
 const suggestions = reactive(new Map()) // address → pending suggestions (owner only)
 const inner = reactive(new Map()) // address → the owner's PRIVATE labels on it (owner only)
+const entities = reactive(new Map()) // address → related entities ([{ role, entity }]) — public record
 const asked = new Set() // addresses the server has answered for
 const inflight = new Set()
 let queue = new Set()
@@ -66,6 +68,9 @@ const flush = async () => {
         const p = r?.success ? r.inner?.[a] : null
         if (Array.isArray(p) && p.length) inner.set(a, p)
         else inner.delete(a)
+        const e = r?.success ? r.entities?.[a] : null
+        if (Array.isArray(e) && e.length) entities.set(a, e)
+        else entities.delete(a)
       }
     } catch (_) {
       // A failed read is not cached — the next mount asks again.
@@ -123,6 +128,14 @@ export async function decideSuggestion (addr, sid, accept) {
   else suggestions.delete(a)
   if (accept) refreshLabels(a)
   return r
+}
+
+// Reactive read — who the element is by or about (RelatedEntitiesStrip):
+// [{ role, entity: { id, path, display_name, photo, platonic } }]. Public
+// record: every reader of the element gets the same rows.
+export function entitiesOf (addr) {
+  const a = labelAddress(addr)
+  return (a && entities.get(a)) || []
 }
 
 // Reactive read — the owner's PRIVATE labels on the element (the inner
