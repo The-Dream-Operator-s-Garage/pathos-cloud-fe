@@ -186,6 +186,12 @@
           <a v-if="platonicAccount" class="entity-account mono" :href="platonicAccount" target="_blank" rel="noopener noreferrer">
             <q-icon name="open_in_new" size="11px" /> {{ platonicAccount.replace(/^https?:\/\//, '') }}
           </a>
+          <!-- The page that backs a platonic PERSON, directly under who
+               they are (2026-12-05). -->
+          <EntityReference v-if="entity.platonic?.reference" :entity-id="entity.id" />
+          <router-link v-if="entity.platonic?.same_as" class="entity-account mono" :to="`/entities/${entity.platonic.same_as.entity_id}`">
+            <q-icon name="merge" size="11px" /> the same as entity #{{ entity.platonic.same_as.entity_id }} — open it
+          </router-link>
         </template>
 
         <div class="entity-facts">
@@ -264,11 +270,12 @@ import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import LabelSlider from 'src/components/labels/LabelSlider.vue'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import EntityReferences from 'src/components/entities/EntityReferences.vue'
+import EntityReference from 'src/components/entities/EntityReference.vue'
 import { PLATONIC_ICON, platonicAccount as accountOf } from 'src/utils/platonic'
 
 export default defineComponent({
   name: 'EntityProfileCard',
-  components: { InfoChip, MomentInfo, EntityInfo, EntityAvatar, LabelSlider, OrgLogoChip, EntityReferences },
+  components: { InfoChip, MomentInfo, EntityInfo, EntityAvatar, LabelSlider, OrgLogoChip, EntityReferences, EntityReference },
   props: {
     // GET /entities/:id → `entity` (row + username + profile)
     entity: { type: Object, required: true },
@@ -332,7 +339,12 @@ export default defineComponent({
       if (props.entity?.platonic) {
         const p = props.entity.platonic
         const kind = p.kind ? String(p.kind).toLowerCase() : 'entity'
-        return { icon: PLATONIC_ICON, text: `A platonic ${kind} — nobody logs in as this. The platform read it off public links; what it owns here was published for it, not written by it. Stewarded by ${p.steward?.name || 'the DOG Library'} until its rightful owner is invited.` }
+        // A PERSON is here because an encyclopedia has a page for them and
+        // a public link named them — they published nothing here.
+        const how = p.reference
+          ? 'It stands for someone a public link named, identified by the encyclopedia page below; nothing here was written by them.'
+          : 'The platform read it off public links; what it owns here was published for it, not written by it.'
+        return { icon: PLATONIC_ICON, text: `A platonic ${kind} — nobody logs in as this. ${how} Stewarded by ${p.steward?.name || 'the DOG Library'} until its rightful owner is invited.` }
       }
       if (props.seat) {
         return { icon: 'smart_toy', text: 'The feed\'s seat — Talavero, the platform\'s guardian, answers under this name. A non-human entity; its origin constellation names who stands behind it.' }

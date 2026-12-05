@@ -5,26 +5,34 @@
        (GET /entities/:id/references), newest first, each row tagged with
        the role. Rows the reader cannot read are never sent, so the list
        says nothing about them. The section draws only when there is
-       something to list. A row opens its element in the side viewer. -->
+       something to list. A row opens its element in the side viewer.
+       2026-12-05 — GROUPED BY ROLE: what the entity published, then what
+       it made, where it appears, what is about it, and last where it is
+       only mentioned. Inside a role, newest first. -->
   <section v-if="items.length" class="entity-refs">
     <header class="entity-refs__head">
       <q-icon name="hub" size="14px" class="q-mr-xs" />
       <span>Referenced in</span>
       <span class="entity-refs__count mono">{{ items.length }}{{ next ? '+' : '' }}</span>
     </header>
-    <button
-      v-for="it in items"
-      :key="it.cursor"
-      type="button"
-      class="entity-refs__row"
-      :title="`${it.role.toLowerCase()} — open`"
-      @click="open(it)"
-    >
-      <span class="entity-refs__role mono">{{ it.role }}</span>
-      <q-icon :name="it.kind === 'nodes' ? 'link' : 'edit_note'" size="13px" class="entity-refs__icon" />
-      <span class="entity-refs__name">{{ it.primary || it.address }}</span>
-      <span v-if="it.secondary" class="entity-refs__by">{{ it.secondary }}</span>
-    </button>
+    <template v-for="g in groups" :key="g.role">
+      <div class="entity-refs__group mono" :data-role="g.role">
+        <span>{{ g.title }}</span>
+        <span class="entity-refs__group-count">{{ g.items.length }}</span>
+      </div>
+      <button
+        v-for="it in g.items"
+        :key="it.cursor"
+        type="button"
+        class="entity-refs__row"
+        :title="`${it.role.toLowerCase()} — open`"
+        @click="open(it)"
+      >
+        <q-icon :name="it.kind === 'nodes' ? 'link' : 'edit_note'" size="13px" class="entity-refs__icon" />
+        <span class="entity-refs__name">{{ it.primary || it.address }}</span>
+        <span v-if="it.secondary" class="entity-refs__by">{{ it.secondary }}</span>
+      </button>
+    </template>
     <button v-if="next" type="button" class="entity-refs__more" :disabled="loading" @click="load(false)">
       <q-spinner v-if="loading" size="12px" /> load more
     </button>
@@ -32,9 +40,19 @@
 </template>
 
 <script>
-import { defineComponent, ref, watch } from 'vue'
+import { defineComponent, ref, computed, watch } from 'vue'
 import { entityService } from 'src/services/entity.service'
 import { openInSideViewer } from 'src/stores/flyoutViewers'
+
+// Role → the heading a reader sees, in reading order.
+const ROLE_ORDER = [
+  ['PUBLISHER', 'Published'],
+  ['AUTHOR', 'Made'],
+  ['COAUTHOR', 'Made with others'],
+  ['FEATURED', 'Appears in'],
+  ['SUBJECT', 'Is the subject of'],
+  ['MENTIONED', 'Mentioned in']
+]
 
 export default defineComponent({
   name: 'EntityReferences',
@@ -60,9 +78,15 @@ export default defineComponent({
       }
     }
     const open = (it) => openInSideViewer({ kind: 'ref', ref: it.address })
+    const groups = computed(() => {
+      const known = ROLE_ORDER.map(([role, title]) => ({ role, title, items: items.value.filter((i) => i.role === role) }))
+      const rest = items.value.filter((i) => !ROLE_ORDER.some(([role]) => role === i.role))
+      if (rest.length) known.push({ role: 'OTHER', title: 'Related', items: rest })
+      return known.filter((g) => g.items.length)
+    })
 
     watch(() => props.entityId, () => { items.value = []; next.value = null; load(true) }, { immediate: true })
-    return { items, next, loading, load, open }
+    return { items, groups, next, loading, load, open }
   }
 })
 </script>
@@ -105,16 +129,20 @@ export default defineComponent({
   &:last-child { border-bottom: 0; }
   &:hover { background: var(--grey-2); }
 }
-.entity-refs__role {
-  flex: 0 0 auto;
-  padding: 1px 4px;
-  border: 1px solid var(--grey-6);
-  border-radius: 3px;
-  background: var(--grey-3);
-  font-size: 8px;
+.entity-refs__group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--grey-4);
+  background: var(--grey-2);
+  color: var(--grey-10);
+  font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
+.entity-refs__group-count { font-weight: 400; }
 .entity-refs__icon { flex: 0 0 auto; color: var(--grey-9); }
 .entity-refs__name {
   flex: 1 1 auto;

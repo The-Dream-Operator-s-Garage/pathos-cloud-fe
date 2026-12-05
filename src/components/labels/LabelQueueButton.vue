@@ -145,7 +145,10 @@ export default defineComponent({
       if (j.status === 'running') return j.tries > 1 ? `reading · try ${j.tries}` : 'reading'
       return j.status
     }
-    const rowTitle = (j) => `${j.stage} · ${j.status} · asked ${new Date(j.created_at).toLocaleString()}`
+    // `entities` (2026-12-05) = who appears in a link; the other stages
+    // name themselves.
+    const stageName = (s) => (s === 'entities' ? 'people' : s)
+    const rowTitle = (j) => `${stageName(j.stage)} · ${j.status} · asked ${new Date(j.created_at).toLocaleString()}`
     const openJob = (j) => {
       if (!j.target.path) return
       open.value = false

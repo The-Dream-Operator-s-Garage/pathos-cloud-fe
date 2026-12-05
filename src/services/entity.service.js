@@ -32,6 +32,13 @@ export const entityService = {
     return data
   },
 
+  // The encyclopedia page that backs a platonic person — { reference:
+  // { source, title, description, extract, image, url, address } | null }.
+  async reference (id) {
+    const { data } = await api.get(`/entities/${id}/reference`)
+    return data
+  },
+
   async origin (id) {
     const { data } = await api.get(`/entities/${id}/origin`)
     return data

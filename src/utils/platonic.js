@@ -6,7 +6,9 @@
 //
 // `platonic` is the block the API puts on identity cards, entity summaries
 // and related-entity faces: { platonic: true, kind, steward: { entity_id,
-// name }, keys: [{ scheme, value, url }] } — or null for everyone else.
+// name }, keys: [{ scheme, value, url }], reference: { key, source, url } |
+// null, same_as?: { entity_id } } — or null for everyone else. `reference`
+// (2026-12-05) is the Wikipedia / fandom.com page that backs a PERSON.
 
 export const PLATONIC_ICON = 'account_balance'
 
@@ -21,6 +23,8 @@ export function platonicLine (platonic) {
 }
 
 // The account address the entity was keyed from (its first key), if any.
+// A person's keys are their PAGE (shown by EntityReference), never an account.
+const PAGE_SCHEMES = ['wikipedia', 'fandom', 'wikidata']
 export function platonicAccount (platonic) {
-  return platonic?.keys?.find((k) => k.url)?.url || ''
+  return platonic?.keys?.find((k) => k.url && !PAGE_SCHEMES.includes(k.scheme))?.url || ''
 }
