@@ -1,6 +1,12 @@
 import api from './api'
 
 export const labelService = {
+  async jobs (params = {}) {
+    // GET /label-jobs — the acting identity's labeling queue (queued /
+    // running / done / failed), open jobs first. `{ status, limit }`.
+    const { data } = await api.get('/label-jobs', { params })
+    return data
+  },
   async create (payload) {
     const { data } = await api.post('/labels', payload)
     return data

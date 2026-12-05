@@ -1,0 +1,238 @@
+<template>
+  <button
+    type="button"
+    class="label-queue-btn"
+    :class="{ 'is-open': open }"
+    :title="title"
+    @click.stop
+  >
+    <!-- ── THE LABELING QUEUE (2026-12-04, user ask: "add a small button that
+         lets me see my queued processes and place it next to the chat bubble
+         button on the footer nav bar"). The chat strip's SECOND head: the
+         same 20px seat as the chat glyph beside it. It opens a read-only
+         list of the acting identity's label jobs (GET /label-jobs —
+         api/services/labelJobService.js): what waits, what the seat is
+         reading, what came back. Restart / cancel / start are a later
+         feature; a row only opens its element in the side viewer.
+
+         The count chip is the OPEN jobs (queued + running) — the chat
+         head's amber badge, in the strip's cream, since nothing here is
+         unread. -->
+    <q-icon name="pending_actions" class="label-queue-btn__glyph" />
+    <span v-if="openCount" class="label-queue-btn__count mono">{{ openCount > 99 ? '99+' : openCount }}</span>
+    <q-menu
+      v-model="open"
+      anchor="top middle" self="bottom middle" :offset="[0, 6]"
+      class="label-queue-menu"
+      @before-show="load"
+    >
+      <div class="label-queue" @click.stop>
+        <div class="label-queue__head mono">
+          <span>LABELING QUEUE</span>
+          <span class="label-queue__seat" :class="`is-${seat}`">{{ seatWord }}</span>
+        </div>
+        <div v-if="!jobs.length" class="label-queue__empty">
+          {{ loading ? 'reading…' : 'Nothing queued. Uploads ask for labels here.' }}
+        </div>
+        <button
+          v-for="j in jobs"
+          :key="j.id"
+          type="button"
+          class="label-queue__row"
+          :class="`is-${j.status}`"
+          :title="rowTitle(j)"
+          @click="openJob(j)"
+        >
+          <span class="label-queue__dot" />
+          <span class="label-queue__name">{{ j.target.name || `${j.target.kind} #${j.target.id}` }}</span>
+          <span class="label-queue__state mono">{{ stateWord(j) }}</span>
+        </button>
+      </div>
+    </q-menu>
+  </button>
+</template>
+
+<script>
+import { defineComponent, computed, ref, watch, onMounted } from 'vue'
+import { useAuthStore } from 'src/stores/auth'
+import { useEventsStore } from 'src/stores/events'
+import { openInSideViewer } from 'src/stores/flyoutViewers'
+import { labelService } from 'src/services/label.service'
+
+// The pushes that move a job: the seat answered, or an upload asked.
+const JOB_KINDS = ['labels.suggested']
+const SEAT_WORDS = { ready: 'seat ready', away: 'seat away', failing: 'seat failing', off: 'no seat' }
+
+export default defineComponent({
+  name: 'LabelQueueButton',
+  setup () {
+    const auth = useAuthStore()
+    const events = useEventsStore()
+    const open = ref(false)
+    const loading = ref(false)
+    const jobs = ref([])
+    const counts = ref({})
+    const seat = ref('ready')
+
+    const openCount = computed(() => (counts.value.queued || 0) + (counts.value.running || 0))
+    const seatWord = computed(() => SEAT_WORDS[seat.value] || seat.value)
+    const title = computed(() => (openCount.value
+      ? `Labeling queue — ${openCount.value} waiting or running`
+      : 'Labeling queue'))
+
+    const load = async () => {
+      if (!auth.entityId) return
+      loading.value = true
+      try {
+        const r = await labelService.jobs({ limit: 30 })
+        if (r?.success) {
+          jobs.value = r.jobs || []
+          counts.value = r.counts || {}
+          seat.value = r.seat || 'ready'
+        }
+      } catch (_) { /* the bar never fails on its queue */ } finally {
+        loading.value = false
+      }
+    }
+
+    const stateWord = (j) => {
+      if (j.status === 'done') return j.result || 'done'
+      if (j.status === 'failed') return j.error || 'failed'
+      if (j.status === 'running') return j.tries > 1 ? `reading · try ${j.tries}` : 'reading'
+      return j.status
+    }
+    const rowTitle = (j) => `${j.stage} · ${j.status} · asked ${new Date(j.created_at).toLocaleString()}`
+    const openJob = (j) => {
+      if (!j.target.path) return
+      open.value = false
+      openInSideViewer({ kind: 'ref', ref: j.target.path })
+    }
+
+    onMounted(load)
+    watch(() => events.lastEvent, (e) => { if (e && JOB_KINDS.includes(e.kind)) load() })
+    watch(() => auth.entityId, load)
+
+    return { open, loading, jobs, seat, seatWord, openCount, title, load, stateWord, rowTitle, openJob }
+  }
+})
+</script>
+
+<style lang="scss" scoped>
+// The chat head's seat, number for number (ChatStrip `.chat-strip__head`):
+// 20px of the strip's full row, transparent on the coat, grey-3 under the
+// pointer, the pressed face while its list is up.
+.label-queue-btn {
+  position: relative;
+  flex: 0 0 20px;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-1);
+  cursor: pointer;
+
+  &:hover { background: var(--grey-3); }
+  &.is-open {
+    background: var(--grey-4);
+    color: var(--grey-10);
+  }
+}
+.label-queue-btn__glyph { font-size: 15px; }
+
+// The open-jobs chip — the strip's count chip (ChatStrip `.chat-strip__count`).
+.label-queue-btn__count {
+  position: absolute;
+  top: 3px;
+  right: -1px;
+  min-width: 11px;
+  height: 10px;
+  padding: 0 2px;
+  border-radius: 999px;
+  border: 1px solid var(--grey-6);
+  background: var(--light-cream);
+  color: var(--grey-9);
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 8px;
+  letter-spacing: 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.label-queue {
+  width: 280px;
+  max-height: 320px;
+  overflow-y: auto;
+  background: var(--light-cream);
+  color: var(--ink-1);
+  font-size: 12px;
+}
+.label-queue__head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  background: var(--grey-3);
+  border-bottom: 1px solid var(--grey-6);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.label-queue__seat {
+  font-weight: 400;
+  color: var(--grey-9);
+  &.is-failing { color: var(--negative, #b3261e); }
+}
+.label-queue__empty {
+  padding: 12px 8px;
+  color: var(--grey-9);
+}
+.label-queue__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--grey-4);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover { background: var(--grey-2); }
+}
+.label-queue__dot {
+  flex: 0 0 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--grey-6);
+  .is-running & { background: #ff8f00; }
+  .is-done & { background: var(--positive, #2e7d32); }
+  .is-failed & { background: var(--negative, #b3261e); }
+}
+.label-queue__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.label-queue__state {
+  flex: 0 0 auto;
+  font-size: 9px;
+  color: var(--grey-9);
+}
+
+// A phone's strip is the chat head alone (ChatStrip's ≤600px block mirrors
+// the pins strip's width) — the queue has no seat there yet.
+@media (max-width: 600px) {
+  .label-queue-btn { display: none; }
+}
+</style>

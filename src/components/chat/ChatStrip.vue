@@ -47,6 +47,10 @@
         class="chat-unread-badge"
       >{{ events.unreadCount }}</q-badge>
     </button>
+    <!-- THE QUEUE HEAD (2026-12-04) — the labeling queue's button, a second
+         20px head beside the chat glyph (LabelQueueButton.vue). It swallows
+         its own clicks; `--chat-strip-w` carries its 20px. -->
+    <LabelQueueButton />
     <!-- THE BUBBLE — the most recent conversations, newest at the left, one
          face each (the first OTHER seat's, ChatDock's row law: a group shows
          its first peer). Each face wears a count chip: AMBER with the unread
@@ -80,6 +84,7 @@ import { useChatStore } from 'src/stores/chat'
 import { useEventsStore } from 'src/stores/events'
 import { useAuthStore } from 'src/stores/auth'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
+import LabelQueueButton from 'src/components/labels/LabelQueueButton.vue'
 
 // How many conversations the bubble holds (three in view, the rest a scroll).
 const RECENT = 12
@@ -89,7 +94,7 @@ const CHAT_KINDS = ['chat.message', 'poll.minted', 'poll.decided', 'org.invite']
 
 export default defineComponent({
   name: 'ChatStrip',
-  components: { EntityAvatar },
+  components: { EntityAvatar, LabelQueueButton },
   props: {
     // The chat window is up (NavigationBar's `chatExpanded`).
     active: { type: Boolean, default: false }
