@@ -1,5 +1,5 @@
 <template>
-  <div v-if="rows.length" class="suggestion-strip" @click.stop>
+  <div v-if="rows.length || mine.length" class="suggestion-strip" @click.stop>
     <!-- ── THE SECOND LABELING SECTION (2026-12-04, user ask: "a new labeling
          section below the current labeling section for the mini viewers and
          the side viewer and flyout viewers … so the ambiguous labels can be
@@ -11,7 +11,29 @@
          batched label read (utils/elementLabels) and the server sends them
          to nobody else. ✓ attaches the label (it moves up into the label
          section, under the proposer's face); × discards it for good. -->
-    <q-icon name="auto_awesome" class="suggestion-strip__lead" :title="'Suggested labels — yours to accept or discard'" />
+    <!-- ⭐ THE INNER LABELS (phase 3): the owner's PRIVATE labels on this
+         element, first — solid plates with a lock. `publish` moves one to
+         the official field (its public twin, for every reader); × takes it
+         off. Then the pending suggestions, dashed. -->
+    <q-icon name="lock" class="suggestion-strip__lead" title="Your private labels and suggestions — only you see this row" />
+    <span
+      v-for="l in mine"
+      :key="'i' + l.id"
+      class="suggestion-strip__item is-inner"
+      :class="{ 'is-busy': busy === 'i' + l.id, 'is-published': l.published }"
+      :title="chainNames(l.chain) + (l.published ? ' — published' : ' — private')"
+    >
+      <span class="suggestion-strip__chain mono">
+        <span v-if="l.chain.length > 1" class="suggestion-strip__tree">{{ l.chain.slice(0, -1).map(c => c.name).join(' › ') }} ›</span>
+        {{ l.name }}
+      </span>
+      <button v-if="!l.published" type="button" class="suggestion-strip__btn is-yes" title="Publish on this element — add it to the official labels" @click.stop.prevent="promote(l)">
+        <q-icon name="public" />
+      </button>
+      <button type="button" class="suggestion-strip__btn is-no" title="Remove this private label from the element" @click.stop.prevent="detach(l)">
+        <q-icon name="close" />
+      </button>
+    </span>
     <span
       v-for="s in rows"
       :key="s.id"
@@ -35,7 +57,7 @@
 
 <script>
 import { defineComponent, computed, ref, watch } from 'vue'
-import { requestLabels, suggestionsOf, decideSuggestion } from 'src/utils/elementLabels'
+import { requestLabels, suggestionsOf, decideSuggestion, innerOf, promoteInner, detachInner } from 'src/utils/elementLabels'
 
 export default defineComponent({
   name: 'SuggestionStrip',
@@ -50,7 +72,16 @@ export default defineComponent({
     // rail off its own row) still gets the read — it is batched and cached.
     watch(() => props.address, (a) => { if (a) requestLabels(a) }, { immediate: true })
     const rows = computed(() => suggestionsOf(props.address))
-    const chainText = (s) => s.chain.map((c) => c.name).join(' › ')
+    const mine = computed(() => innerOf(props.address))
+    const chainNames = (chain) => chain.map((c) => c.name).join(' › ')
+    const chainText = (s) => chainNames(s.chain)
+    const act = async (l, fn) => {
+      if (busy.value) return
+      busy.value = 'i' + l.id
+      try { await fn(props.address, l.id) } catch (_) { /* the plate stays */ } finally { busy.value = null }
+    }
+    const promote = (l) => act(l, promoteInner)
+    const detach = (l) => act(l, detachInner)
     const decide = async (s, accept) => {
       if (busy.value) return
       busy.value = s.id
@@ -61,7 +92,7 @@ export default defineComponent({
         busy.value = null
       }
     }
-    return { rows, busy, chainText, decide }
+    return { rows, mine, busy, chainText, chainNames, decide, promote, detach }
   }
 })
 </script>
@@ -102,6 +133,14 @@ export default defineComponent({
   overflow: hidden;
 
   &.is-busy { opacity: 0.5; pointer-events: none; }
+  // An accepted private label: a solid plate (it is attached), cooler
+  // than a public one; a published one wears the rail's own rim.
+  &.is-inner {
+    border-style: solid;
+    background: var(--grey-2);
+    .suggestion-strip__btn { border-left-style: solid; }
+  }
+  &.is-published { border-color: var(--indigo-1, var(--grey-8)); }
 }
 .suggestion-strip__chain {
   padding: 0 4px;

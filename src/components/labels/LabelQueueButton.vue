@@ -47,6 +47,17 @@
           <span class="label-queue__name">{{ j.target.name || `${j.target.kind} #${j.target.id}` }}</span>
           <span class="label-queue__state mono">{{ stateWord(j) }}</span>
         </button>
+        <!-- THE INNER TIER'S SWITCH (2026-12-04): private labeling is opt-in.
+             Turning it on plants your private label tree; from then on an
+             agent's suggestions for your things land there, for you alone. -->
+        <div class="label-queue__inner">
+          <q-icon :name="inner.enabled ? 'lock' : 'lock_open'" size="12px" />
+          <span v-if="inner.enabled">Private labels on · {{ Math.max(0, inner.labels - 1) }} in your tree</span>
+          <template v-else>
+            <span>Private labels are off</span>
+            <button type="button" class="label-queue__enable mono" :disabled="enabling" title="Plant your private label tree. Suggestions for your things will be proposed in your own vocabulary and shown only to you." @click.stop="enableInner">TURN ON</button>
+          </template>
+        </div>
       </div>
     </q-menu>
   </button>
@@ -73,6 +84,8 @@ export default defineComponent({
     const jobs = ref([])
     const counts = ref({})
     const seat = ref('ready')
+    const inner = ref({ enabled: false, labels: 0 })
+    const enabling = ref(false)
 
     const openCount = computed(() => (counts.value.queued || 0) + (counts.value.running || 0))
     const seatWord = computed(() => SEAT_WORDS[seat.value] || seat.value)
@@ -84,6 +97,7 @@ export default defineComponent({
       if (!auth.entityId) return
       loading.value = true
       try {
+        labelService.innerStatus().then((i) => { if (i?.success) inner.value = i }).catch(() => {})
         const r = await labelService.jobs({ limit: 30 })
         if (r?.success) {
           jobs.value = r.jobs || []
@@ -92,6 +106,16 @@ export default defineComponent({
         }
       } catch (_) { /* the bar never fails on its queue */ } finally {
         loading.value = false
+      }
+    }
+
+    const enableInner = async () => {
+      enabling.value = true
+      try {
+        const i = await labelService.enableInner()
+        if (i?.success) inner.value = i
+      } catch (_) { /* stays off; the next press tries again */ } finally {
+        enabling.value = false
       }
     }
 
@@ -112,7 +136,7 @@ export default defineComponent({
     watch(() => events.lastEvent, (e) => { if (e && JOB_KINDS.includes(e.kind)) load() })
     watch(() => auth.entityId, load)
 
-    return { open, loading, jobs, seat, seatWord, openCount, title, load, stateWord, rowTitle, openJob }
+    return { open, loading, jobs, seat, seatWord, openCount, title, load, stateWord, rowTitle, openJob, inner, enabling, enableInner }
   }
 })
 </script>
@@ -207,6 +231,31 @@ export default defineComponent({
   cursor: pointer;
 
   &:hover { background: var(--grey-2); }
+}
+.label-queue__inner {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: var(--grey-3);
+  border-top: 1px solid var(--grey-6);
+  font-size: 10px;
+  color: var(--grey-10);
+}
+.label-queue__enable {
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 1px solid var(--grey-8);
+  border-radius: 3px;
+  background: var(--light-cream);
+  color: var(--ink-1);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  &:disabled { opacity: 0.5; cursor: default; }
 }
 .label-queue__dot {
   flex: 0 0 6px;

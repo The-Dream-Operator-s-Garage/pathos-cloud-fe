@@ -34,6 +34,7 @@ const ALIAS = { posts: 'skeletons', files: 'entities' }
 
 const cache = reactive(new Map()) // address → rows | null
 const suggestions = reactive(new Map()) // address → pending suggestions (owner only)
+const inner = reactive(new Map()) // address → the owner's PRIVATE labels on it (owner only)
 const asked = new Set() // addresses the server has answered for
 const inflight = new Set()
 let queue = new Set()
@@ -62,6 +63,9 @@ const flush = async () => {
         const s = r?.success ? r.suggestions?.[a] : null
         if (Array.isArray(s) && s.length) suggestions.set(a, s)
         else suggestions.delete(a)
+        const p = r?.success ? r.inner?.[a] : null
+        if (Array.isArray(p) && p.length) inner.set(a, p)
+        else inner.delete(a)
       }
     } catch (_) {
       // A failed read is not cached — the next mount asks again.
@@ -118,6 +122,29 @@ export async function decideSuggestion (addr, sid, accept) {
   if (left.length) suggestions.set(a, left)
   else suggestions.delete(a)
   if (accept) refreshLabels(a)
+  return r
+}
+
+// Reactive read — the owner's PRIVATE labels on the element (the inner
+// tier). [] for everyone else: the server never sends them another's.
+export function innerOf (addr) {
+  const a = labelAddress(addr)
+  return (a && inner.get(a)) || []
+}
+
+// Move one private label on this element to its official field — its
+// public twin joins the label rail for every reader.
+export async function promoteInner (addr, labelId) {
+  const a = labelAddress(addr)
+  const r = await refService.promoteInnerLabel(a, labelId)
+  if (r?.success) refreshLabels(a)
+  return r
+}
+
+export async function detachInner (addr, labelId) {
+  const a = labelAddress(addr)
+  const r = await refService.detachInnerLabel(a, labelId)
+  if (r?.success) refreshLabels(a)
   return r
 }
 

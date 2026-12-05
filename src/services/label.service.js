@@ -1,6 +1,16 @@
 import api from './api'
 
 export const labelService = {
+  // THE INNER TIER (2026-12-04): the caller's private label tree — is it
+  // on, and turning it on (having the tree IS the opt-in).
+  async innerStatus () {
+    const { data } = await api.get('/labels/inner')
+    return data
+  },
+  async enableInner (payload = {}) {
+    const { data } = await api.post('/labels/inner', payload)
+    return data
+  },
   async jobs (params = {}) {
     // GET /label-jobs — the acting identity's labeling queue (queued /
     // running / done / failed), open jobs first. `{ status, limit }`.

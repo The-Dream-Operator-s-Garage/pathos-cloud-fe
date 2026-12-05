@@ -48,6 +48,16 @@ export const refService = {
   },
   // The second labeling section's verdict (2026-12-04): a suggestion id
   // names its element (a node or a post). Owner identity only.
+  // THE INNER TIER (2026-12-04): move one private label on one element to
+  // its official field (its public twin is attached), or take it off.
+  async promoteInnerLabel (ref, labelId) {
+    const { data } = await api.post('/refs/inner-labels/promote', { ref, labelId })
+    return data
+  },
+  async detachInnerLabel (ref, labelId) {
+    const { data } = await api.post('/refs/inner-labels/detach', { ref, labelId })
+    return data
+  },
   async decideLabelSuggestion (sid, accept) {
     const { data } = await api.post(`/refs/label-suggestions/${sid}/${accept ? 'accept' : 'discard'}`)
     return data
