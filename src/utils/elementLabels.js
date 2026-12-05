@@ -19,13 +19,22 @@
 //
 // Values: undefined = not asked yet / in flight · null = unreadable or
 // unresolvable (the server's gate) · [] = no labels · rows.
+//
+// ⭐ 2026-12-04 — THE SAME READ CARRIES THE PENDING SUGGESTIONS of the
+// elements the viewer's identity owns (`suggestions`, the second labeling
+// section — SuggestionStrip.vue). So a SEEDED element is still asked once:
+// the seed draws the labels at once, the read brings what only the server
+// knows. `decideSuggestion` accepts or discards one and re-reads the labels.
 import { reactive } from 'vue'
 import { refService } from 'src/services/ref.service'
 
 const MAX_PER_CALL = 60
+const BATCH_MS = 40
 const ALIAS = { posts: 'skeletons', files: 'entities' }
 
 const cache = reactive(new Map()) // address → rows | null
+const suggestions = reactive(new Map()) // address → pending suggestions (owner only)
+const asked = new Set() // addresses the server has answered for
 const inflight = new Set()
 let queue = new Set()
 let timer = null
@@ -47,7 +56,13 @@ const flush = async () => {
     const batch = all.slice(i, i + MAX_PER_CALL)
     try {
       const r = await refService.labels(batch)
-      for (const a of batch) cache.set(a, r?.success ? (r.labels?.[a] ?? null) : null)
+      for (const a of batch) {
+        cache.set(a, r?.success ? (r.labels?.[a] ?? null) : null)
+        asked.add(a)
+        const s = r?.success ? r.suggestions?.[a] : null
+        if (Array.isArray(s) && s.length) suggestions.set(a, s)
+        else suggestions.delete(a)
+      }
     } catch (_) {
       // A failed read is not cached — the next mount asks again.
     }
@@ -57,10 +72,13 @@ const flush = async () => {
 
 export function requestLabels (addr) {
   const a = labelAddress(addr)
-  if (!a || cache.has(a) || inflight.has(a)) return
+  if (!a || asked.has(a) || inflight.has(a)) return
   inflight.add(a)
   queue.add(a)
-  if (!timer) timer = setTimeout(flush, 0)
+  // 40ms, not 0 (2026-12-04): a feed mounts its blocks over several ticks
+  // and every seeded element now asks once — one window gathers them into
+  // one or two calls instead of a dozen.
+  if (!timer) timer = setTimeout(flush, BATCH_MS)
 }
 
 // Reactive read — call inside a computed / render.
@@ -79,7 +97,28 @@ export function refreshLabels (addr) {
   if (!a) return
   inflight.delete(a)
   cache.delete(a)
+  asked.delete(a)
   requestLabels(a)
+}
+
+// Reactive read — the element's pending suggestions ([] for anyone but
+// its owner, and before the read lands).
+export function suggestionsOf (addr) {
+  const a = labelAddress(addr)
+  return (a && suggestions.get(a)) || []
+}
+
+// ✓ / × on one suggestion. The row leaves the strip at once; an accept
+// re-reads the element's labels so every panel showing it draws the plate.
+export async function decideSuggestion (addr, sid, accept) {
+  const a = labelAddress(addr)
+  const r = await refService.decideLabelSuggestion(sid, accept)
+  if (!r?.success) return r
+  const left = (suggestions.get(a) || []).filter((s) => s.id !== sid)
+  if (left.length) suggestions.set(a, left)
+  else suggestions.delete(a)
+  if (accept) refreshLabels(a)
+  return r
 }
 
 // ── THE STRIP'S HIDE SWITCH ("as this occupies space, add a button … that

@@ -117,19 +117,32 @@
       <div class="element-card__byline-row element-card__rail-row">
         <div class="element-card__rail" :class="{ 'is-empty': !bundles.length && !$slots.rail }">
           <slot name="rail">
-            <LabelBundleRail :labels="labels" />
+            <LabelBundleRail :labels="railLabels" />
           </slot>
         </div>
         <slot name="rail-end" />
       </div>
+
+      <!-- ⭐ 2026-12-04 — THE SECOND LABELING SECTION, under the rail: the
+           labels an agent proposed for this element, shown to its owner
+           alone (SuggestionStrip). A card that hands in its `address` gets
+           it; an accepted label moves up into the rail. -->
+      <SuggestionStrip
+        v-if="address"
+        class="element-card__suggested"
+        :address="address"
+        @decided="onDecided"
+      />
     </div>
   </div>
 </template>
 
 <script>
-import { defineComponent, computed } from 'vue'
+import { defineComponent, computed, ref } from 'vue'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import LabelBundleRail from 'src/components/labels/LabelBundleRail.vue'
+import SuggestionStrip from 'src/components/labels/SuggestionStrip.vue'
+import { labelsOf } from 'src/utils/elementLabels'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import { kindFor } from 'src/utils/kinds'
 import { labelBundles } from 'src/utils/labelBundles'
@@ -141,7 +154,7 @@ const momentKind = kindFor('moments')
 
 export default defineComponent({
   name: 'CardByline',
-  components: { EntityAvatar, OrgLogoChip, LabelBundleRail },
+  components: { EntityAvatar, OrgLogoChip, LabelBundleRail, SuggestionStrip },
   props: {
     // The WHO: an identity card ({ id, display_name, username, photo?,
     // affiliations?, pioneer? }) or null.
@@ -149,7 +162,9 @@ export default defineComponent({
     // The WHEN: { id?, datetime, place?, title? } or null.
     when: { type: Object, default: null },
     // The WHAT: label rows ({ id, name, chain?, system_label?, owner? }).
-    labels: { type: Array, default: () => [] }
+    labels: { type: Array, default: () => [] },
+    // The element's address — turns on the second labeling section.
+    address: { type: String, default: '' }
   },
   setup (props, { slots }) {
     const flyouts = useFlyoutViewersStore()
@@ -162,7 +177,16 @@ export default defineComponent({
 
     const momentStyle = { '--kind-accent': momentKind.color, '--kind-ink': momentKind.ink }
 
-    const bundles = computed(() => labelBundles(props.labels))
+    // The rail draws the card's own rows until its owner accepts a
+    // suggestion; from then on the fresh, attributed read (elementLabels)
+    // speaks, so the new plate appears under its proposer's face.
+    const accepted = ref(false)
+    const onDecided = ({ accept }) => { if (accept) accepted.value = true }
+    const railLabels = computed(() => {
+      const live = accepted.value && props.address ? labelsOf(props.address) : null
+      return Array.isArray(live) ? live : props.labels
+    })
+    const bundles = computed(() => labelBundles(railLabels.value))
 
     // A seat badge → its ORG_MEMBER instance's window (an outsider sees the
     // locked face — doctrine); the org's window when the row can't be read.
@@ -174,12 +198,15 @@ export default defineComponent({
       if (org?.entity_id) flyouts.spawnEntity({ id: org.entity_id, display_name: org.name })
     }
 
-    return { authorName, hasWho, momentStyle, bundles, roleBadgeGlyph, roleBadgeTitle, openRoleBadge }
+    return { authorName, hasWho, momentStyle, bundles, railLabels, onDecided, roleBadgeGlyph, roleBadgeTitle, openRoleBadge }
   }
 })
 </script>
 
 <style lang="scss" scoped>
+// The second labeling section sits one row under the rail, in the rail's
+// own inset (2026-12-04).
+.element-card__suggested { margin-top: 2px; }
 // ── THE BAND (`.post-square__byline`, its 2026-10-16 dials) ──────────────
 // `--row-h` 20 (16 until 2026-10-17): every box inside derives from it, so
 // tune the two dials, nothing else. 4px under the cap's rule, 1px above the

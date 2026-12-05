@@ -37,7 +37,7 @@
     </template>
 
     <template #byline>
-      <CardByline :author="author" :when="when" :labels="post.labels || []" />
+      <CardByline :author="author" :when="when" :labels="post.labels || []" :address="post.path || ''" />
     </template>
 
     <template #pit>

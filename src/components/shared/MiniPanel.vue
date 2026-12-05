@@ -80,6 +80,11 @@
            row under the head (MiniLabelStrip). Drawn when there are labels
            and the viewer has not hidden them with the head's switch. -->
       <MiniLabelStrip v-if="stripShown" class="mini-panel__strip" :labels="labelRows" />
+      <!-- ⭐ 2026-12-04 — THE SECOND LABELING SECTION: labels an agent
+           proposed, for the element's owner to accept or discard
+           (SuggestionStrip — it draws nothing for anyone else). It takes
+           the label strip's own inset. -->
+      <SuggestionStrip v-if="address" class="mini-panel__strip mini-panel__strip--suggested" :address="address" />
 
       <div
         v-if="$slots.body"
@@ -100,6 +105,7 @@
 import { defineComponent, computed, ref, shallowRef, reactive, provide, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import MiniLabelStrip from './MiniLabelStrip.vue'
+import SuggestionStrip from 'src/components/labels/SuggestionStrip.vue'
 import { kindFor } from 'src/utils/kinds'
 import { elementTarget } from 'src/utils/elementTarget'
 import { openInSideViewer } from 'src/stores/flyoutViewers'
@@ -118,7 +124,7 @@ const attributed = (rows) => rows.every((l) => l && (l.system_label || 'added_by
 
 export default defineComponent({
   name: 'MiniPanel',
-  components: { MiniLabelStrip },
+  components: { MiniLabelStrip, SuggestionStrip },
   inheritAttrs: false,
   props: {
     // A DOOR: a press on the panel opens its element in the side viewer

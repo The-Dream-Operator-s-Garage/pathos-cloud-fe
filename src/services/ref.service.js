@@ -46,6 +46,12 @@ export const refService = {
     const { data } = await api.get('/refs/labels', { params: { addresses: addresses.join(',') } })
     return data
   },
+  // The second labeling section's verdict (2026-12-04): a suggestion id
+  // names its element (a node or a post). Owner identity only.
+  async decideLabelSuggestion (sid, accept) {
+    const { data } = await api.post(`/refs/label-suggestions/${sid}/${accept ? 'accept' : 'discard'}`)
+    return data
+  },
 
   // THREADS (2026-10-07) — comments + forks of ANY element, read off the
   // one chain path the server's holder rule picks (threadService). Paged:

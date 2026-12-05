@@ -1461,6 +1461,17 @@
                 </div>
               </div>
             </div>
+            <!-- ⭐ 2026-12-04 — THE SECOND LABELING SECTION: the labels an agent
+                 proposed for this post, under its label rail, for its AUTHOR
+                 alone (SuggestionStrip draws nothing for anyone else, so the
+                 card keeps its height for every other reader). An accepted
+                 label joins the rail on the next read of the feed row. -->
+            <SuggestionStrip
+              v-if="item.skeleton_path"
+              class="post-square__suggested"
+              :address="item.skeleton_path"
+              @decided="onSuggestionDecided(item, $event)"
+            />
             <!-- THE CARD'S FRIEZE PAIR (2026-08-07, user ask) — the platform's
                  crown motif at the size the floating media viewer runs it
                  (`slim`), trimmed a further fifth, standing where the card's two
@@ -1833,6 +1844,7 @@ import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 // The cap's EDIT door (2026-09-23) asks who is acting — the grid's own gate.
 import { useAuthStore } from 'src/stores/auth'
 import CommentMaker from 'src/components/comments/CommentMaker.vue'
+import SuggestionStrip from 'src/components/labels/SuggestionStrip.vue'
 import PostMicro from 'src/components/posts/PostMicro.vue'
 // The cap chips a post's PARENT, which may be a post, a node or some other
 // element — so it reaches for the generic chip rather than PostMicro.
@@ -1930,7 +1942,7 @@ const KIND_ICONS = {
 
 export default defineComponent({
   name: 'FeedStream',
-  components: { EntityAvatar, OrgLogoChip, PostMicro, MicroChip, MarkdownBody, FeedHeadBox, ConversationPicker, CommentMaker, FeedElement },
+  components: { EntityAvatar, OrgLogoChip, PostMicro, MicroChip, MarkdownBody, FeedHeadBox, ConversationPicker, CommentMaker, FeedElement, SuggestionStrip },
   props: {
     // The posts whose flyout VIEWERS are open right now (2026-08-17, the
     // fusion — it was a single `selectedId` while the feed owned one box).
@@ -3437,6 +3449,13 @@ export default defineComponent({
     const chained = (item) => (item.labels || []).filter(l => l.chain?.length)
     const labelPaths = (item) => utilLabelPaths(chained(item))
     const labelBundles = (item) => utilLabelBundles(chained(item))
+    // The second labeling section's ✓ (2026-12-04): the accepted label joins
+    // this row's rail at once; the next feed read brings its attribution.
+    const onSuggestionDecided = (item, { accept, suggestion }) => {
+      if (!accept || !suggestion?.label) return
+      if ((item.labels || []).some(l => l.id === suggestion.label.id)) return
+      item.labels = [...(item.labels || []), { ...suggestion.label, chain: suggestion.chain, system_label: false }]
+    }
     const bundleOrigin = (b) => utilBundleOrigin(b, authorName)
 
     // What the card renders. `body` is the WHOLE markdown body, present
@@ -3511,6 +3530,7 @@ export default defineComponent({
       togglePin,
       labelPaths,
       labelBundles,
+      onSuggestionDecided,
       bundleOrigin,
       postBody,
       LENS_OPTS,
@@ -3594,6 +3614,9 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
+// The second labeling section under the card's byline (2026-12-04): the
+// byline's own side inset, one thin row.
+.post-square__suggested { padding: 2px 6px 0; }
 // Head band + one scrolling well, filling the container between its frieze
 // edges. The pane never grows the page — everything past the fold scrolls
 // inside the well.
