@@ -11,5 +11,12 @@ export const walletService = {
   async transfer ({ toEntityId, amount, memo, forRef }) {
     const { data } = await api.post('/wallet/transfer', { toEntityId, amount, memo, forRef })
     return data
+  },
+
+  // DOG lent by the treasury while prices are provisional (the install
+  // must allow it: DOG_TEST_LOANS=1). → { tx, balance }
+  async testLoan (amount) {
+    const { data } = await api.post('/wallet/test-loan', { amount })
+    return data
   }
 }

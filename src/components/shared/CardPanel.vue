@@ -43,6 +43,10 @@
     >
       <slot name="pit" />
     </div>
+    <!-- THE AGENT SEAT (2026-12-06) — between the pit and the foot, only
+         where the host seats one (`cardAgentSeat`, SideElementView) and only
+         on a node; the seat itself stays out when no conversion takes it. -->
+    <AgentSeat v-if="agentSeat && isNode" :address="address" @changed="agentSeat.changed()" />
     <div class="element-card__hairline" aria-hidden="true" />
     <slot name="foot" />
     <div v-if="$slots.storey" class="element-card__storey">
@@ -53,13 +57,16 @@
 </template>
 
 <script>
-import { defineComponent, computed, ref, provide } from 'vue'
+import { defineComponent, defineAsyncComponent, computed, ref, provide, inject } from 'vue'
 import ConversationPicker from 'src/components/chat/ConversationPicker.vue'
 import { kindFor } from 'src/utils/kinds'
 
 export default defineComponent({
   name: 'CardPanel',
-  components: { ConversationPicker },
+  components: {
+    ConversationPicker,
+    AgentSeat: defineAsyncComponent(() => import('src/components/viewer/AgentSeat.vue'))
+  },
   inheritAttrs: false,
   props: {
     // The element kind — a kinds.js prefix ('nodes') or slug ('node').
@@ -94,7 +101,12 @@ export default defineComponent({
     }
     provide('cardShare', openShare)
 
-    return { kindStyle, panelClass, shareOpen, shareRef }
+    // THE AGENT SEAT — a host that seats a conversion agent in its cards
+    // provides `{ changed }` (SideElementView); everywhere else: none.
+    const agentSeat = inject('cardAgentSeat', null)
+    const isNode = computed(() => /^nodes\//.test(props.address || ''))
+
+    return { kindStyle, panelClass, shareOpen, shareRef, agentSeat, isNode }
   }
 })
 </script>

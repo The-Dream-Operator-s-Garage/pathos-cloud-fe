@@ -341,6 +341,12 @@ export default defineComponent({
     // element opens on its element face.
     const skeletonOn = ref(false)
     provide('cardSkeletonFace', { on: skeletonOn, toggle: () => { skeletonOn.value = !skeletonOn.value } })
+    // ⭐ 2026-12-06 — THE AGENT SEAT (user ask: "an agent seat on the
+    // sideviewer's viewer interface only … in between the content container
+    // and the footer container"): the card panel mounts `AgentSeat` only
+    // where this seam is provided. The agent's step comments land in THIS
+    // thread, so a filed step re-reads it.
+    provide('cardAgentSeat', { changed: () => reload() })
 
     const section = ref(props.initialSection === 'forks' ? 'forks' : 'comments')
     const totals = ref({ comments: null, forks: null })

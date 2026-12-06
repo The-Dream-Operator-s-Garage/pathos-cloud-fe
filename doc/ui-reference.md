@@ -493,6 +493,24 @@ passing one.
 because the footer's hub disc rises about 20px into every dock's bottom-centre
 strip.
 
+**The agent seat (2026-12-06).** `components/viewer/AgentSeat.vue` — a band
+between a card's pit and its foot hairline, mounted by `shared/CardPanel.vue`
+only where the host provides `cardAgentSeat` (`SideElementView` does; the
+feed, windows and minis do not) and only on a `nodes/…` address; it renders
+nothing unless `GET /conversions?ref=` returns offers (a file some
+conversion takes). Head: the agent's name + state light (`ready` green /
+`away` amber / grey), one key per offered conversion, the DOG balance. A key
+→ `quoting` (spinner, cancel) → the QUOTE (`[data-test=agent-seat-quote]`:
+one row per chain step with its basis badge `proved` / `declared` / `not
+priced`, ceiling in GFLOP, price; the total; **Accept and pay** / **Decline**;
+`N DOG short` + **Borrow (test loan)** when the purse is short and loans are
+on) → progress (`agent-seat-progress`: a row per step, the operation's chip,
+predicted cost, price) → done (`agent-seat-done`: chips of the text / audio /
+transcription, charged and returned). It polls the order every 2 s while it
+moves and emits `changed` after each filed step, which re-reads the side
+viewer's thread (the agent's step comments). No text field, by design:
+`docs/concepts/conversions.md` § Guards. Witness `flow-agent-seat.mjs`.
+
 **The transcript offer (2026-12-06).** `components/capture/TranscriptTray.vue`
 sits under the label tray in `CaptureDock`: one row per VOICE take kept this
 sitting (`onCreated` with icon `mic` → `stores/transcripts.js` `offer`). The
