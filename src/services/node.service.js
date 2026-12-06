@@ -91,6 +91,21 @@ export const nodeService = {
     return data
   },
 
+  // ── Transcription (2026-12-06) — an audio / video node, heard ──────
+  // Ask the transcriber seat → 202 { status, transcriber: asked|away, job_id }
+  // (409 when no seat is configured: transcriber 'off').
+  async requestTranscript (nodeId, app = 'pathos.cloud') {
+    const { data } = await api.post(`/nodes/${nodeId}/transcript/request`, { app })
+    return data
+  },
+  // { status: none|queued|running|done|failed, transcriber, error?,
+  //   transcription?: { id, path, text, markdown, speakers, duration_ms,
+  //   engine, operation: { predicted_gflop, wall_ms, peak_mb, … } } }
+  async transcript (nodeId) {
+    const { data } = await api.get(`/nodes/${nodeId}/transcript`)
+    return data
+  },
+
   // ── Node-side comment / fork / children / versions ─────────
   // A comment or fork on a node creates a POST instance whose PARENT slot
   // points at this specific node version. Listing children walks the

@@ -60,6 +60,8 @@
       <!-- Talavero's label suggestions on this sitting's captures (2026-10-14) —
            under the tabs: the footer's hub disc covers the floor's centre. -->
       <LabelSuggestionTray :node-ids="receiptIds" />
+      <!-- The transcript offer on this sitting's voice takes (2026-12-06). -->
+      <TranscriptTray :node-ids="receiptIds" />
 
       <div class="dock-body capture-body">
         <CameraFace v-if="store.mode === 'camera'" key="camera" @created="onCreated" />
@@ -88,6 +90,8 @@ import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import LabelSuggestionTray from 'src/components/labels/LabelSuggestionTray.vue'
 import { useLabelSuggestionsStore } from 'src/stores/labelSuggestions'
+import TranscriptTray from './TranscriptTray.vue'
+import { useTranscriptsStore } from 'src/stores/transcripts'
 import CameraFace from './CameraFace.vue'
 import RecorderFace from './RecorderFace.vue'
 import NotepadFace from './NotepadFace.vue'
@@ -96,7 +100,7 @@ import { useWindowsStore } from 'src/stores/windows'
 
 export default defineComponent({
   name: 'CaptureDock',
-  components: { FriezeChecker, MicroChip, LabelSuggestionTray, CameraFace, RecorderFace, NotepadFace },
+  components: { FriezeChecker, MicroChip, LabelSuggestionTray, TranscriptTray, CameraFace, RecorderFace, NotepadFace },
   emits: ['created'],
   setup (props, { emit }) {
     const store = useCaptureStore()
@@ -115,10 +119,14 @@ export default defineComponent({
     // labels only while he can answer (`labeling`, 2026-10-29) — and never
     // for a note's later VERSIONS (`history`), minted by PUT.
     const suggestions = useLabelSuggestionsStore()
+    const transcripts = useTranscriptsStore()
     const receiptIds = computed(() => store.receipts.map(r => r.id))
     const onCreated = (nodes, icon, labeling = false) => {
       for (const n of nodes || []) store.pushReceipt({ id: n.id, path: n.path, icon: icon || 'adjust' })
       if (labeling && icon !== 'history') suggestions.track(nodes, icon || 'adjust')
+      // A voice take: offer its transcript, right when it is kept. Nothing
+      // is asked of the transcriber until the person says yes.
+      if (icon === 'mic') transcripts.offer(nodes, 'mic')
       emit('created', nodes)
     }
 

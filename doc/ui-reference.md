@@ -493,6 +493,20 @@ passing one.
 because the footer's hub disc rises about 20px into every dock's bottom-centre
 strip.
 
+**The transcript offer (2026-12-06).** `components/capture/TranscriptTray.vue`
+sits under the label tray in `CaptureDock`: one row per VOICE take kept this
+sitting (`onCreated` with icon `mic` → `stores/transcripts.js` `offer`). The
+row is the take's nano chip + `transcript` + **yes / no**; nothing is asked
+of the transcriber until yes (`accept` → `POST /nodes/:id/transcript/request`).
+Then `listening…` (or `in line · the transcriber is away`), then the
+transcript's chip (the TEXT node the seat shared), the record's chip (the
+`TRANSCRIPTION` instance) and the cost readout `5,015 GFLOP · 5.1 s` —
+predicted cost · measured wall time, the full figures in its title. A
+failure names itself (`no speech heard`, `no transcriber here`) with a
+retry. `no` removes the row and files nothing. The store listens for
+`transcript.ready` in a detached scope and polls every 6 s while a row
+waits. Witness: `flow-transcript.mjs` (19).
+
 **A node is tracked only when its upload asked (2026-10-29):** the dock reads
 the response's `labeling`. With the agents away it is false, so no row appears
 and the uploader's finished tab leaves as before. The capture faces pass it up
