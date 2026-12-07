@@ -31,8 +31,9 @@
       :key="d.id"
       type="button"
       class="flyout-top-dock__btn nasalization"
-      :class="{ 'is-open': d.open, 'is-dragging': dragId === d.id }"
-      :style="{ left: d.cx + 'px' }"
+      :class="{ 'is-open': d.open, 'is-dragging': dragId === d.id, 'is-snapped': !!snapW[d.id] }"
+      :data-id="d.id"
+      :style="placeOf(d)"
       :title="(d.open ? 'Park ' : 'Open ') + d.name + ' — drag to move it along the bar'"
       :aria-expanded="d.open ? 'true' : 'false'"
       @pointerdown="down($event, d)"
@@ -41,6 +42,7 @@
       @pointercancel="cancel"
       @keydown="key($event, d)"
     >
+      <span class="flyout-top-dock__edge" aria-hidden="true" />
       <q-icon name="drag_indicator" size="13px" class="flyout-top-dock__grip" />
       <q-icon :name="d.icon" size="12px" class="flyout-top-dock__glyph" />
       <span class="flyout-top-dock__name">{{ d.name }}</span>
@@ -49,7 +51,7 @@
 </template>
 
 <script>
-import { defineComponent, computed, ref, watch, nextTick, onBeforeUnmount } from 'vue'
+import { defineComponent, computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
 import { dockedRectOf, clampDockX, measureDock } from 'src/composables/useTopDock'
@@ -78,6 +80,55 @@ export default defineComponent({
     // A window just attached (or a reload brought one back docked) — the
     // rail and the side viewer may have moved since the last measure.
     watch(() => docks.value.length, () => nextTick(() => measureDock()))
+
+    // ── ⭐ THE JIGSAW PLACE (2026-12-05 — _tokens.scss `--jig-shape-4`, the
+    // asks there): each button is a whole number of board cells wide and its
+    // left edge stands on a board column line, so its square-wave sides match
+    // the checker around it and two buttons brought side by side lock tooth
+    // into notch. The board is anchored at its right edge (MediaTabsBar
+    // `.media-tabs__checker`), so the grid is counted from there. The width
+    // is the content's, measured (grip + glyph + gaps + the name's full
+    // `scrollWidth` + the snapped pads), rounded UP to the cell, capped at the old 200px
+    // ceiling rounded DOWN; the left is the window's centre less half that,
+    // rounded to the nearest column — a slide moves in whole cells. Until a
+    // button is measured it stands centred as before (`translateX(-50%)`).
+    const cellPx = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--media-tabs-check-cell')) || 5
+    const boardR = ref(0)
+    const readBoard = () => {
+      const b = document.querySelector('.media-tabs__checker')
+      boardR.value = b ? b.getBoundingClientRect().right : document.documentElement.clientWidth
+    }
+    const snapW = ref({})
+    const snapDocks = () => {
+      readBoard()
+      const c = cellPx()
+      const cap = Math.floor(200 / c) * c
+      const out = {}
+      document.querySelectorAll('.flyout-top-dock__btn').forEach((b) => {
+        const cs = getComputedStyle(b)
+        const gap = parseFloat(cs.columnGap) || 0
+        const kids = [...b.children].filter((k) => !k.classList.contains('flyout-top-dock__edge')) // the edge is absolute: no width in the row
+        const name = b.querySelector('.flyout-top-dock__name')
+        const w = kids.reduce((sum, k) => sum + (k === name ? k.scrollWidth : k.offsetWidth), 0) +
+          gap * Math.max(0, kids.length - 1) + 2 * (c + 4) // the SNAPPED pads (`--jig-d` + 4px a side: the notch + the 3px coin edge + 1), not the ones it wears before
+        out[b.dataset.id] = Math.min(cap, Math.ceil((w + 1) / c) * c) // +1: scrollWidth rounds, a sub-pixel short of the text draws an ellipsis
+      })
+      snapW.value = out
+    }
+    const placeOf = (d) => {
+      const w = snapW.value[d.id]
+      if (!w || !boardR.value) return { left: d.cx + 'px' }
+      const c = cellPx()
+      const left = boardR.value - Math.round((boardR.value - (d.cx - w / 2)) / c) * c
+      return { left: left + 'px', width: w + 'px' }
+    }
+    watch(() => docks.value.map((d) => d.id + '|' + d.name + '|' + d.open).join(','), () => { nextTick(snapDocks) })
+    onMounted(() => {
+      window.addEventListener('resize', readBoard)
+      nextTick(snapDocks)
+      document.fonts?.ready?.then(snapDocks) // the name's width is the webfont's
+    })
+    onBeforeUnmount(() => window.removeEventListener('resize', readBoard))
 
     // ── the press: toggle or slide ──────────────────────────────────
     const dragId = ref(null)
@@ -142,7 +193,7 @@ export default defineComponent({
       store.setRect(v.id, { ...v.rect, x: clampDockX(d.x + step, d.w) })
     }
 
-    return { docks, dragId, down, move, up, cancel, key }
+    return { docks, dragId, snapW, placeOf, down, move, up, cancel, key }
   }
 })
 </script>
@@ -205,6 +256,56 @@ export default defineComponent({
     cursor: grabbing;
     border-color: var(--teal-13, #1de9b6);
   }
+}
+
+// ── ⭐ THE JIGSAW BUTTONS (2026-12-05, user asks: the elements in the frieze
+// as "a horizontal tetris puzzle with the shape of the checkers behind, like
+// a square wave … they fit each other's "z" shape perfectly well, like a
+// teselado" — "the grey ones … the dents perfectly square and perfectly
+// match the checkered frieze behind"). Snapped (the script's `placeOf`),
+// the button drops the centring transform, its round corners and its
+// border, and is cut by `--jig-shape-4`: four cells tall (the frieze's
+// inner span — its rows ARE the board's rows), square-wave sides of
+// one-cell teeth and notches. The pads clear the notches. Open or parked,
+// the cut is the same.
+// ⭐ THE COIN EDGE (same day, user ask: "add a subtle top and bottom border
+// to those grey buttons and then for the side borders … thicker so they
+// look thick but smooth, like a coin or some plaque", then "add the same
+// new texture on the sides to the top and bottom borders"): the whole
+// outline is a 3px bevel of three 1px bands (`--jig-band-4-*`), dark grey-7
+// outside, grey-5 body, a white highlight where the edge meets the face —
+// the button's `::after` / `::before` and the `__edge` span's `::before`.
+// (The top and bottom were one flat grey-5 line each for one ask.) A drag
+// lights the outer band teal (the border's old cue).
+.flyout-top-dock__btn.is-snapped {
+  transform: none;
+  justify-content: center;
+  padding: 0 calc(var(--jig-d) + 4px);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: var(--jig-shape-4);
+  background: var(--dock-btn-face, var(--grey-4, #e0e0e0));
+  &:hover { --dock-btn-face: var(--grey-3, #eeeeee); }
+
+  &::before,
+  &::after,
+  .flyout-top-dock__edge::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  &::after { background: var(--grey-7, #757575); clip-path: var(--jig-band-4-outer); }
+  &::before { background: var(--grey-5, #bdbdbd); clip-path: var(--jig-band-4-mid); }
+  .flyout-top-dock__edge::before { background: rgba(255, 255, 255, 0.75); clip-path: var(--jig-band-4-inner); }
+  &.is-dragging::after { background: var(--teal-13, #1de9b6); }
+}
+// The edge span is a positioning box only; off the snap it draws nothing.
+.flyout-top-dock__edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .flyout-top-dock__grip {

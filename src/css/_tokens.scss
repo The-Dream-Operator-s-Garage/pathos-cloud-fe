@@ -6,6 +6,71 @@
 // global `str-slice`/`inspect` are deprecated in Dart Sass ≥ 1.80).
 @use 'sass:string';
 @use 'sass:meta';
+
+// ── THE JIGSAW EDGE (2026-12-05 — see `--jig-shape` below) ──────────────────
+// The outline of a parked tab: its left and right sides are SQUARE WAVES,
+// every tooth and every notch exactly one checker cell square, so a tab's
+// right side and its neighbour's left side lock into each other with no gap,
+// along the board's own grid lines. Three cells tall. `$i` insets the sides
+// (0 = the cut, 1px = the rim's inner edge), `$top` / `$bot` the top and
+// bottom edges on their own (the rim leaves the top open: the tab hangs from
+// the rail's rim, which already draws that line). Right side: teeth on rows
+// 0 and 2. Left side: a tooth on row 1 — the notch its left neighbour's
+// right side leaves.
+@function jig-points($i, $top, $bot) {
+  $d: var(--jig-d);
+  $c: var(--media-tabs-check-cell);
+  @return 'calc(#{$d} + #{$i}) #{$top}, '
+    + 'calc(100% - #{$i}) #{$top}, '
+    + 'calc(100% - #{$i}) calc(#{$c} - #{$i}), '
+    + 'calc(100% - #{$d} - #{$i}) calc(#{$c} - #{$i}), '
+    + 'calc(100% - #{$d} - #{$i}) calc(2 * #{$c} + #{$i}), '
+    + 'calc(100% - #{$i}) calc(2 * #{$c} + #{$i}), '
+    + 'calc(100% - #{$i}) calc(100% - #{$bot}), '
+    + 'calc(#{$d} + #{$i}) calc(100% - #{$bot}), '
+    + 'calc(#{$d} + #{$i}) calc(2 * #{$c} - #{$i}), '
+    + '#{$i} calc(2 * #{$c} - #{$i}), '
+    + '#{$i} calc(#{$c} + #{$i}), '
+    + 'calc(#{$d} + #{$i}) calc(#{$c} + #{$i})';
+}
+// THE FOUR-ROW PIECE (2026-12-05, the parked stack strip's chips — they fill
+// the frieze's 20px inner span, so their rows ARE the board's rows): right
+// teeth on rows 0 and 2, left teeth on rows 1 and 3. Same `$i` / `$top` /
+// `$bot` as above.
+@function jig-points-4($i, $top, $bot) {
+  $d: var(--jig-d);
+  $c: var(--media-tabs-check-cell);
+  @return 'calc(#{$d} + #{$i}) #{$top}, '
+    + 'calc(100% - #{$i}) #{$top}, '
+    + 'calc(100% - #{$i}) calc(#{$c} - #{$i}), '
+    + 'calc(100% - #{$d} - #{$i}) calc(#{$c} - #{$i}), '
+    + 'calc(100% - #{$d} - #{$i}) calc(2 * #{$c} + #{$i}), '
+    + 'calc(100% - #{$i}) calc(2 * #{$c} + #{$i}), '
+    + 'calc(100% - #{$i}) calc(3 * #{$c} - #{$i}), '
+    + 'calc(100% - #{$d} - #{$i}) calc(3 * #{$c} - #{$i}), '
+    + 'calc(100% - #{$d} - #{$i}) calc(100% - #{$bot}), '
+    + '#{$i} calc(100% - #{$bot}), '
+    + '#{$i} calc(3 * #{$c} + #{$i}), '
+    + 'calc(#{$d} + #{$i}) calc(3 * #{$c} + #{$i}), '
+    + 'calc(#{$d} + #{$i}) calc(2 * #{$c} - #{$i}), '
+    + '#{$i} calc(2 * #{$c} - #{$i}), '
+    + '#{$i} calc(#{$c} + #{$i}), '
+    + 'calc(#{$d} + #{$i}) calc(#{$c} + #{$i})';
+}
+// A band of the four-row outline between two insets — `$from` to `$to`
+// px in from every edge, the stepped sides and the top and bottom alike
+// (2026-12-05: the coin edge runs all the way round). One evenodd polygon: the outer contour, back to its first
+// point, the inner contour, back to its first point (the bridge between
+// them is walked twice, so it has no area).
+@function jig-ring-4($from, $to) {
+  @return 'polygon(evenodd, #{jig-points-4($from, $from, $from)}, calc(var(--jig-d) + #{$from}) #{$from}, '
+    + '#{jig-points-4($to, $to, $to)}, calc(var(--jig-d) + #{$to}) #{$to})';
+}
+// The same band on the three-row tab outline (MediaTabsBar's parked tabs).
+@function jig-ring($from, $to) {
+  @return 'polygon(evenodd, #{jig-points($from, $from, $from)}, calc(var(--jig-d) + #{$from}) #{$from}, '
+    + '#{jig-points($to, $to, $to)}, calc(var(--jig-d) + #{$to}) #{$to})';
+}
 // ──────────────────────────────────────────────────────────────
 // DESIGN TOKENS — pathos.cloud, faithful port of the old aesthetic
 //
@@ -2616,8 +2681,21 @@ $warning:   #F2C037;
   // dock's buttons, the grips' ovals) reads `--media-tabs-frieze-h`, so it
   // grew the same 3px with no restatement. Keep the inner span a multiple
   // of the cell or the bottom row is cut.
-  --media-tabs-band: calc(25px - var(--media-tabs-rim));
-  --media-tabs-check-cell: 6px;
+  // ⭐ 31px TOTAL SINCE 2026-12-05 (user ask: "turn the header checker frieze
+  // bar pattern into 4 tiles high instead of 3 … just like the footer
+  // checkered frieze bar. Adapt the inner component's height accordingly"):
+  // the inner span is FOUR cells = 24px, the full `--nav-band-check` tile
+  // top to bottom, like the footer board. coat 2 · [rule 1 · 6 · 6 · 6 · 6 ·
+  // rule 1] · coat 2 · rim 1 = 31. The inner elements follow through
+  // `--media-tabs-frieze-h` (20 → 26) as before.
+  // ⭐ 27px TOTAL, 5px CELLS SINCE 2026-12-05 PM (user ask: "make the
+  // checkered tiles of the header nav bar slightly smaller than the footer
+  // nav bar ones so the header bar remains slightly thinner than the
+  // footer"): four rows of 5px (the footer's are ~6.25) = a 20px span.
+  // coat 2 · [rule 1 · 5 · 5 · 5 · 5 · rule 1] · coat 2 · rim 1 = 27,
+  // under the footer bar's 32. `--media-tabs-frieze-h` 26 → 22.
+  --media-tabs-band: calc(27px - var(--media-tabs-rim));
+  --media-tabs-check-cell: 5px;
   // ⚠ THE `+ Npx` IS THE RIM, and the two must move together. The band is
   // `border-box`, so its `height` has to carry the rim's own pixels or the
   // FACE thins by exactly what the rim gains; and this token is what every
@@ -2744,6 +2822,40 @@ $warning:   #F2C037;
   --media-tabs-hex-w: 48px;
   --media-tabs-sep: 4px;
   --media-tabs-pair-w: 40px;
+  // ⭐ THE JIGSAW EDGE (2026-12-05, user asks: the parked tabs' sides as "a
+  // horizontal tetris puzzle with the shape of the checkers behind, like a
+  // square wave … when an item is next to the other, they fit each other's
+  // "z" shape perfectly well, like a teselado", then "make sure the dents of
+  // the puzzle pieces are perfectly square and perfectly match the shape of
+  // the checkered frieze behind"). Desktop parked tabs (MediaTabsBar
+  // `.media-tabs__tab`, ≥601px) wear `--jig-shape` as their clip-path and
+  // the coin edge (`--jig-band-*`, below) round the cut. Teeth and
+  // notches are one checker cell square (`--jig-d` = the cell), the tab is
+  // three cells tall (15px, the `--media-tabs-park-h` hang), neighbours overlap by one cell with no seam, and the
+  // tabs' widths are whole cells (the component snaps them) laid from the
+  // rail's right edge, where the board is anchored too — so every step of a
+  // tab's outline stands on one of the board's column lines.
+  --jig-d: var(--media-tabs-check-cell);
+  --jig-shape: polygon(#{string.unquote(jig-points(0px, 0px, 0px))});
+  // The parked tabs wear the coin edge too, all round (same sitting: "and
+  // also at the hanging tabs sticking below the header, all around them") —
+  // the three-row outline's bands, painted as the dock buttons' are.
+  --jig-band-outer: #{string.unquote(jig-ring(0px, 1px))};
+  --jig-band-mid: #{string.unquote(jig-ring(1px, 2px))};
+  --jig-band-inner: #{string.unquote(jig-ring(2px, 3px))};
+  // The four-row outline (the frieze's whole 20px span): the top dock's
+  // buttons (FlyoutTopDock) and, on the feed's rails, Back, the parked stack
+  // strip and Forward.
+  --jig-shape-4: polygon(#{string.unquote(jig-points-4(0px, 0px, 0px))});
+  // ⭐ THE COIN EDGE (2026-12-05, user ask on the top dock's buttons: "for
+  // the side borders … making them thicker so they look thick but smooth,
+  // like a coin or some plaque", then "add the same new texture on the sides
+  // to the top and bottom borders"): three 1px bands all the way round the
+  // outline, painted dark → mid → light from the outside in (FlyoutTopDock),
+  // so the 3px edge reads as a rounded rim catching the light.
+  --jig-band-4-outer: #{string.unquote(jig-ring-4(0px, 1px))};
+  --jig-band-4-mid: #{string.unquote(jig-ring-4(1px, 2px))};
+  --jig-band-4-inner: #{string.unquote(jig-ring-4(2px, 3px))};
   --rail-lip-cast:
     inset 2px 0 2px -1px rgba(var(--ink-rgb-deep), 0.30),
     inset -2px 0 2px -1px rgba(var(--ink-rgb-deep), 0.30);

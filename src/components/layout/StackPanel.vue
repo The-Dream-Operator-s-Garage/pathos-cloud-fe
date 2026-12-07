@@ -97,6 +97,7 @@
     @mouseenter="onHoverEnter"
     @mouseleave="onHoverLeave"
   >
+    <span v-if="win.minimized" class="stack-jig-edge" aria-hidden="true" />
     <!-- THE THIN HEADER (2026-09-06 PM, user ask: "add them a thin header
          with traffic light buttons, title and add a button on the right that
          opens up a flyout skeleton view of the stacks of items they carry").
@@ -1010,6 +1011,60 @@ export default defineComponent({
   left: calc(var(--feed-rail-lr) + 2 * var(--media-tabs-sep) + var(--media-tabs-pair-w));
   width: calc((var(--feed-rail-rl) - var(--feed-rail-lr) - 2 * (2 * var(--media-tabs-sep) + var(--media-tabs-pair-w))) * min(var(--stack-frac, 1), 1));
   max-width: none;
+}
+// ── ⭐ THE CREAM JIGSAW STRIP (2026-12-05, user ask: "and also the stack and
+// backward and forward cream buttons. For those buttons, make their side
+// sides shape be the saw puzzle one too"). On the feed's rails (desktop) the
+// PARKED strip is cut to the four-row jigsaw outline (_tokens.scss
+// `--jig-shape-4`), placed on the board's grid and locked one cell into Back
+// (and Forward, on a narrow feed) by MediaTabsBar's `snapCream` (`--jig-strip-dl` a margin,
+// `--jig-strip-dw` a width delta on the rails' width), and wears the coin
+// edge all round in place of its side rules and cast: grey-7 · grey-5 ·
+// white highlight, on `::before` / `::after` and the `.stack-jig-edge` span.
+// The pads clear the notch + the edge.
+// ⚠ NO WIDTH TRANSITION HERE (2026-12-05, "the stack bar in collapsed state
+// has taken over the whole header bar's width"): `.dock-window` animates
+// `width` 0.18s, and the width IS the snap's output — `snapCream` read a
+// half-animated box, subtracted the FINAL offset, wrote a bigger one, and the
+// ResizeObserver fed every frame back in until the strip ran the rail's whole
+// width. The parked strip lands at once; the open panel keeps its morph.
+@media (min-width: 601px) {
+  :root.is-feed-railed .stack-window.is-parked {
+    transition: none;
+    margin-left: var(--jig-strip-dl, 0px);
+    // ⭐ ITS OWN WIDTH, NOT THE SPAN (2026-12-06, user ask: "fix the width of
+    // the stack bar in collapsed state so it doesnt automatically expand to
+    // take up the whole nav header bar space"): the free seat's
+    // `--stack-head-w` × `--stack-frac` (273.6px), capped at the rails' span
+    // on a narrow feed — where it then still locks into Forward. It was the
+    // span × min(frac, 1), i.e. the whole span since the 12-01 doubling. The
+    // open panel keeps the span.
+    width: calc(min(var(--stack-head-w) * var(--stack-frac), var(--feed-rail-rl) - var(--feed-rail-lr) - 2 * (2 * var(--media-tabs-sep) + var(--media-tabs-pair-w))) + var(--jig-strip-dw, 0px));
+    padding-left: calc(var(--jig-d) + 4px);
+    padding-right: calc(var(--jig-d) + 4px);
+    border-left-width: 0;
+    border-right-width: 0;
+    box-shadow: none;
+    clip-path: var(--jig-shape-4);
+
+    &::before,
+    &::after,
+    .stack-jig-edge::before {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      pointer-events: none;
+    }
+    &::after { background: var(--grey-7); clip-path: var(--jig-band-4-outer); }
+    &::before { background: var(--grey-5); clip-path: var(--jig-band-4-mid); }
+    .stack-jig-edge::before { background: rgba(255, 255, 255, 0.75); clip-path: var(--jig-band-4-inner); }
+  }
+}
+.stack-jig-edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 .stack-window .dock-bar {
   background: var(--plaque-coat);

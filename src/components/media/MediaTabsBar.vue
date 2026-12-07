@@ -266,6 +266,7 @@
       aria-label="Back"
       @click="goBack"
     >
+      <span class="jig-edge" aria-hidden="true" />
       <q-icon name="sym_o_keyboard_double_arrow_left" size="22px" class="media-tabs__glyph" />
     </button>
     <!-- FORWARD — the pair's other half at the rail's RIGHT end (the ask
@@ -285,6 +286,7 @@
       aria-label="Forward"
       @click="goForward"
     >
+      <span class="jig-edge" aria-hidden="true" />
       <q-icon name="sym_o_keyboard_double_arrow_right" size="22px" class="media-tabs__glyph" />
     </button>
     <!-- ── ⭐ THE PLANET, RIGHT OF FORWARD — THE RAIL'S HANDLE (2026-10-08, user
@@ -410,9 +412,12 @@
         :key="t.key"
         type="button"
         class="media-tabs__tab"
+        :data-key="t.key"
+        :style="snapW[t.key] ? { '--mtab-snap-w': snapW[t.key] + 'px' } : null"
         :title="'restore ' + t.name"
         @click="t.restore()"
       >
+        <span class="media-tabs__edge" aria-hidden="true" />
         <q-icon :name="t.icon" size="12px" class="media-tabs__glyph" />
         <span class="media-tabs__name">{{ t.name }}</span>
       </button>
@@ -543,6 +548,95 @@ export default defineComponent({
     }
     const onRails = computed(() => seamRails.value != null)
     watch([seamRails, seamEdge], async () => { await nextTick(); followPlanet() })
+
+    // ── ⭐ THE CREAM PIECES ON THE GRID (2026-12-05, user ask: "and also the
+    // stack and backward and forward cream buttons. For those buttons, make
+    // their side sides shape be the saw puzzle one too" — _tokens.scss
+    // `--jig-shape-4`). On the feed's rails (desktop), Back, the parked stack
+    // strip and Forward are jigsaw pieces whose steps stand on the board's
+    // column lines and LOCK: Back's left edge moves to the nearest column
+    // (40px = 8 cells, so its right edge lands too), Forward likewise, and
+    // the strip runs from one cell inside Back's right edge at its OWN width
+    // (StackPanel, 273.6px since 12-06), its right end on the nearest column —
+    // or, when the rails are narrower than that, to one cell past Forward's
+    // left edge. Their boxes are the rails' CSS arithmetic,
+    // so the snap is published as offsets on <html> (the strip is
+    // StackPanel's): `--jig-back-dx` / `--jig-fwd-dx` (a margin), and
+    // `--jig-strip-dl` / `--jig-strip-dw` (a margin and a width delta). The
+    // natural boxes are read back as the measured ones less what was applied,
+    // so a re-snap never walks. Re-run on resize, on the rails moving, and on
+    // the strip resizing or sliding (its `--stack-dx` lives on its style).
+    const applied = { back: 0, fwd: 0, dl: 0, dw: 0 }
+    const setJig = (k, v) => {
+      const px = Math.round(v * 64) / 64 // the layout's own unit (1/64px): what is applied is exactly what is remembered
+      if (px === applied[k]) return
+      applied[k] = px
+      const name = { back: '--jig-back-dx', fwd: '--jig-fwd-dx', dl: '--jig-strip-dl', dw: '--jig-strip-dw' }[k]
+      document.documentElement.style.setProperty(name, px + 'px')
+    }
+    const snapCream = () => {
+      const html = document.documentElement
+      const back = document.querySelector('.media-tabs__back')
+      const fwd = document.querySelector('.media-tabs__forward')
+      const strip = document.querySelector('.stack-window.is-parked')
+      const board = document.querySelector('.media-tabs__checker')
+      if (!html.classList.contains('is-feed-railed') || window.innerWidth < 601 || !back || !fwd || !board) {
+        ['back', 'fwd', 'dl', 'dw'].forEach((k) => { if (applied[k]) setJig(k, 0) })
+        return
+      }
+      const c = parseFloat(getComputedStyle(html).getPropertyValue('--media-tabs-check-cell')) || 5
+      const R = board.getBoundingClientRect().right
+      const snap = (x) => R - Math.round((R - x) / c) * c
+      const b = back.getBoundingClientRect()
+      const f = fwd.getBoundingClientRect()
+      const bL0 = b.left - applied.back
+      const fL0 = f.left - applied.fwd
+      const bL = snap(bL0)
+      const fL = snap(fL0)
+      setJig('back', bL - bL0)
+      setJig('fwd', fL - fL0)
+      if (!strip) return
+      // a box mid-transition is not its natural box less the offset — wait
+      // for `transitionend` (watchStrip) rather than walk on a frame
+      if (strip.getAnimations().some((a) => a.playState === 'running')) return
+      const sr = strip.getBoundingClientRect()
+      const sL0 = sr.left - applied.dl
+      const sR0 = sr.right - applied.dl - applied.dw
+      const sep = parseFloat(getComputedStyle(html).getPropertyValue('--media-tabs-sep')) || 4
+      const sL = bL + b.width - c
+      const sR = Math.abs(sR0 - (fL0 - sep)) < 1 ? fL + c : snap(sL + (sR0 - sL0)) // its own width, carried from the locked left end
+      setJig('dl', sL - sL0)
+      setJig('dw', (sR - sL) - (sR0 - sL0))
+    }
+    let creamRO = null
+    let creamMO = null
+    let creamStrip = null
+    const watchStrip = () => {
+      const strip = document.querySelector('.stack-window')
+      if (strip === creamStrip) return
+      creamStrip = strip
+      creamRO?.disconnect()
+      creamMO?.disconnect()
+      if (!strip) return
+      creamRO = new ResizeObserver(() => snapCream())
+      creamRO.observe(strip)
+      creamMO = new MutationObserver(() => snapCream())
+      creamMO.observe(strip, { attributes: true, attributeFilter: ['style', 'class'] })
+      strip.addEventListener('transitionend', () => snapCream())
+    }
+    const resnapCream = () => { watchStrip(); snapCream() }
+    watch([seamRails, seamEdge], () => { nextTick(resnapCream) })
+    onMounted(() => {
+      window.addEventListener('resize', resnapCream)
+      nextTick(resnapCream)
+      setTimeout(resnapCream, 500) // the feed publishes its rails, and the strip mounts, after the first frame
+      setTimeout(resnapCream, 1500)
+    })
+    onBeforeUnmount(() => {
+      window.removeEventListener('resize', resnapCream)
+      creamRO?.disconnect()
+      creamMO?.disconnect()
+    })
 
     const slideMax = ref(0)
     let slide = null
@@ -750,19 +844,50 @@ export default defineComponent({
     // the tabs' enter slide (0.16s) settles before the row's width is final.
     // A NEW tab on top (something just parked) scrolls the wall back to its
     // first page — "so I first see what I've just minimized".
+    // ── ⭐ THE JIGSAW WIDTHS (2026-12-05 — _tokens.scss `--jig-shape`): on a
+    // desktop each tab is a whole number of checker cells wide, so its
+    // stepped sides stand on the board's column lines (the row and the board
+    // both start from the rail's right edge). CSS cannot round a content
+    // width, so the natural one is measured here — the glyph, the gap, the
+    // name's full text (`scrollWidth`, past any ellipsis), the pads — rounded
+    // UP to the cell and capped at the old 180px ceiling, rounded DOWN.
+    // Published per tab as `--mtab-snap-w`, which only the desktop rule reads.
+    const snapW = ref({})
+    const snapTabs = () => {
+      const el = rowNode()
+      if (!el) return
+      const cell = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--media-tabs-check-cell')) || 5
+      const cap = Math.floor(180 / cell) * cell
+      const out = {}
+      el.querySelectorAll('.media-tabs__tab').forEach((b) => {
+        const cs = getComputedStyle(b)
+        const glyph = b.querySelector('.media-tabs__glyph')
+        const name = b.querySelector('.media-tabs__name')
+        const w = (glyph ? glyph.offsetWidth : 0) + (parseFloat(cs.columnGap) || 0) + (name ? name.scrollWidth : 0) +
+          parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)
+        out[b.dataset.key] = Math.min(cap, Math.ceil((w + 1) / cell) * cell) // +1: scrollWidth rounds, a sub-pixel short of the text draws an ellipsis
+      })
+      snapW.value = out
+    }
     watch([tabs, phonePortrait], ([now], [before]) => {
       nextTick(() => {
         const el = rowNode()
         if (phonePortrait.value && el && now[0] && now[0].key !== before?.[0]?.key) el.scrollTo({ left: 0 })
+        snapTabs()
         measurePages()
         setTimeout(measurePages, 220)
       })
     })
-    onMounted(() => { window.addEventListener('resize', measurePages); nextTick(() => measurePages()) })
+    onMounted(() => {
+      window.addEventListener('resize', measurePages)
+      nextTick(() => { snapTabs(); measurePages() })
+      document.fonts?.ready?.then(snapTabs) // the name's width is the webfont's, not the fallback's
+    })
     onBeforeUnmount(() => window.removeEventListener('resize', measurePages))
 
     return {
       tabs,
+      snapW,
       rowEl,
       portrait: phonePortrait,
       page,
@@ -1373,11 +1498,11 @@ export default defineComponent({
 
 // ── ⭐ THE CHECKER (2026-12-01 — the template note has the ask) ──────────
 // One board across the row: a 1px `--grey-6` rule top and bottom (the frieze's
-// two rules, the ones the lips layer repaints) round an 18px span of
+// two rules, the ones the lips layer repaints) round a 20px span (four 5px cells since 2026-12-05) of
 // `--nav-band-check` — the FOOTER's tile, cream squares + grey-5 inner line +
 // the white glaze, the other half of every 2×2 open. The tile is 4 squares a
 // side, sized to `4 × --media-tabs-check-cell` so each square is the cell;
-// the span is three cells, so the board shows rows 0–2 of it. No background
+// the span is four cells, so the board shows the whole tile, like the footer. No background
 // colour anywhere under it: the open squares are the page's starfield.
 .media-tabs__checker {
   flex: 1 1 auto;
@@ -1388,7 +1513,11 @@ export default defineComponent({
   background-image: var(--nav-band-check);
   background-size: calc(4 * var(--media-tabs-check-cell)) calc(4 * var(--media-tabs-check-cell));
   background-repeat: repeat;
-  background-position: 0 0;
+  // ⭐ 2026-12-05 PM: ANCHORED AT THE RIGHT EDGE (it ran from the left until
+  // then) — the parked tabs are laid from the rail's right edge in whole
+  // cells, so with the board anchored there too every step of a tab's
+  // jigsaw outline lands on one of the board's column lines.
+  background-position: 100% 0;
   background-origin: padding-box; // phase 0 under the top rule, not on it
 }
 
@@ -2016,6 +2145,69 @@ export default defineComponent({
   }
 }
 
+// The coin edge's third layer rides this span (desktop rule below); off it
+// the span is an empty box out of the row.
+.media-tabs__edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+// ── ⭐ THE JIGSAW TABS (2026-12-05, desktop — _tokens.scss `--jig-shape` has
+// the asks and the arithmetic). The webs, the fillets and the membrane strip
+// behind them give way to one cut: every tab's left and right sides are
+// square waves of one-cell (5px) teeth and notches, three cells (15px)
+// tall, and each tab overlaps its left neighbour by one cell so the teeth
+// lock with no seam — the clip-path clips the hit area too, so a click
+// always lands on the tab it looks like. Widths are whole cells
+// (`--mtab-snap-w`, the script's `snapTabs`) and the row's right pad is two
+// cells, so from the board's right-anchored grid every step is on a column
+// line. ⭐ THE COIN EDGE all round (same sitting, user ask: "and also at the
+// hanging tabs sticking below the header, all around them" — the dock
+// buttons' bevel, FlyoutTopDock): three 1px bands of the outline
+// (`--jig-band-*`), grey-7 outside, grey-5 body, a white highlight against
+// the face — the tab's `::after` / `::before` and the `__edge` span's
+// `::before` (a 1px rim on sides + bottom for the first hour). The press no
+// longer dips the tab: a locked piece cannot drop alone.
+@media (min-width: 601px) {
+  .media-tabs__row {
+    gap: 0;
+    padding: 0 calc(2 * var(--media-tabs-check-cell)) 5px;
+    &.has-membrane { background: none; }
+  }
+  .media-tabs__row > .media-tabs__tab.media-tabs__tab {
+    flex: 0 0 auto;
+    width: var(--mtab-snap-w, auto);
+    min-width: 0;
+    max-width: none;
+    height: calc(3 * var(--media-tabs-check-cell));
+    justify-content: center;
+    padding: 0 calc(var(--jig-d) + 4px);
+    border: none;
+    border-radius: 0;
+    clip-path: var(--jig-shape);
+    &:active { transform: none; }
+    & + .media-tabs__tab { margin-left: calc(-1 * var(--jig-d)); }
+
+    &::before,
+    &::after,
+    .media-tabs__edge::before {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      width: auto;
+      border: none;
+      -webkit-mask-image: none;
+      mask-image: none;
+      pointer-events: none;
+    }
+    &::after { background: var(--grey-7, #757575); clip-path: var(--jig-band-outer); }
+    &::before { background: var(--grey-5, #bdbdbd); clip-path: var(--jig-band-mid); }
+    .media-tabs__edge::before { background: rgba(255, 255, 255, 0.75); clip-path: var(--jig-band-inner); }
+  }
+}
+
 .media-tabs__glyph {
   flex: 0 0 auto;
   // ONE ink for glyph and name, which is the rule this line has kept through
@@ -2171,6 +2363,43 @@ export default defineComponent({
   padding: 0 6px;
   border-left: 1px solid var(--grey-6, #9e9e9e);
 }
+// ── ⭐ THE CREAM JIGSAW PIECES (2026-12-05 — the script's `snapCream` has the
+// ask and the placement; _tokens.scss `--jig-shape-4` / `--jig-band-4-*` the
+// shape and the coin edge). On the feed's rails (desktop) Back and Forward
+// are cut to the four-row outline, moved onto the board's grid by
+// `--jig-back-dx` / `--jig-fwd-dx`, and wear the coin edge all round in
+// place of their side rules: grey-7 · grey-5 · white highlight, on
+// `::before` / `::after` and the `.jig-edge` span. The pads stay 6px: the
+// 22px glyph sits clear of the 5px notch + 3px edge with 1px to spare.
+@media (min-width: 601px) {
+  :root.is-feed-railed .media-tabs__back,
+  :root.is-feed-railed .media-tabs__forward {
+    border-left: none;
+    border-right: none;
+    clip-path: var(--jig-shape-4);
+
+    &::before,
+    &::after,
+    .jig-edge::before {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      pointer-events: none;
+    }
+    &::after { background: var(--grey-7, #757575); clip-path: var(--jig-band-4-outer); }
+    &::before { background: var(--grey-5, #bdbdbd); clip-path: var(--jig-band-4-mid); }
+    .jig-edge::before { background: rgba(255, 255, 255, 0.75); clip-path: var(--jig-band-4-inner); }
+  }
+  :root.is-feed-railed .media-tabs__back { margin-left: var(--jig-back-dx, 0px); }
+  :root.is-feed-railed .media-tabs__forward { margin-left: var(--jig-fwd-dx, 0px); }
+}
+.jig-edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 // THE PLANET — the badge's block (the `.media-tabs__badge` / `__hex` rules
 // above draw it, unchanged): on the rail's face at `top: 0`, the hexagon's own
 // box, `sep` right of Forward. Its grab cursor is the rail's: it moves the bar.
@@ -2223,16 +2452,35 @@ export default defineComponent({
   -webkit-mask-image: linear-gradient(90deg, #000 var(--rail-lips-hole-l), transparent var(--rail-lips-hole-l), transparent calc(var(--rail-lips-hole-l) + var(--rail-lips-hole-w)), #000 calc(var(--rail-lips-hole-l) + var(--rail-lips-hole-w)));
   mask-image: linear-gradient(90deg, #000 var(--rail-lips-hole-l), transparent var(--rail-lips-hole-l), transparent calc(var(--rail-lips-hole-l) + var(--rail-lips-hole-w)), #000 calc(var(--rail-lips-hole-l) + var(--rail-lips-hole-w)));
 }
+// ⭐ THE COIN EDGE ON THE LIPS (2026-12-05, user ask: "add this same texture
+// to the top and bottom cream lips of the header frieze bar" — the bevel the
+// dock buttons and the parked tabs wear, _tokens.scss `--jig-band-*`). Each
+// lip's three rows nearest the board are the three bands, from the board
+// out: the frieze's rule turns grey-7 (the dark band, grey-6 until now),
+// the next row grey-5, the outermost a white highlight over the coat — so
+// the board sits in a bevelled frame, dark against the squares exactly
+// where every piece in it is dark. The bottom lip keeps the rail's grey-6
+// rim as its last row (the tabs hang from that line). Both lips' cream rows
+// ARE the two lighter bands now; with `--media-tabs-lead` /
+// `--media-tabs-frieze-pad` at 2px they are exactly two rows each.
 .rail-lips__lip--top {
   top: var(--header-y, 0px);
   height: calc(var(--media-tabs-lead) + 1px);
-  border-bottom: 1px solid var(--grey-6, #9e9e9e); // the frieze's top rule
+  border-bottom: 1px solid var(--grey-7, #757575); // the frieze's top rule = the dark band
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.75)) 0 0 / 100% 1px no-repeat, // the highlight, outermost
+    linear-gradient(var(--grey-5, #bdbdbd), var(--grey-5, #bdbdbd)) 0 100% / 100% 1px no-repeat, // the body, against the rule
+    var(--plaque-coat);
 }
 .rail-lips__lip--bottom {
   top: calc(var(--header-y, 0px) + var(--media-tabs-h) - var(--media-tabs-rim) - var(--media-tabs-frieze-pad) - 1px);
   height: calc(var(--media-tabs-frieze-pad) + var(--media-tabs-rim) + 1px);
-  border-top: 1px solid var(--grey-6, #9e9e9e); // the frieze's bottom rule
+  border-top: 1px solid var(--grey-7, #757575); // the frieze's bottom rule = the dark band (coin edge above)
   border-bottom: var(--media-tabs-rim) solid var(--grey-6, #9e9e9e); // the rail's rim
+  background:
+    linear-gradient(var(--grey-5, #bdbdbd), var(--grey-5, #bdbdbd)) 0 0 / 100% 1px no-repeat, // the body, against the rule
+    linear-gradient(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.75)) 0 100% / 100% 1px no-repeat, // the highlight, outermost
+    var(--plaque-coat);
   // The badge paints rows 0–20 only, so the RIM ROW keeps no hole: a second
   // mask layer — the last `--media-tabs-rim` rows, opaque — UNIONED with the
   // hole's, so the rim runs whole under the badge too (a tab hanging there
