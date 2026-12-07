@@ -502,7 +502,10 @@ conversion takes). Head: the agent's name + state light (`ready` green /
 `away` amber / grey), one key per offered conversion, the DOG balance. A key
 → `quoting` (spinner, cancel) → the QUOTE (`[data-test=agent-seat-quote]`:
 one row per chain step with its basis badge `proved` / `declared` / `not
-priced`, ceiling in GFLOP, price; the total; **Accept and pay** / **Decline**;
+priced`, ceiling in GFLOP, price; THE QUESTION when the chain hears speech
+(`agent-seat-language`: "Which language is spoken?" — a pick per language the
+requester speaks, `another…` menu, `not sure, detect it`; nothing preselected,
+Accept shut until one is chosen); the total; **Accept and pay** / **Decline**;
 `N DOG short` + **Borrow (test loan)** when the purse is short and loans are
 on) → progress (`agent-seat-progress`: a row per step, the operation's chip,
 predicted cost, price) → done (`agent-seat-done`: chips of the text / audio /

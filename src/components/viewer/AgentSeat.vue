@@ -91,6 +91,46 @@
           <span class="agent-seat__price mono">{{ s.price }} DOG</span>
         </li>
       </ol>
+      <!-- THE QUESTION (2026-12-06, user ask: "make sure the transcription is
+           matched to the requester's possible languages … make sure that's
+           asked"): a hearing is told which language to hear. The requester's
+           own languages lead; nothing is preselected and Accept stays shut
+           until one is chosen — detection is a choice, never the default. -->
+      <div v-if="asksLanguage" class="agent-seat__lang" data-test="agent-seat-language">
+        <span class="agent-seat__lang-q"><q-icon name="translate" size="12px" /> Which language is spoken?</span>
+        <button
+          v-for="l in spokenChoices"
+          :key="l.code"
+          type="button"
+          class="agent-seat__pick"
+          :class="{ 'is-on': language === l.code }"
+          :data-test="'agent-seat-lang-' + l.code"
+          @click.stop="language = l.code"
+        >
+          {{ l.name }}
+        </button>
+        <select
+          class="agent-seat__pick agent-seat__pick--more"
+          :class="{ 'is-on': pickedOther }"
+          :value="pickedOther ? language : ''"
+          aria-label="Another language"
+          data-test="agent-seat-lang-other"
+          @change="language = $event.target.value"
+        >
+          <option value="">another…</option>
+          <option v-for="l in otherChoices" :key="l.code" :value="l.code">{{ l.name }}</option>
+        </select>
+        <button
+          type="button"
+          class="agent-seat__pick agent-seat__pick--auto"
+          :class="{ 'is-on': language === 'auto' }"
+          title="Let the recognizer guess. Unreliable on a few seconds of speech."
+          data-test="agent-seat-lang-auto"
+          @click.stop="language = 'auto'"
+        >
+          not sure, detect it
+        </button>
+      </div>
       <div class="agent-seat__total">
         <span>
           Total held: <b class="mono">{{ order.quote.total }} DOG</b>
@@ -100,7 +140,7 @@
       <div class="agent-seat__acts">
         <button
           type="button" class="agent-seat__act agent-seat__act--go"
-          :disabled="paying || short > 0" data-test="agent-seat-accept" @click.stop="accept"
+          :disabled="paying || short > 0 || (asksLanguage && !language)" data-test="agent-seat-accept" @click.stop="accept"
         >
           <q-icon name="check" size="12px" /> Accept and pay {{ order.quote.total }} DOG
         </button>
@@ -179,6 +219,11 @@ export default defineComponent({
     const paying = ref(false)
     const borrowing = ref(false)
     const error = ref('')
+    // The hearing's question: every language the seat can hear, the ones
+    // this requester probably speaks, and the answer (nothing until picked).
+    const languages = ref([])
+    const spoken = ref([])
+    const language = ref('')
 
     let timer = null
     let seq = 0
@@ -211,6 +256,7 @@ export default defineComponent({
       offers.value = []
       order.value = null
       error.value = ''
+      language.value = ''
       if (!/^nodes\//.test(props.address)) return
       try {
         const r = await conversionService.offers(props.address)
@@ -219,6 +265,8 @@ export default defineComponent({
         seat.value = r.seat || {}
         order.value = r.order || null
         wallet.value = r.wallet || { balance: null }
+        languages.value = r.languages || []
+        spoken.value = r.spoken || []
         poll()
       } catch (_) { offers.value = [] }
     }
@@ -233,6 +281,23 @@ export default defineComponent({
     // Borrow what is missing, rounded up to a round figure.
     const loanSize = computed(() => Math.max(100, Math.ceil(short.value / 100) * 100))
 
+    const asksLanguage = computed(() => (order.value?.asks || []).includes('language'))
+    // The requester's languages: what the server read off the request plus
+    // what this browser lists, in that order, only those the seat can hear.
+    const spokenChoices = computed(() => {
+      const mine = [...spoken.value, ...(navigator.languages || []).map((l) => String(l).toLowerCase().split('-')[0])]
+      const out = []
+      for (const code of mine) {
+        const l = languages.value.find((x) => x.code === code)
+        if (l && !out.includes(l)) out.push(l)
+      }
+      return out.slice(0, 4)
+    })
+    const otherChoices = computed(() => languages.value
+      .filter((l) => !spokenChoices.value.includes(l))
+      .sort((a, b) => a.name.localeCompare(b.name)))
+    const pickedOther = computed(() => otherChoices.value.some((l) => l.code === language.value))
+
     const fail = (e) => { error.value = e?.response?.data?.error?.message || e?.message || 'failed' }
 
     const ask = async (o) => {
@@ -241,6 +306,7 @@ export default defineComponent({
       error.value = ''
       try {
         const r = await conversionService.request(props.address, o.key)
+        language.value = ''
         order.value = r.order
         poll()
       } catch (e) { fail(e) } finally { asking.value = false }
@@ -251,7 +317,7 @@ export default defineComponent({
       paying.value = true
       error.value = ''
       try {
-        const r = await conversionService.accept(order.value.id)
+        const r = await conversionService.accept(order.value.id, asksLanguage.value ? { language: language.value } : {})
         take(r.order)
         if (r.wallet) wallet.value = { ...wallet.value, ...r.wallet }
         poll()
@@ -317,6 +383,11 @@ export default defineComponent({
       busy,
       short,
       loanSize,
+      language,
+      asksLanguage,
+      spokenChoices,
+      otherChoices,
+      pickedOther,
       stateWord,
       seatTitle,
       ask,
@@ -422,6 +493,45 @@ export default defineComponent({
   font-size: 10px;
   background: rgba(var(--ink-rgb, 30, 30, 30), 0.03);
 }
+
+.agent-seat__lang {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px 6px;
+  border: 1px solid var(--card-ink, var(--teal-9, #00695c));
+  border-radius: 3px;
+  background: #fff;
+}
+.agent-seat__lang-q {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 2px;
+  font-weight: 700;
+  color: var(--card-ink, var(--teal-9, #00695c));
+}
+.agent-seat__pick {
+  height: 18px;
+  padding: 0 7px;
+  border: 1px solid rgba(var(--ink-rgb, 30, 30, 30), 0.25);
+  border-radius: 3px;
+  background: #fff;
+  font: inherit;
+  font-size: 10.5px;
+  color: rgba(var(--ink-rgb, 30, 30, 30), 0.75);
+  cursor: pointer;
+  &:hover { background: rgba(var(--ink-rgb, 30, 30, 30), 0.05); }
+  &.is-on {
+    border-color: var(--card-ink, var(--teal-9, #00695c));
+    background: var(--card-ink, var(--teal-9, #00695c));
+    color: #fff;
+    font-weight: 700;
+  }
+}
+.agent-seat__pick--more { padding: 0 2px; max-width: 110px; }
+.agent-seat__pick--auto { border-style: dashed; }
 
 .agent-seat__row.is-bad,
 .agent-seat__short { color: var(--red-9, #b71c1c); }

@@ -23,8 +23,10 @@ export const conversionService = {
   },
 
   // Pays the quoted ceiling as a hold; 409 code 40920 = not enough DOG.
-  async accept (id) {
-    const { data } = await api.post(`/conversions/${id}/accept`)
+  // `answers` = what the chain asks the requester: { language } (an ISO
+  // code or 'auto') when it hears speech; 400 40010 without it.
+  async accept (id, answers = {}) {
+    const { data } = await api.post(`/conversions/${id}/accept`, answers)
     return data
   },
 
