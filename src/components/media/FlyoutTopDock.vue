@@ -226,7 +226,7 @@ export default defineComponent({
   padding: 0 9px 0 3px;
   border: 1px solid var(--grey-6, #9e9e9e); // the window's own rim
   border-radius: var(--dock-btn-r);
-  background: var(--grey-4, #e0e0e0); // the window's own coat
+  background: var(--plaque-flat, #f8f2e4); // ⭐ 2026-12-08: the rail lips' cream (user ask: every header item the lips' colour) — the window's own `--grey-4` coat until then
   color: var(--grey-8, #616161);
   font-size: 10px;
   line-height: 1;
@@ -237,7 +237,7 @@ export default defineComponent({
   box-shadow: 0 1px 3px rgba(var(--ink-rgb-deep, 0, 0, 0), 0.25);
   transition: background 0.12s, box-shadow 0.12s;
 
-  &:hover { background: var(--grey-3, #eeeeee); }
+  &:hover { background: var(--light-cream, #fcf3e0); }
   &:focus-visible { outline: 2px solid var(--teal-7, #00897b); outline-offset: 1px; }
 
   // OPEN: the button sits on the frieze's bottom rule — no bottom rim, only
@@ -285,8 +285,8 @@ export default defineComponent({
   border-radius: 0;
   box-shadow: none;
   clip-path: var(--jig-shape-4);
-  background: var(--dock-btn-face, var(--grey-4, #e0e0e0));
-  &:hover { --dock-btn-face: var(--grey-3, #eeeeee); }
+  background: var(--dock-btn-face, var(--plaque-flat, #f8f2e4)); // ⭐ 12-08: the lips' cream (grey-4 until then)
+  &:hover { --dock-btn-face: var(--light-cream, #fcf3e0); }
 
   &::before,
   &::after,

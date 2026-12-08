@@ -1148,12 +1148,19 @@ export default defineComponent({
 // ink on the glyph AND every lettered piece (hash, act, time included, at
 // full strength; they stay quieter by size and weight alone).
 .stack-list.is-parked :deep(.side-item__btn--rail) {
-  background: var(--item-accent, var(--grey-7));
-  color: var(--item-on, var(--light-cream));
-  // ⭐ A THIN CREAM OUTLINE (2026-09-30, ninth follow-up: "add to all items
-  // inside the stack bar … a thin cream outline") — 1px `--light-cream`;
-  // the kind a step darker drew this line until then.
-  border: 1px solid var(--light-cream);
+  // ⭐ THE LIPS' CREAM (2026-12-08, user ask: "make all the items inside the
+  // header nav bar the same color as the header bar friezebar lips"): every
+  // parked tile's FACE is `--plaque-flat` (the lips' `--plaque-coat` as a
+  // flat colour) and the KIND moves to the ink — the glyph and every
+  // lettered piece in `--item-accent`, so a node is still red and a skeleton
+  // still blue, written on the lip's material instead of filled with it.
+  // A stop with no kind writes in `--grey-8`. The rim is `--grey-6`, the
+  // lips' own rule ink, so a cream tile still parts from the cream around
+  // it. (Kind FILL + `--item-on` ink + a 1px `--light-cream` outline from
+  // 2026-09-30 until this.)
+  background: var(--plaque-flat, #f8f2e4);
+  color: var(--item-accent, var(--grey-8));
+  border: 1px solid var(--grey-6, #9e9e9e);
 }
 .stack-list.is-parked :deep(.side-item__rail-hash),
 .stack-list.is-parked :deep(.side-item__rail-line--sub),

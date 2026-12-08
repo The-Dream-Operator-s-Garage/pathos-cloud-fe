@@ -1834,7 +1834,7 @@ export default defineComponent({
   --mtab-fillet-x: 13.75px; // THE FILLET'S REACH: sqrt(r² + 2·r·web-r) = sqrt(81 + 108) — the fillet circle (radius web-r, under the strip's foot) sits this far out from the tab's corner centre. Re-derive with r / web-r
   --mtab-h: calc(12px + 1px + 2 * var(--mtab-rim) + var(--mtab-lift) + var(--mtab-head)); // ⭐ 11-16: + the headroom // a tab's OUTER height: glyph + pad-bottom + two rims (the `tab-hang` arithmetic, rims included) + the lift — 18
   --mtab-strip: calc(var(--mtab-h) - var(--mtab-r)); // the strip's depth: down to the corners' centres, where the tabs' sides turn — 9 from the frieze's rule (its foot on the same row as before the lift)
-  --mtab-membrane: var(--grey-4, #e0e0e0); // the membrane's face — the tabs' rest face, and NOT their hover/press face: the membrane holds still while a tab lights
+  --mtab-membrane: var(--plaque-flat, #f8f2e4); // ⭐ 2026-12-08 (user ask: "make all the items inside the header nav bar the same color as the header bar friezebar lips"): the lips' cream, `--plaque-coat` as a flat colour — `--grey-4` (the flyout's coat) until then. The membrane's face — the tabs' rest face, and NOT their hover/press face: the membrane holds still while a tab lights
 
   // ── ⭐ THE MEMBRANE (2026-09-29 EVE, user ask: "stick the membrane to the
   // feed right frieze bar on the right and also stick it to the very right
@@ -1977,8 +1977,8 @@ export default defineComponent({
   // The reach is spelled in the PAD since 2026-08-24, not in a height: with
   // the box content-sized there is no height to grow, and growing the pad
   // grows the same edge by the same +3px the `height: 22px → 25px` did.
-  &:hover { --mtab-face: var(--grey-3, #eeeeee); } // ⭐ 09-28: one rung lighter than the face (light-cream on the cream face until then). ⚠ 09-29: the hover DROP (`padding-bottom: 4px`, the tab reaching 3px lower) is RETIRED — a tab webbed to its neighbours cannot sink alone: the webs are laid to its corners at rest, and a lowered corner tears both tangencies
-  &:active { --mtab-face: var(--grey-5, #bdbdbd); transform: translateY(1px); } // ⭐ 09-28: one rung darker (grey-3 until then)
+  &:hover { --mtab-face: var(--light-cream, #fcf3e0); } // ⭐ 12-08: one rung lighter than the cream face, Back's hover (grey-3 on the grey-4 face until then) // ⭐ 09-28: one rung lighter than the face (light-cream on the cream face until then). ⚠ 09-29: the hover DROP (`padding-bottom: 4px`, the tab reaching 3px lower) is RETIRED — a tab webbed to its neighbours cannot sink alone: the webs are laid to its corners at rest, and a lowered corner tears both tangencies
+  &:active { --mtab-face: var(--grey-3, #eeeeee); transform: translateY(1px); } // ⭐ 12-08: Back's press (grey-5 until then) // ⭐ 09-28: one rung darker (grey-3 until then)
 
   // ⭐ TOMBSTONE — THE FLARES (2026-08-17 → 2026-09-28). Two 9px concave
   // fillets, `::before` at `left: -9px` and `::after` at `right: -9px`,
@@ -2286,6 +2286,13 @@ export default defineComponent({
 
   &.is-disabled {
     cursor: default;
+    // ⭐ 2026-12-08: the FACE stays the lips' opaque cream when disabled — a
+    // `:disabled` button arrived at 0.6 opacity from Quasar's global
+    // `.disabled, [disabled] { opacity: .6 !important }`, so the checker
+    // showed through and the muted end of the pair read as a grey ghost —
+    // hence the `!important` (nothing weaker beats Quasar's). Only the glyph
+    // mutes (the colour below).
+    opacity: 1 !important;
     color: rgba(97, 97, 97, 0.4);
     &:hover { background: var(--plaque-flat, #f8f2e4); }
     &:active { background: var(--plaque-flat, #f8f2e4); }
@@ -2565,12 +2572,12 @@ export default defineComponent({
   inset: 0 2px;
   box-sizing: border-box;
   pointer-events: none;
-  background: linear-gradient(180deg,
-    rgba(255, 255, 255, 0.30) 0%,
-    rgba(252, 243, 224, 0.16) 55%,
-    rgba(252, 243, 224, 0.22) 100%);
-  backdrop-filter: blur(1.6px) saturate(1.35);
-  -webkit-backdrop-filter: blur(1.6px) saturate(1.35);
+  // ⭐ 2026-12-08 (user ask: every item in the header nav bar wears the
+  // lips' colour): the grip is the lips' cream, opaque — `--plaque-coat`, the
+  // very paint `.rail-lips__lip` lays — so a grip reads as a piece of the lip
+  // set into the board. It was clear glass over the checker (a white→cream
+  // veil + backdrop blur) until then; the hole and the top highlight stay.
+  background: var(--plaque-coat);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
   -webkit-mask-image: radial-gradient(ellipse calc(var(--grip-hole-w) / 2) calc(var(--grip-hole-h) / 2) at 50% 50%, transparent calc(100% - 0.6px), #000 100%);
   mask-image: radial-gradient(ellipse calc(var(--grip-hole-w) / 2) calc(var(--grip-hole-h) / 2) at 50% 50%, transparent calc(100% - 0.6px), #000 100%);
