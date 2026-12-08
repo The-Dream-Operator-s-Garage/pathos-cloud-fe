@@ -22,6 +22,8 @@
         <rect v-for="c in bandPaint.cells" :key="c.k" :x="c.x" :y="c.y" :width="c.s" :height="c.s" :style="{ fill: c.fill }" />
         <!-- the cream squares, drawn in the SAME svg (see `bandPaint`) -->
         <rect v-for="c in bandPaint.cream" :key="'c' + c.k" class="nav-band-paint__cream" :x="c.x" :y="c.y" :width="c.s" :height="c.s" />
+        <!-- the glaze: one lighter 1px line along every square's bottom edge (see `bandPaint`) -->
+        <path class="nav-band-paint__glint" :d="bandPaint.glint" />
       </svg>
 
       <!-- ── THE TRAIL BAND IS DELETED (2026-09-23, user ask: "remove the frieze
@@ -843,9 +845,16 @@ export default defineComponent({
     // are one colour. The hub stands for the uploader + capture pair.
     // ⭐ A DARKER TONE (2026-11-16 eve, user ask: "use a darker tone for
     // all the tile coloring"): each contrast is mixed toward black by ONE
-    // dial, `--nav-band-paint-shade` (_tokens.scss, beside the checker), so
+    // dial, `--nav-band-paint-shade` (retired 11-26, see below), so
     // the five families darken together and keep their hues.
-    const shade = (v) => `color-mix(in srgb, var(${v}), black var(--nav-band-paint-shade, 35%))`
+    // ⭐ A LIGHTER TONE (2026-11-26, user ask: "make the … colored tiles be
+    // all of a lighter tone of themselves. Choose a tone such that it
+    // visually matches well the cream color of the other tiles"): the dial
+    // turns the other way — each contrast is mixed toward THE CREAM SQUARES'
+    // OWN COLOUR (`--nav-band-check-cream`), not toward white, by
+    // `--nav-band-paint-tint`: every pastel carries the cream's warmth and
+    // sits near its lightness, so the board reads as one set of tiles.
+    const shade = (v) => `color-mix(in srgb, var(${v}), var(--nav-band-check-cream) var(--nav-band-paint-tint, 55%))`
     const PAINT_INK = {
       maker: shade('--maker-contrast'),
       schemaBuilder: shade('--schemas-contrast'),
@@ -934,6 +943,15 @@ export default defineComponent({
         }
         return chips[last].fill
       }
+      // ⭐ THE GLAZE (2026-11-26, user ask: "for all tiles, add to them an
+      // inner very thin lighter shadow on the bottom edges to simulate a very
+      // subtle texture for each tile, like the tiles of a bathroom"): one 1px
+      // line of `--nav-band-tile-glint` (white at a low alpha, so it is
+      // lighter than WHATEVER tile it lies on) along the inside of every
+      // square's bottom edge — the bottom row of a painted square, the row
+      // just inside the hairline of a cream one. All of them on ONE path, in
+      // this same svg (one drawing — the law above).
+      let glint = ''
       const cells = []
       const cream = []
       const cols = Math.ceil(W / s)
@@ -941,12 +959,16 @@ export default defineComponent({
         for (let col = row % 2; col < cols; col += 2) {
           const x = col * s
           cells.push({ k: col * 4 + row, x: x - BLEED, y: row * s - BLEED, s: s + 2 * BLEED, fill: inkAt(x + s / 2, row * s + s / 2) })
+          glint += `M${x} ${(row + 1) * s - 1}h${s}v1h${-s}z`
         }
         // the cream squares: the other parity, a hairline drawn INSIDE each
         // (inset half its 1px stroke, as the tile drew it)
-        for (let col = 1 - (row % 2); col < cols; col += 2) cream.push({ k: col * 4 + row, x: col * s + 0.5, y: row * s + 0.5, s: s - 1 })
+        for (let col = 1 - (row % 2); col < cols; col += 2) {
+          cream.push({ k: col * 4 + row, x: col * s + 0.5, y: row * s + 0.5, s: s - 1 })
+          glint += `M${col * s + 1} ${(row + 1) * s - 2}h${s - 2}v1h${2 - s}z`
+        }
       }
-      return { w: W, h: H, cells, cream }
+      return { w: W, h: H, cells, cream, glint }
     })
 
     // The flare span, in JS as well as in CSS, because the tab's BOX is inset
@@ -2171,6 +2193,8 @@ export default defineComponent({
   stroke: var(--nav-band-check-line);
   stroke-width: 1px;
 }
+// the glaze — a lighter line inside every square's bottom edge (`bandPaint`)
+.nav-band-paint__glint { fill: var(--nav-band-tile-glint); }
 
 // ── Three sections ─────────────────────────────────────────
 // Each is a full-height grid cell (the bar stretches them) that centers its own
