@@ -48,7 +48,8 @@
        minis). The band no longer hangs off the card's foot: card, thread and
        references are three whole boxes with their own four corners. A narrow
        viewer (the phone strip, a squeezed track) stacks them instead — the
-       face over the side, the side's two boxes side by side. -->
+       face over the side, the side's two boxes side by side (until
+       2026-12-08 — one section behind tabs since, the note below). -->
   <!-- ⭐ 2026-11-04 — THE SPLITS (user ask: "we want to be able to modify the
        proportion between the content container and the comments/reference
        section (horizontally), and also between the comments and the
@@ -63,7 +64,21 @@
        A drag sets a SHARE (a fraction of the box it divides) per axis,
        remembered in this browser (`pathos_side_split`); a double-click or
        Home puts the default back; arrows step it 2%. -->
-  <div class="side-element" :class="{ 'is-fill': fills, 'is-splitting': !!dragging }">
+  <!-- ⭐ 2026-12-08 — ONE SECTION AT A TIME ON A PHONE (mobile redesign T2,
+       docs/plans/mobile-redesign.md: "Below the content: ONE section at a
+       time — References | Comments | Forks as TABS" + "a tiny grip between
+       the content and the open section moves the height split"). In the
+       narrow layout (`stacked`: the side runs under the face) the thread's
+       bar grows a third tab, REFERENCES, and the side shows only the open
+       section: the thread's list for Comments / Forks, the (headless)
+       SideReferences box for References — the thread divider between them
+       is gone. The side divider becomes the GRIP: the same `side` split
+       (its `y` share, `pathos_side_split`), wearing a small pill and a
+       finger-sized grab. A wide viewer keeps the three boxes side by side. -->
+  <div
+    class="side-element"
+    :class="['is-sec-' + section, { 'is-fill': fills, 'is-splitting': !!dragging, 'is-stacked': stacked }]"
+  >
     <div ref="layoutEl" class="side-element__layout" :style="splitStyle">
     <div class="side-element__face" :class="{ 'is-skeleton': skeletonOn }">
       <FeedStream
@@ -126,7 +141,7 @@
       :aria-valuenow="shareNow('side')"
       aria-valuemin="0"
       aria-valuemax="100"
-      aria-label="Resize the element and the column beside it"
+      :aria-label="stacked ? 'Resize the element and the section under it' : 'Resize the element and the column beside it'"
       title="Drag to resize · double-click to reset"
       @pointerdown="beginSplit('side', $event)"
       @dblclick="resetSplit('side')"
@@ -134,10 +149,10 @@
     />
 
     <aside v-if="el" ref="sideEl" class="side-element__side" aria-label="Around this element">
-    <section ref="threadEl" class="side-element__thread" aria-label="Comments and forks">
+    <section ref="threadEl" class="side-element__thread" :aria-label="stacked ? 'References, comments and forks' : 'Comments and forks'">
       <header class="side-element__bar">
         <button
-          v-for="s in SECTIONS" :key="s.key"
+          v-for="s in tabs" :key="s.key"
           type="button"
           class="side-element__tab"
           :class="{ 'is-on': section === s.key }"
@@ -147,7 +162,7 @@
         >
           <q-icon :name="s.icon" size="13px" />
           <span class="side-element__tab-word">{{ s.word }}</span>
-          <span class="side-element__tab-n">{{ totals[s.key] ?? '·' }}</span>
+          <span class="side-element__tab-n">{{ (s.key === 'references' ? refsTotal : totals[s.key]) ?? '·' }}</span>
         </button>
         <span class="side-element__bar-fill" />
         <button
@@ -179,9 +194,9 @@
           <div v-if="forkError" class="side-element__note is-error">{{ forkError }}</div>
         </div>
 
-        <template v-if="!supported[section]">
+        <template v-if="!supported[threadSlot]">
           <div class="side-element__note">
-            {{ kindWord === 'element' ? 'This element' : 'A ' + kindWord }} does not take {{ section }}.
+            {{ kindWord === 'element' ? 'This element' : 'A ' + kindWord }} does not take {{ threadSlot }}.
           </div>
         </template>
         <!-- ⭐ 2026-11-04 — THE THREAD IS ITS PATH (user ask: "for the
@@ -208,11 +223,11 @@
              locked row as its chip, "+N more" paging the chain. -->
         <SideMiniList
           v-else
-          :items="rowsOf(section)"
+          :items="rowsOf(threadSlot)"
           :loading="loading || paging"
           :error="listError"
-          :empty="forkConfirm ? '' : (section === 'comments' ? 'No comments yet.' : 'No forks yet.')"
-          :more="Math.max((totals[section] || 0) - lists[section].length, 0)"
+          :empty="forkConfirm ? '' : (threadSlot === 'comments' ? 'No comments yet.' : 'No forks yet.')"
+          :more="Math.max((totals[threadSlot] || 0) - lists[threadSlot].length, 0)"
           @more="loadMore"
         />
       </div>
@@ -239,6 +254,8 @@
       class="side-element__refs"
       :address="el.address"
       :kind-word="kindWord"
+      :headless="stacked"
+      @total="refsTotal = $event"
     />
     </aside>
     </div>
@@ -265,6 +282,9 @@ const SECTIONS = [
   { key: 'comments', word: 'Comments', icon: 'chat_bubble_outline' },
   { key: 'forks', word: 'Forks', icon: 'alt_route' }
 ]
+// The narrow layout's FIRST tab (2026-12-08, mobile redesign T2): the
+// references box folded into the thread's bar — SideReferences' own glyph.
+const REFERENCES = { key: 'references', word: 'References', icon: 'account_tree' }
 // The maker's comment-parent kind per element prefix (PostMakerSurface
 // routes node → its route, the skeleton family → the skeleton route, any
 // other kind → POST /refs/comment by address).
@@ -349,6 +369,11 @@ export default defineComponent({
     provide('cardAgentSeat', { changed: () => reload() })
 
     const section = ref(props.initialSection === 'forks' ? 'forks' : 'comments')
+    // The thread's own slot — the open section, or (while References is the
+    // open tab, narrow layout only) the one the bar's acts and list keep.
+    const threadSlot = computed(() => section.value === 'forks' ? 'forks' : 'comments')
+    // The references' total, reported by SideReferences for the tab's count.
+    const refsTotal = ref(null)
     const totals = ref({ comments: null, forks: null })
     const supported = ref({ comments: true, forks: true })
     // ⭐ 2026-11-04: each section's HOLDER PATH (`pathRef`, 'paths/<hash>') —
@@ -400,7 +425,7 @@ export default defineComponent({
     // "+N more": the open section's next page, appended.
     const loadMore = async () => {
       if (!el.value || paging.value) return
-      const slot = section.value
+      const slot = threadSlot.value
       const my = seq
       paging.value = true
       try {
@@ -413,7 +438,8 @@ export default defineComponent({
     }
 
     const show = (slot) => {
-      const next = slot === 'forks' ? 'forks' : 'comments'
+      // References is a tab only where the side is stacked (`stacked`).
+      const next = slot === 'forks' ? 'forks' : (slot === 'references' && stacked.value ? 'references' : 'comments')
       if (next === section.value) return
       section.value = next
       forkConfirm.value = false
@@ -503,6 +529,7 @@ export default defineComponent({
       composing.value = false
       forkConfirm.value = false
       fills.value = false
+      refsTotal.value = null
       await resolve()
       await reload()
     }, { immediate: true })
@@ -520,6 +547,13 @@ export default defineComponent({
     // live flex direction the container queries set, so the thresholds
     // stay written once (in the styles).
     const axes = ref({ side: 'x', thread: 'y' })
+    // ⭐ 2026-12-08 (T2): the side runs UNDER the face — the narrow layout,
+    // where only one section shows and References joins the tabs.
+    const stacked = computed(() => axes.value.side === 'y')
+    const tabs = computed(() => stacked.value ? [REFERENCES, ...SECTIONS] : SECTIONS)
+    // Back to a wide viewer on the References tab: its box stands on its own
+    // there, so the thread shows its default section again.
+    watch(stacked, (s) => { if (!s && section.value === 'references') section.value = 'comments' })
     const axisOf = (box) => (box && getComputedStyle(box).flexDirection.startsWith('row')) ? 'x' : 'y'
     const readAxes = () => {
       axes.value = { side: axisOf(layoutEl.value), thread: sideEl.value ? axisOf(sideEl.value) : 'y' }
@@ -652,7 +686,10 @@ export default defineComponent({
       resetSplit,
       keySplit,
       shareNow,
-      SECTIONS,
+      tabs,
+      stacked,
+      threadSlot,
+      refsTotal,
       skeletonOn,
       fills,
       onResolved,
@@ -1023,31 +1060,68 @@ export default defineComponent({
   border-radius: 0 0 var(--sev-r) 0;
 }
 
-// ── NARROW (a squeezed track, the phone strip): the face over the side,
-// the side's two boxes side by side at 42% of the height; under 420px the
-// two boxes stack too, each half of that. The dividers turn with them —
-// the side's runs across, the thread's stands up between the two boxes
-// (and lies down again under 420) — and so do the corners.
+// ── NARROW (a squeezed track, the phone strip): the face over the side.
+// ⭐ 2026-12-08 — ONE SECTION AT A TIME (mobile redesign T2 — the template
+// note at `.side-element`): the side is ONE box under the face at 42% of the
+// height (the grip's `y` share replaces it), its bar the three tabs; only
+// the open section's list shows — the thread's for Comments / Forks, the
+// headless references box for References. The thread divider is gone (the
+// two boxes never stand together here); the side divider lies down and
+// wears the GRIP. (Until 2026-12-08 the thread and the references stood
+// side by side here, and stacked under 420px.)
 @container side-element (max-width: 620px) {
   .side-element__layout { flex-direction: column; }
   .side-element__face { flex: 1 1 0; }
   .side-element__side {
     flex: 0 0 var(--sev-side-h, 42cqh);
-    flex-direction: row;
+    flex-direction: column;
   }
-  .side-element__thread { flex: var(--sev-thread-flex-x, 1 1 0); min-width: 0; max-height: none; min-height: 0; }
-  .side-element__refs { flex: 1 1 0; min-width: 0; min-height: 0; }
-  .side-element__split--side { @include sev-split-y; }
-  .side-element__split--thread { @include sev-split-x; }
+  .side-element__split--thread { display: none; }
+  .side-element__thread { flex: 1 1 0; min-width: 0; max-height: none; min-height: 0; border-radius: 0 0 var(--sev-r) var(--sev-r); }
+  .side-element__refs { display: none; }
+  // References open: the thread box shrinks to its bar (the tabs) and the
+  // references box hangs under it as one box — no rim between the two.
+  .side-element.is-sec-references .side-element__thread {
+    flex: 0 0 auto;
+    border-bottom: 0;
+    border-radius: 0;
+    > :not(.side-element__bar) { display: none; }
+  }
+  .side-element.is-sec-references .side-element__side .side-element__refs {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    border-top: 0;
+    border-radius: 0 0 var(--sev-r) var(--sev-r);
+  }
   .side-element__card :deep(.post-square),
   .side-element__card-host :deep(.element-card) { border-radius: 0; }
-  .side-element__thread { border-radius: 0 0 0 var(--sev-r); }
-}
-@container side-element (max-width: 420px) {
-  .side-element__side { flex-direction: column; }
-  .side-element__thread { flex: var(--sev-thread-flex-y, 1 1 0); border-radius: 0; }
-  .side-element__split--thread { @include sev-split-y; }
-  .side-element__side .side-element__refs { border-radius: 0 0 var(--sev-r) var(--sev-r); }
+  // THE GRIP — the side divider, lying down, with a small pill on its middle
+  // (the rail's cream with the kind's ink round it) so a thumb finds it, and
+  // a grab reaching 9px past each face (a 3px bar is no target for a finger).
+  .side-element__split--side {
+    @include sev-split-y;
+    --sev-split-grab: calc(-9px - var(--sev-split-lip));
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 30px;
+      height: 7px;
+      transform: translate(-50%, -50%);
+      box-sizing: border-box;
+      border: 1px solid var(--side-viewer-plate, var(--indigo-10, #1a237e));
+      border-radius: 4px;
+      background: var(--plaque-flat, #f8f2e4);
+      pointer-events: none;
+      transition: background-color 0.15s;
+    }
+    &:hover::after,
+    &:focus-visible::after,
+    &.is-dragging::after { background: var(--side-viewer-lip, var(--indigo-6, #3949ab)); }
+  }
 }
 
 // Writing: the CommentMaker (`fill`) takes the box below the bar.

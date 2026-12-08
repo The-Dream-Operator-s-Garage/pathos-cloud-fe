@@ -37,8 +37,12 @@
        path's members wear, so a comment, a fork and a reference read alike)
        in one scroll, the `via` caption over it, the thumbs on every votable
        member's foot (MiniVotesScope). The feed cards left. -->
-  <section class="side-refs" aria-label="References">
-    <header class="side-refs__bar">
+  <!-- ⭐ 2026-12-08 — ONE TAB OF THREE ON A PHONE (mobile redesign T2): in the
+       narrow layout SideElementView draws References as a tab beside Comments
+       and Forks on ITS bar, so this box comes `headless` (no bar of its own)
+       and reports its total (`total`) for that tab's count. -->
+  <section class="side-refs" :class="{ 'is-headless': headless }" aria-label="References">
+    <header v-if="!headless" class="side-refs__bar">
       <span class="side-refs__tab">
         <q-icon name="account_tree" size="13px" />
         <span class="side-refs__tab-word">References</span>
@@ -79,9 +83,13 @@ export default defineComponent({
     // The element whose contents are listed, '<kind>/<hash>'.
     address: { type: String, required: true },
     // What to call it in the "holds no references" note ('post', 'label', …).
-    kindWord: { type: String, default: 'element' }
+    kindWord: { type: String, default: 'element' },
+    // No bar of its own — the host's tab row names this box (the phone's
+    // References | Comments | Forks tabs, 2026-12-08).
+    headless: { type: Boolean, default: false }
   },
-  setup (props) {
+  emits: ['total'],
+  setup (props, { emit }) {
     const items = ref([])
     const total = ref(null)
     const supported = ref(true)
@@ -101,6 +109,7 @@ export default defineComponent({
         items.value = more ? items.value.concat(r.items || []) : (r.items || [])
         total.value = r.total ?? 0
         supported.value = r.supported !== false
+        emit('total', supported.value ? total.value : '–')
       } catch (e) {
         if (my !== seq) return
         if (!more) items.value = []
