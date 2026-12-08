@@ -313,6 +313,7 @@
          of it is CSS off `--feed-rail-*` (useSeamAnchor paints the feed's
          rails on `<html>`); the free seat is the rules that stood before. -->
     <div
+      v-if="!phone"
       ref="planetEl"
       class="media-tabs__planet"
       role="slider"
@@ -333,6 +334,28 @@
         <div class="media-tabs__hex"><div class="media-tabs__hex-face" /></div>
       </div>
     </div>
+    <!-- ── ⭐ THE PANE ARROW — A PHONE'S ONE SWITCH (2026-12-08, user ask,
+         docs/plans/mobile-redesign.md T1: the planet, its turned seat and its
+         drag are GONE on a phone; "a new arrow button on the header bar").
+         It stands in the planet's old seat — the rail's right end, the
+         `--phone-feed-reserve` column the parked tabs' wall hangs under —
+         and flips the windows store's `mobilePane`: in 'feed' the rail
+         stands under the side viewer's search head and the arrow points
+         DOWN (open the viewer); in 'viewer' the rail sits on the footer and
+         it points UP (back to the feed). Only on a sliding rail (MainLayout)
+         while the feed page holds a side viewer (`paneable`). -->
+    <button
+      v-else-if="slide && paneable"
+      type="button"
+      class="media-tabs__pane"
+      :class="'is-' + pane"
+      :title="pane === 'viewer' ? 'Show the feed' : 'Open the side viewer'"
+      :aria-label="pane === 'viewer' ? 'Show the feed' : 'Open the side viewer'"
+      :aria-expanded="pane === 'viewer' ? 'true' : 'false'"
+      @click="flipPane"
+    >
+      <q-icon :name="pane === 'viewer' ? 'sym_o_keyboard_arrow_up' : 'sym_o_keyboard_arrow_down'" size="22px" class="media-tabs__glyph" />
+    </button>
     <!-- ── ⭐ THE GRIPS — TWO PERFORATED GLASS PLATES (2026-10-08, user ask:
          "extend the nav stack glass section end-to-end so it covers the inner
          space of the feed width but inside the header bar, buuut on its sides,
@@ -467,6 +490,7 @@ import { seamEdge, seamRails, shiftSeam } from 'src/composables/useSeamAnchor'
 import { headerY, slideTo, rememberSlide, maxSlide, engageHeaderSlide, releaseHeaderSlide } from 'src/composables/useHeaderSlide'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
 import { phonePortrait } from 'src/composables/usePhonePortrait'
+import { useWindowsStore } from 'src/stores/windows'
 
 // (THE PHONE QUERY `MOBILE_Q` stood here 2026-09-26 → 09-29 EVE, feeding the
 // retired `isPhone` glyph swap — see the pair's template note.)
@@ -481,7 +505,18 @@ export default defineComponent({
   },
   setup (props) {
     const store = useFlyoutViewersStore()
+    const windows = useWindowsStore()
     const route = useRoute()
+
+    // ── ⭐ THE PHONE'S PANE (2026-12-08 — the template note at the arrow;
+    // windows.js THE PHONE'S TWO PANES). `phone` = the store's MOBILE_MQ
+    // flag: the planet leaves the template under it. `paneable` = the feed
+    // page is up (the side viewer lives there); elsewhere a phone's rail
+    // stands at 0 and has nothing to flip.
+    const phone = computed(() => windows.isMobile)
+    const pane = computed(() => windows.mobilePane)
+    const paneable = computed(() => /^\/feed/.test(route.path || ''))
+    const flipPane = () => windows.toggleMobilePane()
     const router = useRouter()
 
     // ── THE AURORA (2026-09-26) — the sky painted into the rail's frieze
@@ -886,6 +921,10 @@ export default defineComponent({
     onBeforeUnmount(() => window.removeEventListener('resize', measurePages))
 
     return {
+      phone,
+      pane,
+      paneable,
+      flipPane,
       tabs,
       snapW,
       rowEl,
@@ -2604,51 +2643,52 @@ export default defineComponent({
   // column (2026-11-03 — the strip holds two stops and a lettered pill now,
   // StackPanel's phone block; it was the 45px bubble before).
   .media-tabs__forward { left: calc(100vw - var(--phone-feed-reserve) - var(--media-tabs-back-w, 26px)); }
-  // ⭐ 2026-10-08: the phone's row — a 36px planet (the same hexagon, the
-  // generator's W=36 paths: vertex inset W/4, corner radius 3.5·((W/48 +
-  // H/21)/2), four layers at the desktop's insets), 30px grips with a 16×8
-  // hole, the planet's free seat past Forward's. The railed seats are the
-  // desktop's rules — they read the rails, not the width.
-  // (the 36px planet and the 30px pair slot are `:root` tokens in _components.scss's phone block — the stack strip reads them too)
+  // ⭐ 2026-10-08: the phone's row — 30px grips with a 16×8 hole (the 36px
+  // planet that stood past Forward left on 2026-12-08 — the pane arrow). The
+  // railed seats are the desktop's rules — they read the rails, not the width.
+  // (the 30px pair slot is a `:root` token in _components.scss's phone block — the stack strip reads it too)
   // ⭐ 2026-10-12: the grips are their rails' width at every size now (the
   // 16×8 phone hole retired with the trade); the pair's 30px slot keeps 3px
   // a side round the 22px glyph.
   :root.is-feed-railed .media-tabs__back,
   :root.is-feed-railed .media-tabs__forward { padding: 0 3px; }
-  // ⭐ 2026-10-08 (the same sitting, user ask: "On mobile only, take the planet
-  // icon container and rotate it 90° to the right. Stick it to the very right
-  // edge of the header's nav bar, touching the screen"): on a phone the planet
-  // is NOT right of Forward — it stands at the screen's right edge, turned a
-  // quarter-turn clockwise like the parked tabs on the wall below it, a knob on
-  // the bar's end. The box is still 36 × 21 and turns about its centre, so
-  // what shows is 21 wide and 36 tall: `right` is pulled in by half the
-  // difference so the TURNED box's right edge is the screen's, and `top` is the
-  // face's centre so it overhangs the rail's face equally above and below
-  // (7.5px each way — the tip of a wedge, not a slab). The rails have no say
-  // here: both the railed and the free seat read this, railed outranking
-  // railed by source order. The feed keeps the turned box's WIDTH + sep free
-  // at the track's right end (FeedPage's `reserve()` measures the turned box).
-  .media-tabs__planet,
-  :root.is-feed-railed .media-tabs__planet {
-    left: auto;
-    right: calc((var(--media-tabs-hex-h) - var(--media-tabs-hex-w)) / 2);
-    top: calc((var(--media-tabs-band) - var(--media-tabs-hex-h)) / 2);
-    transform: rotate(90deg);
-    transform-origin: 50% 50%;
+  // (⭐ 2026-10-08 → 2026-12-08: THE TURNED PLANET stood here — "On mobile
+  // only, take the planet icon container and rotate it 90° to the right.
+  // Stick it to the very right edge of the header's nav bar" — a quarter-
+  // turned 36 × 21 hexagon at the screen's edge, the rail's vertical drag,
+  // its 36px clip paths and the lips' 21px hole. The planet left the phone's
+  // template for the pane arrow below; git has the rules under this date.)
+  // ── ⭐ THE PANE ARROW (2026-12-08 — the template note) — the planet's old
+  // seat: the rail's right end, the reserve column's width, between the lips
+  // like Back / Forward, in their cream. The lips ride over its top and
+  // bottom rows as they do over the pair (no hole any more).
+  .media-tabs__pane {
+    pointer-events: auto;
+    position: absolute;
+    right: 0;
+    top: calc(var(--media-tabs-lead) + 1px);
+    bottom: calc(var(--media-tabs-frieze-pad) + 1px);
+    width: var(--phone-feed-reserve);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-left: 1px solid var(--grey-6, #9e9e9e);
+    background: var(--plaque-flat, #f8f2e4);
+    color: var(--grey-8, #616161);
+    line-height: 1;
+    cursor: pointer;
+    z-index: 2;
+    transition: background 0.12s;
+    &:hover { background: var(--light-cream, #fcf3e0); }
+    &:active { background: var(--grey-3, #eeeeee); }
+    .media-tabs__glyph { font-variation-settings: 'wght' 700; }
   }
-  // the lips' hole follows the turned badge: 21 wide at the screen's edge
   .rail-lips,
   :root.is-feed-railed .rail-lips {
-    --rail-lips-hole-l: calc(100vw - var(--media-tabs-hex-h));
-    --rail-lips-hole-w: var(--media-tabs-hex-h);
-  }
-  .media-tabs__hex {
-    clip-path: path('M 7.007 2.325 Q 9 0 12.063 0 L 23.938 0 Q 27 0 28.993 2.325 L 34.007 8.175 Q 36 10.5 34.007 12.825 L 28.993 18.675 Q 27 21 23.938 21 L 12.063 21 Q 9 21 7.007 18.675 L 1.993 12.825 Q 0 10.5 1.993 8.175 Z');
-    &::before { clip-path: path('M 5.995 1.882 Q 7.7 0 10.24 0 L 20.56 0 Q 23.1 0 24.805 1.882 L 29.095 6.618 Q 30.8 8.5 29.095 10.382 L 24.805 15.118 Q 23.1 17 20.56 17 L 10.24 17 Q 7.7 17 5.995 15.118 L 1.705 10.382 Q 0 8.5 1.705 6.618 Z'); }
-  }
-  .media-tabs__hex-face {
-    clip-path: path('M 5.49 1.66 Q 7.05 0 9.328 0 L 18.872 0 Q 21.15 0 22.71 1.66 L 26.64 5.84 Q 28.2 7.5 26.64 9.16 L 22.71 13.34 Q 21.15 15 18.872 15 L 9.328 15 Q 7.05 15 5.49 13.34 L 1.56 9.16 Q 0 7.5 1.56 5.84 Z');
-    &::before { clip-path: path('M 4.985 1.437 Q 6.4 0 8.417 0 L 17.183 0 Q 19.2 0 20.615 1.437 L 24.185 5.063 Q 25.6 6.5 24.185 7.937 L 20.615 11.563 Q 19.2 13 17.183 13 L 8.417 13 Q 6.4 13 4.985 11.563 L 1.415 7.937 Q 0 6.5 1.415 5.063 Z'); }
+    --rail-lips-hole-l: 100vw;
+    --rail-lips-hole-w: 0px;
   }
   // (the pair's phone rules — `gap: 0` and the words' `display: none` —
   // retired 2026-09-29 EVE: no words and one glyph at every width now)
@@ -2768,6 +2808,45 @@ export default defineComponent({
     font-weight: 700;
     letter-spacing: 0.02em;
     margin-top: -2px;
+  }
+}
+
+// ── ⭐ THE VIEWER PANE ON A PHONE (2026-12-08, user ask — docs/plans/
+// mobile-redesign.md T1; windows.js `mobilePane`) ───────────────────────────
+// In 'viewer' the rail sits right ON the footer (useHeaderSlide derives
+// `--header-y` from the pane), and two things that hung UNDER the rail turn:
+//   · THE RAIL'S CAST — `0 3px 10px` fell on the feed below it; on the
+//     footer it would shade the bar, so it casts UP, onto the viewer — with
+//     a NEGATIVE SPREAD (`0 -6px 8px -4px`): a plain `0 -3px 10px` still
+//     bled its blur ~6 rows down over the footer (the witness reads the
+//     footer's pixels in both panes); shrunk by 4 and lifted 6, the blur's
+//     4px end stops 6px above the rail's bottom edge, behind the rail;
+//   · THE PARKED TABS' WALL — it ran from the rail's rim to the footer, a run
+//     that is 0 here, so it runs from the screen's top to the rail's top
+//     instead: the reserve column beside the viewer (SideViewer stops at it).
+//     The row, its length and the pager follow (the portrait rules' shape,
+//     re-anchored). Source order: after the phone + portrait blocks.
+@media (max-width: 600px) {
+  :root.is-pane-viewer .media-tabs {
+    box-shadow: 0 -6px 8px -4px rgba(var(--ink-rgb-deep), 0.22);
+  }
+  :root.is-pane-viewer .media-tabs__wall {
+    top: 0;
+    bottom: calc(var(--nav-footer-h) + var(--media-tabs-h));
+  }
+  :root.is-pane-viewer .media-tabs__row {
+    top: 8px;
+    max-width: calc(100vh - 8px - var(--nav-footer-h) - var(--media-tabs-h));
+    max-width: calc(100dvh - 8px - var(--nav-footer-h) - var(--media-tabs-h));
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  :root.is-pane-viewer .media-tabs__row {
+    max-width: calc(100vh - 8px - var(--nav-footer-h) - var(--media-tabs-h) - var(--mtab-pager-h) - 4px);
+    max-width: calc(100dvh - 8px - var(--nav-footer-h) - var(--media-tabs-h) - var(--mtab-pager-h) - 4px);
+  }
+  :root.is-pane-viewer .media-tabs__pager {
+    bottom: calc(var(--nav-footer-h) + var(--media-tabs-h));
   }
 }
 

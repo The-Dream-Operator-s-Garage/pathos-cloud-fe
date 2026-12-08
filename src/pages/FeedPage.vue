@@ -146,7 +146,6 @@ import FriezeBarVerticalB from 'src/components/layout/FriezeBarVerticalB.vue'
 import FeedStream from 'src/components/posts/FeedStream.vue'
 import SideViewer from 'src/components/viewer/SideViewer.vue'
 import { anchorSeam, releaseSeam } from 'src/composables/useSeamAnchor'
-import { headerY } from 'src/composables/useHeaderSlide'
 import { phonePortrait } from 'src/composables/usePhonePortrait'
 
 // ── THE CONTAINER'S GEOMETRY (2026-08-18, user ask) ──────────────────────
@@ -174,10 +173,8 @@ import { phonePortrait } from 'src/composables/usePhonePortrait'
 // collapsing to its two bars behind a pair of keys that stood ON them. It
 // went with the keys: see the rails' template note.)
 const GAP = 8
-// ⭐ 2026-10-08: on a phone the side viewer lives in the strip ABOVE the top
-// rail (`--header-y`); this is the least slide at which that strip can hold a
-// card — below it the threads go to the flyouts (see `sideHome`).
-const SIDE_MIN = 120
+// (SIDE_MIN 120 — the least rail slide at which a phone's strip could hold a
+// card — stood here 2026-10-08 → 12-08; the phone's pane replaced the slide.)
 const MIN_VW = 0.25
 const STORE_KEY = 'pathos_feed_geometry'
 
@@ -218,7 +215,10 @@ export default defineComponent({
     // phone too, as long as the rail stands low enough for that strip to
     // hold a card. Slid to the top, the threads go to the flyouts as they
     // did while the viewer was hidden under 600px.
-    const sideHome = computed(() => !phone.value || headerY.value >= SIDE_MIN)
+    // ⭐ 2026-12-08: ALWAYS — a phone's side viewer is a whole pane now
+    // (windows.js `mobilePane`), and a thread door that lands there flips the
+    // phone to it (SideViewer `push`), so no slide is ever too short for it.
+    const sideHome = computed(() => true)
     const onThread = (item, slot) => {
       if (sideViewer.value) sideViewer.value.show(item, slot)
     }
@@ -354,6 +354,12 @@ export default defineComponent({
     // 36 on a phone) and the rail's sep token; 52 when the rail is not up.
     const reserve = () => {
       const b = document.querySelector('.media-tabs__planet')
+      // ⭐ 2026-12-08: no planet on a phone (the pane arrow) — the phone's
+      // column token less the GAP the clamps add on their own.
+      if (!b && phone.value) {
+        const col = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--phone-feed-reserve')) || 33
+        return Math.max(0, col - GAP)
+      }
       // (a phone's planet is turned a quarter-turn — the bounding box is the
       // TURNED box, 21 wide, which is exactly the column it takes)
       const w = b ? b.getBoundingClientRect().width : 48
@@ -1416,6 +1422,16 @@ export default defineComponent({
     pointer-events: none;
     &::after { content: none; }
   }
+}
+
+// ── ⭐ THE VIEWER PANE HIDES THE FEED (2026-12-08, user ask — docs/plans/
+// mobile-redesign.md T1; windows.js `mobilePane`): in 'viewer' the rail sits
+// on the footer and the side viewer takes the feed's whole run, so the page
+// keeps no height and the box (z 3001, its `8px 0 18px -9px` cast) must not
+// paint anything — `visibility`, not `display`, so the stream keeps its
+// scroll and its mounted cards for the trip back to 'feed'.
+@media (max-width: 600px) {
+  :root.is-pane-viewer .feed-container { visibility: hidden; }
 }
 
 // ── WHY THERE IS NO GROWTH BLOCK HERE ANY MORE (2026-08-12; TRUE AGAIN

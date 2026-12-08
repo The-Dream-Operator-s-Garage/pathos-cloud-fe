@@ -176,6 +176,37 @@ function loadPanels () {
 // their column. Keep in sync with the @media blocks that key on it.
 const MOBILE_MQ = '(max-width: 600px)'
 
+// ── ⭐ THE PHONE'S TWO PANES (2026-12-08, user ask — docs/plans/
+// mobile-redesign.md T1) ────────────────────────────────────────────────────
+// Under MOBILE_MQ the feed and the side viewer no longer share the screen
+// through the header rail's slide (composables/useHeaderSlide, the planet's
+// drag — desktop only now). ONE state says which pane a phone shows:
+//   · 'feed'   — the side viewer folds to its search head ("Ask talavero
+//                anything…") at the screen's top, the rail right below it,
+//                the feed under the rail;
+//   · 'viewer' — the side viewer fills the run from the screen's top down
+//                to the rail, and the rail sits right ON the footer.
+// `setMobilePane(p)` is the ONLY writer. It persists the choice and paints
+// `is-pane-feed` / `is-pane-viewer` on `<html>` (CSS keys its phone rules
+// on those; the classes stand on a desktop too and nothing there reads
+// them). useHeaderSlide watches `mobilePane` and turns it into the rail's
+// `--header-y`, so every surface that already follows the rail follows the
+// pane for free. Writers: the rail's arrow (MediaTabsBar `.media-tabs__pane`)
+// and the side viewer whenever a link lands in it (SideViewer `push`).
+export const MOBILE_PANES = ['feed', 'viewer']
+const PANE_KEY = 'pathos_mobile_pane'
+const loadPane = () => {
+  try {
+    const v = localStorage.getItem(PANE_KEY)
+    return MOBILE_PANES.includes(v) ? v : 'feed'
+  } catch (_) { return 'feed' }
+}
+const paintPane = (pane) => {
+  if (typeof document === 'undefined') return
+  const cl = document.documentElement.classList
+  for (const p of MOBILE_PANES) cl.toggle('is-pane-' + p, p === pane)
+}
+
 export const useWindowsStore = defineStore('windows', {
   state: () => ({
     // Expanded windows, back → front (the last entry paints on top).
@@ -201,7 +232,10 @@ export const useWindowsStore = defineStore('windows', {
     // initViewportWatch() (called once from MainLayout).
     isMobile: typeof window !== 'undefined' && window.matchMedia
       ? window.matchMedia(MOBILE_MQ).matches
-      : false
+      : false,
+    // The phone's pane — 'feed' | 'viewer' (THE PHONE'S TWO PANES above).
+    // Read it anywhere; write it only through `setMobilePane`.
+    mobilePane: loadPane()
   }),
 
   getters: {
@@ -300,6 +334,21 @@ export const useWindowsStore = defineStore('windows', {
       apply()
       if (mq.addEventListener) mq.addEventListener('change', apply)
       else mq.addListener(apply)
+      paintPane(this.mobilePane)
+    },
+
+    // THE PHONE'S PANE (the note at MOBILE_PANES) — the only writer. An
+    // unknown value is ignored; the same value is a no-op (no repaint, no
+    // write). Safe to call on a desktop: the state moves, nothing reads it.
+    setMobilePane (pane) {
+      if (!MOBILE_PANES.includes(pane)) return
+      if (pane === this.mobilePane) { paintPane(pane); return }
+      this.mobilePane = pane
+      paintPane(pane)
+      try { localStorage.setItem(PANE_KEY, pane) } catch (_) { /* private mode */ }
+    },
+    toggleMobilePane () {
+      this.setMobilePane(this.mobilePane === 'viewer' ? 'feed' : 'viewer')
     },
 
     focus (key) {

@@ -35,7 +35,20 @@
 // page has nothing to stand in the strip) — it simply never engages, and when
 // the last engaged rail unmounts the property comes off `<html>` so the next
 // layout starts from the resting 0.
-import { ref } from 'vue'
+//
+// ⭐ ON A PHONE THE PANE DRIVES IT (2026-12-08, docs/plans/mobile-redesign.md
+// T1): under PHONE_Q there is no drag and nothing remembered — the planet is
+// gone from the phone's rail. `--header-y` is DERIVED from the windows
+// store's `mobilePane` (the only switch between the feed and the side
+// viewer): 'feed' → the side viewer's search head's height (the viewer folds
+// to that head, the rail right below it); 'viewer' → the rail sits right on
+// the footer (the viewer above it fills the run). Off the feed page (no side
+// viewer mounted) the phone's rail stands at 0. The MIN_FEED clamp is the
+// desktop's: a phone in 'viewer' gives the feed nothing on purpose.
+// `settleHeaderSlide()` re-derives it — SideViewer calls it on mount and
+// unmount (its head appearing or leaving moves the answer).
+import { ref, watch, nextTick } from 'vue'
+import { useWindowsStore } from 'src/stores/windows'
 
 export const PHONE_Q = '(max-width: 600px)'
 const KEY = 'pathos_header_y'
@@ -92,8 +105,28 @@ export function rememberSlide () {
   } catch { /* private mode: the rail still slides */ }
 }
 
+// THE PHONE'S ANSWER (the note at the imports): where the pane puts the rail.
+export function phonePaneY (pane) {
+  const head = document.querySelector('.side-viewer__head')
+  if (!head) return 0
+  if (pane === 'viewer') {
+    const railH = heightOf('.media-tabs', 27)
+    const footH = heightOf('.nav-footer', 32)
+    return Math.max(0, Math.round(window.innerHeight - railH - footH))
+  }
+  return Math.round(head.getBoundingClientRect().height) || 38
+}
+
 // Re-derive the px from the remembered proportion (or the posture's default).
+// On a phone: from the pane.
+let paneOf = () => 'feed'
 const settle = () => {
+  if (isPhone()) {
+    const v = phonePaneY(paneOf())
+    if (v !== headerY.value) headerY.value = v
+    apply()
+    return
+  }
   const f = recallFrac()
   const frac = f == null ? (isPhone() ? PHONE_DEFAULT : DESKTOP_DEFAULT) : f
   slideTo(frac * window.innerHeight)
@@ -101,9 +134,17 @@ const settle = () => {
 
 let engaged = 0
 let onResize = null
+let stopPane = null
+export function settleHeaderSlide () {
+  if (!engaged) return
+  nextTick(settle)
+}
 export function engageHeaderSlide () {
   engaged++
   if (engaged > 1) return
+  const windows = useWindowsStore()
+  paneOf = () => windows.mobilePane
+  stopPane = watch(() => [windows.mobilePane, windows.isMobile], () => nextTick(settle))
   settle()
   // Once more after the chrome has painted — the clamp reads the rail's and
   // the footer's boxes, which may still be 0 on the first frame.
@@ -117,6 +158,8 @@ export function releaseHeaderSlide () {
   if (engaged) return
   if (onResize) window.removeEventListener('resize', onResize)
   onResize = null
+  if (stopPane) stopPane()
+  stopPane = null
   headerY.value = 0
   document.documentElement.style.removeProperty('--header-y')
 }

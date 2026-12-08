@@ -1996,7 +1996,9 @@ $prose: ':where(:not(.pathos-ref-slot *))';
 // ═══════════════════════════════════════════════════════════════════
 @media (max-width: 600px) {
   // ⭐ 2026-10-08: the top rail's row on a phone — a 36px planet (turned, at
-  // the screen's right edge) and 30px perforated grips. (⭐ 10-12: the 30px
+  // the screen's right edge — GONE from the phone 2026-12-08, the pane arrow
+  // took its seat; the token stays for any desktop-shaped reader) and 30px
+  // perforated grips. (⭐ 10-12: the 30px
   // slot is the Back/Forward pair's since the trade — `--media-tabs-pair-w`.) On `:root`, not on the
   // rail, because the stack strip that seats itself between the pair is the
   // rail's SIBLING (StackPanel) and lays itself out off the same numbers.
@@ -2060,6 +2062,21 @@ $prose: ':where(:not(.pathos-ref-slot *))';
     --phone-avail-h: calc(100dvh - var(--top-chrome-h, var(--media-tabs-h, 0px)) - var(--nav-footer-h));
     --phone-win-h: calc(var(--phone-avail-h) * 0.9);
   }
+  // ⭐ 2026-12-08 — THE VIEWER PANE (docs/plans/mobile-redesign.md T1,
+  // windows.js `mobilePane`): the rail sits ON the footer there, so the run
+  // `--top-chrome-h` → footer is 0. Until T3 re-seats the windows per pane,
+  // the run is the screen's top → the rail's top, and the footer windows
+  // stand on the rail instead of the bar (`--phone-win-floor`).
+  // `--phone-run-top` is where that run starts (the maximized flyout reads it).
+  :root {
+    --phone-win-floor: var(--nav-footer-h);
+    --phone-run-top: var(--top-chrome-h, var(--media-tabs-h, 0px));
+  }
+  :root.is-pane-viewer {
+    --phone-avail-h: calc(100dvh - var(--media-tabs-h, 0px) - var(--nav-footer-h));
+    --phone-win-floor: calc(var(--nav-footer-h) + var(--media-tabs-h, 0px));
+    --phone-run-top: 0px;
+  }
   // (The identity window takes the same footprint in its own scoped block —
   // IdentityDock.vue — which outranks a global rule.)
   .dock-window--creation,
@@ -2067,7 +2084,7 @@ $prose: ':where(:not(.pathos-ref-slot *))';
     left: 0;
     right: var(--phone-win-r);
     top: auto;
-    bottom: var(--nav-footer-h);
+    bottom: var(--phone-win-floor);
     width: auto;
     height: var(--phone-win-h);
     max-height: none;
@@ -2098,6 +2115,9 @@ $prose: ':where(:not(.pathos-ref-slot *))';
     border-top-left-radius: 0;
     border-top-right-radius: 0;
   }
+  // (the viewer pane: the rail is on the footer — green runs from the top)
+  :root.is-pane-viewer .dock-window--creation.is-max,
+  :root.is-pane-viewer .dock-window--dashboard.is-edit.is-max { top: 0; }
 
   // (The 13 → 17px traffic-light bump for `.dock-window--creation` and
   // `.flyout-window` stood here 2026-08-10 → 11-03. The flyouts had stopped

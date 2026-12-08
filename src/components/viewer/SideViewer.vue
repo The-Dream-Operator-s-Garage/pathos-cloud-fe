@@ -187,7 +187,7 @@
 </template>
 
 <script>
-import { defineComponent, ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { defineComponent, ref, computed, watch, onMounted, onBeforeUnmount, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import SideElementView from 'src/components/viewer/SideElementView.vue'
@@ -197,6 +197,8 @@ import { refService } from 'src/services/ref.service'
 import { navService } from 'src/services/nav.service'
 import { useFlyoutViewersStore, installSideViewerSink, consumeSideArm } from 'src/stores/flyoutViewers'
 import { kindFor, isHash } from 'src/utils/kinds'
+import { useWindowsStore } from 'src/stores/windows'
+import { settleHeaderSlide } from 'src/composables/useHeaderSlide'
 
 const MAX_STOPS = 60
 // The history's write is debounced so a burst of steps lands as ONE PUT, in
@@ -240,6 +242,19 @@ export default defineComponent({
       stops.value = kept
       cursor.value = kept.length - 1
       error.value = ''
+    }
+    // ⭐ A LINK THAT LANDS HERE OPENS THE VIEWER ON A PHONE (2026-12-08,
+    // docs/plans/mobile-redesign.md T1): every door a person walks through
+    // into this viewer — the sink, the router guard, the search board, the
+    // feed card's thread doors — is `land`, which pushes the stop AND flips
+    // the windows store's `mobilePane` to 'viewer' (a no-op on a desktop:
+    // nothing there reads the pane). The empty-history pick and back /
+    // forward stay plain `push` / `go`: they move nothing the person asked to
+    // see from the feed.
+    const windows = useWindowsStore()
+    const land = (stop) => {
+      push(stop)
+      windows.setMobilePane('viewer')
     }
     const go = (d) => {
       const n = cursor.value + d
@@ -300,7 +315,7 @@ export default defineComponent({
         const ref0 = String(t.ref).replace(/^pathos:/, '')
         stop = ref0.includes('/') ? await stopOfAddress(ref0) : await stopOfKey('skeletons', ref0)
       }
-      if (stop) push(stop)
+      if (stop) land(stop)
       // A target the viewer cannot hold still opens — as a window.
       else if (t.kind === 'ref') flyouts.spawn(t, { flyout: true })
     }
@@ -317,7 +332,7 @@ export default defineComponent({
 
     const onSearchOpen = async ({ address, label }) => {
       const stop = await stopOfAddress(address, label)
-      if (stop) push(stop)
+      if (stop) land(stop)
     }
     const onSearchWindow = ({ address }) => {
       flyouts.spawn({ kind: 'ref', ref: address }, { flyout: true })
@@ -503,6 +518,8 @@ export default defineComponent({
     // A move made in the debounce window before a reload still lands.
     const onPageHide = () => { if (saveTimer) saveNow() }
     onMounted(() => {
+      // the phone's rail reads this head's height (useHeaderSlide)
+      settleHeaderSlide()
       hydrate()
       document.addEventListener('pointerdown', onOutside, true)
       window.addEventListener('pagehide', onPageHide)
@@ -510,7 +527,7 @@ export default defineComponent({
       removeGuard = router.beforeEach((to) => {
         const m = ROUTE_RE.exec(to.path || '')
         if (!m || !consumeSideArm()) return true
-        stopOfKey(m[1], m[2]).then((stop) => { if (stop) push(stop) })
+        stopOfKey(m[1], m[2]).then((stop) => { if (stop) land(stop) })
         return false
       })
     })
@@ -521,12 +538,14 @@ export default defineComponent({
       if (removeSink) removeSink()
       if (removeGuard) removeGuard()
     })
+    // after the box is gone: off the feed a phone's rail stands at 0
+    onUnmounted(() => settleHeaderSlide())
 
     // FeedPage's door: a feed card's comment / fork tally → that post, here,
     // with that section open.
     const show = (it, slot = 'comments') => {
       if (!it) return
-      push(stopOfItem(it, slot === 'forks' ? 'forks' : 'comments'))
+      land(stopOfItem(it, slot === 'forks' ? 'forks' : 'comments'))
     }
 
     const emptyNote = computed(() => {
@@ -879,6 +898,34 @@ export default defineComponent({
     border-radius: 0;
     box-shadow: none;
     z-index: 3000;
+  }
+
+  // ── ⭐ THE PHONE'S TWO PANES (2026-12-08, user ask — docs/plans/
+  // mobile-redesign.md T1; windows.js `mobilePane`, the only switch) ──────
+  // The height above is still `--header-y`, but nobody drags it any more:
+  // useHeaderSlide derives it from the pane.
+  // FEED — the viewer folds to its search head ("Ask talavero anything…"):
+  // `--header-y` = the head's 38px, the rail right below. The box lets its
+  // board's DROP hang out of it (`overflow: visible`, the divider and the
+  // well hidden — they have no height to show in) and stands one step over
+  // the rail (3126 > 3125) so the drop reads over the rail and the feed;
+  // the box itself covers only the head, so the rail is never hidden.
+  :root.is-pane-feed .side-viewer {
+    overflow: visible;
+    z-index: 3126;
+    > .side-viewer__divider,
+    > .side-viewer__well { visibility: hidden; }
+  }
+  // VIEWER — the viewer takes the feed container's whole space: the screen's
+  // top down to the rail (which sits ON the footer), x 0 to the reserve
+  // column (`--phone-feed-reserve`, the parked tabs' wall — MediaTabsBar
+  // lifts the wall into this pane's run), over the feed (the feed box is
+  // 3001 and hidden in this pane — FeedPage). It casts nothing: the phone
+  // box above has `box-shadow: none`, and the rail's own cast turns UP in
+  // this pane (MediaTabsBar) so nothing shades the footer.
+  :root.is-pane-viewer .side-viewer {
+    right: var(--phone-feed-reserve);
+    z-index: 3002;
   }
 }
 </style>

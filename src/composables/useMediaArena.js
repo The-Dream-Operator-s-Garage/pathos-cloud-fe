@@ -18,6 +18,7 @@
 // precisely because the other is not.
 import { ref, computed } from 'vue'
 import { useWindowsStore } from 'src/stores/windows'
+import { headerY } from 'src/composables/useHeaderSlide'
 
 // Module-level singleton: every window shares one measurement set and ONE
 // resize listener for the app's lifetime (the windows-store viewport-watch
@@ -27,6 +28,7 @@ const vh = ref(typeof window !== 'undefined' ? window.innerHeight : 800)
 const friezeH = ref(0)
 const crownBottom = ref(0)
 const footerH = ref(0)
+const railH = ref(0)
 let armed = false
 
 const measure = () => {
@@ -51,6 +53,7 @@ const measure = () => {
   crownBottom.value = rail?.getBoundingClientRect().bottom ||
     Math.round(window.innerHeight * 0.021 / 5) + 1
   footerH.value = document.querySelector('.nav-footer')?.offsetHeight || 32
+  railH.value = rail?.offsetHeight || 27
 }
 
 export function useMediaArena () {
@@ -81,9 +84,18 @@ export function useMediaArena () {
     // a rail slid a third of the way down.)
     if (mobile) {
       const reserve = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--phone-feed-reserve')) || 33
-      const run = Math.max(120, vh.value - footerH.value - crownBottom.value)
+      // ⭐ 2026-12-08 — THE PHONE'S PANES (windows.js `mobilePane`): the rail
+      // moves with the pane (useHeaderSlide's `headerY`, read live — the
+      // resize-time `crownBottom` would lag a pane flip). Under it in 'feed'
+      // (and off the feed page, where it stands at 0); when it sits ON the
+      // footer ('viewer') the run is the screen's top → the rail's top.
+      // T3 of docs/plans/mobile-redesign.md re-seats the windows per pane.
+      const onFooter = headerY.value > 0 && headerY.value + railH.value >= vh.value - footerH.value - 1
+      const top = onFooter ? 0 : headerY.value + railH.value
+      const floor = onFooter ? headerY.value : vh.value - footerH.value
+      const run = Math.max(120, floor - top)
       const h = Math.round(run * 0.9)
-      return { x: 0, y: crownBottom.value + Math.round((run - h) / 2), w: Math.max(160, vw.value - reserve), h, fill: true }
+      return { x: 0, y: top + Math.round((run - h) / 2), w: Math.max(160, vw.value - reserve), h, fill: true }
     }
     const pad = shortViewport ? 8 : 14
     const top = crownBottom.value + pad

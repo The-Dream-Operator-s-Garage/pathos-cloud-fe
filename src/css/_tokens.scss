@@ -3093,6 +3093,9 @@ $warning:   #F2C037;
   // `100% − this` in portrait (FeedPage), and every window a bar opens on a
   // phone stops at the same edge (`--phone-win-r`, _components.scss), so the
   // parked tabs on the right-hand wall are never drawn over.
+  // ⭐ 2026-12-08: the planet left the phone (docs/plans/mobile-redesign.md
+  // T1) but the column STAYS — the parked tabs' wall still hangs in it and
+  // the rail's pane arrow (MediaTabsBar `.media-tabs__pane`) is its width.
   --phone-feed-reserve: 33px;
 }
 

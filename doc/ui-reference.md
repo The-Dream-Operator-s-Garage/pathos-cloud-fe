@@ -592,7 +592,9 @@ lights everywhere. Witness: `flow-phone-windows.mjs` (driver dir).
   right rail keeps its frieze but takes no press (`onRailDown` refuses every
   side, the rail is `pointer-events: none`), and `reclamp` leaves the stored
   desktop fractions alone. `--phone-feed-reserve` (33px, `_tokens.scss`) =
-  the turned planet (21) + sep (4) + GAP (8).
+  the turned planet (21) + sep (4) + GAP (8). (⭐ 2026-12-08: the planet left
+  the phone; the column stays — the wall and the pane arrow, § The phone's
+  two panes.)
 - **The header stack shows two stops on a phone** (`layout/StackPanel.vue`):
   `PHONE_SLOTS` 2 — the previous stop as a glyph tile, the current one as
   the desktop's lettered inline pill (`wide-current` on every screen); the
@@ -879,4 +881,39 @@ Witnesses: `flow-window-stack.mjs` (9), `flow-top-dock` (53, 2f/2g),
 `flow-tab-webs` (38), `flow-header-counterwave` (81), `flow-stack-header`
 (17) — all green; `flow-phone-portrait`'s pager law and `flow-nav-trail`'s 7
 footer-checker laws are red on HEAD too.
+
+## The phone's two panes — the feed or the side viewer (2026-12-08)
+
+docs/plans/mobile-redesign.md T1 (the API is written there). Under 600px the
+rail no longer slides; ONE state — `stores/windows.js` `mobilePane`
+(`'feed' | 'viewer'`, `setMobilePane` the only writer, persisted, painted on
+`<html>` as `is-pane-feed` / `is-pane-viewer`) — says which pane a phone
+shows, and `composables/useHeaderSlide.js` turns it into `--header-y`.
+Witness: `flow-phone-panes.mjs` (24 laws).
+
+- **The planet is gone on a phone** (`media/MediaTabsBar.vue`): `v-if="!phone"`
+  on `.media-tabs__planet` — its turned seat, its vertical drag and its 36px
+  clip paths left the phone block; the desktop keeps the planet and its slide.
+- **The pane arrow** (`.media-tabs__pane`, `/feed` only): the planet's old
+  seat — the rail's right end, `--phone-feed-reserve` (33px) wide, the
+  pair's cream between the lips. DOWN in 'feed' (opens the viewer), UP in
+  'viewer' (back to the feed).
+- **'feed'** (`viewer/SideViewer.vue` phone block): the viewer folds to its
+  38px search head, the rail right under it; the box stands at z 3126 with
+  `overflow: visible` (divider + well hidden) so the search board's drop can
+  hang over the rail and the feed.
+- **'viewer'**: the rail sits ON the footer; the viewer runs from the
+  screen's top to the rail, x 0 to the reserve column, over the feed
+  (`pages/FeedPage.vue` hides `.feed-container` with `visibility`, keeping
+  its scroll); the rail's cast turns up (`0 -6px 8px -4px`) so nothing shades
+  the footer; the parked tabs' wall, its row and pager run from the screen's
+  top to the rail; footer docks stand on the rail (`--phone-win-floor`),
+  maximized windows run from the top (`--phone-run-top`), and a standing
+  flyout re-seats on the new run (`useMediaArena` reads `headerY` live).
+- **Doors flip it**: everything that lands in the side viewer (the sink, the
+  router guard, the search board, a card's name / thread doors through
+  `FeedPage` → `show`) goes through SideViewer's `land`, which sets 'viewer'.
+  FeedPage's `sideHome` is always true now (the 10-08 `SIDE_MIN` gate left).
+- **No height drag**: nothing on a phone resizes the viewer — the pane is the
+  only size it has.
 

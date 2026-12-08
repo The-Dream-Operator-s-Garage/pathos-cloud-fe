@@ -628,6 +628,19 @@ export default defineComponent({
       }
     })
 
+    // ⭐ 2026-12-08 — A PHONE'S FOOTPRINT FOLLOWS THE PANE (windows.js
+    // `mobilePane`; useMediaArena reads the rail live): when the arrow flips
+    // the rail between the viewer's head and the footer, a standing window
+    // moves to the new run instead of stranding over the footer. (T3 of
+    // docs/plans/mobile-redesign.md collapses / re-orients it per pane.)
+    watch(arena, (a) => {
+      const v = viewer.value
+      if (!a.fill || !v || !v.rect || v.maximized) return
+      if (v.rect.x !== a.x || v.rect.y !== a.y || v.rect.w !== a.w || v.rect.h !== a.h) {
+        store.setRect(v.id, { x: a.x, y: a.y, w: a.w, h: a.h })
+      }
+    })
+
     // Maximize/restore ease — the geometry transition rides a class worn
     // ~240ms around the toggle, so spawn placement never slides in from
     // nowhere and a gesture after un-maximize is not rubber-banded.
@@ -653,9 +666,12 @@ export default defineComponent({
         if (windows.isMobile) {
           return {
             left: '0',
-            top: 'var(--top-chrome-h, var(--media-tabs-h, 0px))',
+            // ⭐ 2026-12-08: the pane's run (_components.scss § THE PHONE
+            // WINDOW — `--phone-run-top` / `--phone-avail-h`, 0 → the rail
+            // when the rail sits on the footer in the 'viewer' pane)
+            top: 'var(--phone-run-top, var(--top-chrome-h, var(--media-tabs-h, 0px)))',
             width: '100vw',
-            height: 'calc(100dvh - var(--top-chrome-h, var(--media-tabs-h, 0px)) - var(--nav-footer-h))',
+            height: 'var(--phone-avail-h, calc(100dvh - var(--top-chrome-h, var(--media-tabs-h, 0px)) - var(--nav-footer-h)))',
             zIndex: MAX_Z
           }
         }
