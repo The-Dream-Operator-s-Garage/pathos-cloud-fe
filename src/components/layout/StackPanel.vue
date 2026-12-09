@@ -302,6 +302,7 @@ import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import { actionIcon, actionLabel } from 'src/utils/navActions'
 import { kindFor, prefixFor } from 'src/utils/kinds'
 import { refService } from 'src/services/ref.service'
+import { stackDx as sharedStackDx, saveStackDx, beginHeaderMove } from 'src/utils/headerMagnets'
 import { navService } from 'src/services/nav.service'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import SidePanelItem from './SidePanelItem.vue'
@@ -508,13 +509,13 @@ export default defineComponent({
     // gesture is swallowed. Clamped so the whole box stays on screen;
     // persisted per browser; a double-click puts it back on its seat. Not on
     // a phone, where the strip owns its run.
-    const DX_KEY = 'pathos.stackDx'
-    const readDx = () => {
-      try { return Number(localStorage.getItem(DX_KEY)) || 0 } catch { return 0 }
-    }
-    const stackDx = ref(readDx())
+    // ⭐ 2026-12-08 (mobile redesign T5): the slide's state lives in
+    // utils/headerMagnets.js now — the header's magnet adapter moves the strip
+    // when another piece pushes it — and the drag below runs through it.
+    const stackDx = sharedStackDx
     const dragging = ref(false)
     let drag = null
+    let magnet = null // the header's magnet session (utils/headerMagnets) once the press became a drag
     let swallowClick = false
     const clampDx = (dx) => {
       const el = rootEl.value
@@ -525,9 +526,6 @@ export default defineComponent({
       const max = window.innerWidth - r.width - base
       return Math.round(Math.min(Math.max(dx, min), Math.max(min, max)))
     }
-    const saveDx = () => {
-      try { localStorage.setItem(DX_KEY, String(stackDx.value)) } catch { /* private window */ }
-    }
     const onDragMove = (e) => {
       if (!drag) return
       const travel = e.clientX - drag.x0
@@ -536,8 +534,14 @@ export default defineComponent({
         dragging.value = true
         clearHover()
         try { rootEl.value.setPointerCapture(e.pointerId) } catch { /* gone */ }
+        // ⭐ T5: the PARKED strip is a puzzle piece of the rail — it steps a
+        // board cell at a time, snaps onto a dock button brought close,
+        // pushes, inserts, never overlaps (utils/headerMagnets). The open
+        // panel (dragged by its head) keeps the free slide.
+        magnet = win.value.minimized ? beginHeaderMove('stack') : null
       }
-      stackDx.value = clampDx(drag.dx0 + travel)
+      if (magnet) magnet.moveBy(e.clientX - drag.x0)
+      else stackDx.value = clampDx(drag.dx0 + travel)
     }
     const onDragUp = () => {
       window.removeEventListener('pointermove', onDragMove)
@@ -546,10 +550,11 @@ export default defineComponent({
       if (dragging.value) {
         swallowClick = true
         setTimeout(() => { swallowClick = false }, 0)
-        saveDx()
+        saveStackDx()
       }
       dragging.value = false
       drag = null
+      magnet = null
     }
     const onDragDown = (e) => {
       if (windows.isMobile || e.button !== 0) return
@@ -571,7 +576,7 @@ export default defineComponent({
       if (windows.isMobile || stackDx.value === 0) return
       if (e.target.closest('.traffic, .side-head__open')) return
       stackDx.value = 0
-      saveDx()
+      saveStackDx()
     }
     const onResize = () => {
       if (stackDx.value) stackDx.value = clampDx(stackDx.value)
@@ -1597,8 +1602,42 @@ export default defineComponent({
   // The 11-18 slide and 60% stand down on a phone: the strip keeps its run.
   .stack-window { --stack-frac: 1; translate: none; }
   .stack-window.is-parked {
-    width: calc(100vw - 2 * var(--media-tabs-back-w, 26px) - var(--phone-feed-reserve));
+    width: calc(100vw - 2 * var(--media-tabs-back-w, 26px) - var(--phone-feed-reserve) + var(--jig-strip-dw, 0px));
     max-width: none;
+  }
+  // ── ⭐ THE PHONE'S STRIP IS A JIGSAW PIECE TOO (2026-12-08, mobile
+  // redesign T5 — "EVERY tab and inner element of the header bar wears the
+  // puzzle shape"): the desktop railed cut, at both phone seats — four rows,
+  // the coin edge, the pads clearing the notch — locked one cell into Back
+  // and one into Forward by MediaTabsBar's `snapCream` (`--jig-strip-dl` a
+  // margin, `--jig-strip-dw` a width delta), with no width transition (the
+  // width IS the snap's output: the desktop block's note).
+  .stack-window.is-parked,
+  :root.is-feed-railed .stack-window.is-parked {
+    transition: none;
+    margin-left: var(--jig-strip-dl, 0px);
+    padding-left: calc(var(--jig-d) + 4px);
+    padding-right: calc(var(--jig-d) + 4px);
+    border-left-width: 0;
+    border-right-width: 0;
+    box-shadow: none;
+    clip-path: var(--jig-shape-4);
+
+    &::before,
+    &::after,
+    .stack-jig-edge::before {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      pointer-events: none;
+    }
+    &::after { background: var(--grey-7); clip-path: var(--jig-band-4-outer); }
+    &::before { background: var(--grey-5); clip-path: var(--jig-band-4-mid); }
+    .stack-jig-edge::before { background: rgba(255, 255, 255, 0.75); clip-path: var(--jig-band-4-inner); }
+  }
+  :root.is-feed-railed .stack-window.is-parked {
+    width: calc(var(--feed-rail-rl) - var(--feed-rail-lr) - 2 * (2 * var(--media-tabs-sep) + var(--media-tabs-pair-w)) + var(--jig-strip-dw, 0px));
   }
   .stack-side-head,
   .stack-window.is-parked .stack-side-head { width: 15px; margin-right: 0; }

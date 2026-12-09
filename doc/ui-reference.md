@@ -1016,3 +1016,46 @@ phone's packed row at 375 / 320, the chat face).
   The unread badge sits inside the head's corner and hides on a phone while
   the face's own count chip carries it.
 
+
+## The header bar's puzzle pieces (2026-12-08)
+
+docs/plans/mobile-redesign.md T5. Witness: `flow-header-puzzle.mjs` (16 laws —
+the desktop magnets: grid, step, snap, insert + push, windows riding, a sweep
+that never overlaps, the strip's slide, reload; the phone: the four rail
+pieces cut and locked at both seats, the arrow, the wall's tabs, the flip).
+
+- **Which pieces drag** — on a desktop, two kinds: the TOP DOCK's buttons
+  (`FlyoutTopDock.vue`, a button's place = its docked window's centre) and
+  the PARKED navigation-stack strip (`StackPanel.vue`, its seat + `stackDx`).
+  The hanging parked tabs are taps only (restore), and Back, Forward, the
+  planet and the grips are fixed chrome — none of them is a magnet body.
+- **The magnets** (`utils/headerMagnets.js`, the header's adapter over T4's
+  `utils/puzzleMagnets.js`): the grid is the header board's — 5px cells
+  counted from the checker's right edge. A dragged piece steps one cell at a
+  time; within three cells of attaching to a neighbour it attaches (one cell
+  of overlap, teeth in notches); dropped on the joint of two attached pieces
+  it goes in and pushes both outward; it can be dragged across another (that
+  one re-seats on the far side); nothing is ever closer than attached. A
+  pushed button carries its WINDOW (`flyoutViewers.setRect`), a pushed strip
+  its slide. Every piece also keeps its own range — a docked window never
+  leaves the viewport, nor the strip — so a push that would need one to go
+  further holds the drag at the last legal step. The strip is a jig piece on
+  the feed's rails, a flat plate off them. A double-click still homes the
+  strip (`stackDx = 0` = locked one cell into Back).
+- **The strip slides again on the rails** — `snapCream` (MediaTabsBar) reads
+  the strip's natural box WITHOUT its `translate`; since 12-05 it had read it
+  with, and the margin it wrote cancelled every slide.
+- **Phone: every rail piece is cut** — Back, the parked strip, Forward and
+  T1's pane arrow wear `--jig-shape-4` and the coin edge at both seats (the
+  feed's rails and the free seat). `snapCream` runs on a phone too: Back and
+  Forward move onto the board's columns (`--jig-back-dx` / `--jig-fwd-dx`),
+  the strip locks one cell into each (`--jig-strip-dl` / `-dw`; the free
+  seat's strip meets Forward flush, which counts as meeting). The free seat's
+  pair is 30px on a phone (`--media-tabs-back-w`, six cells). The arrow is
+  seven cells (35px) on the screen's right edge. The grips (the feed rails'
+  glass climbing through the bar) are not pieces and keep their plates.
+- **Phone: the wall's tabs** — the desktop's three-row tab cut + coin edge
+  apply at every width now; the row turned onto the wall turns the cut with
+  it: flat top against the wall, square-wave sides along it, one cell of
+  overlap per joint, 15px deep. Portrait spines keep 11px names, their length
+  the content's in whole cells, 90–150px.

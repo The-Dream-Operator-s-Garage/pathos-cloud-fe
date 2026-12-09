@@ -56,6 +56,7 @@ import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
 import { windowInk } from 'src/utils/kinds'
 import { dockedRectOf, clampDockX, measureDock } from 'src/composables/useTopDock'
+import { beginHeaderMove } from 'src/utils/headerMagnets'
 
 // Travel before a press becomes a drag — under it, the press is a toggle.
 const DRAG_PX = 3
@@ -135,7 +136,7 @@ export default defineComponent({
 
     // ── the press: toggle or slide ──────────────────────────────────
     const dragId = ref(null)
-    let g = null // { id, pid, x0, base, w, moved }
+    let g = null // { id, pid, x0, base, w, moved, magnet }
 
     const down = (e, d) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return
@@ -153,12 +154,21 @@ export default defineComponent({
         dragId.value = g.id
         document.body.style.userSelect = 'none'
         document.body.style.cursor = 'grabbing'
+        // ⭐ T5 (2026-12-08): a snapped button is a puzzle piece of the rail —
+        // it steps a board cell at a time, snaps onto a neighbour (another
+        // button, the parked stack strip) brought within three cells, slides
+        // INTO a joint pushing both sides out, and never overlaps one
+        // (utils/headerMagnets over utils/puzzleMagnets). Its window rides
+        // along as before; a pushed button's window rides with IT.
+        g.magnet = beginHeaderMove('dock:' + g.id)
       }
+      if (g.magnet) { g.magnet.moveBy(dx); return }
       const v = store.byId(g.id)
       if (!v || !v.rect) return
       store.setRect(v.id, { ...v.rect, x: clampDockX(g.base + dx, g.w) })
     }
     const finish = () => {
+      if (g && g.magnet) g.magnet.end()
       g = null
       dragId.value = null
       document.body.style.userSelect = ''

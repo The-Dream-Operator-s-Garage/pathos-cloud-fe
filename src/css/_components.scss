@@ -2002,7 +2002,10 @@ $prose: ':where(:not(.pathos-ref-slot *))';
   // slot is the Back/Forward pair's since the trade — `--media-tabs-pair-w`.) On `:root`, not on the
   // rail, because the stack strip that seats itself between the pair is the
   // rail's SIBLING (StackPanel) and lays itself out off the same numbers.
-  :root { --media-tabs-hex-w: 36px; --media-tabs-pair-w: 30px; }
+  // ⭐ 2026-12-08 (mobile redesign T5): the free seat's Back / Forward are
+  // jigsaw pieces on a phone, so their width is whole board cells — 30px (six
+  // 5px cells), the railed pair's own — not the desktop free seat's 26.
+  :root { --media-tabs-hex-w: 36px; --media-tabs-pair-w: 30px; --media-tabs-back-w: 30px; }
   // ⭐ THE TWO FOOTER STRIPS ARE BACK ON A PHONE (2026-09-23, user ask). They
   // hid here from 2026-07-31 to 09-22 ("hover-driven permanent fixtures —
   // both presentations meaningless on a 375px touch screen") and the bar

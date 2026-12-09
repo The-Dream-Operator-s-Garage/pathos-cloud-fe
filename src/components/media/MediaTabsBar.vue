@@ -354,6 +354,7 @@
       :aria-expanded="pane === 'viewer' ? 'true' : 'false'"
       @click="flipPane"
     >
+      <span class="jig-edge" aria-hidden="true" />
       <q-icon :name="pane === 'viewer' ? 'sym_o_keyboard_arrow_up' : 'sym_o_keyboard_arrow_down'" size="22px" class="media-tabs__glyph" />
     </button>
     <!-- ── ⭐ THE GRIPS — TWO PERFORATED GLASS PLATES (2026-10-08, user ask:
@@ -612,6 +613,16 @@ export default defineComponent({
     // natural boxes are read back as the measured ones less what was applied,
     // so a re-snap never walks. Re-run on resize, on the rails moving, and on
     // the strip resizing or sliding (its `--stack-dx` lives on its style).
+    // ⭐ 2026-12-08 (mobile redesign T5) — TWO MOVES. (1) THE SLIDE COUNTS:
+    // the strip's natural box is read WITHOUT its `translate` (the 11-18
+    // slide, `--stack-dx`) — until today the measured left carried it, the
+    // margin cancelled it and the strip never left Back (flow-stack-slide's
+    // "Δ 0.0"). Now the margin locks the HOME seat and the slide rides on top
+    // (whole cells — the header's magnets lay it on the grid). (2) THE PHONE
+    // TOO: "every tab and inner element of the header bar wears the puzzle
+    // shape" — on a phone the three pieces are cut at both seats (the feed's
+    // rails and the free seat), so the snap runs there as well; the free
+    // seat's strip meets Forward FLUSH (no `sep`), which also locks.
     const applied = { back: 0, fwd: 0, dl: 0, dw: 0 }
     const setJig = (k, v) => {
       const px = Math.round(v * 64) / 64 // the layout's own unit (1/64px): what is applied is exactly what is remembered
@@ -626,7 +637,8 @@ export default defineComponent({
       const fwd = document.querySelector('.media-tabs__forward')
       const strip = document.querySelector('.stack-window.is-parked')
       const board = document.querySelector('.media-tabs__checker')
-      if (!html.classList.contains('is-feed-railed') || window.innerWidth < 601 || !back || !fwd || !board) {
+      const phone = window.innerWidth < 601
+      if ((!phone && !html.classList.contains('is-feed-railed')) || !back || !fwd || !board) {
         ['back', 'fwd', 'dl', 'dw'].forEach((k) => { if (applied[k]) setJig(k, 0) })
         return
       }
@@ -646,11 +658,13 @@ export default defineComponent({
       // for `transitionend` (watchStrip) rather than walk on a frame
       if (strip.getAnimations().some((a) => a.playState === 'running')) return
       const sr = strip.getBoundingClientRect()
-      const sL0 = sr.left - applied.dl
-      const sR0 = sr.right - applied.dl - applied.dw
+      const slid = parseFloat(getComputedStyle(strip).translate) || 0 // the slide rides on the home seat, never into it
+      const sL0 = sr.left - slid - applied.dl
+      const sR0 = sr.right - slid - applied.dl - applied.dw
       const sep = parseFloat(getComputedStyle(html).getPropertyValue('--media-tabs-sep')) || 4
       const sL = bL + b.width - c
-      const sR = Math.abs(sR0 - (fL0 - sep)) < 1 ? fL + c : snap(sL + (sR0 - sL0)) // its own width, carried from the locked left end
+      const meets = Math.abs(sR0 - (fL0 - sep)) < 1 || Math.abs(sR0 - fL0) < 1 // railed: `sep` short of Forward; the phone's free seat: flush
+      const sR = meets ? fL + c : snap(sL + (sR0 - sL0)) // its own width, carried from the locked left end
       setJig('dl', sL - sL0)
       setJig('dw', (sR - sL) - (sR0 - sL0))
     }
@@ -2226,7 +2240,17 @@ export default defineComponent({
 // the face — the tab's `::after` / `::before` and the `__edge` span's
 // `::before` (a 1px rim on sides + bottom for the first hour). The press no
 // longer dips the tab: a locked piece cannot drop alone.
-@media (min-width: 601px) {
+// ⭐ EVERY WIDTH SINCE 2026-12-08 (mobile redesign T5 — user ask: "the
+// flyout tabs parked down the right edge of the screen … wear the same
+// puzzle shape they have on desktop, so their knobs interlock along the
+// wall"). This block stood under `@media (min-width: 601px)`; on a phone
+// the SAME row is turned a quarter-turn onto the wall (the phone block), so
+// the cut turns with it: the flat top faces the wall, the square-wave sides
+// run along it, one cell of overlap per joint. The portrait spines keep
+// their 11px names and 14px glyph; their length is the content's in whole
+// cells, 90–150px (the 10-13 "readable size" — the old 92px floor, on the
+// grid), and the readable 21px spine is the desktop's 15px piece now.
+@media all {
   .media-tabs__row {
     gap: 0;
     padding: 0 calc(2 * var(--media-tabs-check-cell)) 5px;
@@ -2686,7 +2710,10 @@ export default defineComponent({
     right: 0;
     top: calc(var(--media-tabs-lead) + 1px);
     bottom: calc(var(--media-tabs-frieze-pad) + 1px);
-    width: var(--phone-feed-reserve);
+    // ⭐ T5: seven board cells (35px) — a jigsaw piece is whole cells, its
+    // right edge on the screen's, where the board is anchored; it reaches
+    // 2px past the 33px reserve column, over the right rail's grip edge
+    width: calc(7 * var(--media-tabs-check-cell));
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2703,6 +2730,45 @@ export default defineComponent({
     &:active { background: var(--grey-3, #eeeeee); }
     .media-tabs__glyph { font-variation-settings: 'wght' 700; }
   }
+  // ── ⭐ EVERY PIECE ON THE PHONE'S RAIL IS A JIGSAW PIECE (2026-12-08,
+  // mobile redesign T5 — user ask: "Phone: EVERY tab and inner element of
+  // the header bar wears the puzzle shape, just as it does on desktop.
+  // Include T1's up/down arrow button"). Back, Forward and the pane arrow
+  // take the desktop's four-row cut (`--jig-shape-4`) and its coin edge in
+  // place of their side rules, at BOTH seats (the feed's rails and the free
+  // seat); the script's `snapCream` moves Back and Forward onto the board's
+  // column lines (`--jig-back-dx` / `--jig-fwd-dx`) and locks the parked
+  // stack strip (StackPanel's phone block) one cell into each, so the row
+  // Back · strip · Forward interlocks tooth into notch. The arrow stands on
+  // the screen's right edge, whole cells wide — on the grid by construction.
+  // The grips are the feed rails' glass climbing through the bar, not
+  // pieces of the bar; they keep their plates.
+  .media-tabs__back,
+  .media-tabs__forward,
+  :root.is-feed-railed .media-tabs__back,
+  :root.is-feed-railed .media-tabs__forward,
+  .media-tabs__pane {
+    border-left: none;
+    border-right: none;
+    clip-path: var(--jig-shape-4);
+
+    &::before,
+    &::after,
+    .jig-edge::before {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      pointer-events: none;
+    }
+    &::after { background: var(--grey-7, #757575); clip-path: var(--jig-band-4-outer); }
+    &::before { background: var(--grey-5, #bdbdbd); clip-path: var(--jig-band-4-mid); }
+    .jig-edge::before { background: rgba(255, 255, 255, 0.75); clip-path: var(--jig-band-4-inner); }
+  }
+  .media-tabs__back,
+  :root.is-feed-railed .media-tabs__back { margin-left: var(--jig-back-dx, 0px); }
+  .media-tabs__forward,
+  :root.is-feed-railed .media-tabs__forward { margin-left: var(--jig-fwd-dx, 0px); }
   .rail-lips,
   :root.is-feed-railed .rail-lips {
     --rail-lips-hole-l: 100vw;
@@ -2751,8 +2817,9 @@ export default defineComponent({
     // phone the WALL is the tabs' strip, so no row paint and no fillets
     &.has-membrane { background: none; }
     --mtab-lift: 0px; // no lift on the wall: the turned tabs keep their 15px
-    > .media-tabs__tab:first-child::before,
-    > .media-tabs__tab:last-child::after { content: none; }
+    // (the first / last tab's `::before` / `::after` — the retired fillets —
+    // were switched off here until 2026-12-08; those pseudo-elements are the
+    // jigsaw's coin bands now, which every turned tab wears)
   }
 }
 
@@ -2794,6 +2861,12 @@ export default defineComponent({
     padding: 2px 9px 3px;
     gap: 5px;
     font-size: 11px;
+  }
+  // ⭐ T5: the jigsaw spine (the tab rule's `@media all` block outranks the
+  // one above) — whole cells between 90 and 150px, both on the grid
+  .media-tabs__row > .media-tabs__tab.media-tabs__tab {
+    min-width: calc(18 * var(--media-tabs-check-cell));
+    max-width: calc(30 * var(--media-tabs-check-cell));
   }
   .media-tabs__tab .media-tabs__glyph { font-size: 14px !important; }
   .media-tabs__pager {
