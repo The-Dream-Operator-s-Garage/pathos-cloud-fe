@@ -655,8 +655,9 @@ export default defineComponent({
     // dashboard block's hairline is the seam on the right — and the LEFT
     // side is the footer jig (`foot-jig`, _tokens.scss), ChatStrip's right
     // side mirrored: teeth on rows 1 and 3, the band's margins standing out.
-    // The brown-3 line follows the cut (`::after`); the head keeps out of
-    // the puzzle column (`padding-left`).
+    // The head keeps out of the puzzle column (`padding-left`). ⭐ OUTLINED
+    // (2026-12-08 PM — ChatStrip's note): the `::after` line runs the whole
+    // outline in brown-7 (a brown-3 hairline on the cut alone until then).
     border: 0;
     padding-left: calc(var(--nav-cell) + 1px);
     clip-path: var(--foot-jig-pins);
@@ -665,7 +666,7 @@ export default defineComponent({
       position: absolute;
       inset: 0;
       pointer-events: none;
-      background: var(--brown-3);
+      background: var(--brown-7);
       clip-path: var(--foot-jig-pins-rim);
     }
   }

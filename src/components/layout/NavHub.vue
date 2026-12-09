@@ -27,7 +27,7 @@
        fits inside the footer nav bar … make the node button tinier by
        making it a little denser and the icon a little bigger"). The disc
        went 52 → 40px with the glyph 28 → 32px, and it sits in a cream
-       ARCH — the bar's own `--plaque-flat` and `--grey-6` lip — concentric
+       ARCH — the bar's own `--plaque-flat` and `--hub-rim` lip (teal since 2026-12-08 PM; grey-6 until then) — concentric
        with the disc above the bar's top edge, its straight sides dropping
        into a rectangle exactly the bar's height. The bar's lip breaks
        around the mount and the mount's outline carries it up and over,
@@ -241,7 +241,12 @@ export default defineComponent({
   width: calc(var(--mount-r) * 2);
   height: calc(var(--mount-r) + var(--hub-mount-base));
   box-sizing: border-box;
-  border: 1px solid var(--grey-6, #9e9e9e);
+  // ⭐ TEAL since 2026-12-08 PM (user ask: "paint a thin teal border on the
+  // uploader button on the footer nav bar, just like the other buttons next
+  // to it") — the mount's line and the ears' teeth wear the hub's rim
+  // (`--hub-rim`, the uploader's contrast) as the chips wear theirs; grey-6
+  // (the bar's own line) until then.
+  border: 1px solid var(--hub-rim);
   border-bottom: 0;
   border-radius: var(--mount-r) var(--mount-r) 0 0;
   background: var(--plaque-flat, #f8f2e4);
@@ -250,7 +255,7 @@ export default defineComponent({
 
 // The base grip: centred in the mount's rectangular base, under the disc
 // (the base's bottom edge is the bar's floor — the mount's own `bottom`).
-// The ears (2026-12-08, T4 — template note): grey-6 teeth (the mount's own
+// The ears (2026-12-08, T4 — template note): teal teeth (the mount's own
 // line) with a 1px-inset plaque face, the mount side open — each ear reaches
 // 1px into the mount, over its side line, so tooth and arch read as one
 // sheet. Rows: the footer band's (`--nav-jig-t` below the content row's
@@ -263,7 +268,7 @@ export default defineComponent({
   bottom: calc(var(--hub-foot) + var(--hub-d) / 2 - var(--hub-mount-base) + var(--nav-bar-h, 32px) - 1px - var(--nav-jig-t, 3px) - 4 * var(--nav-cell, 6.25px));
   width: calc(var(--nav-cell, 6.25px) + 1px);
   height: calc(4 * var(--nav-cell, 6.25px));
-  background: var(--grey-6, #9e9e9e);
+  background: var(--hub-rim);
   pointer-events: none;
   &::before {
     content: '';

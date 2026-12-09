@@ -977,9 +977,13 @@ phone's packed row at 375 / 320, the chat face).
     section (whose own `border-right` is the seam now), no handle, flat
     left, puzzle RIGHT side cut on the band's rows (`--nav-jig-t` below the
     row's top; the margins above and below stand out, so row 3's notch is a
-    closed hole), a 1px brown-3 line along the cut. 22 cells on a desktop.
+    closed hole), a 1px brown-7 line round the WHOLE outline (⭐ 2026-12-08
+    PM, user ask "paint borders on all the other buttons on the footerbar,
+    except the dashboard and identity sections" — a brown-3 line along the
+    cut alone until then). 22 cells on a desktop.
   · **pins bubble** (`PinsDrawer.vue` parked): no handle, puzzle LEFT side,
-    flat right against the dashboard block. 16 cells on a desktop.
+    flat right against the dashboard block, the same 1px brown-7 outline
+    all round (2026-12-08 PM). 16 cells on a desktop.
   · **the four chips** (BUGS · POST · SCHEMAS · LABELS): both sides puzzle,
     the band's four rows exactly; widths whole cells (`--nav-chip-w` snapped
     by `equaliseChips`; eight cells below 1024px). Desktop rim: a bold 2px
@@ -989,7 +993,10 @@ phone's packed row at 375 / 320, the chat face).
   · **the hub** (`NavHub.vue`): the arch keeps its curve; its base gets two
     puzzle EARS (`.nav-hub__ear--l` teeth rows 1 + 3, `--r` rows 0 + 2), so
     its body is the mount + one cell each side (ten cells on a desktop,
-    nine on a phone).
+    nine on a phone). ⭐ 2026-12-08 PM (user ask: "a thin teal border on
+    the uploader button … just like the other buttons next to it"): the
+    arch's 1px line and the ears' teeth wear `--hub-rim` (the uploader's
+    teal-7 contrast) — grey-6, the bar's own line, until then.
 - **Desktop: the magnets** (`utils/puzzleMagnets.js`, driven by
   `utils/trailSlider.js`): the five inner pieces drag by their grips (the
   hub by its base) in whole cells; let go within three cells of attaching

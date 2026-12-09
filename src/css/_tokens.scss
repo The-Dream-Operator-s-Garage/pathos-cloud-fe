@@ -2489,15 +2489,17 @@ $warning:   #F2C037;
   //            `-rim-1` the phone's 1px edge;
   //   chat   — the chat bubble: flat left, puzzle right, the whole row;
   //   pins   — the pins bubble: puzzle left, flat right, the whole row;
-  //            their `-rim`s draw the puzzle side alone, 1px.
+  //            their `-rim`s draw the WHOLE outline, 1px (puzzle side alone
+  //            until 2026-12-08 PM — user ask: borders on every footer
+  //            button but the dashboard and identity sections).
   --foot-jig-piece: #{foot-jig('jig', 'jig')};
   --foot-jig-piece-rim: #{foot-jig-ring(0px, 2px, 'jig', 'jig')};
   --foot-jig-piece-bevel: #{foot-jig-ring(2px, 3px, 'jig', 'jig')};
   --foot-jig-piece-rim-1: #{foot-jig-ring(0px, 1px, 'jig', 'jig')};
   --foot-jig-chat: #{foot-jig('flat', 'jig', 'band')};
-  --foot-jig-chat-rim: #{foot-jig-ring(0px, 1px, 'flat', 'jig', 'band', true)};
+  --foot-jig-chat-rim: #{foot-jig-ring(0px, 1px, 'flat', 'jig', 'band')};
   --foot-jig-pins: #{foot-jig('jig', 'flat', 'band')};
-  --foot-jig-pins-rim: #{foot-jig-ring(0px, 1px, 'jig', 'flat', 'band', true)};
+  --foot-jig-pins-rim: #{foot-jig-ring(0px, 1px, 'jig', 'flat', 'band')};
   --nav-band-veil: #{rgba($grey-4, 0.6)};
   --nav-band-rule: var(--grey-6);
   // ⭐ THE CHECKER (2026-09-26, user ask: "help me creating a checkered svg

@@ -181,8 +181,12 @@ export default defineComponent({
   // footer jig (`foot-jig`, _tokens.scss): a square wave of one checker
   // cell on the band's four rows, its teeth on rows 0 and 2, the margins
   // above and below the band standing out (row 3's notch a closed hole).
-  // The brown-3 line follows the cut (`::after`, the puzzle side alone);
-  // the bubble keeps out of the puzzle column (`padding-right`).
+  // The bubble keeps out of the puzzle column (`padding-right`).
+  // ⭐ OUTLINED (2026-12-08 PM, user ask: "paint borders on all the other
+  // buttons on the footerbar, except the dashboard and identity sections"):
+  // the `::after` line runs the WHOLE outline now, cut and all, in
+  // brown-7 — the chat colorway's brown ink at the creation chips'
+  // contrast register (it was a brown-3 hairline on the puzzle side alone).
   position: relative;
   border: 0;
   padding-right: calc(var(--nav-cell) + 1px);
@@ -193,7 +197,7 @@ export default defineComponent({
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: var(--brown-3);
+    background: var(--brown-7);
     clip-path: var(--foot-jig-chat-rim);
   }
 }
