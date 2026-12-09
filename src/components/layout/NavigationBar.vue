@@ -92,7 +92,20 @@
         <!-- ⭐ THE CHAT CELL FUSED HERE 2026-10-11 eve → 2026-10-12 (user
              ask: "decouple the chat window and add to it a drag button on
              the left so i can drag it around the footer nav bar"). It is a
-             slider chip again — `.nav-looks` below. -->
+             slider chip again — `.nav-looks` below.
+             ⭐⭐ AND IT IS GLUED HERE AGAIN (2026-12-08, mobile redesign T4,
+             user ask: "the chat bubble sticks to the left, against
+             identity. Only its RIGHT side is a puzzle edge" — both layouts).
+             No grip, no offset: the puzzle row's LEFT WALL
+             (utils/trailSlider.js). Its right side is the footer jig
+             (`foot-jig`, ChatStrip.vue); the identity section's hairline is
+             the seam on its left. -->
+        <ChatStrip
+          :ref="setChip('chat')"
+          :active="chatExpanded"
+          @toggle="toggleChat"
+          @open-chat="openChatAt"
+        />
       </div>
 
       <!-- ── CENTER: deliberately EMPTY (2026-08-02). The back/forward pair,
@@ -241,7 +254,7 @@
              read as a chip missing its lower edge; it is an ordinary creation
              chip in the row now). No ref (`setChip`): the desktop chip holds
              `bugs`, and `measureChips` finds this one by its class. -->
-        <q-btn v-if="windows.isMobile" unelevated class="nav-btn create-btn create-btn--bugs create-btn--bugs-phone" :class="{ 'is-active': creationExpanded.bugs }" @click="$emit('open-bugs')">
+        <q-btn v-if="windows.isMobile" unelevated class="nav-btn create-btn create-btn--bugs create-btn--bugs-phone" :class="{ 'is-active': creationExpanded.bugs }" :style="chipStyle('bugs')" @click="$emit('open-bugs')">
           <q-icon :name="ROACH" size="15px" class="create-btn__roach" />
           <q-tooltip>Report a bug</q-tooltip>
         </q-btn>
@@ -264,6 +277,7 @@
         <NavHub
           v-if="windows.isMobile"
           class="nav-hub--row"
+          :style="chipStyle('hub')"
           seat="row"
           :lit="creationExpanded.capture"
           @open-capture="$emit('open-capture', $event)"
@@ -366,14 +380,8 @@
              four-chip ONE WIDTH (`EQUAL_CHIPS`): it is `--chat-strip-w`.
              The head keeps `.chat-btn`. On a phone it is the head alone,
              seated against the identity section (the ≤600px block). -->
-        <ChatStrip
-          :ref="setChip('chat')"
-          :style="chipStyle('chat')"
-          :active="chatExpanded"
-          @toggle="toggleChat"
-          @open-chat="openChatAt"
-          @grip-down="startChipDrag('chat', $event)"
-        />
+        <!-- ⭐ (2026-12-08, T4) ChatStrip LEFT this group for `.nav-left`,
+             glued to the identity section — see the note there. -->
         <!-- (The BUGS chip's PHONE seat stood here 2026-11-02 → 11-03, 26px
              and butted to the chat head; it is the creation row's first chip
              now — `.create-half--l`.) -->
@@ -526,7 +534,8 @@
 import { defineComponent, ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { useWindowsStore, TRAIL_CHIPS } from 'src/stores/windows'
-import { setTrailChip, startTrailDrag, reconcileTrail as reconcileSlider } from 'src/utils/trailSlider'
+import { setTrailChip, startTrailDrag, reconcileTrail as reconcileSlider, footerGrid } from 'src/utils/trailSlider'
+import { packRow, snapWidth } from 'src/utils/puzzleMagnets'
 import { useMakerStore, draftLabel } from 'src/stores/maker'
 import { useUploaderStore, uploadLabel } from 'src/stores/uploader'
 import { useSchemaBuilderStore, builderLabel } from 'src/stores/schemaBuilder'
@@ -678,7 +687,19 @@ export default defineComponent({
     }
     // `translate`, not `transform`: it never collides with a transition class,
     // and it does not disturb the flex/grid layout the chips are seated in.
-    const chipStyle = (key) => ({ translate: windows.trailShiftOf(key) + 'px 0' })
+    // ⭐ ON A PHONE THE STYLE IS THE PIECE'S WIDTH (2026-12-08, T4): the
+    // creation row is packed to the checker cell (`phoneFit`, below) and every
+    // piece takes the width the packer gave it; the hub takes it as
+    // `--hub-piece-w`, which its row seat turns into margins and a mount.
+    const chipStyle = (key) => {
+      if (windows.isMobile) {
+        const w = phoneFit.value && phoneFit.value.widths[key]
+        if (!w) return {}
+        if (key === 'hub') return { '--hub-piece-w': `${w}px` }
+        return { width: `${w}px`, minWidth: `${w}px`, flex: `0 0 ${w}px` }
+      }
+      return { translate: windows.trailShiftOf(key) + 'px 0' }
+    }
     // The hub's bar seat centres itself with `translate: -50% 0`, so its
     // slider offset composes onto that instead of replacing it.
     const hubStyle = computed(() => ({ translate: `calc(-50% + ${windows.trailShiftOf('hub')}px) 0` }))
@@ -703,7 +724,77 @@ export default defineComponent({
     // the tabs' seats afterwards.
     let reconcileTimer = null
     let stripObserver = null
+    let idObserver = null
+    // ── ⭐ THE RUN IS A WHOLE NUMBER OF CELLS (2026-12-08, mobile redesign
+    // T4) ────────────────────────────────────────────────────────────────
+    // allegue: the pieces must "fit exactly inside the footer, with puzzle
+    // knobs and holes landing on the checker squares". The board is anchored
+    // at the chat bubble's left edge (= the identity section's right,
+    // `footerGrid().origin`) and the run from there to the dashboard block
+    // must be whole cells, or the pins bubble's puzzle side would stand off
+    // the grid. The sub-cell remainder goes to the DASHBOARD block (a square
+    // section, no puzzle side): `--nav-fit-rem` on <html>, read by
+    // `.nav-end`'s width and the parked pins strip's `right` (PinsDrawer).
+    // Both layouts.
+    let lastGridSig = ''
+    const fitGrid = () => {
+      const bar = document.querySelector('.nav-bar')
+      if (!bar) return null
+      const root = document.documentElement
+      const grid = footerGrid()
+      const dashW = parseFloat(getComputedStyle(root).getPropertyValue('--nav-dash-w')) || 42
+      const L = bar.getBoundingClientRect().right - dashW - grid.origin
+      const cells = Math.floor(L / grid.cell + 0.001)
+      const rem = Math.max(0, L - cells * grid.cell)
+      root.style.setProperty('--nav-fit-rem', `${Math.round(rem * 100) / 100}px`)
+      // the anchor or the walls moved (a name landing in the identity
+      // section, a font, a resize): the pieces settle on the new grid
+      // (the chips' shared width too: a font landing re-equalises them, and
+      // the right-aligned row's flow seats move under the offsets)
+      const sig = `${grid.origin}|${grid.cell}|${cells}|${bar.style.getPropertyValue('--nav-chip-w')}`
+      if (sig !== lastGridSig) {
+        if (lastGridSig && !windows.isMobile) queueReconcile()
+        lastGridSig = sig
+      }
+      fitPhone(grid, cells)
+      return { ...grid, cells }
+    }
+    // ── THE PHONE ROW, PACKED (2026-12-08, T4 — "on the phone there's only
+    // room for all the pieces together, so fit them across the bar"). Chat ·
+    // BUGS · POST · ◉ · SCHEMAS · LABELS · pins, every joint interlocked by
+    // one cell, wall to wall: the two bubbles and the hub are fixed (nine
+    // cells each — `--strip-phone-w`, the hub's row seat), the four chips
+    // share the rest evenly, the odd cells going to POST and SCHEMAS first
+    // so the hub stays on the centre line. `utils/puzzleMagnets.js`
+    // `packRow` does the arithmetic; `chipStyle` paints it.
+    const phoneFit = ref(null)
+    const PHONE_ROW = ['bugs', 'maker', 'hub', 'schemaBuilder', 'labelMaker']
+    const fitPhone = (grid, cells) => {
+      if (!windows.isMobile) { phoneFit.value = null; return }
+      const c = grid.cell
+      const strip = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--strip-phone-w')) || 9 * c
+      const side = snapWidth(strip, c)
+      const J = { l: 'jig', r: 'jig' }
+      const fit = packRow({
+        keys: PHONE_ROW,
+        widths: { hub: 9 * c },
+        flex: ['bugs', 'maker', 'schemaBuilder', 'labelMaker'],
+        order: ['maker', 'schemaBuilder', 'bugs', 'labelMaker'],
+        from: side,
+        to: cells * c - side,
+        cell: c,
+        edges: Object.fromEntries(PHONE_ROW.map((k) => [k, J])),
+        wallEdges: { l: 'jig', r: 'jig' }
+      })
+      const next = { widths: fit.widths, cell: c, cells }
+      if (JSON.stringify(next) === JSON.stringify(phoneFit.value)) return
+      phoneFit.value = next
+      // the row re-lays out under the new widths: the tabs' seats and the
+      // board's paint follow once it has
+      nextTick(measureChips)
+    }
     const reconcileTrail = () => {
+      fitGrid()
       // ⚠ A PHONE HAS NO SLIDER, BUT IT STILL HAS TABS (2026-09-23). This
       // returned bare on mobile, which skipped the `measureChips()` at the
       // bottom — so after any resize or rotation the parked tabs kept the
@@ -712,8 +803,17 @@ export default defineComponent({
       // whenever the viewport does (the creation row is CENTRED there), so
       // the tabs must be re-addressed even though nothing is reconciled
       // (the module itself returns bare on a phone).
-      reconcileSlider()
-      measureChips()
+      // ⚠ MEASURE AFTER THE FLUSH (2026-12-08, T4): the slider writes the
+      // offsets into the store and Vue paints them on its next tick. A settle
+      // that measured the pieces before an earlier one's offsets reached the
+      // DOM read a stale `translate` against the new offsets and moved every
+      // piece off the grid by the difference (a reload left the row ~0.6px
+      // off its columns). So: settle on a flushed DOM, measure the seats on
+      // a flushed DOM.
+      nextTick(() => {
+        reconcileSlider()
+        nextTick(measureChips)
+      })
     }
     const queueReconcile = () => {
       clearTimeout(reconcileTimer)
@@ -761,10 +861,12 @@ export default defineComponent({
         const el = chipEls[k]
         if (el && el.offsetWidth) widest = Math.max(widest, el.offsetWidth)
       }
-      if (widest) bar.style.setProperty('--nav-chip-w', `${Math.ceil(widest)}px`)
+      // whole checker cells (2026-12-08, T4): every piece's edges on the grid
+      if (widest) bar.style.setProperty('--nav-chip-w', `${snapWidth(Math.ceil(widest), footerGrid().cell)}px`)
     }
     const measureChips = () => {
       equaliseChips()
+      const fitted = fitGrid()
       const next = {}
       for (const k of TRAIL_CHIPS) {
         // the BUGS chip's phone seat carries no ref (see its template note)
@@ -834,7 +936,10 @@ export default defineComponent({
         const br = bar.getBoundingClientRect()
         // the interior = the band's box less its two rules; one square = a quarter of it
         const h = parseFloat(getComputedStyle(bar, '::before').height) - 2
-        bandBox.value = { left: br.left + bar.clientLeft, width: bar.clientWidth, h: h > 0 ? h : 25 }
+        // `origin` = the board's phase (2026-12-08, T4): the puzzle grid's
+        // anchor, the chat bubble's left edge, band-relative
+        const left = br.left + bar.clientLeft
+        bandBox.value = { left, width: bar.clientWidth, h: h > 0 ? h : 25, origin: fitted ? fitted.origin - left : 0 }
       }
     }
 
@@ -954,18 +1059,26 @@ export default defineComponent({
       let glint = ''
       const cells = []
       const cream = []
-      const cols = Math.ceil(W / s)
+      // ⭐ THE BOARD'S PHASE IS THE PUZZLE GRID'S (2026-12-08, T4): column 0
+      // starts at `band.origin` (the chat bubble's left edge), not at the
+      // band's own left, so every piece's teeth and notches — cut in whole
+      // cells from that same anchor — land on these squares. Columns run
+      // from the first one reaching the band's left edge.
+      const o = band.origin || 0
+      const k0 = Math.floor(-o / s)
+      const k1 = Math.ceil((W - o) / s)
       for (let row = 0; row < 4; row++) {
-        for (let col = row % 2; col < cols; col += 2) {
-          const x = col * s
-          cells.push({ k: col * 4 + row, x: x - BLEED, y: row * s - BLEED, s: s + 2 * BLEED, fill: inkAt(x + s / 2, row * s + s / 2) })
-          glint += `M${x} ${(row + 1) * s - 1}h${s}v1h${-s}z`
-        }
-        // the cream squares: the other parity, a hairline drawn INSIDE each
-        // (inset half its 1px stroke, as the tile drew it)
-        for (let col = 1 - (row % 2); col < cols; col += 2) {
-          cream.push({ k: col * 4 + row, x: col * s + 0.5, y: row * s + 0.5, s: s - 1 })
-          glint += `M${col * s + 1} ${(row + 1) * s - 2}h${s - 2}v1h${2 - s}z`
+        for (let col = k0; col < k1; col++) {
+          const x = o + col * s
+          if (((col + row) % 2 + 2) % 2 === 0) {
+            cells.push({ k: `${col}:${row}`, x: x - BLEED, y: row * s - BLEED, s: s + 2 * BLEED, fill: inkAt(x + s / 2, row * s + s / 2) })
+            glint += `M${x} ${(row + 1) * s - 1}h${s}v1h${-s}z`
+          } else {
+            // the cream squares: the other parity, a hairline drawn INSIDE
+            // each (inset half its 1px stroke, as the tile drew it)
+            cream.push({ k: `${col}:${row}`, x: x + 0.5, y: row * s + 0.5, s: s - 1 })
+            glint += `M${x + 1} ${(row + 1) * s - 2}h${s - 2}v1h${2 - s}z`
+          }
         }
       }
       return { w: W, h: H, cells, cream, glint }
@@ -1091,12 +1204,20 @@ export default defineComponent({
             })
             strips.forEach((el) => stripObserver.observe(el))
           }
+          // the identity section sizes to its name on a desktop: the board's
+          // anchor moves with it (2026-12-08, T4)
+          const id = document.querySelector('.nav-bar .identity-slot')
+          if (id) {
+            idObserver = new ResizeObserver(() => queueReconcile())
+            idObserver.observe(id)
+          }
         }, 600)
       }
     })
     onBeforeUnmount(() => {
       window.removeEventListener('resize', queueReconcile)
       if (stripObserver) stripObserver.disconnect()
+      if (idObserver) idObserver.disconnect()
       clearTimeout(reconcileTimer)
     })
     // Re-check whenever the route changes (so the tack reflects the new page).
@@ -2229,7 +2350,11 @@ export default defineComponent({
 // beside `.nav-bar .chat-btn` — "reduce the padding of the entity section
 // on its right because there is too much space": the name column no longer
 // fills a fixed 140px), and the chat cell follows, fused (no gap, same coat).
-.nav-left  { gap: 0; padding: 0; border-right: 1px solid var(--brown-3); }
+.nav-left  { gap: 0; padding: 0; }
+// ⭐ The seam moved onto the identity section's own box (2026-12-08, T4):
+// the chat bubble lives in `.nav-left` now, glued to the identity's right,
+// and its own right side is a puzzle edge no straight hairline may cross.
+.identity-slot { border-right: 1px solid var(--brown-3); }
 // (THE FUSED CHAT CELL — `.chat-btn--fused`, the identity plate continued —
 // stood here 2026-10-11 eve → 10-12; chat is a slider chip again.)
 
@@ -2290,6 +2415,9 @@ export default defineComponent({
   gap: 0;
   align-items: stretch;
   border-left: 1px solid var(--brown-3);
+  // + the board's sub-cell remainder (2026-12-08, T4 — `fitGrid`): the run
+  // between the identity and this block is then a whole number of cells
+  width: calc(var(--nav-dash-w) + var(--nav-fit-rem, 0px));
 }
 
 // ⚠ `.nav-left--bare` IS DELETED (2026-08-31): it existed for the drawer
@@ -2867,6 +2995,67 @@ export default defineComponent({
 // left standing: a static badge on a glyph-only chip would widen a box whose
 // whole point is that the glyph fills it.
 
+// ── ⭐ THE INNER BUTTONS ARE PUZZLE PIECES (2026-12-08, mobile redesign T4,
+// user asks: "every other inner button is a full puzzle piece. Reuse the
+// header's jigsaw grammar"; desktop: "a bold, thick border for a slight 3D
+// look, in the same colour as the piece's own text") ─────────────────────────
+// Each creation chip is cut to `foot-jig` (_tokens.scss): its two sides
+// square waves of one checker cell (`--nav-cell`), the right side's teeth on
+// rows 0 and 2, the left side's on rows 1 and 3, so two neighbours attached
+// one cell into each other (utils/puzzleMagnets.js) interlock with no seam.
+// The chip IS the band's four rows (25px), so its rows are the board's.
+// The old rims (the glass edge's border + four inset lines) cannot follow
+// a stepped outline: the edge is drawn by two clipped bands instead —
+// `::before` the bold 2px rim in the word's own ink (`--chip-word`), lit at
+// the top and shaded at the bottom, `::after` a 1px white bevel inside it.
+// The content stays out of the two puzzle columns (the padding).
+.nav-bar .nav-btn.create-btn {
+  clip-path: var(--foot-jig-piece);
+  border-color: transparent;
+  border-width: 0;
+  box-shadow: none;
+  padding-left: calc(var(--nav-cell) + 3px);
+  padding-right: calc(var(--nav-cell) + 3px);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+    box-shadow: none;
+    pointer-events: none;
+    z-index: 1;
+    clip-path: var(--foot-jig-piece-rim);
+    background: linear-gradient(
+      color-mix(in srgb, var(--chip-word) 72%, white),
+      var(--chip-word) 50%,
+      color-mix(in srgb, var(--chip-word) 78%, black)
+    );
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    clip-path: var(--foot-jig-piece-bevel);
+    background: rgb(255 255 255 / 55%);
+  }
+}
+// The grip re-centred between the rim's inner edge and its hairline (its
+// −5px reach was measured from the old 1px border, not the puzzle column).
+.nav-bar .nav-btn.create-btn .nav-btn__grip { margin-left: 0; }
+// The word-less widths (601–1023px) — eight whole cells, so even here every
+// edge stands on the grid (≥1024 the four share `--nav-chip-w`, snapped to
+// whole cells by `equaliseChips`).
+@media (min-width: 601px) and (max-width: 1023px) {
+  .nav-bar .nav-btn.create-btn { width: calc(var(--nav-cell) * 8); }
+}
+// The hub's base is a piece too: eight cells of mount (the arch over the
+// disc) + one puzzle ear each side (NavHub.vue `.nav-hub__mount::before /
+// ::after`), ten cells in all — the slider reads its body that wide
+// (`OUTSET_CELLS`, utils/trailSlider.js).
+.nav-hub--bar { --hub-mount-pad: calc((var(--nav-cell) * 8 - var(--hub-d)) / 2); }
+
 // ── The top-edge cast is GONE (2026-08-02) ─────────────────
 // `.nav-top-shadow` — the lifted transparent sibling box that traced the bar
 // at z 3040 to throw a ~9px cast upward — is deleted along with every other
@@ -2962,44 +3151,43 @@ export default defineComponent({
     padding: 0;
     gap: 0;
   }
+  // ⭐ THE ROW IS A PACKED CHAIN (2026-12-08, T4 — "there's only room for
+  // all the pieces together, so fit them across the bar … with puzzle knobs
+  // and holes landing on the checker squares"). The three-track grid that
+  // centred the halves round the hub is gone: the row is a plain flex run
+  // starting at the chat bubble's right side, every piece one cell into the
+  // one before it (`margin-left: −cell`, the first into the chat bubble's
+  // teeth), each as wide as `phoneFit` packed it (inline `width`), the last
+  // one cell into the pins bubble's. Whole cells end to end, anchored where
+  // the board is — so the cut lands on the squares.
   .create-row {
     flex: 1 1 auto;
     min-width: 0;
-    grid-auto-flow: row;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    padding: 0 var(--strip-phone-w);
-    gap: 0;
-  }
-  .create-half {
     display: flex;
     align-items: center;
-    justify-content: space-evenly;
-    min-width: 0;
-  }
-  .create-half--l { grid-column: 1; }
-  .nav-hub--row { grid-column: 2; margin: 0 3px; }
-  .create-half--r { grid-column: 3; }
-  .nav-looks {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    display: flex;
-    // The identity section's full height: the chat strip (its head alone
-    // here) stretches to the bar's 31px content row (ChatStrip.vue's phone
-    // block draws the rest).
-    align-items: stretch;
+    padding: 0;
     gap: 0;
-    // (`padding-right: var(--strip-phone-w)` — the PINS STRIP's seat, chat
-    // butting its left rim — stood here 2026-09-23 → 10-31; the seat is
-    // the row's right padding now.)
   }
+  .create-half { display: contents; }
+  .nav-bar .nav-btn.create-btn {
+    margin-left: calc(-1 * var(--nav-cell));
+    min-width: 0;
+    padding-left: var(--nav-cell);
+    padding-right: var(--nav-cell);
+    // a 1px rim in the word's ink on a phone — the bold coin edge is the
+    // desktop's ask
+    &::before { clip-path: var(--foot-jig-piece-rim-1); background: var(--chip-word); }
+    &::after { content: none; }
+  }
+  // The hub's row seat: its box is `--hub-piece-w` (nine cells, packed) — the
+  // disc centred, a mount of seven cells, an ear each side.
+  .nav-hub--row {
+    --hub-mount-pad: calc((var(--hub-piece-w, 56.25px) - 2 * var(--nav-cell) - var(--hub-d)) / 2);
+    margin: 0 calc((var(--hub-piece-w, 56.25px) - var(--hub-d)) / 2) 0 calc((var(--hub-piece-w, 56.25px) - var(--hub-d)) / 2 - var(--nav-cell));
+  }
+  // The lookers' group holds the tack alone now (chat lives in `.nav-left`).
+  .nav-looks { display: contents; }
 
-  // The ONE remaining `.nav-divider` is the tack slot's, and mobile is exactly
-  // where the tack renders in this bar — so this rule and `.tack-slot`'s
-  // `margin-left: -4px` below are a pair: drop the line, close the gap it
-  // occupied. (It hid two more until 2026-08-24, when the cluster's own
-  // dividers were deleted outright.)
   .nav-divider { display: none; }
 
   // ⚠ THE PHONE GOES WIDER THAN THE DESKTOP, DELIBERATELY (2026-08-23). The

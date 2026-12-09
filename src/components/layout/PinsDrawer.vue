@@ -63,26 +63,17 @@
     ref="rootEl"
     class="pins-window dock-window"
     :class="{ 'is-parked': win.minimized, 'is-max': win.maximized }"
-    :style="{ zIndex, translate: windows.trailShiftOf('pins') + 'px 0' }"
+    :style="{ zIndex }"
     @mouseenter="onHoverEnter"
     @mouseleave="onHoverLeave"
   >
-    <!-- ⭐ THE GRIP (2026-09-26) — StackPanel's, reflected: DOM-first, so
-         `row-reverse` seats the handle and its hairline at the strip's RIGHT
-         end. Dragging it walks the whole strip along the bar (the `translate`
-         on the root, off `windows.trailOffsets.pins`, persisted — negative
-         leftward from the `right: var(--nav-dash-w)` seat), clamped at
-         contact with the dashboard block's hairline on the right and CHAT —
-         or whatever chip stands last — on the left; the expanded panel rises
-         from wherever the strip stands. Desktop only; drag-only zone; the
-         hover-expand skips it (`onHoverEnter`). -->
-    <template v-if="win.minimized && !windows.isMobile">
-      <span class="strip-grip" @pointerdown="onGripDown" @click.stop
-        @mouseenter="clearHover" @mouseleave="onGripLeave">
-        <q-icon name="drag_indicator" size="11px" />
-      </span>
-      <span class="strip-grip-rule" @mouseenter="clearHover" @mouseleave="onGripLeave" />
-    </template>
+    <!-- ⭐ NO GRIP SINCE 2026-12-08 (mobile redesign T4, user ask: "the
+         pinned bubble sticks to the right, against dashboard. Only its LEFT
+         side is a puzzle edge"). The strip walked the bar by a handle at
+         its right end from 2026-09-26; it is glued to the dashboard block
+         on both layouts now — the footer puzzle row's RIGHT wall
+         (utils/trailSlider.js) — and its left side is cut to the footer
+         jig (the style block). -->
     <!-- THE THIN HEADER (2026-09-06 PM) — StackPanel's, on the pins: the
          house traffic cluster (red + yellow park — this widget is never
          closed; green = full height), the name, and at the right the door
@@ -236,7 +227,6 @@
 import { defineComponent, ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useWindowsStore } from 'src/stores/windows'
-import { startTrailDrag } from 'src/utils/trailSlider'
 import { pinService } from 'src/services/pin.service'
 import { refService } from 'src/services/ref.service'
 import { timeAgo as fmtTimeAgo } from 'src/utils/time'
@@ -459,16 +449,6 @@ export default defineComponent({
       if (under && under.closest('.strip-grip, .strip-grip-rule')) return
       armHover()
     }
-    const isHandle = (el) => !!(el && el.closest && el.closest('.strip-grip, .strip-grip-rule'))
-    const onGripLeave = (e) => {
-      if (windows.isMobile || !win.value.minimized) return
-      const root = e.currentTarget && e.currentTarget.parentElement
-      if (e.relatedTarget && root && root.contains(e.relatedTarget) && !isHandle(e.relatedTarget)) armHover()
-    }
-    const onGripDown = (e) => {
-      clearHover()
-      startTrailDrag('pins', e)
-    }
     // ⚠ A HEIGHT TOGGLE CAN LEAVE THE POINTER OUTSIDE (2026-09-06 PM): the
     // green light restores the cap, the panel SHRINKS under the pointer
     // resting on the header at its top, and the `mouseleave` that fires
@@ -567,7 +547,7 @@ export default defineComponent({
       return windows.isMobile && !windows.flyoutUp ? EDGE_Z_UNDER : EDGE_Z_OPEN
     })
 
-    return { win, windows, pins, listPins, shownPins, summaries, loading, copiedId, listEl, kindKeyOf, hashOf, isCurrent, openPin, onHoverEnter, onHoverLeave, clearHover, onGripLeave, onGripDown, toggleMax, railTitle, onUnpin, onCopy, onHistory, openSkeleton, skeletonOpening, pinnable, isCurrentPinned, onTack, zIndex, rootEl }
+    return { win, windows, pins, listPins, shownPins, summaries, loading, copiedId, listEl, kindKeyOf, hashOf, isCurrent, openPin, onHoverEnter, onHoverLeave, clearHover, toggleMax, railTitle, onUnpin, onCopy, onHistory, openSkeleton, skeletonOpening, pinnable, isCurrentPinned, onTack, zIndex, rootEl }
   }
 })
 </script>
@@ -596,7 +576,9 @@ export default defineComponent({
   top: auto;
   bottom: 0;
   left: auto;
-  right: var(--nav-dash-w);
+  // + the board's sub-cell remainder `.nav-end` carries (2026-12-08, T4 —
+  // NavigationBar `fitGrid`), so the strip stays glued to that block
+  right: calc(var(--nav-dash-w) + var(--nav-fit-rem, 0px));
   border-bottom: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -667,11 +649,25 @@ export default defineComponent({
     // moves.
     max-width: calc(48vw - var(--nav-dash-w));
     background: var(--strip-coat);
-    border: 1px solid var(--brown-3);
-    border-top-width: 0;
-    border-bottom-width: 0;
     border-radius: 0;
     box-shadow: none;
+    // ⭐ GLUED + CUT (2026-12-08, T4): no verticals of its own — the
+    // dashboard block's hairline is the seam on the right — and the LEFT
+    // side is the footer jig (`foot-jig`, _tokens.scss), ChatStrip's right
+    // side mirrored: teeth on rows 1 and 3, the band's margins standing out.
+    // The brown-3 line follows the cut (`::after`); the head keeps out of
+    // the puzzle column (`padding-left`).
+    border: 0;
+    padding-left: calc(var(--nav-cell) + 1px);
+    clip-path: var(--foot-jig-pins);
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: var(--brown-3);
+      clip-path: var(--foot-jig-pins-rim);
+    }
   }
 }
 

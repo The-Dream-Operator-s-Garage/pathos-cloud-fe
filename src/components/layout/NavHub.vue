@@ -40,6 +40,16 @@
     @pointerleave="onLeave"
   >
     <span class="nav-hub__mount" aria-hidden="true" />
+    <!-- ⭐ THE TWO PUZZLE EARS (2026-12-08, mobile redesign T4: "every other
+         inner button is a full puzzle piece"). The arch is the bar rising
+         to hold the disc and keeps its curve; its BASE becomes a piece: one
+         checker cell of square-wave side each way, on the footer band's
+         four rows — the left ear's teeth on rows 1 and 3, the right ear's on
+         rows 0 and 2, so a chip attached one cell into it interlocks exactly
+         as two chips do. The slider counts them in the hub's body
+         (`OUTSET_CELLS`, utils/trailSlider.js). -->
+    <span class="nav-hub__ear nav-hub__ear--l" aria-hidden="true" />
+    <span class="nav-hub__ear nav-hub__ear--r" aria-hidden="true" />
     <!-- ⭐ THE BASE GRIP (2026-10-12, user ask: "make the node button
          draggable by its base. add to its container base a tiny horizontal
          drag button and let me drag it"). A `drag_handle` bar in the
@@ -240,6 +250,39 @@ export default defineComponent({
 
 // The base grip: centred in the mount's rectangular base, under the disc
 // (the base's bottom edge is the bar's floor — the mount's own `bottom`).
+// The ears (2026-12-08, T4 — template note): grey-6 teeth (the mount's own
+// line) with a 1px-inset plaque face, the mount side open — each ear reaches
+// 1px into the mount, over its side line, so tooth and arch read as one
+// sheet. Rows: the footer band's (`--nav-jig-t` below the content row's
+// top, `--nav-cell` square), counted up from the mount's foot (the bar's
+// floor).
+.nav-hub__ear {
+  --ear-mount-r: calc(var(--hub-d) / 2 + var(--hub-mount-pad));
+  position: absolute;
+  z-index: 1;
+  bottom: calc(var(--hub-foot) + var(--hub-d) / 2 - var(--hub-mount-base) + var(--nav-bar-h, 32px) - 1px - var(--nav-jig-t, 3px) - 4 * var(--nav-cell, 6.25px));
+  width: calc(var(--nav-cell, 6.25px) + 1px);
+  height: calc(4 * var(--nav-cell, 6.25px));
+  background: var(--grey-6, #9e9e9e);
+  pointer-events: none;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--plaque-flat, #f8f2e4);
+  }
+}
+.nav-hub__ear--l {
+  left: calc(50% - var(--ear-mount-r) - var(--nav-cell, 6.25px));
+  clip-path: polygon(100% 25%, 0 25%, 0 50%, 100% 50%, 100% 75%, 0 75%, 0 100%, 100% 100%);
+  &::before { clip-path: polygon(100% calc(25% + 1px), 1px calc(25% + 1px), 1px calc(50% - 1px), 100% calc(50% - 1px), 100% calc(75% + 1px), 1px calc(75% + 1px), 1px calc(100% - 1px), 100% calc(100% - 1px)); }
+}
+.nav-hub__ear--r {
+  left: calc(50% + var(--ear-mount-r) - 1px);
+  clip-path: polygon(0 0, 100% 0, 100% 25%, 0 25%, 0 50%, 100% 50%, 100% 75%, 0 75%);
+  &::before { clip-path: polygon(0 1px, calc(100% - 1px) 1px, calc(100% - 1px) calc(25% - 1px), 0 calc(25% - 1px), 0 calc(50% + 1px), calc(100% - 1px) calc(50% + 1px), calc(100% - 1px) calc(75% - 1px), 0 calc(75% - 1px)); }
+}
+
 .nav-hub__grip {
   position: absolute;
   z-index: 3;

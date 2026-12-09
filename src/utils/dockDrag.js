@@ -35,10 +35,13 @@
 //   its floor on the bar and only walks along it. The `--win-dy` half of the
 //   offset (2026-10-12 → 10-31) is gone from the store and the CSS.
 import { useWindowsStore } from 'src/stores/windows'
-import { beginTrailMove } from 'src/utils/trailSlider'
+import { beginTrailMove, footerGrid } from 'src/utils/trailSlider'
 
 // Which slider body each window belongs to.
-const BODY_OF = { maker: 'maker', schemaBuilder: 'schemaBuilder', labelMaker: 'labelMaker', chat: 'chat', capture: 'hub', uploader: 'hub' }
+// ⭐ 2026-12-08 (T4): `chat` LEFT this map — its bubble is glued to the
+// identity section now (a wall of the puzzle row), so its window moves
+// alone, like the dashboard's and the identity's.
+const BODY_OF = { maker: 'maker', schemaBuilder: 'schemaBuilder', labelMaker: 'labelMaker', capture: 'hub', uploader: 'hub' }
 
 const CONTROLS = 'button, a, input, textarea, select, [role="button"], [contenteditable="true"], .q-btn, .q-field, .traffic, .dock-tab'
 const PINNED = ['is-max', 'is-split-left', 'is-split-right']
@@ -65,6 +68,7 @@ function onDown (e) {
   const rect = win.getBoundingClientRect()
   let live = false
   let session = null
+  let residual = 0
   const move = (ev) => {
     let dx = ev.clientX - sx
     if (!live) {
@@ -76,6 +80,7 @@ function onDown (e) {
     }
     dx = Math.min(Math.max(dx, KEEP - rect.right), window.innerWidth - KEEP - rect.left)
     const carried = session ? session.moveBy(dx) : 0
+    residual = dx - carried
     windows.setWinDrag(key, x0 + dx - carried)
   }
   const up = () => {
@@ -83,7 +88,15 @@ function onDown (e) {
     document.removeEventListener('pointerup', up)
     document.removeEventListener('pointercancel', up)
     win.classList.remove('is-dragging')
-    if (session) session.end()
+    if (session) {
+      session.end()
+      // ⭐ THE WINDOW LANDS ON ITS PIECE (2026-12-08, T4): the button steps
+      // in checker cells and a magnet may pull it up to three cells, so the
+      // window — which followed the pointer smoothly — lets go of the gap
+      // and re-centres on it. A gap wider than that is a wall holding the
+      // button (the old law: the window keeps where it was dropped).
+      if (Math.abs(residual) <= 4 * footerGrid().cell) windows.setWinDrag(key, x0)
+    }
     if (live) {
       // The release must not land as a click on the bar (a parked bar's
       // click restores the window).

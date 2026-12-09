@@ -34,183 +34,149 @@
 //     wall: the drag is exactly how the user frees it, and `reconcileTrail`
 //     shoves the rest back to legality after mount / resize / a strip
 //     changing size.
-import { useWindowsStore, TRAIL_CHIPS } from 'src/stores/windows'
+// ⭐⭐ 2026-12-08 — THE PUZZLE PIECES (mobile redesign T4, user ask: the
+// inner pieces "can be dragged freely and come apart from one another, but
+// move in steps of one checker square. When one comes close to another it
+// snaps magnetically onto its side. Dropping one between two attached
+// pieces inserts it and pushes the side pieces outward. Pieces never
+// overlap"). The geometry above (pass-through re-seating, the release that
+// settles) is REPLACED by `utils/puzzleMagnets.js`, a DOM-free module the
+// header's pieces reuse (T5): this file is now its footer ADAPTER — it
+// measures the bodies, hands them to the module in viewport px, and writes
+// the answer back as offsets. What moved:
+//   · the movables are the five INNER pieces (BUGS · POST · SCHEMAS · LABELS
+//     · the hub) — chat and pins LEFT the slider: they are glued to the
+//     identity and dashboard sections now and are the row's two WALLS, each
+//     with one jig side facing in;
+//   · the GRID is the footer band's checker: one cell = the band's interior
+//     / 4 (6.25px), anchored at the chat bubble's left edge (= the identity
+//     section's right), where NavigationBar's `bandPaint` anchors its board
+//     too — so every step, every tooth and every notch lands on a square;
+//   · offsets are no longer whole px (`setTrailOffset` keeps 2 decimals).
+import { useWindowsStore } from 'src/stores/windows'
+import { beginMagnetDrag, settleRow } from 'src/utils/puzzleMagnets'
 
-// The chips (and, since 2026-10-12, the nav hub — key `hub`) register their elements (NavigationBar's `:ref`); the two
-// strips are found by selector — each is ONE element with two faces, and
-// only the PARKED face is a body on the bar (the hover-expanded panel is a
-// transient overlay that is neither dragged nor allowed to shove anything).
-// (The STACK strip was one until 2026-09-30, when it moved up into the
-// header rail beside Back — no grip, no slider there.)
-const STRIP_SELECTORS = { pins: '.pins-window.is-parked' }
 const chipEls = {}
 
-// Every body the slider knows, in the bar's own left-to-right order.
-export const TRAIL_MOVABLES = [...TRAIL_CHIPS, 'pins']
+// Every body the slider moves, in the bar's flow order (desktop).
+export const TRAIL_MOVABLES = ['bugs', 'maker', 'schemaBuilder', 'labelMaker', 'hub']
 
-// The daylight a body keeps from its neighbour when the drag re-seats it —
-// `.nav-right`'s own flex gap, so a re-seated row reads like the flow one.
-const TRAIL_GAP = 6
+// The two walls: the chat bubble (its RIGHT side a puzzle edge) and the
+// parked pins strip (its LEFT side a puzzle edge).
+const WALL_SELECTORS = { chat: '.nav-bar .chat-strip', pins: '.pins-window.is-parked' }
+
+// A body's box beyond its element: the hub's slider element is its mount,
+// and its two puzzle ears hang one cell outside it on each side.
+const OUTSET_CELLS = { hub: 1 }
 
 export function setTrailChip (key, el) { chipEls[key] = el || null }
 
 export function trailEl (key) {
-  if (key in STRIP_SELECTORS) return document.querySelector(STRIP_SELECTORS[key])
+  if (key in WALL_SELECTORS) return document.querySelector(WALL_SELECTORS[key])
   return chipEls[key] || null
 }
 
-// A movable's PAINTED box (translate included), or null when it is not a
-// body right now — an unmounted chip, an expanded strip, a zero-width cell.
-function rectOf (key) {
+// The footer's checker grid, measured live: `cell` = the band's interior
+// height / 4; `origin` = the chat bubble's left edge (else the identity
+// section's right). Viewport px.
+export function footerGrid () {
+  const bar = document.querySelector('.nav-bar')
+  let cell = 6.25
+  if (bar) {
+    const h = parseFloat(getComputedStyle(bar, '::before').height) - 2
+    if (h > 0) cell = h / 4
+  }
+  const id = document.querySelector('.nav-bar .identity-slot')
+  const origin = id ? id.getBoundingClientRect().right : 0
+  return { origin, cell }
+}
+
+// A body's PAINTED box (translate included) as a magnet body, or null when
+// it is not one right now (unmounted, zero-width, a hover-expanded strip).
+function bodyOf (key, cell) {
   const el = trailEl(key)
   if (!el) return null
   const r = el.getBoundingClientRect()
-  return r.width > 0 ? r : null
+  if (!(r.width > 0)) return null
+  const out = (OUTSET_CELLS[key] || 0) * cell
+  const edges = key === 'chat' ? { l: 'flat', r: 'jig' } : key === 'pins' ? { l: 'jig', r: 'flat' } : { l: 'jig', r: 'jig' }
+  // `off` = the offset this box was painted at: a layout's new left minus
+  // the snapshot's left is added to IT (never to the live offset, which the
+  // drag itself keeps moving).
+  return { key, left: r.left - out, width: r.width + 2 * out, edges, off: useWindowsStore().trailShiftOf(key) }
 }
 
-// The slider's two walls, measured live rather than read off `--nav-id-w` /
-// `--nav-dash-w` so the media overrides follow for free. LEFT: the identity
-// section's closing hairline (its box's right edge — 2026-08-31, when it
-// replaced the burger's 42px rail slot). RIGHT: the dashboard block's opening
-// hairline (`.nav-end`'s left edge — 2026-09-02, when the dashboard chip
-// became the bar's full-height end block); else the tack's divider on a
-// phone, else the cluster's content edge.
+// The row as the module sees it: the five pieces + the two walls. A missing
+// wall falls back to a numeric bound (the identity section's right / the
+// dashboard block's left).
+function rowOf () {
+  const grid = footerGrid()
+  const bodies = TRAIL_MOVABLES.map((k) => bodyOf(k, grid.cell)).filter(Boolean)
+  const bounds = trailBounds()
+  // ⚠ THE WALLS ARE PLACED, NOT MEASURED, along the bar: chat starts at the
+  // grid's anchor, pins ends at the dashboard block's left edge. The pins
+  // strip EASES its `right` (the docks' transition), so a settle that
+  // measured it mid-slide — right after the board's remainder moved —
+  // chained every piece to a wall still on its way (2026-12-08: a reload
+  // left the row ~0.6px off its columns). Only their widths are read.
+  const chat = bodyOf('chat', grid.cell)
+  const pins = bodyOf('pins', grid.cell)
+  const walls = {
+    left: chat ? { ...chat, left: grid.origin } : null,
+    right: pins ? { ...pins, left: bounds.right - pins.width } : null
+  }
+  return { grid, bodies, walls, bounds }
+}
+
+// The two bounds without walls: the identity section's right and the
+// dashboard block's left (kept for callers that want the bare run).
 export function trailBounds () {
   let left = 42
-  const idSection = document.querySelector('.nav-bar .nav-left')
+  const idSection = document.querySelector('.nav-bar .identity-slot')
   if (idSection) {
     const r = idSection.getBoundingClientRect()
     if (r.width > 0) left = Math.max(left, r.right)
   }
   let right = window.innerWidth
   const end = document.querySelector('.nav-bar .nav-end')
-  const divider = document.querySelector('.nav-bar .nav-divider')
-  if (end && end.getBoundingClientRect().width > 0) {
-    right = end.getBoundingClientRect().left
-  } else if (divider) {
-    right = divider.getBoundingClientRect().left
-  } else {
-    const nr = document.querySelector('.nav-bar .nav-right')
-    if (nr) right = nr.getBoundingClientRect().right - parseFloat(getComputedStyle(nr).paddingRight || '0')
-  }
+  if (end && end.getBoundingClientRect().width > 0) right = end.getBoundingClientRect().left
   return { left, right }
 }
 
-// ⭐ A DRAG SESSION (2026-10-12) — the slider's move, separated from the
-// pointer that drives it, so a chip's grip AND its window's head bar can walk
-// the same body (user ask: "if i drag a window across the footer nav bar,
-// its button should be moving along with it"). `beginTrailMove(key)`
-// snapshots the bar; `moveBy(dx)` lays the row out for the dragged body `dx`
-// px off its pointer-down seat and returns the dx it could actually take
-// (the walls hold it); `end()` settles the release (see `settle` below)
-// and persists. Null on a phone / unmounted body.
-export function beginTrailMove (key) {
-  const windows = useWindowsStore()
-  if (windows.isMobile) return null
-  const el = trailEl(key)
-  if (!el) return null
-  const startOffset = windows.trailShiftOf(key)
-  const rect = el.getBoundingClientRect()
-  if (!rect.width) return null
-  const bounds = trailBounds()
-  // ⭐ BODIES PASS THROUGH EACH OTHER (2026-10-12, user ask: "make sure i can
-  // drag the draggable items behind each other so they should not stop when
-  // i drag one across another. they just re-accommodate on the other
-  // side"). Only the dragged body is held by the walls; on every move the
-  // OTHERS are laid out around it from their pointer-down seats: a body
-  // whose centre the dragged one's centre has crossed re-seats on the far
-  // side, one touched without being crossed is nudged aside — or, on a row
-  // packed wall to wall, slides BEHIND the dragged one until it is crossed
-  // (or the pointer lets go — the release settles, see `settle` below) —
-  // and every body returns to its own seat when the drag moves away again.
-  // Each layout is computed from the snapshot, never from the last frame, so
-  // a fast pointer cannot tunnel or strand a body mid-shove.
-  const others = TRAIL_MOVABLES
-    .filter((k) => k !== key)
-    .map((k) => {
-      const r = rectOf(k)
-      return r ? { k, left: r.left, width: r.width, off: windows.trailShiftOf(k) } : null
-    })
-    .filter(Boolean)
-  const w = rect.width
-  const layout = (x) => {
-    const mid = x + w / 2
-    const lefts = others.filter((o) => o.left + o.width / 2 < mid).sort((a, b) => b.left - a.left)
-    const rights = others.filter((o) => o.left + o.width / 2 >= mid).sort((a, b) => a.left - b.left)
-    return { lefts, rights }
-  }
-  // Lay the others out round the dragged body standing at `x`, `lefts` /
-  // `rights` being the sides `layout` sorted them onto.
-  const place = (x, lefts, rights) => {
-    const seat = {}
-    let edge = x - TRAIL_GAP
-    for (const o of lefts) {
-      seat[o.k] = Math.min(o.left + o.width, edge) - o.width
-      edge = seat[o.k] - TRAIL_GAP
-    }
-    edge = bounds.left
-    for (const o of [...lefts].reverse()) {
-      seat[o.k] = Math.max(seat[o.k], edge)
-      edge = seat[o.k] + o.width + TRAIL_GAP
-    }
-    edge = x + w + TRAIL_GAP
-    for (const o of rights) {
-      seat[o.k] = Math.max(o.left, edge)
-      edge = seat[o.k] + o.width + TRAIL_GAP
-    }
-    edge = bounds.right
-    for (const o of [...rights].reverse()) {
-      seat[o.k] = Math.min(seat[o.k], edge - o.width)
-      edge = seat[o.k] - TRAIL_GAP
-    }
-    for (const o of others) windows.setTrailOffset(o.k, o.off + (seat[o.k] - o.left))
-    windows.setTrailOffset(key, startOffset + (x - rect.left))
-    return x - rect.left
-  }
-  let last = null
-  const moveBy = (dx) => {
-    const x = Math.min(Math.max(rect.left + dx, bounds.left), bounds.right - w)
-    const { lefts, rights } = layout(x)
-    last = { x, lefts, rights }
-    return place(x, lefts, rights)
-  }
-  // ⭐ THE RELEASE SETTLES (2026-10-31, user ask — a chip let go over its
-  // neighbour should "settle beside it instead"). Mid-gesture a body the
-  // dragged one has touched but not crossed may slide BEHIND it — on a row
-  // packed wall to wall that is the only way the drag can keep going. The
-  // overlap only ever comes from a wall clamp, so the sides that last layout
-  // sorted (kept as they are — the user's order) bound where the dragged body
-  // can stand with every other body clear of it, daylight included: `lo`
-  // when the left side is pressed against the identity section, `hi` when
-  // the right side is pressed against the dashboard block. The body steps
-  // to the nearest of the two, the rest re-seat round it, and nothing is
-  // left resting on anything. A window dragged by its head bar rides its
-  // button there like on any other move (it centres on it — `left` eases
-  // over 0.18s — unless the screen's edge already holds it). A row too short
-  // to hold every body (never at desktop widths) keeps the overlap for
-  // `reconcileTrail` to shove.
-  const settle = () => {
-    if (!last) return
-    const { x, lefts, rights } = last
-    const span = (list) => list.reduce((s, o) => s + o.width + TRAIL_GAP, 0)
-    const lo = bounds.left + span(lefts)
-    const hi = bounds.right - span(rights) - w
-    if (lo > hi) return
-    const to = Math.min(Math.max(x, lo), hi)
-    if (Math.abs(to - x) >= 0.5) place(to, lefts, rights)
-  }
-  return {
-    moveBy,
-    end: () => {
-      settle()
-      windows.persistTrail()
-    }
+// Write a layout's positions (viewport lefts) back as offsets.
+function apply (windows, row, positions) {
+  for (const b of row.bodies) {
+    const to = positions[b.key]
+    if (to == null) continue
+    windows.setTrailOffset(b.key, b.off + (to - b.left))
   }
 }
 
-// Start dragging one body by its grip. `e` is the grip's pointerdown; the
-// grip is `e.currentTarget`. Returns false when there is nothing to drag (a
-// phone, an unmounted body).
+// ⭐ A DRAG SESSION — a piece's grip AND its window's head bar walk the same
+// body (dockDrag.js). `beginTrailMove(key)` snapshots the row; `moveBy(dx)`
+// lays it out for the dragged piece `dx` px off its pointer-down seat (the
+// module's five laws) and returns the dx it actually took (stepped,
+// magnet-pulled, held by a wall); `end()` persists. Null on a phone or for a
+// key that is not a piece (chat and pins are walls now).
+export function beginTrailMove (key) {
+  const windows = useWindowsStore()
+  if (windows.isMobile || !TRAIL_MOVABLES.includes(key)) return null
+  const row = rowOf()
+  const session = beginMagnetDrag({ bodies: row.bodies, key, grid: row.grid, walls: row.walls, bounds: row.bounds })
+  if (!session) return null
+  return {
+    moveBy: (dx) => {
+      const layout = session.moveBy(dx)
+      apply(windows, row, layout.positions)
+      return layout.dx
+    },
+    end: () => { windows.persistTrail() },
+    last: session.last
+  }
+}
+
+// Start dragging one piece by its grip. `e` is the grip's pointerdown; the
+// grip is `e.currentTarget`. Returns false when there is nothing to drag.
 export function startTrailDrag (key, e) {
   const session = beginTrailMove(key)
   if (!session) return false
@@ -219,8 +185,7 @@ export function startTrailDrag (key, e) {
   const grip = e.currentTarget
   // Capture retargets every later pointer event — and the trailing click —
   // onto the grip, whose @click.stop swallows it: releasing a drag over the
-  // body must not toggle its window, and while captured the body under the
-  // pointer is the grip, so a strip's hover-expand never fires mid-drag.
+  // body must not toggle its window.
   try { grip.setPointerCapture(e.pointerId) } catch (_) { /* older engines — the listeners below still work */ }
   const startX = e.clientX
   const move = (ev) => { session.moveBy(ev.clientX - startX) }
@@ -236,41 +201,22 @@ export function startTrailDrag (key, e) {
   return true
 }
 
+// Mount / resize / a stale saved state: every piece onto the grid, the
+// nearly-attached attached, the overlapping shoved apart, nothing past a
+// wall (`settleRow`). Returns whether anything moved.
 export function reconcileTrail () {
   const windows = useWindowsStore()
   if (windows.isMobile) return false
-  const bounds = trailBounds()
-  const entries = TRAIL_MOVABLES
-    .map((k) => {
-      const r = rectOf(k)
-      return r ? { k, left: r.left, right: r.right } : null
-    })
-    .filter(Boolean)
-    .sort((a, b) => a.left - b.left)
+  const row = rowOf()
+  if (!row.bodies.length) return false
+  // the magnet pulls only on a row not yet laid on the grid (a fresh bar,
+  // a pre-grid save): a gridded row keeps every gap the user left
+  const positions = settleRow({ bodies: row.bodies, grid: row.grid, walls: row.walls, bounds: row.bounds, magnet: windows.trailGridded ? 0 : undefined })
   let moved = false
-  let edge = bounds.left
-  for (const it of entries) {
-    if (it.left < edge - 0.5) {
-      const d = edge - it.left
-      windows.setTrailOffset(it.k, windows.trailShiftOf(it.k) + d)
-      it.left += d
-      it.right += d
-      moved = true
-    }
-    edge = it.right
+  for (const b of row.bodies) if (Math.abs((positions[b.key] ?? b.left) - b.left) > 0.005) moved = true
+  if (moved) {
+    apply(windows, row, positions)
+    windows.persistTrail()
   }
-  edge = bounds.right
-  for (let i = entries.length - 1; i >= 0; i--) {
-    const it = entries[i]
-    if (it.right > edge + 0.5) {
-      const d = it.right - edge
-      windows.setTrailOffset(it.k, windows.trailShiftOf(it.k) - d)
-      it.left -= d
-      it.right -= d
-      moved = true
-    }
-    edge = it.left
-  }
-  if (moved) windows.persistTrail()
   return moved
 }

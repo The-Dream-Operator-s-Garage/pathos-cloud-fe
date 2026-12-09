@@ -115,12 +115,18 @@ export const TRAIL_CHIPS = ['maker', 'schemaBuilder', 'labelMaker', 'bugs', 'cha
 // rail beside Back (StackPanel) and left the slider with the footer.
 export const TRAIL_STRIPS = ['pins']
 const TRAIL_KEYS = [...TRAIL_CHIPS, ...TRAIL_STRIPS]
+// The two bubbles glued to the bar's end sections since 2026-12-08 (T4).
+export const TRAIL_FIXED = ['chat', 'pins']
 // ⭐ 2026-09-21 PM6: the builder's chip is `schemaBuilder` (the footer word
 // went SKELETONS → SCHEMAS — that window mints SCHEMAS; the populated
 // skeleton is the brown family now, see kinds.js). An offset saved under
 // the old key is read through this map so the rename does not reseat the
 // chip on the next reload; the next persistTrail() writes the new key.
 const TRAIL_LEGACY_KEYS = { schemaBuilder: 'skeletonBuilder' }
+
+function loadTrailGridded () {
+  try { return JSON.parse(localStorage.getItem(TRAIL_KEY))?._grid === 1 } catch (_) { return false }
+}
 
 function loadTrailOffsets () {
   const out = {}
@@ -129,7 +135,7 @@ function loadTrailOffsets () {
     const saved = JSON.parse(localStorage.getItem(TRAIL_KEY))
     for (const k of TRAIL_KEYS) {
       const v = saved?.[k] ?? saved?.[TRAIL_LEGACY_KEYS[k]]
-      if (typeof v === 'number' && isFinite(v)) out[k] = Math.round(v)
+      if (typeof v === 'number' && isFinite(v)) out[k] = Math.round(v * 100) / 100
     }
   } catch (_) { /* storage unreadable — chips rest on their flow seats */ }
   return out
@@ -220,6 +226,11 @@ export const useWindowsStore = defineStore('windows', {
     // Per-chip horizontal offsets along the footer trail (px off each chip's
     // flow seat; persisted). See the TRAIL_KEY note above.
     trailOffsets: loadTrailOffsets(),
+    // ⭐ 2026-12-08 (T4): the saved row was laid on the puzzle grid (a drop or
+    // a settle since the grid exists). Until then a settle may pull pieces
+    // into attachment (the flow seats' 6px gaps); after, it keeps every gap
+    // the user left (utils/puzzleMagnets.js `settleRow`'s `magnet`).
+    trailGridded: loadTrailGridded(),
     // ⭐ WINDOWS DRAG BY THEIR HEAD BAR (2026-10-12, user ask: "let me drag
     // any of the button's windows through the header bar"). Per dock key,
     // `{ x }` px off the window's own seat, composed into its CSS
@@ -274,7 +285,10 @@ export const useWindowsStore = defineStore('windows', {
     trailShiftOf () {
       // Only slider bodies ride an offset: a chip that LEFT the slider (the
       // uploader) may still have one persisted, and must ignore it.
-      return (key) => (this.isMobile || !TRAIL_KEYS.includes(key) ? 0 : this.trailOffsets[key] || 0)
+      // ⭐ 2026-12-08 (mobile redesign T4): chat and pins are GLUED to the
+      // identity and dashboard sections — the puzzle row's two walls — so
+      // they ride no offset however one was saved (`TRAIL_FIXED`).
+      return (key) => (this.isMobile || !TRAIL_KEYS.includes(key) || TRAIL_FIXED.includes(key) ? 0 : this.trailOffsets[key] || 0)
     },
 
     // The custom property a dock binds into its inline style — how far its
@@ -308,7 +322,9 @@ export const useWindowsStore = defineStore('windows', {
     // release (and after a reconcile pass).
     setTrailOffset (key, px) {
       if (!(key in this.trailOffsets)) return
-      this.trailOffsets[key] = Math.round(px)
+      // two decimals, not whole px (2026-12-08): the footer's puzzle grid
+      // steps in 6.25px cells (utils/puzzleMagnets.js)
+      this.trailOffsets[key] = Math.round(px * 100) / 100
     },
 
     setWinDrag (key, x) {
@@ -320,7 +336,8 @@ export const useWindowsStore = defineStore('windows', {
 
     persistTrail () {
       try {
-        localStorage.setItem(TRAIL_KEY, JSON.stringify(this.trailOffsets))
+        this.trailGridded = true
+        localStorage.setItem(TRAIL_KEY, JSON.stringify({ ...this.trailOffsets, _grid: 1 }))
       } catch (_) { /* storage blocked — offsets just won't survive reload */ }
     },
 
