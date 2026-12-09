@@ -89,7 +89,10 @@
       'is-docked': isDocked && !viewer.maximized,
       'is-grabbed': dragging,
       'is-resizing': !!resizing,
-      'is-anim-max': animMax
+      'is-anim-max': animMax,
+      'is-grow-down': phoneGrow === 'down',
+      'is-grow-up': phoneGrow === 'up',
+      'is-collapsing': !!viewer.collapsing
     }"
     :style="[styleObj, sigStyle]"
     :data-sig="sigKind || null"
@@ -631,14 +634,31 @@ export default defineComponent({
     // ⭐ 2026-12-08 — A PHONE'S FOOTPRINT FOLLOWS THE PANE (windows.js
     // `mobilePane`; useMediaArena reads the rail live): when the arrow flips
     // the rail between the viewer's head and the footer, a standing window
-    // moves to the new run instead of stranding over the footer. (T3 of
-    // docs/plans/mobile-redesign.md collapses / re-orients it per pane.)
+    // moves to the new run instead of stranding over the footer. (T3: the
+    // arrow parks every open window first — `collapseOpen` — so what this
+    // re-seats is the parked ones, ready to grow out of the rail's new side.)
     watch(arena, (a) => {
       const v = viewer.value
       if (!a.fill || !v || !v.rect || v.maximized) return
       if (v.rect.x !== a.x || v.rect.y !== a.y || v.rect.w !== a.w || v.rect.h !== a.h) {
         store.setRect(v.id, { x: a.x, y: a.y, w: a.w, h: a.h })
       }
+    })
+
+    // ⭐ T3 (2026-12-08, docs/plans/mobile-redesign.md — user ask: on a phone
+    // a window "grows from the TOP down, starting right under the header bar"
+    // in the feed pane, and "from the BOTTOM up, starting right above the
+    // header bar" in the viewer pane). The arena hangs the footprint off the
+    // rail (useMediaArena `grow`); this names the direction for the CSS,
+    // which reveals the window out of the rail on every show (mount, restore
+    // — `v-show` restarts the keyframes) and shrinks it back on the arrow's
+    // collapse (`.is-collapsing`, flyoutViewers `collapseOpen`). Only once
+    // the window HAS a place (a rect, or the green run) — the keyframes must
+    // not spend themselves on a still-hidden first paint.
+    const phoneGrow = computed(() => {
+      const v = viewer.value
+      if (!windows.isMobile || !v || !(v.maximized || v.rect)) return null
+      return arena.value.grow || null
     })
 
     // Maximize/restore ease — the geometry transition rides a class worn
@@ -1159,6 +1179,9 @@ export default defineComponent({
         default: return null // the lane (a browser history) keeps the neutral glass
       }
     })
+    // …and the store keeps it (T3, 2026-12-08), so the parked tab and the
+    // top dock's button letter in the same ink (kinds.js `windowInk`).
+    watch(sigKind, (k) => { if (viewer.value) store.setSig(viewer.value.id, k) }, { immediate: true })
     const sigStyle = computed(() => {
       const k = sigKind.value && kindFor(sigKind.value)
       return k && k.kind !== 'unknown' ? { '--flyout-sig': k.ink } : {}
@@ -1488,6 +1511,7 @@ export default defineComponent({
       rootEl,
       barEl,
       HANDLES,
+      phoneGrow,
       dragging,
       resizing,
       animMax,
@@ -1657,6 +1681,47 @@ export default defineComponent({
 
   &.is-max .element-flyout__bar { cursor: default; }
   &.is-grabbed .element-flyout__bar { cursor: grabbing; }
+
+  // ⭐ THE PHONE WINDOW GROWS OUT OF THE RAIL (2026-12-08, mobile-redesign
+  // T3). `.is-grow-down` (the feed pane: hung under the rail) reveals top →
+  // bottom, `.is-grow-up` (the viewer pane: standing on the rail, which sits
+  // on the footer) bottom → top — a clip, not a scale, so the faces never
+  // squash and never reflow mid-growth. Both play on every show (`v-show`
+  // restarts keyframes). `.is-collapsing` runs the same clip backwards and
+  // HOLDS the empty end (`forwards`) until the store parks the window —
+  // COLLAPSE_MS in stores/flyoutViewers.js is this 0.18s; move them together.
+  // The drop shadow leans AWAY from the rail it hangs off (T1's note: the
+  // stock `0 12px 34px` reached the footer in either pane) — tighter, and
+  // upward in the viewer pane, where the bars sit under the window.
+  &.is-grow-down {
+    animation: flyout-grow-down 0.22s ease-out;
+    box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.45);
+    &.is-collapsing { animation: flyout-collapse-up 0.18s ease-in forwards; }
+  }
+  &.is-grow-up {
+    animation: flyout-grow-up 0.22s ease-out;
+    box-shadow: 0 -8px 24px -6px rgba(0, 0, 0, 0.45);
+    &.is-collapsing { animation: flyout-collapse-down 0.18s ease-in forwards; }
+  }
+}
+
+@keyframes flyout-grow-down {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes flyout-grow-up {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+// The collapse runs back INTO the rail: up for a window hung under it,
+// down for one standing on it.
+@keyframes flyout-collapse-up {
+  from { clip-path: inset(0 0 0 0); }
+  to { clip-path: inset(0 0 100% 0); }
+}
+@keyframes flyout-collapse-down {
+  from { clip-path: inset(0 0 0 0); }
+  to { clip-path: inset(100% 0 0 0); }
 }
 
 // The house dock-bar, left-lights, the bar itself the drag surface (open
@@ -1917,6 +1982,14 @@ export default defineComponent({
   font-size: 0.58em;
   position: relative;
   z-index: 6; // over the S/SE/SW resize rims — votes beat resizes
+  // ⭐ …but ONLY where a vote stands (2026-12-08, mobile-redesign T3 — "make
+  // sure the handles actually work"): as a whole box at z 6 the foot buried
+  // the s rim and both bottom corners under its full width, so no window —
+  // free or docked — could be pulled taller or shorter by its foot. The box
+  // lets the pointer through; its clusters take it back. The rims answer in
+  // the foot's free middle and its side padding.
+  pointer-events: none;
+  > * { pointer-events: auto; }
 }
 
 .element-flyout__actions {

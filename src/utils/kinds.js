@@ -172,6 +172,22 @@ export function kindFor (prefixOrKind) {
   return KINDS.unknown
 }
 
+// ⭐ THE WINDOW INK (2026-12-08, docs/plans/mobile-redesign.md T3 — user ask:
+// a window attached in the header bar paints its inner text "in a VERY dark
+// tone of its kind's default colour", not the shared grey-8). The tone is
+// the one the window's own header already letters in: the kind's `ink`
+// (Material 900) pulled a third of the way to black — ElementFlyout's
+// `--flyout-plate`. So the parked tab, the top dock's button and the
+// window's header read as one name in one ink. Returns a CSS colour (a
+// color-mix(), never parsed — see the `#rrggbb` warning above for why the
+// map's own values stay literals), or null for no kind / 'unknown', where
+// the caller keeps its neutral grey.
+export function windowInk (prefixOrKind) {
+  if (!prefixOrKind) return null
+  const k = kindFor(prefixOrKind)
+  return k.kind === 'unknown' ? null : `color-mix(in srgb, ${k.ink} 67%, #000)`
+}
+
 // The on-disk plural prefix for a slug or prefix ('entity' → 'entities',
 // 'nodes' → 'nodes'). Never naive-pluralize — 'entitys' 400s on the API.
 // 'files' is an alias for the entity registry, not an API kind — skip it.

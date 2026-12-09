@@ -436,7 +436,7 @@
         type="button"
         class="media-tabs__tab"
         :data-key="t.key"
-        :style="snapW[t.key] ? { '--mtab-snap-w': snapW[t.key] + 'px' } : null"
+        :style="{ '--mtab-snap-w': snapW[t.key] ? snapW[t.key] + 'px' : null, '--mtab-ink': t.ink }"
         :title="'restore ' + t.name"
         @click="t.restore()"
       >
@@ -489,6 +489,7 @@ import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { seamEdge, seamRails, shiftSeam } from 'src/composables/useSeamAnchor'
 import { headerY, slideTo, rememberSlide, maxSlide, engageHeaderSlide, releaseHeaderSlide } from 'src/composables/useHeaderSlide'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
+import { windowInk } from 'src/utils/kinds'
 import { phonePortrait } from 'src/composables/usePhonePortrait'
 import { useWindowsStore } from 'src/stores/windows'
 
@@ -516,7 +517,17 @@ export default defineComponent({
     const phone = computed(() => windows.isMobile)
     const pane = computed(() => windows.mobilePane)
     const paneable = computed(() => /^\/feed/.test(route.path || ''))
-    const flipPane = () => windows.toggleMobilePane()
+    // ⭐ T3 (2026-12-08): the open windows shrink back into the rail FIRST,
+    // then the pane flips — the arrow never carries a window across.
+    let flipping = false
+    const flipPane = async () => {
+      if (flipping) return
+      flipping = true
+      try {
+        await store.collapseOpen()
+        windows.toggleMobilePane()
+      } finally { flipping = false }
+    }
     const router = useRouter()
 
     // ── THE AURORA (2026-09-26) — the sky painted into the rail's frieze
@@ -846,6 +857,7 @@ export default defineComponent({
         key: v.id,
         icon: v.icon || iconForTarget(v.target),
         name: v.label || titleOfTarget(v.target),
+        ink: windowInk(v.sig), // T3: the window's own header ink (kinds.js)
         restore: () => store.restore(v.id)
       }))
     })
@@ -1997,6 +2009,12 @@ export default defineComponent({
   // enough at 0.62em (5.9:1 on this face) and a whole family away from the
   // rail's own `--grey-6` rim, so mark and edge never read as one weight.
   color: var(--grey-8, #616161);
+  // ⭐ THE WINDOW'S INK (2026-12-08, mobile-redesign T3 — user ask: a window
+  // attached in the header bar letters "in a VERY dark tone of its kind's
+  // default colour"): `--mtab-ink` = kinds.js `windowInk(sig)`, set inline per
+  // tab — the same tone the window's own header letters in. No kind (a lane)
+  // → the grey-8 above.
+  color: var(--mtab-ink, var(--grey-8, #616161));
   font-size: 0.7em; // ⭐ 09-28: a step larger (0.62em until then)
   cursor: pointer;
   transition: background 0.12s, transform 0.12s;

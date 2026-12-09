@@ -207,6 +207,10 @@ export function openInSideViewer (target) {
 
 let _saveTimer = null
 const SAVE_DEBOUNCE_MS = 600
+// How long a phone window takes to shrink back into the rail before it parks
+// (`collapseOpen`) — ElementFlyout's `flyout-phone-collapse` keyframes run
+// exactly this long; move the two together.
+export const COLLAPSE_MS = 180
 
 // One identity per element, whatever the door: re-triggering the same
 // element restores + fronts the window it already has instead of stacking
@@ -344,6 +348,16 @@ export const useFlyoutViewersStore = defineStore('flyoutViewers', {
         // THE TOP DOCK (2026-11-03) — a boot row comes back attached.
         docked: !!opts.docked,
         dockH: Number.isFinite(opts.dockH) ? opts.dockH : null,
+        // THE SIGNATURE (2026-12-08, T3) — the kinds.js prefix the window
+        // is SHOWING (ElementFlyout's `sigKind`, written through `setSig`),
+        // so the parked tab and the top dock's button letter in its ink
+        // (`windowInk`). Derived, never persisted: every window stays
+        // mounted while parked (`v-show`), so it re-signs itself on boot.
+        sig: null,
+        // THE PHONE COLLAPSE (2026-12-08, T3) — true for the COLLAPSE_MS
+        // the window spends shrinking back into the rail before it parks
+        // (`collapseOpen`). Never persisted.
+        collapsing: false,
         // WHEN it parked (2026-10-13) — the phone's tab wall reads the
         // newest-parked first (`parkedByRecency`). A boot row carries the
         // stamp it was saved with; an old row without one gets its tray
@@ -623,6 +637,33 @@ export const useFlyoutViewersStore = defineStore('flyoutViewers', {
 
     // The south rim of a docked window — null puts the foot back on the side
     // viewer's bottom edge.
+    // ── THE PHONE COLLAPSE (2026-12-08, docs/plans/mobile-redesign.md T3 —
+    // user ask: "tapping the arrow collapses the open window, then shows the
+    // pane asked for"). Every standing window shrinks back into the rail it
+    // grew from (ElementFlyout `.is-collapsing`, COLLAPSE_MS long) and then
+    // parks on the tab wall; the promise settles once they have, so the
+    // caller flips the pane onto an empty stage. Nothing open → resolves at
+    // once.
+    collapseOpen () {
+      const open = this.viewers.filter(v => !v.minimized)
+      if (!open.length) return Promise.resolve(false)
+      for (const v of open) v.collapsing = true
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          for (const v of open) {
+            v.collapsing = false
+            if (this.byId(v.id) && !v.minimized) this.minimize(v.id)
+          }
+          resolve(true)
+        }, COLLAPSE_MS)
+      })
+    },
+
+    setSig (id, sig) {
+      const v = this.byId(id)
+      if (v && v.sig !== (sig || null)) v.sig = sig || null
+    },
+
     setDockH (id, h) {
       const v = this.byId(id)
       if (!v) return

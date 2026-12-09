@@ -83,7 +83,7 @@ Each frontend service is a thin axios wrapper around one backend resource. Conve
 | `useStateHolder.js` | ⭐ The per-viewer StateHolder seam: persisted reactive `state` (debounced + flushed on leave), approximate scroll restore (window and/or tracked containers, proportional + height-settled), the luminous-yellow return halo on `[data-nav-focus]` elements, `describe()` (feeds real titles/hashes to the stack panel), `recordInteraction()` (extends the element's pathchain interaction path). Wired into: LabelExplorerPage (dug-open square set), PostViewerPage, NodeDetailPage, LabelDetailPage, SkeletonPage, FileTreePage (re-reveals last address), `posts/FeedStream.vue` (the feed's holder moved out of the page into the stream COMPONENT at the end of 2026-07-25 — `trackScroll: false` + `trackContainer(wellEl, 'feed')`, since on `/feed` the scroller is the container's well and the page never scrolls; `onBeforeRouteLeave` still fires from a child of the routed component — and since 2026-08-06 `state.headY`, where the draggable head box was left standing: an ARRANGEMENT of the surface, not a lens you look through, so coming back from a post to find the head snapped back to the top would read as the drag having been undone. Written on pointer RELEASE, one row per gesture), FeedPageLegacy. |
 | `useElementSurround.js` | The surround seam (2026-07-14): one `refService.surround(ref, limit)` call resolving an element's skeleton walk + surround sections (author / createdAt / forkedFrom / labels / versions / forks / comments / scores) for `shared/ElementSurround.vue`. Used by LinkViewerPage, PathViewerPage, LabelDetailPage sidebars. |
 | `useMediaArena.js` | ⭐ **2026-11-03 — THE PHONE LAYOUT PASS** — see § The phone layout pass at the end of this file. **The media viewers' two regions** (2026-08-04; split **2026-08-05** on a user ask) — one module-singleton measurement set (viewport + the real `.media-tabs`/`.nav-footer` boxes, one resize listener — it read `.frieze-header` until that element was deleted on 2026-08-12, and the ceiling moved to the silver rail's `rect.bottom` with it) behind two computeds. `arena {x,y,w,h}` = where a window is **born**: desktop = the RIGHT HALF (below the crown, above the nav footer, left of the stack/pins rail, 14px inset); `windows.isMobile` portrait = the TOP HALF (over the content by design, 8px inset); landscape phone = the whole viewport between the bands — caught by a **height ≤ 500px gate**, because the store's width-only 600px gate reads a rotated phone as desktop. `roam` = where it may **go**: the WHOLE viewport, no inset and no band subtraction. The arena's ceiling is the top chrome's measured `getBoundingClientRect().bottom`, NOT its height (2026-08-05; that chrome is the media-tabs rail since 2026-08-12, the crown strip before it): with the media tabs band parked above it the strip no longer starts at 0, while `friezeH` — which feeds `chromeOf`, i.e. the band drawn INSIDE a viewer — still has to be the height. Spawn fit asks the arena; drag clamps, resize maxima and the stale-rect re-clamp ask the roam. They were ONE region until 08-05, which made the right half a fence — the window could not be pulled over the page it came from, and every rail/orientation change hauled it back. The bands are not carved out of the roam because neither hides what matters: the crown strip paints UNDER a viewer (3000 vs 3010+) and the nav footer can only cover its bottom, so the header stays visible and grabbable — and `clampRect` keeps the whole rect on screen. |
-| `useMediaWindowGestures.js` | The media window's drag + resize (2026-08-04) — one Pointer-Events listener set (mouse + touch): bar `pointerdown` (non-button, `closest('button')` guard) = **move**, eight rim handles = **aspect-locked resize** (media ratio from `viewer.natural`; anchor = opposite edge/corner; floor = `minSize()` — the header shrink limit; ceilings = anchor-relative **roam** distances). Every move commits through `store.setRect` → `clampRect` (drag past the boundary pins at the farthest legal spot). The composable **never sees the arena** since 2026-08-05: both gestures clamp to the whole viewport, and they must use the SAME region — an arena-clamped resize of a window parked outside the arena computes a negative ceiling and `clampRect` then teleports it back into the right half. BottomSplitter's hygiene: body userSelect/cursor parked during, listeners torn down on release AND unmount, `is-grabbed`/`is-resizing` kill transitions and light the edges (`--teal-13` ring). Gestures disabled while maximized; a stale rect re-clamps at gesture start. |
+| `useMediaWindowGestures.js` | ⭐ **2026-12-08 — THE EDGES ARE FREE** (T3, § The element windows): an edge moves only its own axis (n/s the height, e/w the width; floors `MIN_W` / `FREE_MIN_H` 120), the corners keep the aspect lock below. The media window's drag + resize (2026-08-04) — one Pointer-Events listener set (mouse + touch): bar `pointerdown` (non-button, `closest('button')` guard) = **move**, eight rim handles = **aspect-locked resize** (media ratio from `viewer.natural`; anchor = opposite edge/corner; floor = `minSize()` — the header shrink limit; ceilings = anchor-relative **roam** distances). Every move commits through `store.setRect` → `clampRect` (drag past the boundary pins at the farthest legal spot). The composable **never sees the arena** since 2026-08-05: both gestures clamp to the whole viewport, and they must use the SAME region — an arena-clamped resize of a window parked outside the arena computes a negative ceiling and `clampRect` then teleports it back into the right half. BottomSplitter's hygiene: body userSelect/cursor parked during, listeners torn down on release AND unmount, `is-grabbed`/`is-resizing` kill transitions and light the edges (`--teal-13` ring). Gestures disabled while maximized; a stale rect re-clamps at gesture start. |
 
 ## Layouts
 
@@ -609,8 +609,9 @@ lights everywhere. Witness: `flow-phone-windows.mjs` (driver dir).
   span; the parked-tab wall is never drawn over), height `--phone-win-h` =
   90% of `--phone-avail-h` (the run from `--top-chrome-h` to the footer's top,
   in `dvh`). GREEN = the whole run, edge to edge, square. Flyouts on a phone
-  spawn AND restore (from the rail's tab wall) on the same footprint, centred
-  in the run (`useMediaArena`'s `fill` arena + `ElementFlyout`'s `place()`
+  spawn AND restore (from the rail's tab wall) on the same footprint, hung
+  off the rail since 2026-12-08 (§ The element windows, T3; centred in the run
+  until then) (`useMediaArena`'s `fill` arena + `ElementFlyout`'s `place()`
   on mount / un-minimize), and their green fills the run between the bars
   too (the desktop keeps the full screen). On a phone the open stack / pins
   panel parks on ANY press outside it (a capture-phase `pointerdown`,
@@ -679,7 +680,8 @@ their slots behind it.
   pulled `UNDOCK_PX` (32) below where the gesture stood lets go — the free
   size back under the pointer, held where it was grabbed. Docked rims are
   `s / e / w / se / sw` and FREE (not the media ratio): e/w set the width,
-  s writes `dockH`.
+  s writes `dockH`. (⭐ 2026-12-08: the south rims were DEAD until then — the
+  foot buried them; § The element windows, T3.)
 - **The shell** (`ElementFlyout.vue` `.is-docked`): no top border, square
   top corners, the bottom keeps the family's 10px; an `::after` lays the
   lip's shade on its top (a flyout paints over the rail, so it draws the
@@ -916,4 +918,39 @@ Witness: `flow-phone-panes.mjs` (24 laws).
   FeedPage's `sideHome` is always true now (the 10-08 `SIDE_MIN` gate left).
 - **No height drag**: nothing on a phone resizes the viewer — the pane is the
   only size it has.
+
+## The element windows — ink, phone growth, height (2026-12-08)
+
+docs/plans/mobile-redesign.md T3, on top of the panes above. Witness:
+`flow-element-windows.mjs` (24 laws — a label window through every case below).
+
+- **The window's ink** (both layouts): `utils/kinds.js` `windowInk(kind)` =
+  the kind's `ink` pulled a third of the way to black — the tone the window's
+  own header already lettered in (`ElementFlyout` `--flyout-plate`). The
+  window writes what it SHOWS into the store (`sigKind` → `flyoutViewers`
+  `setSig`, field `sig`, never persisted), and the two things that stand for it
+  on the header bar letter in it: the parked tab (`MediaTabsBar`
+  `.media-tabs__tab`, inline `--mtab-ink`) and the top dock's button
+  (`FlyoutTopDock`, inline `--dock-btn-ink`, the grip too). No kind (a lane)
+  → the grey-8 they wore before.
+- **Phone growth** (`useMediaArena` phone arena, `grow`): the footprint hangs
+  OFF THE RAIL — 'feed': its top on the rail's bottom, the 10% daylight at the
+  foot; 'viewer': its foot on the rail's top (the rail sits on the footer),
+  the daylight at the top. `ElementFlyout` wears `.is-grow-down` /
+  `.is-grow-up` and reveals out of the rail with a clip (`flyout-grow-*`,
+  0.22s) on every show — mount and restore (`v-show` restarts keyframes). Its
+  shadow leans away from the rail (`0 ±8px 24px -6px`), so it no longer
+  lands on the footer.
+- **The arrow collapses first** (`MediaTabsBar` `flipPane`): every open window
+  shrinks back into the rail (`flyoutViewers.collapseOpen()` → `.is-collapsing`,
+  `flyout-collapse-*`, `COLLAPSE_MS` 180) and parks on the tab wall; THEN the
+  pane flips. A second tap mid-collapse is ignored.
+- **Desktop height** (`useMediaWindowGestures`): a free window's n / s edges
+  set its height alone, e / w its width alone; the four corners keep the
+  media ratio. Docked windows were already free on s / e / w / se / sw, but
+  the south rims never got the pointer: `.element-flyout__foot` (z 6, over the
+  rims so votes beat resizes) covered the whole bottom strip. The foot now
+  lets the pointer through (`pointer-events: none`) and its clusters take it
+  back (`> * { pointer-events: auto }`), so the rims answer in its free
+  middle and side padding — free and docked windows alike.
 

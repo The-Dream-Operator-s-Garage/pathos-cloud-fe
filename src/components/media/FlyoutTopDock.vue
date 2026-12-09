@@ -54,6 +54,7 @@
 import { defineComponent, computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
+import { windowInk } from 'src/utils/kinds'
 import { dockedRectOf, clampDockX, measureDock } from 'src/composables/useTopDock'
 
 // Travel before a press becomes a drag — under it, the press is a toggle.
@@ -73,7 +74,8 @@ export default defineComponent({
         w: r.w,
         x: r.x,
         icon: v.icon || iconForTarget(v.target),
-        name: v.label || titleOfTarget(v.target)
+        name: v.label || titleOfTarget(v.target),
+        ink: windowInk(v.sig) // T3 (2026-12-08): its window's header ink
       }
     }))
 
@@ -117,10 +119,11 @@ export default defineComponent({
     }
     const placeOf = (d) => {
       const w = snapW.value[d.id]
-      if (!w || !boardR.value) return { left: d.cx + 'px' }
+      const ink = d.ink ? { '--dock-btn-ink': d.ink } : null
+      if (!w || !boardR.value) return { left: d.cx + 'px', ...ink }
       const c = cellPx()
       const left = boardR.value - Math.round((boardR.value - (d.cx - w / 2)) / c) * c
-      return { left: left + 'px', width: w + 'px' }
+      return { left: left + 'px', width: w + 'px', ...ink }
     }
     watch(() => docks.value.map((d) => d.id + '|' + d.name + '|' + d.open).join(','), () => { nextTick(snapDocks) })
     onMounted(() => {
@@ -227,7 +230,11 @@ export default defineComponent({
   border: 1px solid var(--grey-6, #9e9e9e); // the window's own rim
   border-radius: var(--dock-btn-r);
   background: var(--plaque-flat, #f8f2e4); // ⭐ 2026-12-08: the rail lips' cream (user ask: every header item the lips' colour) — the window's own `--grey-4` coat until then
-  color: var(--grey-8, #616161);
+  // ⭐ THE WINDOW'S INK (2026-12-08, mobile-redesign T3 — user ask: the text
+  // of a window attached in the header bar "in a VERY dark tone of its kind's
+  // default colour"): `--dock-btn-ink` = kinds.js `windowInk(sig)`, inline —
+  // the tone its window's header letters in. grey-8 for a kindless lane.
+  color: var(--dock-btn-ink, var(--grey-8, #616161));
   font-size: 10px;
   line-height: 1;
   white-space: nowrap;
@@ -310,7 +317,7 @@ export default defineComponent({
 
 .flyout-top-dock__grip {
   flex: 0 0 auto;
-  color: var(--grey-7, #757575);
+  color: var(--dock-btn-ink, var(--grey-7, #757575));
   cursor: grab;
 }
 .flyout-top-dock__btn.is-dragging .flyout-top-dock__grip { cursor: grabbing; }

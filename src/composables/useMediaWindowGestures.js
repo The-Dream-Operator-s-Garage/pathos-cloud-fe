@@ -33,6 +33,10 @@ export const DOCKED_HANDLES = ['s', 'e', 'w', 'se', 'sw']
 // anchor arithmetic below reads them for which edges move.
 export const HANDLES = ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se']
 
+// The shortest a FREE window may be pulled by its n / s edge (2026-12-08):
+// the bar, the frieze, the foot and a sliver of face.
+export const FREE_MIN_H = 120
+
 // Directional cursors per handle — the hover affordance (CSS mirrors
 // these) and the body cursor held for the whole gesture, so the arrow
 // survives the pointer outrunning the thin strip mid-drag.
@@ -126,7 +130,17 @@ export function useMediaWindowGestures ({ viewer, store, roam, measure, friezeH,
   // uses it — and not only for symmetry: an arena-clamped resize of a
   // window parked OUTSIDE the arena would compute a negative ceiling and
   // clampRect would then teleport the window back into the right half.
+  //
+  // ⭐ THE EDGES ARE FREE (2026-12-08, docs/plans/mobile-redesign.md T3 —
+  // user ask: the open window's HEIGHT resizable too, not just its width).
+  // Under the proportional law alone a window's height was never the user's:
+  // every rim drove the width and the height followed the media. Now an EDGE
+  // moves only its own axis — n / s the height, e / w the width — and the
+  // CORNERS keep the proportional law, the one-gesture "bigger / smaller" of
+  // a media window. Floors: MIN_W (the bar's lights + a name sliver) and
+  // FREE_MIN_H (bar + frieze + foot + a sliver of face).
   const resized = (dx, dy, a) => {
+    if (mode.length === 1) return resizedEdge(dx, dy, a)
     const north = mode.includes('n')
     const south = mode.includes('s')
     const east = mode.includes('e')
@@ -151,6 +165,17 @@ export function useMediaWindowGestures ({ viewer, store, roam, measure, friezeH,
       w,
       h
     }, a)
+  }
+
+  const resizedEdge = (dx, dy, a) => {
+    const right = base.x + base.w
+    const bottom = base.y + base.h
+    let { x, y, w, h } = base
+    if (mode === 'e') w = Math.max(MIN_W, Math.min(base.w + dx, a.x + a.w - base.x))
+    if (mode === 'w') { w = Math.max(MIN_W, Math.min(base.w - dx, right - a.x)); x = right - w }
+    if (mode === 's') h = Math.max(FREE_MIN_H, Math.min(base.h + dy, a.y + a.h - base.y))
+    if (mode === 'n') { h = Math.max(FREE_MIN_H, Math.min(base.h - dy, bottom - a.y)); y = bottom - h }
+    return clampRect({ x, y, w, h }, a)
   }
 
   // A docked window's rims: free, not proportional (see the note up top).

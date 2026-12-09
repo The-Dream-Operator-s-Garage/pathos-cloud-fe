@@ -89,13 +89,18 @@ export function useMediaArena () {
       // resize-time `crownBottom` would lag a pane flip). Under it in 'feed'
       // (and off the feed page, where it stands at 0); when it sits ON the
       // footer ('viewer') the run is the screen's top → the rail's top.
-      // T3 of docs/plans/mobile-redesign.md re-seats the windows per pane.
+      // ⭐ T3 (same day, user ask): the window GROWS FROM THE RAIL — hung
+      // right under it in 'feed' (top → bottom), standing right on it in
+      // 'viewer' (bottom → top) — so the 10% of daylight is at the far end,
+      // never between the window and the bar it came out of. `grow` names
+      // the direction; ElementFlyout reveals / collapses along it.
       const onFooter = headerY.value > 0 && headerY.value + railH.value >= vh.value - footerH.value - 1
       const top = onFooter ? 0 : headerY.value + railH.value
       const floor = onFooter ? headerY.value : vh.value - footerH.value
       const run = Math.max(120, floor - top)
       const h = Math.round(run * 0.9)
-      return { x: 0, y: top + Math.round((run - h) / 2), w: Math.max(160, vw.value - reserve), h, fill: true }
+      const y = onFooter ? floor - h : top
+      return { x: 0, y, w: Math.max(160, vw.value - reserve), h, fill: true, grow: onFooter ? 'up' : 'down' }
     }
     const pad = shortViewport ? 8 : 14
     const top = crownBottom.value + pad
