@@ -552,6 +552,7 @@ import IdentityChip from 'src/components/identity/IdentityChip.vue'
 import NavHub from './NavHub.vue'
 import ChatStrip from 'src/components/chat/ChatStrip.vue'
 import { installDockDrag } from 'src/utils/dockDrag'
+import { installPuzzleSeams } from 'src/utils/puzzleSeams'
 
 export default defineComponent({
   name: 'NavigationBar',
@@ -1177,6 +1178,8 @@ export default defineComponent({
     onMounted(() => {
       // Every footer button's window drags by its head bar (2026-10-12).
       installDockDrag()
+      // Both bars' joints part on a click (2026-12-09, utils/puzzleSeams.js).
+      installPuzzleSeams()
       // The words set in a web font: equalise again once it has landed, or
       // the shared width is the fallback face's (2026-10-12).
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => measureChips())

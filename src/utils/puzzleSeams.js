@@ -1,0 +1,93 @@
+// ── THE SEAMS — click between two stuck pieces to part them ───────────────
+//
+// (2026-12-09, user ask, for both bars' puzzle pieces — the header's dock
+// buttons + parked stack strip, the footer's five inner pieces, NOT the
+// parked tabs under the header: "if i click on the space between them, make
+// them separate themselves and put them 1 square away from each other. add
+// displacing dynamics so they run properly across the bar".)
+//
+// One delegated listener for both bars, in the CAPTURE phase on `window`, so
+// it answers before any piece's own pointerdown (a dock button's toggle, a
+// chip's grip, Back's navigation): a press inside a JOINT — the interlock
+// column of two jig sides, a few px either side of a flush meeting — is a
+// split, never a press on either piece. Each bar's adapter lists its joints
+// (`headerSeams` / `footerSeams`, from puzzleMagnets `jointsOf`) and parts
+// one (`splitHeader` / `splitFooter`, from puzzleMagnets `splitAt`: the two
+// boxes one checker cell apart, the shorter side moving, anything in its way
+// pushed along — a docked window riding its button, a footer window its
+// piece). While the parting runs, `<html>` wears `is-puzzle-gliding` and the
+// pieces (and their windows) ease to their new seats instead of jumping.
+// Hovering a joint with a mouse wears `is-puzzle-seam` (a col-resize cursor)
+// so the target is findable. Desktop only — the adapters list no joint on a
+// phone.
+import { headerSeams, splitHeader } from 'src/utils/headerMagnets'
+import { footerSeams, splitFooter } from 'src/utils/trailSlider'
+
+// How far past a joint's own span a press still counts (px a side).
+const SLOP = 3
+// How long the pieces glide (keep in step with `is-puzzle-gliding` in
+// css/_components.scss).
+const GLIDE_MS = 260
+// Bands worth measuring at all: the header's top rows, the footer's bottom.
+const HEADER_BAND = 44
+const FOOTER_BAND = 72
+
+function seamAt (x, y) {
+  let list = []
+  if (y <= HEADER_BAND) list = headerSeams()
+  else if (y >= window.innerHeight - FOOTER_BAND) list = footerSeams()
+  else return null
+  return list.find((s) => y >= s.top && y <= s.bottom && x >= s.x0 - SLOP && x <= s.x1 + SLOP) || null
+}
+
+let glideTimer = null
+function glide () {
+  const html = document.documentElement
+  html.classList.add('is-puzzle-gliding')
+  clearTimeout(glideTimer)
+  glideTimer = setTimeout(() => html.classList.remove('is-puzzle-gliding'), GLIDE_MS + 40)
+}
+
+function swallowNext (type) {
+  const stop = (ev) => { ev.stopImmediatePropagation(); ev.preventDefault() }
+  window.addEventListener(type, stop, { capture: true, once: true })
+  setTimeout(() => window.removeEventListener(type, stop, { capture: true }), 400)
+}
+
+function onDown (e) {
+  if (e.button !== 0 || e.pointerType === 'touch') return
+  const seam = seamAt(e.clientX, e.clientY)
+  if (!seam) return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  swallowNext('mousedown')
+  swallowNext('click')
+  glide()
+  // the glide class must be on before the new seats are painted
+  requestAnimationFrame(() => {
+    const ok = seam.bar === 'header' ? splitHeader(seam.a, seam.b) : splitFooter(seam.a, seam.b)
+    if (!ok) document.documentElement.classList.remove('is-puzzle-gliding')
+  })
+}
+
+let hoverRaf = 0
+let lastMove = null
+function onMove (e) {
+  if (e.pointerType !== 'mouse' || e.buttons) return
+  lastMove = e
+  if (hoverRaf) return
+  hoverRaf = requestAnimationFrame(() => {
+    hoverRaf = 0
+    const ev = lastMove
+    const on = !!seamAt(ev.clientX, ev.clientY)
+    document.documentElement.classList.toggle('is-puzzle-seam', on)
+  })
+}
+
+let installed = false
+export function installPuzzleSeams () {
+  if (installed) return
+  installed = true
+  window.addEventListener('pointerdown', onDown, true)
+  window.addEventListener('pointermove', onMove, { passive: true })
+}

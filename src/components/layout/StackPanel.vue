@@ -302,7 +302,7 @@ import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import { actionIcon, actionLabel } from 'src/utils/navActions'
 import { kindFor, prefixFor } from 'src/utils/kinds'
 import { refService } from 'src/services/ref.service'
-import { stackDx as sharedStackDx, saveStackDx, beginHeaderMove } from 'src/utils/headerMagnets'
+import { stackDx as sharedStackDx, saveStackDx, beginHeaderMove, settleHeaderSoon } from 'src/utils/headerMagnets'
 import { navService } from 'src/services/nav.service'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import SidePanelItem from './SidePanelItem.vue'
@@ -581,12 +581,27 @@ export default defineComponent({
     const onResize = () => {
       if (stackDx.value) stackDx.value = clampDx(stackDx.value)
     }
+    // ⭐ 2026-12-09: the parked strip GROWS (a stop added, a longer title) —
+    // it may now reach a dock button or a fence; the header's settle lays the
+    // row back onto legal ground (utils/headerMagnets `settleHeader`).
+    let stripRO = null
+    let stripW = 0
     onMounted(() => {
       window.addEventListener('resize', onResize)
       nextTick(onResize)
+      if (typeof ResizeObserver === 'function' && rootEl.value) {
+        stripRO = new ResizeObserver(() => {
+          const w = rootEl.value ? rootEl.value.offsetWidth : 0
+          if (Math.abs(w - stripW) < 1) return
+          stripW = w
+          if (win.value.minimized && !dragging.value) settleHeaderSoon(200)
+        })
+        stripRO.observe(rootEl.value)
+      }
     })
     onBeforeUnmount(() => {
       window.removeEventListener('resize', onResize)
+      if (stripRO) stripRO.disconnect()
       onDragUp()
     })
     onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocDown, true))

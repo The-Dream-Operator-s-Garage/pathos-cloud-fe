@@ -23,7 +23,7 @@
 import { ref } from 'vue'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { useWindowsStore } from 'src/stores/windows'
-import { beginMagnetDrag, overlaps } from 'src/utils/puzzleMagnets'
+import { beginMagnetDrag, overlaps, settleRow, splitAt, jointsOf } from 'src/utils/puzzleMagnets'
 import { dockedRectOf } from 'src/composables/useTopDock'
 
 // THE STRIP'S SLIDE, shared: StackPanel binds it (`--stack-dx`) and its own
@@ -46,6 +46,50 @@ export function headerGrid () {
   return { origin, cell }
 }
 
+// ⭐ THE FENCES (2026-12-09 — user ask: header items must not overlap one
+// another): Back, Forward, the planet and the rail grips are fixed chrome —
+// still not pieces (none moves), but now FENCES of the row
+// (puzzleMagnets `fixed`): a piece is never laid on one, it attaches to one
+// (a magnet like a wall), and dragged past a fence's centre it jumps to the
+// far side. A fence is clipped off the parked strip's HOME seat (its box at
+// `stackDx = 0`) beyond the one interlock cell allowed: the free seat's strip
+// stands over Forward and the planet's rim by design, and its home must stay
+// legal (Forward, wholly under it there, is no fence at all).
+const FENCE_SELECTORS = ['.media-tabs__back', '.media-tabs__forward', '.media-tabs__planet', '.media-tabs__grip']
+
+function fencesOf (railed, grid, strip) {
+  const cell = grid.cell
+  // a clipped edge snaps INWARD onto a column (the module widens a fence's
+  // edges outward, which would lay it back over the strip's home)
+  const up = (x) => grid.origin + Math.ceil((x - grid.origin) / cell - 0.01) * cell
+  const down = (x) => grid.origin + Math.floor((x - grid.origin) / cell + 0.01) * cell
+  const home = strip ? { l: strip.left - stackDx.value, r: strip.left - stackDx.value + strip.width } : null
+  const out = []
+  for (const sel of FENCE_SELECTORS) {
+    document.querySelectorAll(sel).forEach((el, i) => {
+      const cs = getComputedStyle(el)
+      if (cs.display === 'none' || cs.visibility === 'hidden') return
+      const r = el.getBoundingClientRect()
+      if (!(r.width > 0) || r.bottom < 0) return
+      const jig = railed && (sel === '.media-tabs__back' || sel === '.media-tabs__forward')
+      let l = r.left
+      let rr = r.right
+      if (home) {
+        const allow = jig && strip.edges.l === 'jig' ? cell : 0
+        const lap = Math.min(rr, home.r) - Math.max(l, home.l)
+        if (lap > allow + 0.5) {
+          if (l >= home.l - 0.5 && rr <= home.r + 0.5) return // wholly under the strip's home
+          if (rr > home.r) l = up(home.r)
+          else rr = down(home.l)
+        }
+      }
+      if (rr - l < 1) return
+      out.push({ key: sel.slice(13) + (i || ''), left: l, width: rr - l, edges: jig ? { l: 'jig', r: 'jig' } : { l: 'flat', r: 'flat' }, fence: true })
+    })
+  }
+  return out
+}
+
 function rowOf () {
   const store = useFlyoutViewersStore()
   const railed = document.documentElement.classList.contains('is-feed-railed')
@@ -55,17 +99,22 @@ function rowOf () {
     if (!v || !v.rect) return
     const r = el.getBoundingClientRect()
     if (!(r.width > 0)) return
-    bodies.push({ key: 'dock:' + v.id, id: v.id, left: r.left, width: r.width, edges: { l: 'jig', r: 'jig' }, off: dockedRectOf(v).x, ww: dockedRectOf(v).w })
+    bodies.push({ key: 'dock:' + v.id, id: v.id, left: r.left, width: r.width, top: r.top, bottom: r.bottom, edges: { l: 'jig', r: 'jig' }, off: dockedRectOf(v).x, ww: dockedRectOf(v).w })
   })
   const strip = document.querySelector('.stack-window.is-parked')
+  let stripBody = null
   if (strip) {
     const r = strip.getBoundingClientRect()
     // the strip is a jigsaw piece on the feed's rails only (its cut is the
     // railed seat's); off them it is a plain plate — flat sides
     const e = railed ? 'jig' : 'flat'
-    if (r.width > 0) bodies.push({ key: 'stack', left: r.left, width: r.width, edges: { l: e, r: e }, off: stackDx.value })
+    if (r.width > 0) {
+      stripBody = { key: 'stack', left: r.left, width: r.width, top: r.top, bottom: r.bottom, edges: { l: e, r: e }, off: stackDx.value }
+      bodies.push(stripBody)
+    }
   }
-  return { grid: headerGrid(), bodies, bounds: { left: 0, right: window.innerWidth } }
+  const grid = headerGrid()
+  return { grid, bodies, fixed: fencesOf(railed, grid, stripBody), bounds: { left: 0, right: window.innerWidth } }
 }
 
 // Where a layout puts each body's own handle — the window's x, the strip's
@@ -100,16 +149,18 @@ function apply (store, plan) {
 // Open a magnet drag of one header piece ('stack' or 'dock:<id>'), or null
 // (a phone, a piece not on the grid yet). `moveBy(dx)` lays the row out from
 // the pointer-down snapshot and paints it; `end()` persists.
-export function beginHeaderMove (key) {
+export function beginHeaderMove (key, { bundle = true } = {}) {
   if (useWindowsStore().isMobile) return null
   const store = useFlyoutViewersStore()
-  const row = rowOf()
-  // A row that ALREADY overlaps at pointer-down (windows docked at another
-  // screen width and hydrated here) has no legal layout to keep: a push could
-  // ask a window pinned at the viewport's edge to move, and every step would
-  // be refused. That drag is left to the caller's free slide (null).
+  // ⭐ 2026-12-09: a row that overlaps at pointer-down (windows docked at
+  // another screen width, a strip that grew) is SETTLED first — until today
+  // that drag fell back to the free slide, the one way two header pieces
+  // still came to rest on each other.
+  let row = rowOf()
+  if (overlaps(row.bodies, row.grid.cell).length && settleHeader()) row = rowOf()
   if (overlaps(row.bodies, row.grid.cell).length) return null
-  const session = beginMagnetDrag({ bodies: row.bodies, key, grid: row.grid, bounds: row.bounds })
+  // ⭐ THE BUNDLE (2026-12-09): a piece attached to others drags them all.
+  const session = beginMagnetDrag({ bodies: row.bodies, key, grid: row.grid, bounds: row.bounds, fixed: row.fixed, bundle })
   if (!session) return null
   const cell = row.grid.cell
   let okDx = 0
@@ -132,4 +183,52 @@ export function beginHeaderMove (key) {
     end: () => { if (row.bodies.some((b) => b.key === 'stack')) saveStackDx() },
     last: session.last
   }
+}
+
+// ── ⭐ SETTLING THE HEADER (2026-12-09): after a window docks, the screen
+// resizes or the parked strip changes width, every piece is laid back onto
+// legal ground — off the fences, off each other (puzzleMagnets `settleRow`,
+// no magnet: a gap the user left stays). A layout a docked window cannot
+// follow (it would leave the viewport) is refused. Returns whether anything
+// moved.
+export function settleHeader () {
+  if (useWindowsStore().isMobile) return false
+  const row = rowOf()
+  if (!row.bodies.length) return false
+  const positions = settleRow({ bodies: row.bodies, grid: row.grid, bounds: row.bounds, fixed: row.fixed, magnet: 0 })
+  if (!row.bodies.some((b) => Math.abs(positions[b.key] - b.left) > 0.05)) return false
+  const plan = resolve(row, positions)
+  if (!plan) return false
+  apply(useFlyoutViewersStore(), plan)
+  if (row.bodies.some((b) => b.key === 'stack')) saveStackDx()
+  return true
+}
+
+let settleTimer = null
+export function settleHeaderSoon (ms = 120) {
+  clearTimeout(settleTimer)
+  settleTimer = setTimeout(() => { settleTimer = null; settleHeader() }, ms)
+}
+
+// ── ⭐ THE SEAMS (2026-12-09): every joint of the header's row (two pieces —
+// or a piece and a fence — attached) as a click target, and the split.
+export function headerSeams () {
+  if (useWindowsStore().isMobile) return []
+  const row = rowOf()
+  if (!row.bodies.length) return []
+  const top = Math.min(...row.bodies.map((b) => b.top))
+  const bottom = Math.max(...row.bodies.map((b) => b.bottom))
+  return jointsOf({ bodies: row.bodies, grid: row.grid, bounds: row.bounds, fixed: row.fixed })
+    .map((j) => ({ ...j, top, bottom, bar: 'header' }))
+}
+
+export function splitHeader (a, b) {
+  const row = rowOf()
+  const positions = splitAt({ bodies: row.bodies, grid: row.grid, bounds: row.bounds, fixed: row.fixed, a, b })
+  if (!positions) return false
+  const plan = resolve(row, positions)
+  if (!plan) return false
+  apply(useFlyoutViewersStore(), plan)
+  if (row.bodies.some((b) => b.key === 'stack')) saveStackDx()
+  return true
 }

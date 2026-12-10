@@ -109,13 +109,88 @@ export function attachments (bodies, cell, walls = {}) {
   return out
 }
 
+// ── FENCES, BUNDLES, SPLITS (2026-12-09 — user ask: "adapt the existing
+// magnetic behavior … for the items inside the header nav bar so i can not
+// overlap them on top of each other; then … if two or more items are
+// sticking together and i drag one of them, i can drag the whole sub-bundle
+// of sticken buttons. then, to separate them, if i click on the space
+// between them, make them separate themselves and put them 1 square away
+// from each other. add displacing dynamics so they run properly across the
+// bar") ──────────────────────────────────────────────────────────────────
+//   · FENCES (`opts.fixed`) are fixed bodies INSIDE the row — the header's
+//     Back, Forward, planet and rail grips — that nothing moves and nothing
+//     rests on. They cut the row into SEGMENTS (wall · fence · … · wall). A
+//     dragged body lives in the segment its centre is in (law 2 again: drag
+//     it past a fence's centre and it jumps to the far side), is laid out
+//     there by the five laws with the two fences as that segment's walls
+//     (fences attract like walls), and a segment that cannot hold it plus
+//     everything already in it HOLDS the drag at its last legal layout.
+//     A fence's box is widened outward onto the grid's column lines, so a
+//     body attached to one still stands on the board.
+//   · A BUNDLE (`opts.bundle`) is every movable body ATTACHED, link by link,
+//     to the dragged one (walls and fences are never in it): it moves as ONE
+//     body — its outer edges the chain's outer edges — and every member
+//     keeps its place inside it. A single piece dropped into a bundle's joint
+//     still inserts and pushes (law 4), since the far side is its own chain.
+//   · A SPLIT (`splitAt`) opens one joint so the two silhouettes' boxes
+//     stand ONE CELL apart, displacing whatever stands in the way (push, as
+//     in law 4) on the side that has room.
+
+// Every movable body attached, link by link, to `key` — left to right.
+export function bundleOf (bodies, key, cell) {
+  const row = sortByLeft(bodies)
+  const i = row.findIndex((b) => b.key === key)
+  if (i < 0) return []
+  let a = i
+  let z = i
+  while (a > 0 && Math.abs(gapBetween(row[a - 1], row[a], cell)) <= EPS) a--
+  while (z + 1 < row.length && Math.abs(gapBetween(row[z], row[z + 1], cell)) <= EPS) z++
+  return row.slice(a, z + 1)
+}
+
+// The row's segments: [{ L, R, lc, rc, soft: { l, r } }] — L / R the walls
+// (a fence, a real wall, or a synthetic wall from `bounds`, which does not
+// attract), lc / rc their centres (the range a body's centre must be in).
+function segmentsOf (opts, grid) {
+  const cell = grid.cell
+  const walls = opts.walls || {}
+  const b = opts.bounds
+  const lw = walls.left || (b ? { key: '#l', left: ceilGrid(b.left, grid) - 1, width: 1, edges: { r: 'flat' }, soft: true } : null)
+  const rw = walls.right || (b ? { key: '#r', left: floorGrid(b.right, grid), width: 1, edges: { l: 'flat' }, soft: true } : null)
+  const fences = sortByLeft((opts.fixed || []).filter((f) => f && f.width > 0).map((f) => fenceOnGrid(f, grid)))
+  const chain = [lw, ...fences, rw]
+  const segs = []
+  for (let i = 0; i + 1 < chain.length; i++) {
+    const L = chain[i]
+    const R = chain[i + 1]
+    segs.push({
+      L,
+      R,
+      lc: L ? L.left + L.width / 2 : -Infinity,
+      rc: R ? R.left + R.width / 2 : Infinity,
+      attract: { l: !!L && !L.soft, r: !!R && !R.soft }
+    })
+  }
+  segs.cell = cell
+  return segs
+}
+function fenceOnGrid (f, grid) {
+  const l = onGrid(f.left, grid) ? f.left : floorGrid(f.left, grid)
+  const r = onGrid(f.left + f.width, grid) ? f.left + f.width : ceilGrid(f.left + f.width, grid)
+  return { ...f, left: round2(l), width: round2(r - l), fence: true }
+}
+const segOf = (segs, mid) => segs.findIndex((s) => mid >= s.lc && mid < s.rc)
+const inSeg = (s) => (o) => { const m = o.left + o.width / 2; return m >= s.lc && m < s.rc }
+
 // ── THE DRAG ───────────────────────────────────────────────────────────────
 // opts: { bodies, key, grid: { origin, cell }, walls?: { left, right },
-//         bounds?: { left, right }, magnet?: px (default 3 cells) }
+//         bounds?: { left, right }, fixed?: [fence bodies], bundle?: bool,
+//         magnet?: px (default 3 cells) }
 // Returns null when `key` is not among `bodies`. Else a session:
-//   moveTo(x) → layout   — x = the dragged body's raw left edge
+//   moveTo(x) → layout   — x = the dragged UNIT's raw left edge
 //   moveBy(dx) → layout  — dx off its pointer-down left
-//   layout = { positions: { key: left }, x, attached: { left, right }, insert }
+//   layout = { positions: { key: left } (every body), x, dx,
+//              attached: { left, right }, insert, members: [keys] }
 //   last() → the last layout (or null before the first move)
 export function beginMagnetDrag (opts) {
   const { bodies, key, grid } = opts
@@ -123,21 +198,72 @@ export function beginMagnetDrag (opts) {
   const me = bodies.find((b) => b.key === key)
   if (!me) return null
   const magnet = opts.magnet != null ? opts.magnet : 3 * cell
-  const walls = opts.walls || {}
-  const others = bodies.filter((b) => b.key !== key).map((b) => ({ ...b }))
-  const start = me.left
-  const w = me.width
-
-  // The dragged body's reach: off a wall, the wall's attach point; off a
-  // numeric bound, the bound itself (snapped inward).
-  const lo = walls.left ? attachRightOf(walls.left, me, cell) : (opts.bounds ? ceilGrid(opts.bounds.left, grid) : -Infinity)
-  const hi = walls.right ? attachLeftOf(walls.right, me, cell) : (opts.bounds ? floorGrid(opts.bounds.right - w, grid) : Infinity)
-  const leftWall = walls.left || (opts.bounds ? { key: '#l', left: opts.bounds.left - 1, width: 1, edges: { r: 'flat' } } : null)
-  const rightWall = walls.right || (opts.bounds ? { key: '#r', left: opts.bounds.right, width: 1, edges: { l: 'flat' } } : null)
-
+  const members = opts.bundle ? bundleOf(bodies, key, cell) : [me]
+  const first = members[0]
+  const last = members[members.length - 1]
+  const unit = members.length === 1
+    ? me
+    : { key, left: first.left, width: round2(last.left + last.width - first.left), edges: { l: edgeOf(first, 'l'), r: edgeOf(last, 'r') } }
+  const inside = members.map((m) => ({ key: m.key, d: round2(m.left - unit.left) }))
+  const rest = bodies.filter((b) => !members.includes(b))
+  const segs = segmentsOf(opts, grid)
+  const cores = segs.map((s) => coreDrag(unit, rest.filter(inSeg(s)), s, grid, magnet))
+  const start = unit.left
   let lastLayout = null
 
   const layoutAt = (xRaw) => {
+    const i = segOf(segs, xRaw + unit.width / 2)
+    const l = i >= 0 ? cores[i](xRaw) : null
+    if (!l) return lastLayout || stay()
+    const positions = {}
+    for (const b of rest) positions[b.key] = b.left
+    Object.assign(positions, l.positions)
+    for (const m of inside) positions[m.key] = round2(l.x + m.d)
+    lastLayout = { ...l, positions, dx: round2(l.x - start), members: inside.map((m) => m.key) }
+    return lastLayout
+  }
+  const stay = () => {
+    const positions = {}
+    for (const b of bodies) positions[b.key] = b.left
+    return { positions, x: start, dx: 0, attached: { left: null, right: null }, insert: false, members: inside.map((m) => m.key) }
+  }
+
+  return {
+    moveTo: layoutAt,
+    moveBy: (dx) => layoutAt(start + dx),
+    last: () => lastLayout,
+    members: inside.map((m) => m.key)
+  }
+}
+
+// One segment's five laws for one dragged body `me` among `others`, between
+// the segment's walls. Returns a layout fn → { positions (me + others), x,
+// attached, insert, order } or null when no legal layout exists there.
+function coreDrag (me, others, seg, grid, magnet) {
+  const cell = grid.cell
+  const key = me.key
+  const w = me.width
+  const wl = seg.L
+  const wr = seg.R
+  const lo = wl ? attachRightOf(wl, me, cell) : -Infinity
+  const hi = wr ? attachLeftOf(wr, me, cell) : Infinity
+
+  // How far the dragged body can go on one side before that side's chain,
+  // packed attached against its wall, would have to pass through the wall:
+  // the minimum x (left side) or maximum x (right side).
+  const room = (chain, wall, side) => {
+    if (!wall) return side === 'left' ? -Infinity : Infinity
+    let prev = wall
+    if (side === 'left') {
+      for (const o of [...chain].reverse()) prev = { ...o, left: attachRightOf(prev, o, cell) }
+      return attachRightOf(prev, me, cell)
+    }
+    for (const o of [...chain].reverse()) prev = { ...o, left: attachLeftOf(prev, o, cell) }
+    return attachLeftOf(prev, me, cell)
+  }
+
+  return (xRaw) => {
+    if (lo > hi + EPS) return null
     let x = clamp(snapToGrid(xRaw, grid), lo, hi)
     const mid = x + w / 2
     // LAW 2 — sides by centre, nearest first.
@@ -153,59 +279,42 @@ export function beginMagnetDrag (opts) {
       const cands = []
       if (L && Math.abs(gl) <= magnet) cands.push({ to: attachRightOf(L, me, cell), d: Math.abs(gl) })
       if (R && Math.abs(gr) <= magnet) cands.push({ to: attachLeftOf(R, me, cell), d: Math.abs(gr) })
-      // A wall attracts like a neighbour.
-      if (!L && walls.left && Math.abs(x - lo) <= magnet) cands.push({ to: lo, d: Math.abs(x - lo) })
-      if (!R && walls.right && Math.abs(hi - x) <= magnet) cands.push({ to: hi, d: Math.abs(hi - x) })
+      // A wall (or a fence) attracts like a neighbour.
+      if (!L && seg.attract.l && Math.abs(x - lo) <= magnet) cands.push({ to: lo, d: Math.abs(x - lo) })
+      if (!R && seg.attract.r && Math.abs(hi - x) <= magnet) cands.push({ to: hi, d: Math.abs(hi - x) })
       cands.sort((a, b) => a.d - b.d)
       if (cands.length) x = clamp(cands[0].to, lo, hi)
     }
     // LAW 4 — push each side outward; a side that meets its wall holds the
     // dragged body back by what it could not take.
-    const leftRoom = room(lefts, leftWall, 'left')
-    const rightRoom = room(rights, rightWall, 'right')
+    const leftRoom = room(lefts, wl, 'left')
+    const rightRoom = room(rights, wr, 'right')
+    if (leftRoom > rightRoom + EPS) return null // the segment cannot hold them all
     x = clamp(x, leftRoom, rightRoom)
     const positions = { [key]: round2(x) }
+    const placedList = [{ ...me, left: x }]
     let prev = { key, left: x, width: w, edges: me.edges }
     for (const o of lefts) {
       const at = Math.min(o.left, attachLeftOf(prev, o, cell))
       positions[o.key] = round2(at)
       prev = { ...o, left: at }
+      placedList.push(prev)
     }
     prev = { key, left: x, width: w, edges: me.edges }
     for (const o of rights) {
       const at = Math.max(o.left, attachRightOf(prev, o, cell))
       positions[o.key] = round2(at)
       prev = { ...o, left: at }
+      placedList.push(prev)
     }
-    const placed = (k) => ({ ...(k === key ? me : others.find((o) => o.key === k)), left: positions[k] })
+    // LAW 5 — never overlap (each other, the walls, the fences).
+    if (overlaps(placedList, cell, { left: wl, right: wr }).length) return null
+    const placed = (k) => placedList.find((p) => p.key === k)
     const attached = {
-      left: L && Math.abs(gapBetween(placed(L.key), placed(key), cell)) <= EPS ? L.key : (!L && walls.left && Math.abs(x - lo) <= EPS ? walls.left.key : null),
-      right: R && Math.abs(gapBetween(placed(key), placed(R.key), cell)) <= EPS ? R.key : (!R && walls.right && Math.abs(hi - x) <= EPS ? walls.right.key : null)
+      left: L && Math.abs(gapBetween(placed(L.key), placed(key), cell)) <= EPS ? L.key : (!L && wl && !wl.soft && Math.abs(x - lo) <= EPS ? wl.key : null),
+      right: R && Math.abs(gapBetween(placed(key), placed(R.key), cell)) <= EPS ? R.key : (!R && wr && !wr.soft && Math.abs(hi - x) <= EPS ? wr.key : null)
     }
-    lastLayout = { positions, x: round2(x), dx: round2(x - start), attached, insert, order: [...lefts.map((o) => o.key).reverse(), key, ...rights.map((o) => o.key)] }
-    return lastLayout
-  }
-
-  // How far the dragged body can go on one side before that side's chain,
-  // packed attached against its wall, would have to pass through the wall:
-  // the minimum x (left side) or maximum x (right side).
-  function room (chain, wall, side) {
-    if (!wall) return side === 'left' ? -Infinity : Infinity
-    if (side === 'left') {
-      // pack the chain from the wall rightward, farthest first
-      let prev = wall
-      for (const o of [...chain].reverse()) prev = { ...o, left: attachRightOf(prev, o, cell) }
-      return attachRightOf(prev, me, cell)
-    }
-    let prev = wall
-    for (const o of [...chain].reverse()) prev = { ...o, left: attachLeftOf(prev, o, cell) }
-    return attachLeftOf(prev, me, cell)
-  }
-
-  return {
-    moveTo: layoutAt,
-    moveBy: (dx) => layoutAt(start + dx),
-    last: () => lastLayout
+    return { positions, x: round2(x), attached, insert, order: [...lefts.map((o) => o.key).reverse(), key, ...rights.map((o) => o.key)] }
   }
 }
 
@@ -217,7 +326,59 @@ export function beginMagnetDrag (opts) {
 // already on a column (the user dropped it there, and every drop lands on a
 // column) keeps its gap exactly, through every reload. `magnet` (px,
 // default 3 cells) is that pull's reach. Returns { key: left }.
+// ⭐ 2026-12-09: with FENCES (`opts.fixed`) each segment settles on its own
+// between its two fences; a segment that cannot hold the bodies whose
+// centres fell in it hands the one nearest a fence over to the neighbouring
+// segment (placed against that fence), until every segment holds.
 export function settleRow (opts) {
+  if (!(opts.fixed || []).length) return settleOne(opts)
+  const { grid } = opts
+  const cell = grid.cell
+  const segs = segmentsOf(opts, grid)
+  const home = new Map(opts.bodies.map((b) => [b.key, { ...b }]))
+  const assign = new Map()
+  for (const b of opts.bodies) {
+    let i = segOf(segs, b.left + b.width / 2)
+    if (i < 0) i = b.left + b.width / 2 < segs[0].lc ? 0 : segs.length - 1
+    assign.set(b.key, i)
+  }
+  const out = {}
+  for (let guard = 0; guard < opts.bodies.length * segs.length + 2; guard++) {
+    let moved = false
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i]
+      const list = [...home.values()].filter((b) => assign.get(b.key) === i)
+      if (!list.length) continue
+      const pos = settleOne({ bodies: list, grid, walls: { left: s.L, right: s.R }, magnet: opts.magnet })
+      const placed = list.map((b) => ({ ...b, left: pos[b.key] }))
+      if (!overlaps(placed, cell, { left: s.L, right: s.R }).length) {
+        for (const b of placed) out[b.key] = b.left
+        continue
+      }
+      // evict the body nearest a fence that has a segment beyond it
+      const cand = []
+      for (const b of list) {
+        const m = b.left + b.width / 2
+        if (i > 0) cand.push({ b, to: i - 1, d: m - s.lc })
+        if (i + 1 < segs.length) cand.push({ b, to: i + 1, d: s.rc - m })
+      }
+      cand.sort((a, c) => a.d - c.d)
+      if (!cand.length) { for (const b of placed) out[b.key] = b.left; continue }
+      const { b, to } = cand[0]
+      const t = segs[to]
+      const nb = home.get(b.key)
+      nb.left = to < i ? attachLeftOf(t.R, nb, cell) : attachRightOf(t.L, nb, cell)
+      assign.set(b.key, to)
+      moved = true
+      break
+    }
+    if (!moved) break
+  }
+  for (const b of opts.bodies) if (out[b.key] == null) out[b.key] = round2(b.left)
+  return out
+}
+
+function settleOne (opts) {
   const { bodies, grid } = opts
   const cell = grid.cell
   const walls = opts.walls || {}
@@ -231,7 +392,7 @@ export function settleRow (opts) {
   for (const b of row) {
     if (prev) {
       const at = attachRightOf(prev, b, cell)
-      if (b.left < at - EPS || (b.loose && b.left - at <= magnet)) b.left = at
+      if (b.left < at - EPS || (b.loose && !(prev.soft) && b.left - at <= magnet)) b.left = at
     } else if (opts.bounds && b.left < opts.bounds.left) {
       b.left = ceilGrid(opts.bounds.left, grid)
     }
@@ -244,7 +405,7 @@ export function settleRow (opts) {
     if (next) {
       const at = attachLeftOf(next, b, cell)
       if (b.left > at + EPS) b.left = at
-      else if (next === walls.right && b.loose && at - b.left <= magnet) b.left = at
+      else if (next === walls.right && !next.soft && b.loose && at - b.left <= magnet) b.left = at
     } else if (opts.bounds && b.left + b.width > opts.bounds.right) {
       b.left = floorGrid(opts.bounds.right - b.width, grid)
     }
@@ -252,6 +413,94 @@ export function settleRow (opts) {
   }
   const out = {}
   for (const b of row) out[b.key] = round2(b.left)
+  return out
+}
+
+// ── SPLITTING A JOINT ───────────────────────────────────────────────────────
+// opts: { bodies, grid, walls?, bounds?, fixed?, a, b } — `a` / `b` the keys
+// of the two attached neighbours (left, right); either may be a wall's or a
+// fence's key (that side does not move). Opens the joint until the two
+// boxes stand exactly one cell apart: the side whose attached chain is the
+// shorter moves first (the bundle on it moving whole, a body beyond it
+// pushed only as far as it must be); a side that would run into its wall
+// leaves the opening to the other. Returns { key: left } for EVERY body, or
+// null when neither side has the room (or the two are not neighbours).
+export function splitAt (opts) {
+  const { bodies, grid } = opts
+  const cell = grid.cell
+  const segs = segmentsOf(opts, grid)
+  const byKey = (k) => bodies.find((x) => x.key === k)
+  const A = byKey(opts.a)
+  const B = byKey(opts.b)
+  const pivot = A || B
+  if (!pivot) return null
+  const i = segOf(segs, pivot.left + pivot.width / 2)
+  if (i < 0) return null
+  const s = segs[i]
+  const row = sortByLeft(bodies.filter(inSeg(s)))
+  const ia = A ? row.indexOf(A) : -1
+  const ib = B ? row.indexOf(B) : row.length
+  if (ib - ia !== 1) return null
+  const left = ia >= 0 ? row[ia] : s.L
+  const right = ib < row.length ? row[ib] : s.R
+  if (!left || !right) return null
+  // the two boxes one cell apart: right.left = left's right + cell
+  const want = round2(left.left + left.width + cell - right.left)
+  if (want <= EPS) return null // already apart
+  const tryRight = () => {
+    if (ib >= row.length) return null
+    const placed = row.map((x) => ({ ...x }))
+    placed[ib].left = round2(placed[ib].left + want)
+    for (let j = ib + 1; j < placed.length; j++) placed[j].left = Math.max(placed[j].left, attachRightOf(placed[j - 1], placed[j], cell))
+    return overlaps(placed, cell, { left: s.L, right: s.R }).length ? null : placed
+  }
+  const tryLeft = () => {
+    if (ia < 0) return null
+    const placed = row.map((x) => ({ ...x }))
+    placed[ia].left = round2(placed[ia].left - want)
+    for (let j = ia - 1; j >= 0; j--) placed[j].left = Math.min(placed[j].left, attachLeftOf(placed[j + 1], placed[j], cell))
+    return overlaps(placed, cell, { left: s.L, right: s.R }).length ? null : placed
+  }
+  const chainLen = (from, dir) => {
+    let n = 0
+    for (let j = from; j >= 0 && j < row.length; j += dir) {
+      n++
+      const k = j + dir
+      if (k < 0 || k >= row.length) break
+      const [p, q] = dir > 0 ? [row[j], row[k]] : [row[k], row[j]]
+      if (Math.abs(gapBetween(p, q, cell)) > EPS) break
+    }
+    return n
+  }
+  const rightFirst = ia < 0 || (ib < row.length && chainLen(ib, 1) <= chainLen(ia, -1))
+  const placed = rightFirst ? (tryRight() || tryLeft()) : (tryLeft() || tryRight())
+  if (!placed) return null
+  const out = {}
+  for (const x of bodies) out[x.key] = round2(x.left)
+  for (const x of placed) out[x.key] = round2(x.left)
+  return out
+}
+
+// Every joint of the row — two neighbours attached — as
+// { a, b, x0, x1 }: the px span of the joint (the interlock column of two
+// jig sides, a hairline for a flush meeting). Fences and walls included as
+// either side (bodies' order by left; a fence or wall only pairs with a body).
+export function jointsOf (opts) {
+  const { bodies, grid } = opts
+  const cell = grid.cell
+  const segs = segmentsOf(opts, grid)
+  const out = []
+  for (const s of segs) {
+    const row = [s.L && !s.L.soft ? s.L : null, ...sortByLeft(bodies.filter(inSeg(s))), s.R && !s.R.soft ? s.R : null].filter(Boolean)
+    for (let j = 0; j + 1 < row.length; j++) {
+      const a = row[j]
+      const b = row[j + 1]
+      if ((a.fence || a === s.L) && (b.fence || b === s.R)) continue
+      if (Math.abs(gapBetween(a, b, cell)) > EPS) continue
+      const ov = jointOverlap(a, b, cell)
+      out.push({ a: a.key, b: b.key, x0: round2(b.left), x1: round2(b.left + ov) })
+    }
+  }
   return out
 }
 
@@ -303,5 +552,6 @@ function edgeOf (b, side) { return (b.edges && b.edges[side]) || 'flat' }
 function sortByLeft (list) { return [...list].sort((a, b) => a.left - b.left) }
 function clamp (x, lo, hi) { return lo > hi ? lo : Math.min(Math.max(x, lo), hi) }
 function round2 (x) { return Math.round(x * 100) / 100 }
+function onGrid (x, grid) { const o = grid.origin || 0; const k = (x - o) / grid.cell; return Math.abs(k - Math.round(k)) * grid.cell <= EPS }
 function ceilGrid (x, grid) { const o = grid.origin || 0; return round2(o + Math.ceil((x - o) / grid.cell - EPS) * grid.cell) }
 function floorGrid (x, grid) { const o = grid.origin || 0; return round2(o + Math.floor((x - o) / grid.cell + EPS) * grid.cell) }

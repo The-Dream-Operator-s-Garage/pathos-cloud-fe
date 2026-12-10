@@ -956,9 +956,10 @@ docs/plans/mobile-redesign.md T3, on top of the panes above. Witness:
 
 ## The footer's puzzle pieces (2026-12-08)
 
-docs/plans/mobile-redesign.md T4. Witness: `flow-footer-puzzle.mjs` (27 laws —
-glue, grid, cut, step, magnet, come apart, insert + push, walls, reload, the
-phone's packed row at 375 / 320, the chat face).
+docs/plans/mobile-redesign.md T4. Witness: `flow-footer-puzzle.mjs` (28 laws —
+glue, grid, cut, step, magnet, the bundle + the seam (2026-12-09; was "come
+apart"), insert + push, walls, reload, the phone's packed row at 375 / 320,
+the chat face).
 
 - **The grid** — one checker cell = the band's interior / 4 (`--nav-cell`,
   6.25px), anchored at the chat bubble's left edge (= the identity section's
@@ -1066,3 +1067,46 @@ pieces cut and locked at both seats, the arrow, the wall's tabs, the flip).
   it: flat top against the wall, square-wave sides along it, one cell of
   overlap per joint, 15px deep. Portrait spines keep 11px names, their length
   the content's in whole cells, 90–150px.
+
+## Bundles, seams and the header's fences (2026-12-09)
+
+User ask: the footer's magnets for the header bar's items "so i can not
+overlap them on top of each other"; in both bars, "if two or more items are
+sticking together and i drag one of them, i can drag the whole sub-bundle";
+a click "on the space between them" parts them "1 square away from each
+other", "with displacing dynamics". The parked tabs under the header are
+untouched. Witnesses: `flow-puzzle-bundles.mjs` (8 laws, the header) +
+`flow-footer-puzzle.mjs` D6 / D6b (the footer).
+
+- **The header's fences** — Back, Forward, the planet and the rail grips are
+  still fixed chrome, but now FENCES of the magnet row (`puzzleMagnets`
+  `fixed`, `headerMagnets.fencesOf`): no dock button or parked strip ever
+  rests on one; a piece attaches to one like a wall (Back / Forward
+  interlock one cell on the rails); dragged past a fence's centre it jumps
+  to the far side; a segment between two fences too short for what is
+  dragged into it holds the drag at its last legal step. A fence is clipped
+  off the parked strip's HOME seat (the free seat's strip stands over
+  Forward and the planet's rim by design — Forward, wholly under it, is no
+  fence).
+- **The header settles** (`settleHeader`) after a window docks, a button is
+  re-measured, the screen resizes or the parked strip changes width
+  (StackPanel's ResizeObserver): every piece off the fences and off each
+  other, windows riding their buttons. A drag that starts on an overlapping
+  row settles it first (until today it fell back to the free slide). The
+  ←/→ keys on a dock button walk it through the magnets (1 cell, 8 with
+  Shift).
+- **Bundles** — a piece ATTACHED to others (link by link; walls and fences
+  never included) drags them all as one body; a single piece dropped into a
+  bundle's joint still inserts and pushes. Footer: grip drags carry the
+  bundle; a window's head-bar drag (`dockDrag.js`) still moves its own
+  piece alone. Header: dock-button and strip drags carry the bundle.
+- **Seams** (`utils/puzzleSeams.js`) — a mouse press inside a joint (the
+  one-cell interlock column ±3px; ±3px round a flush meeting) parts it: the
+  two boxes end exactly ONE CELL apart (`puzzleMagnets.splitAt`). The side
+  whose stuck chain is shorter moves (its bundle whole); a piece in its way
+  is pushed along; a side that cannot (a wall, a fence, a window at the
+  screen's edge) leaves the opening to the other. A joint with a wall or a
+  fence moves only the piece. The press never reaches either piece (no
+  toggle, no navigation). While it runs `<html>` wears `is-puzzle-gliding`
+  (260ms ease on `translate` / `left` for both bars' pieces and the windows
+  riding them); a hovered joint wears `is-puzzle-seam` (col-resize cursor).

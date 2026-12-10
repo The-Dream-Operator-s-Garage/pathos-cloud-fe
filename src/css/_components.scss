@@ -2196,3 +2196,24 @@ $prose: ':where(:not(.pathos-ref-slot *))';
   &:hover { color: var(--grey-10); border-color: var(--grey-6); }
   &:disabled { opacity: 0.5; cursor: default; }
 }
+
+// ── ⭐ THE PUZZLE SEAMS (2026-12-09 — utils/puzzleSeams.js; user ask: click
+// the space between two stuck pieces and they part one square, "with
+// displacing dynamics so they run properly across the bar"). A joint under a
+// mouse wears a col-resize cursor; a split eases every piece of both bars —
+// and the windows riding them — to their new seats for 260ms (the script's
+// GLIDE_MS), instead of jumping. `translate` and `left` are the properties
+// the pieces actually move by (footer chips + dock windows: `translate`;
+// header dock buttons + docked flyouts: `left`; the parked strip: `translate`).
+html.is-puzzle-seam,
+html.is-puzzle-seam * { cursor: col-resize !important; }
+html.is-puzzle-gliding {
+  .nav-bar .create-btn,
+  .nav-bar .nav-hub--bar,
+  .dock-window,
+  .flyout-top-dock__btn,
+  .stack-window.is-parked,
+  .element-flyout.is-docked {
+    transition: translate 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+  }
+}

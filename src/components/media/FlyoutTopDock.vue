@@ -56,7 +56,7 @@ import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
 import { windowInk } from 'src/utils/kinds'
 import { dockedRectOf, clampDockX, measureDock } from 'src/composables/useTopDock'
-import { beginHeaderMove } from 'src/utils/headerMagnets'
+import { beginHeaderMove, settleHeaderSoon } from 'src/utils/headerMagnets'
 
 // Travel before a press becomes a drag — under it, the press is a toggle.
 const DRAG_PX = 3
@@ -126,13 +126,20 @@ export default defineComponent({
       const left = boardR.value - Math.round((boardR.value - (d.cx - w / 2)) / c) * c
       return { left: left + 'px', width: w + 'px', ...ink }
     }
-    watch(() => docks.value.map((d) => d.id + '|' + d.name + '|' + d.open).join(','), () => { nextTick(snapDocks) })
+    // ⭐ 2026-12-09 — NEVER ON EACH OTHER: a window docked where another's
+    // button stands (or on Back, Forward, the planet), a button that grew
+    // with its name, a resize — the header row is settled once the buttons
+    // are measured (utils/headerMagnets `settleHeader`: off the fences, off
+    // each other, the windows riding their buttons).
+    const snapAndSettle = () => { snapDocks(); settleHeaderSoon() }
+    watch(() => docks.value.map((d) => d.id + '|' + d.name + '|' + d.open).join(','), () => { nextTick(snapAndSettle) })
+    const onResize = () => { readBoard(); settleHeaderSoon(250) }
     onMounted(() => {
-      window.addEventListener('resize', readBoard)
-      nextTick(snapDocks)
-      document.fonts?.ready?.then(snapDocks) // the name's width is the webfont's
+      window.addEventListener('resize', onResize)
+      nextTick(snapAndSettle)
+      document.fonts?.ready?.then(snapAndSettle) // the name's width is the webfont's
     })
-    onBeforeUnmount(() => window.removeEventListener('resize', readBoard))
+    onBeforeUnmount(() => window.removeEventListener('resize', onResize))
 
     // ── the press: toggle or slide ──────────────────────────────────
     const dragId = ref(null)
@@ -169,6 +176,7 @@ export default defineComponent({
     }
     const finish = () => {
       if (g && g.magnet) g.magnet.end()
+      else if (g && g.moved) settleHeaderSoon() // a free slide (an unmeasured button) ends on legal ground too
       g = null
       dragId.value = null
       document.body.style.userSelect = ''
@@ -202,6 +210,14 @@ export default defineComponent({
       e.preventDefault()
       const v = store.byId(d.id)
       if (!v || !v.rect) return
+      // ⭐ 2026-12-09: the keys walk the piece through the magnets too (one
+      // board cell, eight with Shift) — bundle, fences, pushes and all.
+      const m = snapW.value[d.id] ? beginHeaderMove('dock:' + d.id) : null
+      if (m) {
+        m.moveBy((e.shiftKey ? 8 : 1) * cellPx() * (e.key === 'ArrowLeft' ? -1 : 1))
+        m.end()
+        return
+      }
       const step = (e.shiftKey ? 40 : 8) * (e.key === 'ArrowLeft' ? -1 : 1)
       store.setRect(v.id, { ...v.rect, x: clampDockX(d.x + step, d.w) })
     }

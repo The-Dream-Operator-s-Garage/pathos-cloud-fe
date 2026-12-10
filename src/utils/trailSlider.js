@@ -54,7 +54,7 @@
 //     too — so every step, every tooth and every notch lands on a square;
 //   · offsets are no longer whole px (`setTrailOffset` keeps 2 decimals).
 import { useWindowsStore } from 'src/stores/windows'
-import { beginMagnetDrag, settleRow } from 'src/utils/puzzleMagnets'
+import { beginMagnetDrag, settleRow, splitAt, jointsOf } from 'src/utils/puzzleMagnets'
 
 const chipEls = {}
 
@@ -103,7 +103,7 @@ function bodyOf (key, cell) {
   // `off` = the offset this box was painted at: a layout's new left minus
   // the snapshot's left is added to IT (never to the live offset, which the
   // drag itself keeps moving).
-  return { key, left: r.left - out, width: r.width + 2 * out, edges, off: useWindowsStore().trailShiftOf(key) }
+  return { key, left: r.left - out, width: r.width + 2 * out, top: r.top, bottom: r.bottom, edges, off: useWindowsStore().trailShiftOf(key) }
 }
 
 // The row as the module sees it: the five pieces + the two walls. A missing
@@ -158,11 +158,14 @@ function apply (windows, row, positions) {
 // module's five laws) and returns the dx it actually took (stepped,
 // magnet-pulled, held by a wall); `end()` persists. Null on a phone or for a
 // key that is not a piece (chat and pins are walls now).
-export function beginTrailMove (key) {
+// ⭐ 2026-12-09 — `bundle`: the pieces attached to this one, link by link,
+// move with it as one (a grip's drag); a window's head-bar drag keeps
+// moving its own piece alone (dockDrag.js — the way to pull one free).
+export function beginTrailMove (key, { bundle = false } = {}) {
   const windows = useWindowsStore()
   if (windows.isMobile || !TRAIL_MOVABLES.includes(key)) return null
   const row = rowOf()
-  const session = beginMagnetDrag({ bodies: row.bodies, key, grid: row.grid, walls: row.walls, bounds: row.bounds })
+  const session = beginMagnetDrag({ bodies: row.bodies, key, grid: row.grid, walls: row.walls, bounds: row.bounds, bundle })
   if (!session) return null
   return {
     moveBy: (dx) => {
@@ -178,7 +181,7 @@ export function beginTrailMove (key) {
 // Start dragging one piece by its grip. `e` is the grip's pointerdown; the
 // grip is `e.currentTarget`. Returns false when there is nothing to drag.
 export function startTrailDrag (key, e) {
-  const session = beginTrailMove(key)
+  const session = beginTrailMove(key, { bundle: true })
   if (!session) return false
   e.preventDefault()
   e.stopPropagation()
@@ -219,4 +222,30 @@ export function reconcileTrail () {
     windows.persistTrail()
   }
   return moved
+}
+
+// ── ⭐ THE SEAMS (2026-12-09 — user ask: "if i click on the space between
+// them, make them separate themselves and put them 1 square away from each
+// other"): every joint of the footer's row — two pieces, or a piece and the
+// chat / pins wall, attached — and the split (puzzleMagnets `splitAt`: the
+// two boxes one checker cell apart, the pieces beyond pushed as needed).
+export function footerSeams () {
+  if (useWindowsStore().isMobile) return []
+  const row = rowOf()
+  const all = [...row.bodies, row.walls.left, row.walls.right].filter(Boolean)
+  if (!row.bodies.length) return []
+  const top = Math.min(...all.map((b) => b.top))
+  const bottom = Math.max(...all.map((b) => b.bottom))
+  return jointsOf({ bodies: row.bodies, grid: row.grid, walls: row.walls })
+    .map((j) => ({ ...j, top, bottom, bar: 'footer' }))
+}
+
+export function splitFooter (a, b) {
+  const windows = useWindowsStore()
+  const row = rowOf()
+  const positions = splitAt({ bodies: row.bodies, grid: row.grid, walls: row.walls, a, b })
+  if (!positions) return false
+  apply(windows, row, positions)
+  windows.persistTrail()
+  return true
 }
