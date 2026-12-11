@@ -128,12 +128,10 @@
           :style="chipStyle('queue')"
           @pointerdown="startQueueDrag"
         >
-          <!-- grip + hairline (2026-12-10, user ask: "add the drag icon and
-               the inner hairline to the labeling one") — the chips' handle -->
-          <span class="nav-queue__grip" @pointerdown="startChipDrag('queue', $event)" @click.stop>
-            <q-icon name="drag_indicator" size="13px" />
-          </span>
-          <span class="nav-queue__rule" />
+          <!-- (grip + hairline came 2026-12-10 and went 2026-12-11, user ask:
+               "remove from them the drag icon and the hairline and then use
+               that space to center the icon in the middle" — the glyph sits
+               centred in the eight cells; the face still drags past 4px) -->
           <LabelQueueButton />
         </div>
       </div>
@@ -165,11 +163,10 @@
              cell is hidden and the chip stands beside the chat head (see
              `.nav-looks`). The window is the bug dock
              (components/bugs/BugDock.vue). -->
-        <q-btn v-if="!windows.isMobile" unelevated class="nav-btn create-btn create-btn--bugs" :class="{ 'is-active': creationExpanded.bugs }" :ref="setChip('bugs')" :style="chipStyle('bugs')" @click="$emit('open-bugs')">
-          <span class="nav-btn__grip" @pointerdown="startChipDrag('bugs', $event)" @click.stop>
-            <q-icon name="drag_indicator" size="15px" />
-          </span>
-          <span class="nav-btn__grip-rule" />
+        <q-btn v-if="!windows.isMobile" unelevated class="nav-btn create-btn create-btn--bugs" :class="{ 'is-active': creationExpanded.bugs }" :ref="setChip('bugs')" :style="chipStyle('bugs')" @pointerdown="startBugsDrag" @click="$emit('open-bugs')">
+          <!-- grip + hairline gone 2026-12-11 (same ask as the queue piece):
+               the roach centred, the whole face drags past 4px like the
+               queue's (`startTrailDragLazy`), a press under that is the click -->
           <q-icon :name="ROACH" size="17px" class="create-btn__roach" />
           <!-- (the BUGS word left on 2026-12-10, user ask: "remove the title
                from the bugs button … so it looks like the labeling queue
@@ -750,6 +747,12 @@ export default defineComponent({
     }
     // The queue piece has no grip: its face drags past a threshold.
     const startQueueDrag = (e) => { if (!windows.isMobile) startTrailDragLazy('queue', e) }
+    // BUGS lost its grip too (2026-12-11): the same lazy face drag, and taking
+    // it still selects it for the band's paint, as the grip did.
+    const startBugsDrag = (e) => {
+      if (windows.isMobile) return
+      if (startTrailDragLazy('bugs', e) && PAINT_INK.bugs) paintPivot.value = 'bugs'
+    }
 
     // Persisted offsets were measured against SOME OTHER layout — another
     // viewport width, another word gate, another strip width. The shared
@@ -1465,6 +1468,7 @@ export default defineComponent({
       bandPaint,
       startChipDrag,
       startQueueDrag,
+      startBugsDrag,
       // the hub's two seats pick by the store's 600px gate (NavHub.vue)
       windows,
       ROACH
@@ -3196,8 +3200,8 @@ export default defineComponent({
 
 // ── ⭐ THE LABELING QUEUE'S PIECE (2026-12-10 — the template note has the
 // ask). Eight cells (`--nav-queue-cells`: one puzzle column each side, the
-// 13px grip, the hairline, the glyph seat — six until the grip came the
-// same evening), the band's interior high, both sides `foot-jig`, ONE CELL
+// glyph seat, centred — six until the grip + hairline came the same evening;
+// they went 2026-12-11 and the glyph took their room), the band's interior high, both sides `foot-jig`, ONE CELL
 // into the chat bubble at its flow seat so the two interlock by default.
 // The face is the chat strip's coat (it was that strip's head until today);
 // the rim is the creation chips' 1.5px recipe in the chat colorway's
@@ -3232,44 +3236,23 @@ export default defineComponent({
     );
   }
   align-items: stretch;
+  justify-content: center;
   :deep(.label-queue-btn) {
     flex: 1 1 auto;
     width: auto;
     min-width: 0;
+    justify-content: center;
   }
   :deep(.label-queue-btn__count) { top: 2px; right: 0; }
 }
-// THE DENSE HANDLE — the chips' grip and hairline (`.nav-btn__grip` /
-// `__grip-rule`, _components.scss) packed tight: no reach-back, 1px of air
-// each side of the 13px glyph, the rule running the band's interior.
-.nav-queue__grip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  padding: 0 1px;
-  color: var(--chip-word);
-  cursor: grab;
-  touch-action: none;
-  .q-icon { -webkit-text-stroke: 0.6px currentColor; }
-  &:active { cursor: grabbing; }
-}
-.nav-queue__rule {
-  flex: 0 0 1px;
-  width: 1px;
-  margin: 3px 1px;
-  background: var(--chip-word);
-  opacity: 0.6;
-}
 @media (max-width: 600px) {
   .nav-queue::before { clip-path: var(--foot-jig-piece-rim-1); background: var(--chip-word); }
-  .nav-queue__grip, .nav-queue__rule { display: none; }
 }
 // ⭐ BUGS, WORD-LESS AND DENSE (2026-12-10, user ask: "remove the title from
 // the bugs button … so it looks like the labeling queue one, but with the
 // roach … Make sure both buttons are satisfyingly dense"): the queue
-// piece's eight cells and anatomy — puzzle column · grip · hairline · roach
-// · puzzle column — out of `EQUAL_CHIPS`. The extra class out-ranks the
+// piece's eight cells and anatomy — puzzle column · roach, centred · puzzle
+// column (grip + hairline gone 2026-12-11) — out of `EQUAL_CHIPS`. The extra class out-ranks the
 // chips' shared width at every breakpoint.
 .nav-bar .nav-btn.create-btn.create-btn--bugs:not(.create-btn--bugs-phone) {
   width: calc(var(--nav-cell) * 8);
@@ -3277,9 +3260,7 @@ export default defineComponent({
   padding: 0 var(--nav-cell);
   :deep(.q-btn__content) { gap: 0; justify-content: center; flex-wrap: nowrap; }
   :deep(.q-btn__content) > .q-icon { margin-left: 0; }
-  .nav-btn__grip { margin-left: 0; padding: 0 1px; }
-  .nav-btn__grip .q-icon { font-size: 13px !important; }
-  .nav-btn__grip-rule { margin: 3px 2px 3px 1px; }
+  touch-action: none; // the face is the drag handle now (no grip since 2026-12-11)
 }
 
 // ── The top-edge cast is GONE (2026-08-02) ─────────────────
