@@ -886,6 +886,7 @@ export default defineComponent({
 // and the floating windows, over the page.
 @media (max-width: 600px) {
   .side-viewer {
+    --side-viewer-edge-lip: calc(var(--media-tabs-lead, 2px) + 1px); // the rail's top lip, on end (viewer pane)
     position: fixed;
     top: 0;
     left: 0;
@@ -926,6 +927,34 @@ export default defineComponent({
   :root.is-pane-viewer .side-viewer {
     right: var(--phone-feed-reserve);
     z-index: 3002;
+    padding-right: var(--side-viewer-edge-lip);
+  }
+  // ⭐ THE RIGHT LIP (2026-12-11, user ask: "a thin cream lip on the right
+  // side of the viewer that is connected to the bar lips above and below and
+  // looks of a similar style") — the rail's TOP LIP (MediaTabsBar
+  // `.rail-lips__lip--top`: lead 2px + the rule = 3px) stood on end. The same
+  // three coin-edge rows, read from the board out: the grey-7 rule against
+  // the viewer, the grey-5 body, the white highlight over `--plaque-coat`
+  // toward the parked tabs' wall. It runs the box's whole height, the
+  // screen's top to the rail, where it lands on the rail's own top lip (the
+  // box's bottom IS the rail's top). The box pads its right by the lip's
+  // width so nothing in the viewer runs under it; the lip paints over the
+  // box's children (z 20) but under every window (it lives in the box's
+  // 3002 context).
+  :root.is-pane-viewer .side-viewer::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--side-viewer-edge-lip);
+    z-index: 20;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--grey-7, #757575), var(--grey-7, #757575)) 0 0 / 1px 100% no-repeat, // the rule, against the viewer
+      linear-gradient(var(--grey-5, #bdbdbd), var(--grey-5, #bdbdbd)) 1px 0 / 1px 100% no-repeat, // the body
+      linear-gradient(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.75)) 100% 0 / 1px 100% no-repeat, // the highlight, outermost
+      var(--plaque-coat);
   }
 }
 </style>

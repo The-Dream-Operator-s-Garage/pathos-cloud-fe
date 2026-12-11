@@ -912,6 +912,11 @@ Witness: `flow-phone-panes.mjs` (24 laws).
   top to the rail; footer docks stand on the rail (`--phone-win-floor`),
   maximized windows run from the top (`--phone-run-top`), and a standing
   flyout re-seats on the new run (`useMediaArena` reads `headerY` live).
+  ⭐ 2026-12-11: the viewer wears a RIGHT LIP in this pane — the rail's top
+  lip stood on end (3px: grey-7 rule against the viewer, grey-5 body, white
+  highlight over `--plaque-coat`), the screen's top to the rail, landing on
+  the rail's own top lip; `SideViewer.vue` `::after` + `padding-right:
+  --side-viewer-edge-lip` so the well stops short of it.
 - **Doors flip it**: everything that lands in the side viewer (the sink, the
   router guard, the search board, a card's name / thread doors through
   `FeedPage` → `show`) goes through SideViewer's `land`, which sets 'viewer'.
