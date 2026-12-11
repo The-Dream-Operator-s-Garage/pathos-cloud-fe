@@ -654,9 +654,23 @@ export default defineComponent({
   overflow: hidden;
 }
 // The side viewer does not run under the bars: it keeps the span between them.
-.feed-track > .side-viewer {
-  margin-top: var(--feed-under-t);
-  margin-bottom: var(--feed-under-b);
+// ⭐ 2026-12-11 PM (user ask: "enough padding between the footer bar and the
+// viewer and between the tabs hanging from the header bar and the viewer …
+// the same gap visually as the current padding on the sides") — this rule
+// REPLACES SideViewer's own margins, so it must carry them on top of the bar
+// it climbs back over: the first cut paid only the bars and lost the 14px
+// gap and the parked tabs' hang (the box sat 14px under the tabs' line and
+// flush on the footer). Under the rail: its height + the tabs' hang + gap;
+// over the footer: its height + gap — the same `--side-viewer-gap` as the
+// two sides (custom properties set on `.side-viewer` resolve here: same box).
+// DESKTOP ONLY: ≤600px the viewer is the fixed, unmargined phone pane
+// (SideViewer's own media block) — this rule outranked its `margin: 0` and
+// pushed the pane's head down by the rail (flow-phone-panes).
+@media (min-width: 601px) {
+  .feed-track > .side-viewer {
+    margin-top: calc(var(--feed-under-t) + var(--media-tabs-park-h, 0px) + var(--side-viewer-gap));
+    margin-bottom: calc(var(--feed-under-b) + var(--side-viewer-gap));
+  }
 }
 
 // ── ⚠ THE DESKTOP GROWTH BLOCK IS GONE AGAIN (2026-09-05, user ask: "make
