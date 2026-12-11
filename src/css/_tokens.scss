@@ -2563,12 +2563,20 @@ $warning:   #F2C037;
   // turned around — `--nav-band-paint-shade` (35% toward black) is RETIRED;
   // each contrast is mixed toward the cream squares' own colour by this
   // much. Toward the cream, not white: the pastels inherit its warmth.
+  // ⚠ RETIRED 2026-12-10 (user ask: the coloured tiles in their buttons'
+  // font/icon tone): `PAINT_INK` reads the -10 inks directly and the cream
+  // squares are open to the starfield. Declared for the record only.
   --nav-band-paint-tint: 55%;
   // ⭐ THE GLAZE (same sitting: "an inner very thin lighter shadow on the
   // bottom edges … like the tiles of a bathroom"): the 1px line inside every
   // square's bottom edge, cream and painted alike. White at an alpha, so it
   // is lighter than any tile under it.
   --nav-band-tile-glint: #{rgba(#fff, 0.38)};
+  // ⭐ THE VENEER (2026-12-10, user ask: "a thin transparented layer of the
+  // cream color of the buttons so they look a little shiny, but plain, no
+  // gradients"): the opacity of the flat `--plaque-flat` coat NavigationBar
+  // lays over every painted square. One number; the hue stays the button's.
+  --nav-band-tile-veneer: 0.4; // 0.2 → 0.3 → 0.4 on 2026-12-10 EVE ("a little more opaque", twice)
   // …and since that evening it draws the CREAM squares too (one drawing,
   // so the two can never drift apart at a fractional zoom), in the tile's
   // own two tones, published here for it.

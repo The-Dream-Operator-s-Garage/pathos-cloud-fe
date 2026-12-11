@@ -20,9 +20,13 @@
            so a drag repaints every frame. See `bandPaint`. ── -->
       <svg v-if="bandPaint" class="nav-band-paint" :viewBox="`0 0 ${bandPaint.w} ${bandPaint.h}`" preserveAspectRatio="none" aria-hidden="true">
         <rect v-for="c in bandPaint.cells" :key="c.k" :x="c.x" :y="c.y" :width="c.s" :height="c.s" :style="{ fill: c.fill }" />
-        <!-- the cream squares, drawn in the SAME svg (see `bandPaint`) -->
-        <rect v-for="c in bandPaint.cream" :key="'c' + c.k" class="nav-band-paint__cream" :x="c.x" :y="c.y" :width="c.s" :height="c.s" />
-        <!-- the glaze: one lighter 1px line along every square's bottom edge (see `bandPaint`) -->
+        <!-- (the cream squares were drawn here until 2026-12-10 — they are OPEN
+             to the starfield now, see `bandPaint`) -->
+        <!-- the veneer: a thin, flat, see-through coat of the buttons' cream over every painted square (2026-12-10, see `bandPaint`) -->
+        <path class="nav-band-paint__veneer" :d="bandPaint.veneer" />
+        <!-- the frames: a very thin opaque line inside every painted square's edge, in that square's own ink — its button's darkest tone (2026-12-10, see `bandPaint`) -->
+        <path v-for="f in bandPaint.frames" :key="f.ink" class="nav-band-paint__frame" :d="f.d" :style="{ stroke: f.ink }" />
+        <!-- the glaze: one lighter 1px line along every painted square's bottom edge (see `bandPaint`) -->
         <path class="nav-band-paint__glint" :d="bandPaint.glint" />
       </svg>
 
@@ -960,13 +964,17 @@ export default defineComponent({
     // OWN COLOUR (`--nav-band-check-cream`), not toward white, by
     // `--nav-band-paint-tint`: every pastel carries the cream's warmth and
     // sits near its lightness, so the board reads as one set of tiles.
-    const shade = (v) => `color-mix(in srgb, var(${v}), var(--nav-band-check-cream) var(--nav-band-paint-tint, 55%))`
+    // ⭐ THE BUTTONS' OWN INK (2026-12-10, user ask: "paint the colored
+    // tiles the same tone as the font and icon of their respective button
+    // colors"): the pastel dial is retired — each square wears its button's
+    // WORD + GLYPH colour, the chip's `--chip-word` (Material 900: indigo /
+    // yellow / red / brown -10) and the hub's `--hub-ink` (teal-10).
     const PAINT_INK = {
-      maker: shade('--maker-contrast'),
-      schemaBuilder: shade('--schemas-contrast'),
-      labelMaker: shade('--labels-contrast'),
-      bugs: shade('--bugs-contrast'),
-      hub: shade('--uploader-contrast')
+      maker: 'var(--indigo-10)',
+      schemaBuilder: 'var(--yellow-10)',
+      labelMaker: 'var(--red-10)',
+      bugs: 'var(--brown-10)',
+      hub: 'var(--teal-10)'
     }
     const bandBox = ref(null)
     // The LATEST SELECTED button — the peak every diagonal leans from. Set
@@ -1058,8 +1066,25 @@ export default defineComponent({
       // just inside the hairline of a cream one. All of them on ONE path, in
       // this same svg (one drawing — the law above).
       let glint = ''
+      // ⭐ THE VENEER (2026-12-10, user ask: "over the colored tiles … a thin
+      // transparented layer of the cream color of the buttons so they look a
+      // little shiny, but plain, no gradients"): every painted square once
+      // more, as ONE path, filled flat in `--plaque-flat` at
+      // `--nav-band-tile-veneer` opacity — one tone, no gradient.
+      let veneer = ''
+      // ⭐ THE FRAMES (same evening, user ask: "very thin opaque cream borders
+      // to each square of the new transparent layer"; then "make the borders
+      // thinner"): a 0.5px `--plaque-flat` line (1px for its first minutes)
+      // drawn INSIDE every painted square's edge (inset half its stroke, as
+      // the old cream squares drew their hairline), opaque. The glaze
+      // moved one row up, inside the frame, so the frame keeps its bottom row.
+      // ⭐ THE FRAMES TAKE THE INK (2026-12-10 EVE, user ask: "make the thin
+      // borders … the darkest quasar tone of their color instead of
+      // cream"): one path PER INK (the square's own `inkAt` fill, already
+      // the -10 tone), stroked in that ink — drawn over the veneer, so the
+      // line reads as the pure dark tone ringing its lighter, glazed square.
+      const frame = {}
       const cells = []
-      const cream = []
       // ⭐ THE BOARD'S PHASE IS THE PUZZLE GRID'S (2026-12-08, T4): column 0
       // starts at `band.origin` (the chat bubble's left edge), not at the
       // band's own left, so every piece's teeth and notches — cut in whole
@@ -1073,16 +1098,19 @@ export default defineComponent({
           const x = o + col * s
           if (((col + row) % 2 + 2) % 2 === 0) {
             cells.push({ k: `${col}:${row}`, x: x - BLEED, y: row * s - BLEED, s: s + 2 * BLEED, fill: inkAt(x + s / 2, row * s + s / 2) })
-            glint += `M${x} ${(row + 1) * s - 1}h${s}v1h${-s}z`
-          } else {
-            // the cream squares: the other parity, a hairline drawn INSIDE
-            // each (inset half its 1px stroke, as the tile drew it)
-            cream.push({ k: `${col}:${row}`, x: x + 0.5, y: row * s + 0.5, s: s - 1 })
+            veneer += `M${x} ${row * s}h${s}v${s}h${-s}z`
+            const ink = cells[cells.length - 1].fill
+            frame[ink] = (frame[ink] || '') + `M${x + 0.25} ${row * s + 0.25}h${s - 0.5}v${s - 0.5}h${0.5 - s}z`
             glint += `M${x + 1} ${(row + 1) * s - 2}h${s - 2}v1h${2 - s}z`
           }
+          // ⭐ THE CREAM SQUARES ARE OPEN (2026-12-10, user ask: "make the
+          // cream tiles transparent so i can see the space noise
+          // background"): the other parity draws nothing — no fill, no
+          // hairline, no glaze — so the page's starfield shows through.
         }
       }
-      return { w: W, h: H, cells, cream, glint }
+      const frames = Object.entries(frame).map(([ink, d]) => ({ ink, d }))
+      return { w: W, h: H, cells, veneer, frames, glint }
     })
 
     // The flare span, in JS as well as in CSS, because the tab's BOX is inset
@@ -2312,10 +2340,23 @@ export default defineComponent({
 // stands it draws the cream squares itself, so the checker's own tile goes;
 // the band's two rules (`::before`'s borders) stay.
 .nav-bar--painted::before { background-image: none; }
-.nav-band-paint__cream {
-  fill: var(--nav-band-check-cream);
-  stroke: var(--nav-band-check-line);
-  stroke-width: 1px;
+// (`.nav-band-paint__cream` — the cream squares' fill + grey hairline — is
+// gone since 2026-12-10: those squares are open to the starfield.)
+// the veneer — the buttons' cream, flat and thin, over every painted square
+.nav-band-paint__veneer {
+  fill: var(--plaque-flat);
+  fill-opacity: var(--nav-band-tile-veneer);
+}
+// the frames — a very thin opaque line inside every painted square, in its
+// own button ink (the stroke comes per path from `bandPaint.frames`; cream
+// until 2026-12-10 EVE)
+.nav-band-paint__frame {
+  fill: none;
+  stroke-width: 0.5px;
+  // half a pixel can't be snapped (crispEdges would round it to 1px or 0):
+  // anti-aliased, it reads as a fainter hairline at 1× and is ONE device
+  // pixel on a 2× screen
+  shape-rendering: geometricPrecision;
 }
 // the glaze — a lighter line inside every square's bottom edge (`bandPaint`)
 .nav-band-paint__glint { fill: var(--nav-band-tile-glint); }
@@ -2354,10 +2395,28 @@ export default defineComponent({
 // on its right because there is too much space": the name column no longer
 // fills a fixed 140px), and the chat cell follows, fused (no gap, same coat).
 .nav-left  { gap: 0; padding: 0; }
+// ⭐ THE OUTER LIPS' INNER SEAMS GO DARK (2026-12-10, user ask: "make the
+// inner-facing borders of the outer lips of the footer nav bar darker, on
+// the same tone as the creation buttons colors but in grey") — the
+// identity section's right line and the dashboard block's left one were
+// `--brown-3` hairlines; they now wear the creation chips' rim recipe
+// (`.create-btn::before`: lit top, the -10 tone at the middle, shaded foot)
+// on `--grey-10`. Width stays 1px: content + 1px = the dial (`--nav-id-w`,
+// `--nav-dash-w`), and the chip drag clamps against these two lines.
+.nav-bar {
+  --nav-end-seam: linear-gradient(
+    color-mix(in srgb, var(--grey-10) 72%, white),
+    var(--grey-10) 50%,
+    color-mix(in srgb, var(--grey-10) 78%, black)
+  );
+}
 // ⭐ The seam moved onto the identity section's own box (2026-12-08, T4):
 // the chat bubble lives in `.nav-left` now, glued to the identity's right,
 // and its own right side is a puzzle edge no straight hairline may cross.
-.identity-slot { border-right: 1px solid var(--brown-3); }
+.identity-slot {
+  border-right: 1px solid var(--grey-10);
+  border-image: var(--nav-end-seam) 1;
+}
 // (THE FUSED CHAT CELL — `.chat-btn--fused`, the identity plate continued —
 // stood here 2026-10-11 eve → 10-12; chat is a slider chip again.)
 
@@ -2417,7 +2476,8 @@ export default defineComponent({
   padding: 0;
   gap: 0;
   align-items: stretch;
-  border-left: 1px solid var(--brown-3);
+  border-left: 1px solid var(--grey-10);
+  border-image: var(--nav-end-seam) 1;
   // + the board's sub-cell remainder (2026-12-08, T4 — `fitGrid`): the run
   // between the identity and this block is then a whole number of cells
   width: calc(var(--nav-dash-w) + var(--nav-fit-rem, 0px));
