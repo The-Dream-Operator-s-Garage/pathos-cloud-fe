@@ -1565,9 +1565,12 @@ export default defineComponent({
 // One board across the row: a 1px `--grey-6` rule top and bottom (the frieze's
 // two rules, the ones the lips layer repaints) round a 20px span (four 5px cells since 2026-12-05) of
 // `--nav-band-check` — the FOOTER's tile, cream squares + grey-5 inner line +
-// the white glaze, the other half of every 2×2 open. The tile is 4 squares a
-// side, sized to `4 × --media-tabs-check-cell` so each square is the cell;
-// the span is four cells, so the board shows the whole tile, like the footer. No background
+// the white glaze, the other half of every 2×2 open. The tile is 2 squares
+// wide × 5 tall since the footer's five rows (2026-12-10; it was 4 × 4), so
+// it is sized `2 × 5` cells — ⚠ size it to the tile's OWN aspect, or the SVG
+// letterboxes inside each tile and the board breaks into 2-square bits with
+// gaps between (2026-12-11). The span is four cells, so the board shows the
+// tile's top four rows — still one unbroken checker. No background
 // colour anywhere under it: the open squares are the page's starfield.
 .media-tabs__checker {
   flex: 1 1 auto;
@@ -1576,7 +1579,7 @@ export default defineComponent({
   border-top: 1px solid var(--grey-6, #9e9e9e);
   border-bottom: 1px solid var(--grey-6, #9e9e9e);
   background-image: var(--nav-band-check);
-  background-size: calc(4 * var(--media-tabs-check-cell)) calc(4 * var(--media-tabs-check-cell));
+  background-size: calc(2 * var(--media-tabs-check-cell)) calc(5 * var(--media-tabs-check-cell));
   background-repeat: repeat;
   // ⭐ 2026-12-05 PM: ANCHORED AT THE RIGHT EDGE (it ran from the left until
   // then) — the parked tabs are laid from the rail's right edge in whole
