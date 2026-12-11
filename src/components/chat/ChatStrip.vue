@@ -57,7 +57,7 @@
         :title="faceTitle(c)"
         @click.stop="$emit('open-chat', c.id)"
       >
-        <EntityAvatar :entity="peerOf(c)" :id="peerOf(c) ? null : c.owner_id" :size="22" />
+        <EntityAvatar :entity="peerOf(c)" :id="peerOf(c) ? null : c.owner_id" :size="19" />
         <span
           v-if="countOf(c)"
           class="chat-strip__count mono"
@@ -211,13 +211,42 @@ export default defineComponent({
   padding-right: calc(var(--nav-cell) + 1px);
   clip-path: var(--foot-jig-chat);
   cursor: pointer;
+  // ⭐ THE CREATION CHIPS' RIM, IN DEEP PURPLE (2026-12-11, user ask: "make
+  // them have colored borders like the other creation buttons … same width
+  // and appearance … deep-purple-14 on the chats one … paint the inner icon
+  // that color … the same carved effect"). NavigationBar's
+  // `.create-btn::before/::after` recipe on this strip's outline: a 1.5px
+  // rim in `--chip-word`, lit at the top and shaded at the bottom (`::after`,
+  // over everything), and the 1px white bevel inside it (`::before`, under
+  // the lane and the head, which are positioned so they paint over it — the
+  // bevel shows only in the coat around them). The head glyph takes the
+  // same ink and the chips' `--chip-carve` (brown-7 rim until this ask;
+  // -14, then -10, for one pass each; -9 since "let's try pink-9 and
+  // deep-purple-9 instead of -10").
+  --chip-word: var(--deep-purple-9);
+  --chip-carve:
+    0 1px 0 rgba(255, 255, 255, 1),
+    0 -1px 0 rgba(var(--ink-rgb-deep), 0.25);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    clip-path: var(--foot-jig-piece-bevel);
+    background: rgb(255 255 255 / 55%);
+    mask: linear-gradient(to right, transparent calc(var(--nav-cell) + 1px), #000 0);
+  }
   &::after {
     content: '';
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: var(--brown-7);
-    clip-path: var(--foot-jig-chat-rim);
+    background: linear-gradient(
+      color-mix(in srgb, var(--chip-word) 72%, white),
+      var(--chip-word) 50%,
+      color-mix(in srgb, var(--chip-word) 78%, black)
+    );
+    clip-path: var(--foot-jig-piece-rim);
     // ONE LINE PER JOINT (2026-12-10): the identity section's seam draws the
     // left joint, so this outline starts past the left puzzle column
     mask: linear-gradient(to right, transparent calc(var(--nav-cell) + 1px), #000 0);
@@ -255,16 +284,14 @@ export default defineComponent({
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--ink-1);
+  color: var(--chip-word);
   cursor: pointer;
 
   &:hover { background: var(--grey-3); }
 }
-.chat-strip.is-active .chat-strip__head {
-  background: var(--grey-4);
-  color: var(--grey-10);
-}
-.chat-strip__glyph { font-size: 15px; }
+// pressed keeps the purple ink (it went grey-10 until 2026-12-11)
+.chat-strip.is-active .chat-strip__head { background: var(--grey-4); }
+.chat-strip__glyph { font-size: 15px; text-shadow: var(--chip-carve); }
 
 // The event spine's unread count — the tiny amber treatment the pin tack's
 // counter wears (moved here with the badge; NavigationBar's scoped rule
@@ -295,11 +322,19 @@ export default defineComponent({
   display: flex;
   align-items: center;
   gap: 5px;
-  height: calc(22px + 2 * 2px + 2px);
-  margin: 1px var(--strip-shoulder);
-  padding: 2px 4px 2px 2px;
-  background: var(--strip-well);
-  border: 1px solid var(--strip-rule);
+  // ⭐ AIR ROUND THE BUBBLE + ITS OWN FLOOR (2026-12-11, user asks: the
+  // rim went 1 → 1.5px, then "a little padding around the scroll bubble (it
+  // is currently sticking with the container's edge at the top and the
+  // bottom)" and "deep-purple one on the background of the items scroll").
+  // The 30px interior, centred and zero-sum:
+  //   1.5 rim · 2 coat · 1 lane rim · 1 pad · 19 face · 1 · 1 · 2 · 1.5
+  // (22px faces on 2px pads, flush against the rim, until this ask).
+  position: relative; // paints over the strip's `::before` bevel
+  height: calc(19px + 2 * 1px + 2px);
+  margin: 0 var(--strip-shoulder);
+  padding: 1px 4px 1px 2px;
+  background: var(--deep-purple-1);
+  border: 1px solid color-mix(in srgb, var(--chip-word) 30%, var(--deep-purple-1));
   border-radius: var(--strip-lane-radius);
   overflow-x: auto;
   overflow-y: hidden;
@@ -311,9 +346,9 @@ export default defineComponent({
 // ONE curve — the tile and the well round alike (2026-09-06's law).
 .chat-strip__face {
   position: relative;
-  flex: 0 0 22px;
-  width: 22px;
-  height: 22px;
+  flex: 0 0 19px; // 22px until 2026-12-11 (the bubble's air)
+  width: 19px;
+  height: 19px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -338,7 +373,7 @@ export default defineComponent({
 // amber with black ink for what is new.
 .chat-strip__count {
   position: absolute;
-  top: -2px; // into the 2px pad, never past the well's top edge
+  top: -1px; // into the 1px pad, never past the well's top edge (−2 on the old 2px pad)
   right: -4px;
   min-width: 11px;
   height: 10px;
@@ -379,8 +414,12 @@ export default defineComponent({
   .chat-strip__glyph { font-size: 15px; }
   .chat-strip__lane {
     flex: 0 0 auto;
-    padding: 2px;
+    padding: 1px 2px;
   }
+  // the phone's 1px rim in the word's ink, no bevel (the creation chips'
+  // phone rule)
+  .chat-strip::after { clip-path: var(--foot-jig-piece-rim-1); background: var(--chip-word); }
+  .chat-strip::before { content: none; }
   // the pad that faced the old left head now faces the identity notches
   .chat-strip { padding-left: var(--nav-cell); padding-right: var(--nav-cell); }
 }

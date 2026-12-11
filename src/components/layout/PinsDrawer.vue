@@ -689,13 +689,34 @@ export default defineComponent({
     padding-left: calc(var(--nav-cell) + 1px);
     padding-right: calc(var(--nav-cell) + 1px); // the right puzzle column (2026-12-10)
     clip-path: var(--foot-jig-pins);
+    // ⭐ THE CREATION CHIPS' RIM, IN PINK (2026-12-11 — ChatStrip.vue's
+    // note has the ask): the 1.5px lit/shaded rim in `--chip-word` over
+    // everything (`::after`), the 1px white bevel under the lane and the
+    // head (`::before`), and the head glyph in the same ink, carved.
+    --chip-word: var(--pink-9);
+    --chip-carve:
+      0 1px 0 rgba(255, 255, 255, 1),
+      0 -1px 0 rgba(var(--ink-rgb-deep), 0.25);
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      clip-path: var(--foot-jig-piece-bevel);
+      background: rgb(255 255 255 / 55%);
+      mask: linear-gradient(to left, transparent calc(var(--nav-cell) + 1px), #000 0);
+    }
     &::after {
       content: '';
       position: absolute;
       inset: 0;
       pointer-events: none;
-      background: var(--brown-7);
-      clip-path: var(--foot-jig-pins-rim);
+      background: linear-gradient(
+        color-mix(in srgb, var(--chip-word) 72%, white),
+        var(--chip-word) 50%,
+        color-mix(in srgb, var(--chip-word) 78%, black)
+      );
+      clip-path: var(--foot-jig-piece-rim);
       // ONE LINE PER JOINT (2026-12-10): the dashboard block's seam draws
       // the right joint, so this outline stops before the right column
       mask: linear-gradient(to left, transparent calc(var(--nav-cell) + 1px), #000 0);
@@ -737,9 +758,11 @@ export default defineComponent({
   align-self: stretch;
   width: 20px;
   height: 100%;
-  // The bar's ink since 2026-09-05 — the glyph stands on the plate and the
-  // plate is `--plaque-coat` again (the stack's `.stack-side-head` note).
-  color: var(--ink-1);
+  // The strip's pink since 2026-12-11, carved like the creation chips'
+  // glyphs (the bar's `--ink-1` from 2026-09-05 until then).
+  position: relative; // paints over the strip's `::before` bevel
+  color: var(--chip-word, var(--ink-1));
+  :deep(.q-icon) { text-shadow: var(--chip-carve, none); }
 }
 
 // THE THREE TILES — the stack's: each parked pin is SidePanelItem's rail
@@ -909,7 +932,7 @@ export default defineComponent({
     // so the two bars sat at different heights on the same row; the same ask
     // that thinned them ("make sure both item's style and color are
     // consistent") is what put them back in step. Move them together.
-    --side-item-h: 22px; // inside the lips (2026-12-10): 1 + 1 + 2 + 22 + 2 + 1 + 1 = the 30px interior
+    --side-item-h: 19px; // 2026-12-11: 1.5 rim + 2 coat + 1 lane rim + 1 pad + 19 + 1 + 1 + 2 + 1.5 = the 30px interior (22px flush on the rim 12-10 → 12-11)
     // The tile's LINE, one structural ink in both strips (SidePanelItem's
     // dial). The kind colour keeps the glyph and the current tile's fill.
     --side-item-rim: var(--grey-6);
@@ -934,7 +957,8 @@ export default defineComponent({
     // other half). Full stack, and it must total 31 in whole pixels:
     //   2 shoulder + 1 rim + 2 pad + 21 tile + 2 pad + 1 rim + 2 shoulder
     // The two text lines still fit — title 9 + 1 gap + sub 8 = 18 of the 21.
-    padding: 2px 1px;
+    padding: 1px; // 2px until 2026-12-11 — the bubble's air (ChatStrip's lane note)
+    position: relative; // paints over the strip's `::before` bevel
     // ⭐ THE BUBBLE (2026-09-26, user ask: "for the pins one, it is sticking
     // to the dashboard section … all 4 inner borders rounded … equally thick
     // padding around the scroll's border … like inside of a bubble") —
@@ -945,9 +969,11 @@ export default defineComponent({
     // left to right on desktop, the strip is now:
     //   1 rim · 20 head · 2 · 68 lane · 2 · 1 hairline · 19 grip zone · 1 rim
     // = `--pins-strip-w` 113 (90 until this day); three pills still in view.
-    margin: 1px var(--strip-shoulder); // 1px top and bottom inside the lips (2026-12-10)
-    background: var(--strip-well);
-    border: 1px solid var(--strip-rule);
+    margin: 0 var(--strip-shoulder); // centred: 2px of coat above and below since 2026-12-11
+    // ⭐ PINK-1 FLOOR (2026-12-11, user ask: "use pink-1 … on the background
+    // of the items scroll"), its rim a 30% step toward the strip's pink.
+    background: var(--pink-1);
+    border: 1px solid color-mix(in srgb, var(--chip-word) 30%, var(--pink-1));
     border-radius: var(--strip-lane-radius);
     overflow-x: auto;
     overflow-y: hidden;
@@ -1005,6 +1031,9 @@ export default defineComponent({
 // bottom bar — or anywhere outside it — parks it again.
 @media (max-width: 600px) {
   .pins-side-head { width: 15px; }
+  // the phone's 1px rim, no bevel (the creation chips' phone rule)
+  .pins-window.is-parked::after { clip-path: var(--foot-jig-piece-rim-1); background: var(--chip-word); }
+  .pins-window.is-parked::before { content: none; }
   // ⭐ THE PHONE WINDOW, RISING (2026-11-03 — _components.scss § THE PHONE
   // WINDOW): open, the panel takes the footprint every bar-born window
   // shares on a phone — the feed's span, 90% of the run between the bars —
