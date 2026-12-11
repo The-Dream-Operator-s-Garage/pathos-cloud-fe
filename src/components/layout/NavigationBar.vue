@@ -110,6 +110,32 @@
           @toggle="toggleChat"
           @open-chat="openChatAt"
         />
+        <!-- ⭐ THE LABELING QUEUE, ITS OWN PIECE (2026-12-10, user ask: "make
+             the labeling queue into its own button, with only its icon and
+             no title, but with the puzzle piece properties, also move this
+             new button at the right side of the chat scroll section by
+             default"). It was the chat strip's second 20px head since
+             12-04. Now: a six-cell piece (one puzzle column each side + the
+             20px seat), both sides cut to `foot-jig`, the creation chips'
+             1.5px rim in its ink, a slider body (`TRAIL_MOVABLES`'s first)
+             whose flow seat is ONE CELL INTO the chat bubble, so by default
+             its left notches take the chat's right teeth. No grip: the
+             whole face drags past 4px (`startTrailDragLazy`), a press under
+             that is the button's click (its menu). -->
+        <div
+          class="nav-queue"
+          :ref="setChip('queue')"
+          :style="chipStyle('queue')"
+          @pointerdown="startQueueDrag"
+        >
+          <!-- grip + hairline (2026-12-10, user ask: "add the drag icon and
+               the inner hairline to the labeling one") — the chips' handle -->
+          <span class="nav-queue__grip" @pointerdown="startChipDrag('queue', $event)" @click.stop>
+            <q-icon name="drag_indicator" size="13px" />
+          </span>
+          <span class="nav-queue__rule" />
+          <LabelQueueButton />
+        </div>
       </div>
 
       <!-- ── CENTER: deliberately EMPTY (2026-08-02). The back/forward pair,
@@ -145,7 +171,9 @@
           </span>
           <span class="nav-btn__grip-rule" />
           <q-icon :name="ROACH" size="17px" class="create-btn__roach" />
-          <span class="nav-btn__label">BUGS</span>
+          <!-- (the BUGS word left on 2026-12-10, user ask: "remove the title
+               from the bugs button … so it looks like the labeling queue
+               one, but with the roach" — grip · hairline · roach, dense) -->
           <q-tooltip>Report a bug — or write the fix as an idea for the prompt layer (public, mailed to allegue@pathos.cloud)</q-tooltip>
         </q-btn>
       </div>
@@ -538,7 +566,7 @@
 import { defineComponent, ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { useWindowsStore, TRAIL_CHIPS } from 'src/stores/windows'
-import { setTrailChip, startTrailDrag, reconcileTrail as reconcileSlider, footerGrid } from 'src/utils/trailSlider'
+import { setTrailChip, startTrailDrag, startTrailDragLazy, initWallStretch, reconcileTrail as reconcileSlider, footerGrid, FOOTER_ROWS } from 'src/utils/trailSlider'
 import { packRow, snapWidth } from 'src/utils/puzzleMagnets'
 import { useMakerStore, draftLabel } from 'src/stores/maker'
 import { useUploaderStore, uploadLabel } from 'src/stores/uploader'
@@ -555,12 +583,13 @@ import { pinService } from 'src/services/pin.service'
 import IdentityChip from 'src/components/identity/IdentityChip.vue'
 import NavHub from './NavHub.vue'
 import ChatStrip from 'src/components/chat/ChatStrip.vue'
+import LabelQueueButton from 'src/components/labels/LabelQueueButton.vue'
 import { installDockDrag } from 'src/utils/dockDrag'
 import { installPuzzleSeams } from 'src/utils/puzzleSeams'
 
 export default defineComponent({
   name: 'NavigationBar',
-  components: { IdentityChip, NavHub, ChatStrip },
+  components: { IdentityChip, NavHub, ChatStrip, LabelQueueButton },
   emits: ['toggle-drawer', 'open-maker', 'open-uploader', 'open-capture', 'open-schema-builder', 'open-label-maker', 'open-bugs', 'pins-changed'],
   props: {
     // Increment to force a pin-state refresh from the parent (e.g. after the
@@ -719,6 +748,8 @@ export default defineComponent({
       if (PAINT_INK[key]) paintPivot.value = key
       startTrailDrag(key, e)
     }
+    // The queue piece has no grip: its face drags past a threshold.
+    const startQueueDrag = (e) => { if (!windows.isMobile) startTrailDragLazy('queue', e) }
 
     // Persisted offsets were measured against SOME OTHER layout — another
     // viewport width, another word gate, another strip width. The shared
@@ -773,7 +804,10 @@ export default defineComponent({
     // so the hub stays on the centre line. `utils/puzzleMagnets.js`
     // `packRow` does the arithmetic; `chipStyle` paints it.
     const phoneFit = ref(null)
-    const PHONE_ROW = ['bugs', 'maker', 'hub', 'schemaBuilder', 'labelMaker']
+    // The labeling queue's piece, in cells (2026-12-10): a puzzle column
+    // each side + its 20px seat. `--nav-queue-cells` in CSS says the same.
+    const QUEUE_CELLS = 6 // the phone piece: no grip there, glyph seat only
+    const PHONE_ROW = ['queue', 'bugs', 'maker', 'hub', 'schemaBuilder', 'labelMaker']
     const fitPhone = (grid, cells) => {
       if (!windows.isMobile) { phoneFit.value = null; return }
       const c = grid.cell
@@ -782,11 +816,12 @@ export default defineComponent({
       const J = { l: 'jig', r: 'jig' }
       const fit = packRow({
         keys: PHONE_ROW,
-        widths: { hub: 9 * c },
+        widths: { hub: 9 * c, queue: QUEUE_CELLS * c }, // nine 6px cells (2026-12-10)
         flex: ['bugs', 'maker', 'schemaBuilder', 'labelMaker'],
         order: ['maker', 'schemaBuilder', 'bugs', 'labelMaker'],
-        from: side,
-        to: cells * c - side,
+        // the bubbles stand one cell INTO the end sections (2026-12-10)
+        from: side - c,
+        to: cells * c - side + c,
         cell: c,
         edges: Object.fromEntries(PHONE_ROW.map((k) => [k, J])),
         wallEdges: { l: 'jig', r: 'jig' }
@@ -856,7 +891,8 @@ export default defineComponent({
     // ⭐ THREE since 2026-10-31: chat became the chat STRIP, a fixed
     // `--chat-strip-w` like the pins strip it now matches.
     // ⭐ FOUR since 2026-11-02: the BUGS chip takes the makers' width.
-    const EQUAL_CHIPS = ['maker', 'schemaBuilder', 'labelMaker', 'bugs']
+    // (BUGS left on 2026-12-10: word-less, it has its own dense 8-cell width)
+    const EQUAL_CHIPS = ['maker', 'schemaBuilder', 'labelMaker']
     const equaliseChips = () => {
       const bar = document.querySelector('.nav-bar')
       if (!bar) return
@@ -992,7 +1028,8 @@ export default defineComponent({
     // pair of triangles any more: it is ONE RECT PER OPEN SQUARE of the
     // checker, and each square takes ONE colour, decided by where its CENTRE
     // falls — so the diagonal becomes a staircase on the board's own grid.
-    // The grid is the tile's: square side = interior / 4 (the tile is 4 × 4
+    // The grid is the tile's: square side = interior / FOOTER_ROWS (5 since
+    // 2026-12-10; the tile is 2 × 5
     // and `background-size: auto 100%`), phase 0 at the band's left edge and
     // the interior's top row; the open squares are where (col + row) is even
     // (the tile's cream path starts at `M1 0`). Each rect is inflated by
@@ -1030,7 +1067,7 @@ export default defineComponent({
       if (!chips.length) return null
       const W = band.width
       const H = band.h
-      const s = H / 4
+      const s = H / FOOTER_ROWS
       let p = chips.findIndex((c) => c.key === paintPivot.value)
       if (p < 0) p = 0
       const last = chips.length - 1
@@ -1093,7 +1130,7 @@ export default defineComponent({
       const o = band.origin || 0
       const k0 = Math.floor(-o / s)
       const k1 = Math.ceil((W - o) / s)
-      for (let row = 0; row < 4; row++) {
+      for (let row = 0; row < FOOTER_ROWS; row++) {
         for (let col = k0; col < k1; col++) {
           const x = o + col * s
           if (((col + row) % 2 + 2) % 2 === 0) {
@@ -1204,6 +1241,7 @@ export default defineComponent({
     }
 
     onMounted(() => {
+      initWallStretch() // the bubbles' stretched widths (2026-12-10), before anything measures
       // Every footer button's window drags by its head bar (2026-10-12).
       installDockDrag()
       // Both bars' joints part on a click (2026-12-09, utils/puzzleSeams.js).
@@ -1426,6 +1464,7 @@ export default defineComponent({
       hubStyle,
       bandPaint,
       startChipDrag,
+      startQueueDrag,
       // the hub's two seats pick by the store's 600px gate (NavHub.vue)
       windows,
       ROACH
@@ -2280,16 +2319,16 @@ export default defineComponent({
 // `background-color` (the light squares are that veil, seen through the open
 // half of the tile), and `--nav-band-check` (_tokens.scss, beside the three
 // dials above — the why of the tone and the encoding live there) is its
-// `background-image`: a 4 × 4 checker SVG whose dark squares are `$brown-2`.
+// `background-image`: a 2 × 5 checker SVG (4 × 4 until 2026-12-10).
 // NOT DISTORTING is one declaration — `background-size: auto 100%`: "as tall
 // as the lane's interior, as wide as the tile's own ratio says". The tile is
-// square, so the 25px interior sets both sides (25 × 25 — four 6.25px
-// squares of height, snapped crisp by the SVG's own `crispEdges`) and no
+// 2:5, so the 25px interior sets its height (10 × 25 — five 5px
+// squares of height since 2026-12-10, snapped crisp by the SVG's own `crispEdges`) and no
 // width of bar can rubber the squares: `100% 100%` would have stretched one
 // tile across the whole bar; `contain` would have chosen the same 25 × 25
 // today but would follow the WIDTH the day the lane is narrower than tall.
 // The board repeats from the padding box's top-left, so its phase is the
-// lane's own corner and the four rows of squares stand inside the rules —
+// lane's own corner and the five rows of squares stand inside the rules —
 // the rules are still the same rows, and still `--nav-band-rule`.
 .nav-bar::before {
   content: '';
@@ -2311,7 +2350,7 @@ export default defineComponent({
   // starfield. `background-color: var(--nav-band-veil)` stood here from
   // 09-25; the token stays declared for the record.
   background-image: var(--nav-band-check); // the board — cream squares with a hairline, the rest OPEN to the stars
-  background-size: auto 100%;              // 25 × 25: height = the lane's interior, width = the tile's own 1:1 — never stretched
+  background-size: auto 100%;              // 10 × 25: height = the lane's interior, width = the tile's own 2:5 — never stretched
   background-repeat: repeat;
   background-origin: padding-box;          // phase 0 at the lane's corner, inside the rules
   border-top: 1px solid var(--nav-band-rule);
@@ -2414,8 +2453,30 @@ export default defineComponent({
 // the chat bubble lives in `.nav-left` now, glued to the identity's right,
 // and its own right side is a puzzle edge no straight hairline may cross.
 .identity-slot {
-  border-right: 1px solid var(--grey-10);
-  border-image: var(--nav-end-seam) 1;
+  // ⭐ ITS RIGHT SIDE IS A PUZZLE SIDE (2026-12-10, user ask: "for the
+  // identity and dashboard sections on the footer nav bar, make their
+  // inner-facing sides puzzle-piece like … for the identity section, only
+  // its right side"). The 1px seam border can't follow a stepped edge: the
+  // box is cut to `--foot-jig-id` (flat left, the jig on the band's rows,
+  // straight above and below the band) and the seam's gradient is drawn
+  // along the cut alone by `::after` (`--foot-jig-id-rim`) — the joint's ONE
+  // line (the chat bubble's own outline stops short of it, ChatStrip). Its
+  // last column is the puzzle column — the chat bubble's left teeth sit in
+  // its notches. ⚠ THE CHIP FILLS IT (the chip's coat is what paints the
+  // teeth; a padded slot left them transparent to the band — "like they are
+  // on top of each other"); the chip pads its own content out of it.
+  position: relative;
+  border-right: 0;
+  clip-path: var(--foot-jig-id);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    background: var(--nav-end-seam);
+    clip-path: var(--foot-jig-id-rim);
+  }
 }
 // (THE FUSED CHAT CELL — `.chat-btn--fused`, the identity plate continued —
 // stood here 2026-10-11 eve → 10-12; chat is a slider chip again.)
@@ -2476,8 +2537,22 @@ export default defineComponent({
   padding: 0;
   gap: 0;
   align-items: stretch;
-  border-left: 1px solid var(--grey-10);
-  border-image: var(--nav-end-seam) 1;
+  // ⭐ ITS LEFT SIDE IS A PUZZLE SIDE (2026-12-10 — `.identity-slot`'s note,
+  // mirrored): cut to `--foot-jig-dash`, the seam drawn along the cut by
+  // `::after`, the joint's one line; the BUTTON fills the puzzle column (its
+  // coat paints the teeth) and pads its glyph out of it.
+  position: relative;
+  border-left: 0;
+  clip-path: var(--foot-jig-dash);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    background: var(--nav-end-seam);
+    clip-path: var(--foot-jig-dash-rim);
+  }
   // + the board's sub-cell remainder (2026-12-08, T4 — `fitGrid`): the run
   // between the identity and this block is then a whole number of cells
   width: calc(var(--nav-dash-w) + var(--nav-fit-rem, 0px));
@@ -2781,7 +2856,7 @@ export default defineComponent({
   height: 100%;
   min-width: 0;
   min-height: 0;
-  padding: 0;
+  padding: 0 0 0 var(--nav-cell); // the left puzzle column (2026-12-10)
   border: 0;
   border-radius: 0;
   background: var(--plaque-coat);
@@ -3111,13 +3186,101 @@ export default defineComponent({
 // edge stands on the grid (≥1024 the four share `--nav-chip-w`, snapped to
 // whole cells by `equaliseChips`).
 @media (min-width: 601px) and (max-width: 1023px) {
-  .nav-bar .nav-btn.create-btn { width: calc(var(--nav-cell) * 8); }
+  .nav-bar .nav-btn.create-btn { width: calc(var(--nav-cell) * 8); } // 8 × 6px since the five-row band (8 × 6.25px before)
 }
 // The hub's base is a piece too: eight cells of mount (the arch over the
 // disc) + one puzzle ear each side (NavHub.vue `.nav-hub__mount::before /
 // ::after`), ten cells in all — the slider reads its body that wide
 // (`OUTSET_CELLS`, utils/trailSlider.js).
-.nav-hub--bar { --hub-mount-pad: calc((var(--nav-cell) * 8 - var(--hub-d)) / 2); }
+.nav-hub--bar { --hub-mount-pad: calc((var(--nav-cell) * 9 - var(--hub-d)) / 2); } // nine 6px cells since 2026-12-10
+
+// ── ⭐ THE LABELING QUEUE'S PIECE (2026-12-10 — the template note has the
+// ask). Eight cells (`--nav-queue-cells`: one puzzle column each side, the
+// 13px grip, the hairline, the glyph seat — six until the grip came the
+// same evening), the band's interior high, both sides `foot-jig`, ONE CELL
+// into the chat bubble at its flow seat so the two interlock by default.
+// The face is the chat strip's coat (it was that strip's head until today);
+// the rim is the creation chips' 1.5px recipe in the chat colorway's
+// brown-7 — the bubble's own outline ink. The button inside keeps its
+// glyph, count chip and menu; it just fills the seat between the columns.
+.nav-queue {
+  --nav-queue-cells: 8;
+  --chip-word: var(--brown-7);
+  position: relative;
+  flex: 0 0 auto;
+  align-self: center;
+  width: calc(var(--nav-cell) * var(--nav-queue-cells));
+  height: calc(var(--nav-band-h) - 2px);
+  margin-left: calc(-1 * var(--nav-cell));
+  padding: 0 var(--nav-cell);
+  box-sizing: border-box;
+  display: flex;
+  background: var(--strip-coat);
+  clip-path: var(--foot-jig-piece);
+  touch-action: none;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    clip-path: var(--foot-jig-piece-rim);
+    background: linear-gradient(
+      color-mix(in srgb, var(--chip-word) 72%, white),
+      var(--chip-word) 50%,
+      color-mix(in srgb, var(--chip-word) 78%, black)
+    );
+  }
+  align-items: stretch;
+  :deep(.label-queue-btn) {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+  :deep(.label-queue-btn__count) { top: 2px; right: 0; }
+}
+// THE DENSE HANDLE — the chips' grip and hairline (`.nav-btn__grip` /
+// `__grip-rule`, _components.scss) packed tight: no reach-back, 1px of air
+// each side of the 13px glyph, the rule running the band's interior.
+.nav-queue__grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: 0 1px;
+  color: var(--chip-word);
+  cursor: grab;
+  touch-action: none;
+  .q-icon { -webkit-text-stroke: 0.6px currentColor; }
+  &:active { cursor: grabbing; }
+}
+.nav-queue__rule {
+  flex: 0 0 1px;
+  width: 1px;
+  margin: 3px 1px;
+  background: var(--chip-word);
+  opacity: 0.6;
+}
+@media (max-width: 600px) {
+  .nav-queue::before { clip-path: var(--foot-jig-piece-rim-1); background: var(--chip-word); }
+  .nav-queue__grip, .nav-queue__rule { display: none; }
+}
+// ⭐ BUGS, WORD-LESS AND DENSE (2026-12-10, user ask: "remove the title from
+// the bugs button … so it looks like the labeling queue one, but with the
+// roach … Make sure both buttons are satisfyingly dense"): the queue
+// piece's eight cells and anatomy — puzzle column · grip · hairline · roach
+// · puzzle column — out of `EQUAL_CHIPS`. The extra class out-ranks the
+// chips' shared width at every breakpoint.
+.nav-bar .nav-btn.create-btn.create-btn--bugs:not(.create-btn--bugs-phone) {
+  width: calc(var(--nav-cell) * 8);
+  min-width: 0;
+  padding: 0 var(--nav-cell);
+  :deep(.q-btn__content) { gap: 0; justify-content: center; flex-wrap: nowrap; }
+  :deep(.q-btn__content) > .q-icon { margin-left: 0; }
+  .nav-btn__grip { margin-left: 0; padding: 0 1px; }
+  .nav-btn__grip .q-icon { font-size: 13px !important; }
+  .nav-btn__grip-rule { margin: 3px 2px 3px 1px; }
+}
 
 // ── The top-edge cast is GONE (2026-08-02) ─────────────────
 // `.nav-top-shadow` — the lifted transparent sibling box that traced the bar
@@ -3245,8 +3408,8 @@ export default defineComponent({
   // The hub's row seat: its box is `--hub-piece-w` (nine cells, packed) — the
   // disc centred, a mount of seven cells, an ear each side.
   .nav-hub--row {
-    --hub-mount-pad: calc((var(--hub-piece-w, 56.25px) - 2 * var(--nav-cell) - var(--hub-d)) / 2);
-    margin: 0 calc((var(--hub-piece-w, 56.25px) - var(--hub-d)) / 2) 0 calc((var(--hub-piece-w, 56.25px) - var(--hub-d)) / 2 - var(--nav-cell));
+    --hub-mount-pad: calc((var(--hub-piece-w, 54px) - 2 * var(--nav-cell) - var(--hub-d)) / 2);
+    margin: 0 calc((var(--hub-piece-w, 54px) - var(--hub-d)) / 2) 0 calc((var(--hub-piece-w, 54px) - var(--hub-d)) / 2 - var(--nav-cell));
   }
   // The lookers' group holds the tack alone now (chat lives in `.nav-left`).
   .nav-looks { display: contents; }

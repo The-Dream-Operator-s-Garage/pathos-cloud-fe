@@ -21,7 +21,7 @@
 // so the target is findable. Desktop only — the adapters list no joint on a
 // phone.
 import { headerSeams, splitHeader } from 'src/utils/headerMagnets'
-import { footerSeams, splitFooter } from 'src/utils/trailSlider'
+import { footerSeams, splitFooter, startWallStretch } from 'src/utils/trailSlider'
 
 // How far past a joint's own span a press still counts (px a side).
 const SLOP = 3
@@ -62,6 +62,18 @@ function onDown (e) {
   e.stopImmediatePropagation()
   swallowNext('mousedown')
   swallowNext('click')
+  // ⭐ THE WALLS' EDGES STRETCH, NOT SPLIT (2026-12-10, user ask: "if i
+  // click on the right edge of the chats section, i should be able to extend
+  // the length of the chat section … Apply this same last behavior on the
+  // dashboard-pinned_items scenario too"): the joint of the chat bubble's
+  // right side (or the pins bubble's left side) with an attached piece IS
+  // that edge's column, so a press there drags the edge
+  // (trailSlider `startWallStretch`), the stuck piece riding it.
+  if (seam.bar === 'footer' && (seam.a === 'chat' || seam.b === 'pins')) {
+    const wall = seam.a === 'chat' ? 'chat' : 'pins'
+    startWallStretch(wall, e, document.querySelector(wall === 'chat' ? '.nav-bar .chat-strip__stretch' : '.pins-stretch'))
+    return
+  }
   glide()
   // the glide class must be on before the new seats are painted
   requestAnimationFrame(() => {

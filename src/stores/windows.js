@@ -110,7 +110,11 @@ const TRAIL_KEY = 'pathos_nav_trail'
 // ⭐ 2026-11-02 — `bugs` joins (user ask: "a big debug bug button of the
 // caliber and style of the creation ones"): the roach chip after LABELS,
 // a slider body with a grip like its three neighbours, its window riding it.
-export const TRAIL_CHIPS = ['maker', 'schemaBuilder', 'labelMaker', 'bugs', 'chat', 'hub']
+// ⭐ 2026-12-10 — `queue` joins (user ask: "make the labeling queue into its
+// own button, with only its icon and no title, but with the puzzle piece
+// properties"): the labeling queue left the chat strip for its own piece,
+// seated by default against the chat bubble's right side.
+export const TRAIL_CHIPS = ['maker', 'schemaBuilder', 'labelMaker', 'bugs', 'chat', 'hub', 'queue']
 // ⭐ PINS ALONE SINCE 2026-09-30 — the stack strip moved up into the header
 // rail beside Back (StackPanel) and left the slider with the footer.
 export const TRAIL_STRIPS = ['pins']

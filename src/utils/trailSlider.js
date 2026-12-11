@@ -49,7 +49,7 @@
 //     identity and dashboard sections now and are the row's two WALLS, each
 //     with one jig side facing in;
 //   · the GRID is the footer band's checker: one cell = the band's interior
-//     / 4 (6.25px), anchored at the chat bubble's left edge (= the identity
+//     / FOOTER_ROWS (6px since 2026-12-10, five rows), anchored at the chat bubble's left edge (= the identity
 //     section's right), where NavigationBar's `bandPaint` anchors its board
 //     too — so every step, every tooth and every notch lands on a square;
 //   · offsets are no longer whole px (`setTrailOffset` keeps 2 decimals).
@@ -59,7 +59,9 @@ import { beginMagnetDrag, settleRow, splitAt, jointsOf } from 'src/utils/puzzleM
 const chipEls = {}
 
 // Every body the slider moves, in the bar's flow order (desktop).
-export const TRAIL_MOVABLES = ['bugs', 'maker', 'schemaBuilder', 'labelMaker', 'hub']
+// `queue` (2026-12-10) = the labeling queue's piece, first: its flow seat is
+// against the chat bubble.
+export const TRAIL_MOVABLES = ['queue', 'bugs', 'maker', 'schemaBuilder', 'labelMaker', 'hub']
 
 // The two walls: the chat bubble (its RIGHT side a puzzle edge) and the
 // parked pins strip (its LEFT side a puzzle edge).
@@ -76,15 +78,18 @@ export function trailEl (key) {
   return chipEls[key] || null
 }
 
+// How many checker rows the footer band holds (5 since 2026-12-10; 4 before).
+export const FOOTER_ROWS = 5
+
 // The footer's checker grid, measured live: `cell` = the band's interior
-// height / 4; `origin` = the chat bubble's left edge (else the identity
+// height / FOOTER_ROWS; `origin` = the chat bubble's left edge (else the identity
 // section's right). Viewport px.
 export function footerGrid () {
   const bar = document.querySelector('.nav-bar')
-  let cell = 6.25
+  let cell = 6
   if (bar) {
     const h = parseFloat(getComputedStyle(bar, '::before').height) - 2
-    if (h > 0) cell = h / 4
+    if (h > 0) cell = h / FOOTER_ROWS
   }
   const id = document.querySelector('.nav-bar .identity-slot')
   const origin = id ? id.getBoundingClientRect().right : 0
@@ -99,7 +104,9 @@ function bodyOf (key, cell) {
   const r = el.getBoundingClientRect()
   if (!(r.width > 0)) return null
   const out = (OUTSET_CELLS[key] || 0) * cell
-  const edges = key === 'chat' ? { l: 'flat', r: 'jig' } : key === 'pins' ? { l: 'jig', r: 'flat' } : { l: 'jig', r: 'jig' }
+  // every body is a puzzle piece both sides since 2026-12-10 (chat and pins
+  // interlock with the identity / dashboard sections' inner sides)
+  const edges = { l: 'jig', r: 'jig' }
   // `off` = the offset this box was painted at: a layout's new left minus
   // the snapshot's left is added to IT (never to the live offset, which the
   // drag itself keeps moving).
@@ -121,9 +128,11 @@ function rowOf () {
   // left the row ~0.6px off its columns). Only their widths are read.
   const chat = bodyOf('chat', grid.cell)
   const pins = bodyOf('pins', grid.cell)
+  // (one cell INTO the identity section / the dashboard block since
+  // 2026-12-10: their inner sides are puzzle sides the bubbles lock into)
   const walls = {
-    left: chat ? { ...chat, left: grid.origin } : null,
-    right: pins ? { ...pins, left: bounds.right - pins.width } : null
+    left: chat ? { ...chat, left: grid.origin - grid.cell } : null,
+    right: pins ? { ...pins, left: bounds.right + grid.cell - pins.width } : null
   }
   return { grid, bodies, walls, bounds }
 }
@@ -201,6 +210,181 @@ export function startTrailDrag (key, e) {
   grip.addEventListener('pointermove', move)
   grip.addEventListener('pointerup', up)
   grip.addEventListener('pointercancel', up)
+  return true
+}
+
+// Drag a piece that has NO grip — its whole face is the handle (the labeling
+// queue's icon-only piece, 2026-12-10). The pointer becomes a drag only past
+// `threshold` px; under it the press stays a click (the piece's own button
+// opens its menu). A real drag swallows the click that follows its release.
+export function startTrailDragLazy (key, e, threshold = 4) {
+  if (e.button != null && e.button !== 0) return false
+  const host = e.currentTarget
+  const startX = e.clientX
+  const pointerId = e.pointerId
+  let session = null
+  const move = (ev) => {
+    if (!session) {
+      if (Math.abs(ev.clientX - startX) < threshold) return
+      session = beginTrailMove(key, { bundle: true })
+      if (!session) { done(); return }
+      try { host.setPointerCapture(pointerId) } catch (_) { /* listeners still work */ }
+    }
+    session.moveBy(ev.clientX - startX)
+  }
+  const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault() }
+  const done = () => {
+    host.removeEventListener('pointermove', move)
+    host.removeEventListener('pointerup', done)
+    host.removeEventListener('pointercancel', done)
+    if (session) {
+      session.end()
+      host.addEventListener('click', swallow, { capture: true, once: true })
+      setTimeout(() => host.removeEventListener('click', swallow, { capture: true }), 0)
+    }
+  }
+  host.addEventListener('pointermove', move)
+  host.addEventListener('pointerup', done)
+  host.addEventListener('pointercancel', done)
+  return true
+}
+
+// ── ⭐ THE WALLS STRETCH (2026-12-10, user ask: "if the identity section is
+// sticking to the chats section by their puzzle sides, then, if i click on
+// the right edge of the chats section, i should be able to extend the
+// length of the chat section, square by square as long as i keep dragging
+// the edge. if i stop at another button, it sticks to it too and i start
+// dragging everything together and so on. Apply this same last behavior on
+// the dashboard-pinned_items scenario too … Make sure to set the limits so
+// the buttons never overlap"). The chat bubble's RIGHT edge and the pins
+// bubble's LEFT edge drag in whole cells; the extra cells are
+// `--nav-chat-extra` / `--nav-pins-extra` on <html> (read by
+// `--chat-strip-w` / `--pins-strip-w`), saved under `pathos_nav_walls`.
+//   · GROWING, the edge pushes the first piece it reaches; that piece
+//     attaches (one cell of interlock) and the chain it heads is pushed on;
+//     a step that would drive the chain into the far wall is refused.
+//   · SHRINKING, every piece attached to the edge (link by link) comes back
+//     with it — what it stuck to stays stuck. Never under the default width.
+// The model is kept in viewport px and re-applied through a FRESH row each
+// step: the chat bubble is in flow, so its width moves the queue's flow
+// seat (and the pins width moves `.nav-right`'s pad) under the offsets.
+const WALLS_KEY = 'pathos_nav_walls'
+const wallExtra = { chat: 0, pins: 0 }
+function writeWalls () {
+  const root = document.documentElement.style
+  root.setProperty('--nav-chat-extra', String(wallExtra.chat))
+  root.setProperty('--nav-pins-extra', String(wallExtra.pins))
+}
+export function initWallStretch () {
+  try {
+    const saved = JSON.parse(localStorage.getItem(WALLS_KEY))
+    for (const k of ['chat', 'pins']) {
+      const v = saved && saved[k]
+      if (Number.isInteger(v) && v >= 0) wallExtra[k] = v
+    }
+  } catch (_) { /* unreadable — default widths */ }
+  writeWalls()
+}
+export function wallExtraOf (wall) { return wallExtra[wall] || 0 }
+
+export function startWallStretch (wall, e, hostEl = null) {
+  const windows = useWindowsStore()
+  if (windows.isMobile || (e.button != null && e.button !== 0)) return false
+  const row0 = rowOf()
+  const { cell } = row0.grid
+  if (!row0.walls.left || !row0.walls.right) return false
+  e.preventDefault()
+  e.stopPropagation()
+  // the edge's own element (the seam router passes it: its event's
+  // currentTarget is `window`)
+  const host = hostEl || e.currentTarget
+  try { host.setPointerCapture(e.pointerId) } catch (_) { /* listeners still work */ }
+  const startX = e.clientX
+  const EPS = 0.05
+  // the model: every piece's painted box, left to right
+  const model = row0.bodies.map((b) => ({ key: b.key, l: b.left, w: b.width })).sort((a, b) => a.l - b.l)
+  const chatL = row0.walls.left.left
+  let chatR = chatL + row0.walls.left.width
+  let pinsL = row0.walls.right.left
+  // one cell outward (+1) or back (−1); false when refused
+  const step = (dir) => {
+    if (wall === 'chat') {
+      if (dir > 0) {
+        let R = chatR + cell
+        const moved = []
+        for (const p of model) {
+          const min = R - cell
+          if (p.l >= min - EPS) break
+          moved.push([p, min])
+          R = min + p.w
+        }
+        if (R - cell > pinsL + EPS) return false // the chain would ride into the pins wall
+        for (const [p, l] of moved) p.l = l
+        chatR += cell
+      } else {
+        if (wallExtra.chat <= 0) return false
+        let edge = chatR
+        for (const p of model) {
+          if (Math.abs(p.l - (edge - cell)) > EPS) break
+          edge = p.l + p.w
+          p.l -= cell
+        }
+        chatR -= cell
+      }
+      wallExtra.chat += dir
+    } else {
+      if (dir > 0) {
+        let L = pinsL - cell
+        const moved = []
+        for (let i = model.length - 1; i >= 0; i--) {
+          const p = model[i]
+          const max = L + cell // a piece's right edge may reach this far
+          if (p.l + p.w <= max + EPS) break
+          moved.push([p, max - p.w])
+          L = max - p.w
+        }
+        if (L + cell < chatR - EPS) return false // the chain would ride into the chat wall
+        for (const [p, l] of moved) p.l = l
+        pinsL -= cell
+      } else {
+        if (wallExtra.pins <= 0) return false
+        let edge = pinsL
+        for (let i = model.length - 1; i >= 0; i--) {
+          const p = model[i]
+          if (Math.abs(p.l + p.w - (edge + cell)) > EPS) break
+          edge = p.l
+          p.l += cell
+        }
+        pinsL += cell
+      }
+      wallExtra.pins += dir
+    }
+    return true
+  }
+  const base = wallExtra[wall]
+  const move = (ev) => {
+    const dx = ev.clientX - startX
+    const want = Math.max(0, base + Math.round((wall === 'chat' ? dx : -dx) / cell))
+    let changed = false
+    while (wallExtra[wall] !== want) {
+      if (!step(want > wallExtra[wall] ? 1 : -1)) break
+      changed = true
+    }
+    if (!changed) return
+    writeWalls()
+    const fresh = rowOf() // reads layout: the new width and the flow seats it moved
+    apply(windows, fresh, Object.fromEntries(model.map((p) => [p.key, p.l])))
+  }
+  const up = () => {
+    host.removeEventListener('pointermove', move)
+    host.removeEventListener('pointerup', up)
+    host.removeEventListener('pointercancel', up)
+    try { localStorage.setItem(WALLS_KEY, JSON.stringify(wallExtra)) } catch (_) { /* full storage — the session keeps it */ }
+    windows.persistTrail()
+  }
+  host.addEventListener('pointermove', move)
+  host.addEventListener('pointerup', up)
+  host.addEventListener('pointercancel', up)
   return true
 }
 

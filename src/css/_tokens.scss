@@ -73,17 +73,20 @@
 }
 // ── THE FOOTER'S PUZZLE PIECES (2026-12-08, mobile redesign T4) ─────────────
 // The header's square-wave grammar (`jig-points-4` above: teeth one cell
-// square, right teeth on rows 0 and 2, left teeth on rows 1 and 3, so a
-// right side locks into its neighbour's left side) cut for the FOOTER
-// band's cell (`--nav-cell`, the band's interior / 4) and for the footer's
-// three kinds of piece:
+// square, a right side locking into its neighbour's left side) cut for the
+// FOOTER band's cell (`--nav-cell`, the band's interior / 5 — FIVE rows since
+// 2026-12-10, user ask: "make the checkered pattern be 5 checkers high
+// instead of 4 and adapt the inner button puzzle pieces edges accordingly";
+// right teeth on rows 0, 2, 4, left teeth on rows 1, 3) and for the footer's
+// kinds of piece:
 //   · `$l` / `$r` — 'jig' (a puzzle side) or 'flat' (the chat bubble's left,
 //     glued to the identity section; the pins bubble's right, glued to the
 //     dashboard block);
-//   · `$t` — where row 0 starts below the box's top: 0 for the chips (they
-//     ARE the band's four rows), `--nav-jig-t` for the two bubbles, which
-//     stand the bar's whole 31px content row (pass `'band'`) — their puzzle side's top and
-//     bottom margins stay OUT, so row 3's notch is a closed hole;
+//   · `$t` — where row 0 starts below the box's top: 0 for every piece since
+//     2026-12-10 (chips AND the chat / pins bubbles ARE the band's five rows,
+//     inside its lips); `'band'` (`--nav-jig-t`) still cuts a piece standing
+//     the bar's whole 31px content row — its top and bottom margins stay OUT,
+//     so row 4's notch is a closed hole;
 //   · `$i` — the inset of the puzzle sides (0 = the cut), `$ih` the inset of
 //     the top, the bottom and any flat side (a ring that draws the puzzle
 //     side alone passes `$ih: 0`).
@@ -102,7 +105,9 @@
   $top: $ih;
   $bot: 'calc(100% - #{$ih})';
   $pts: ();
-  // RIGHT side, top → bottom
+  // RIGHT side, top → bottom — teeth on rows 0, 2 and 4 (FIVE rows since
+  // 2026-12-10), so the side runs out at the top AND the bottom whatever
+  // `$t` is: a bubble's margins and a chip's edges read the same cut.
   @if $r == 'flat' {
     $pts: append($pts, 'calc(100% - #{$ih}) #{$top}', comma);
     $pts: append($pts, 'calc(100% - #{$ih}) #{$bot}', comma);
@@ -116,22 +121,26 @@
     $pts: append($pts, '#{$o} #{_fj-y(2, $t, $c, $i)}', comma);
     $pts: append($pts, '#{$o} #{_fj-y(3, $t, $c, -$i)}', comma);
     $pts: append($pts, '#{$n} #{_fj-y(3, $t, $c, -$i)}', comma);
-    @if $t == 0px {
-      $pts: append($pts, '#{$n} #{$bot}', comma);
-    } @else {
-      $pts: append($pts, '#{$n} #{_fj-y(4, $t, $c, $i)}', comma);
-      $pts: append($pts, '#{$o} #{_fj-y(4, $t, $c, $i)}', comma);
-      $pts: append($pts, '#{$o} #{$bot}', comma);
-    }
+    $pts: append($pts, '#{$n} #{_fj-y(4, $t, $c, $i)}', comma);
+    $pts: append($pts, '#{$o} #{_fj-y(4, $t, $c, $i)}', comma);
+    $pts: append($pts, '#{$o} #{$bot}', comma);
   }
-  // LEFT side, bottom → top
+  // LEFT side, bottom → top — teeth on rows 1 and 3, notches on 0, 2, 4
   @if $l == 'flat' {
     $pts: append($pts, '#{$ih} #{$bot}', comma);
     $pts: append($pts, '#{$ih} #{$top}', comma);
   } @else {
     $o: $i;
     $n: 'calc(#{$c} + #{$i})';
-    $pts: append($pts, '#{$o} #{$bot}', comma);
+    @if $t == 0px {
+      $pts: append($pts, '#{$n} #{$bot}', comma);
+    } @else {
+      $pts: append($pts, '#{$o} #{$bot}', comma);
+      $pts: append($pts, '#{$o} #{_fj-y(5, $t, $c, $i)}', comma);
+      $pts: append($pts, '#{$n} #{_fj-y(5, $t, $c, $i)}', comma);
+    }
+    $pts: append($pts, '#{$n} #{_fj-y(4, $t, $c, -$i)}', comma);
+    $pts: append($pts, '#{$o} #{_fj-y(4, $t, $c, -$i)}', comma);
     $pts: append($pts, '#{$o} #{_fj-y(3, $t, $c, $i)}', comma);
     $pts: append($pts, '#{$n} #{_fj-y(3, $t, $c, $i)}', comma);
     $pts: append($pts, '#{$n} #{_fj-y(2, $t, $c, -$i)}', comma);
@@ -2331,7 +2340,11 @@ $warning:   #F2C037;
   // glyphs dropped a size (16/15px → 14/13px). 32px less the 1px top lip
   // leaves 31px of content box, so a 24px chip keeps ~3.5px of air top and
   // bottom — the same proportion the 28px chip had in the 48px bar.
-  --nav-bar-h: 32px;
+  // ⭐ 37px since 2026-12-10 (user ask: "make the footer nav bar slightly
+  // higher. after adding another checkered floor, you reduced the tiles size
+  // and now they're too tiny"): five rows of 6px cells = a 30px interior, a
+  // 32px band, centred in the 36px content row on 2px of margin each side.
+  --nav-bar-h: 37px;
 
   // ⭐ THE FOOTER TRAIL'S HEIGHT — one number for THREE objects (2026-08-23
   // as a `.nav-bar`-scoped declaration for two; HERE since 2026-08-30, when
@@ -2388,7 +2401,9 @@ $warning:   #F2C037;
   // The mask-fit coupling above died with `.nav-frieze`; the ODD-parity rule
   // did not — the chips centre by flex in the bar's odd 31px row, and only an
   // odd chip lands there on whole pixels (3px of cream above and below at 25).
-  --nav-trail-h: 25px;
+  // ⭐ 30px since 2026-12-10 — five 6px rows (the bar went 32 → 37px). The
+  // parity rule now reads EVEN: an even chip in the even 36px row.
+  --nav-trail-h: 30px;
 
   // ⭐ THE CHIP HEIGHT — the trail's height less 2px, which was the band's
   // INTERIOR while the band had two 1px rules to be interior TO
@@ -2467,28 +2482,36 @@ $warning:   #F2C037;
   // 31px row. An even chip height puts the band on a half pixel.
   --nav-band-h: calc(var(--nav-chip-h) + 2px);
   // ⭐ THE FOOTER'S PUZZLE GRID (2026-12-08, mobile redesign T4): one checker
-  // cell = the band's interior / 4 (6.25px) — the step every inner piece
+  // cell = the band's interior / 5 (6px; / 4 = 6.25px until 2026-12-10) — the step every inner piece
   // moves by, the side of every tooth and notch (`foot-jig`), and the unit
   // every piece's width is a whole number of. `--nav-jig-t` = where the band's
   // row 0 starts below the bar's 31px content row (3px): the two bubbles
   // (chat, pins) stand that whole row and cut their puzzle side on the rows.
-  --nav-cell: calc((var(--nav-band-h) - 2px) / 4);
+  // ⭐ FIVE ROWS since 2026-12-10 (user ask): interior / 5 = 6px at the
+  // 30px interior (5px on the 25px one for an hour — "too tiny") — a whole
+  // pixel, so `crispEdges` never has to round.
+  --nav-cell: calc((var(--nav-band-h) - 2px) / 5);
   --nav-jig-t: calc((var(--nav-bar-h) - 1px - var(--nav-band-h)) / 2 + 1px);
   // The two bubbles' widths, in whole cells (desktop; the phone's below):
   // chat = 22 cells (137.5px — glyph 20 + queue 20 + the three-face bubble
   // + its puzzle column; 146px with a grip until this day), pins = 16 cells
   // (100px — glyph 20 + the three-pill bubble + its puzzle column; 113px
   // with a grip). `--chat-strip-w` / `--pins-strip-w` below point at them.
-  --nav-chat-cells: 22;
-  --nav-pins-cells: 16;
+  // ⭐ Re-counted on 2026-12-10 (five rows, 6px cells): pins 16 → 17 (102px;
+  // 100 before); chat 22 → 20 (120px) — the labeling queue left it for its
+  // own piece (`.nav-queue`, 6 cells) the same day. These are the DEFAULT
+  // widths: both bubbles stretch by their inner edge (`--nav-chat-extra` /
+  // `--nav-pins-extra`, whole cells, utils/trailSlider.js `startWallStretch`).
+  --nav-chat-cells: 20;
+  --nav-pins-cells: 17;
   // THE OUTLINES, as tokens — the header's way (`--jig-shape-4`): every
   // footer piece reads one of these (computed here, on `:root`, where
   // `--nav-cell` / `--nav-jig-t` live). `foot-jig` above has the grammar.
   //   piece  — the creation chips: both sides puzzle, the band's 4 rows;
   //            `-rim` the bold 2px edge, `-bevel` the 1px light inside it,
   //            `-rim-1` the phone's 1px edge;
-  //   chat   — the chat bubble: flat left, puzzle right, the whole row;
-  //   pins   — the pins bubble: puzzle left, flat right, the whole row;
+  //   chat   — the chat bubble: flat left, puzzle right, the band's rows;
+  //   pins   — the pins bubble: puzzle left, flat right, the band's rows;
   //            their `-rim`s draw the WHOLE outline, 1px (puzzle side alone
   //            until 2026-12-08 PM — user ask: borders on every footer
   //            button but the dashboard and identity sections).
@@ -2496,10 +2519,28 @@ $warning:   #F2C037;
   --foot-jig-piece-rim: #{foot-jig-ring(0px, 1.5px, 'jig', 'jig')}; // 2px until 2026-12-10 ("slightly thinner")
   --foot-jig-piece-bevel: #{foot-jig-ring(1.5px, 2.5px, 'jig', 'jig')};
   --foot-jig-piece-rim-1: #{foot-jig-ring(0px, 1px, 'jig', 'jig')};
-  --foot-jig-chat: #{foot-jig('flat', 'jig', 'band')};
-  --foot-jig-chat-rim: #{foot-jig-ring(0px, 1px, 'flat', 'jig', 'band')};
-  --foot-jig-pins: #{foot-jig('jig', 'flat', 'band')};
-  --foot-jig-pins-rim: #{foot-jig-ring(0px, 1px, 'jig', 'flat', 'band')};
+  // ⭐ INSIDE THE LIPS since 2026-12-10 (user ask: "put them inside the
+  // frieze bar lips, like the creation buttons"): the two bubbles are the
+  // band's five rows now, so they are cut at `$t: 0` as the chips are — and
+  // the same evening BOTH their sides are puzzle sides (user ask: "for both
+  // the chats section and the pinned items scroll sections, put them on both
+  // left and right shapes puzzle piece shape"), interlocking with the
+  // identity section's right side / the dashboard block's left side.
+  --foot-jig-chat: #{foot-jig('jig', 'jig')};
+  --foot-jig-chat-rim: #{foot-jig-ring(0px, 1px, 'jig', 'jig')};
+  --foot-jig-pins: #{foot-jig('jig', 'jig')};
+  --foot-jig-pins-rim: #{foot-jig-ring(0px, 1px, 'jig', 'jig')};
+  // THE END SECTIONS' INNER SIDES (2026-12-10, user ask: "for the identity
+  // and dashboard sections on the footer nav bar, make their inner-facing
+  // sides puzzle-piece like"): the identity section's RIGHT side, the
+  // dashboard block's LEFT side, cut on the band's rows (`'band'` — both
+  // stand the bar's whole content row, so the margins above and below the
+  // band stay straight). The `-rim`s are the puzzle side alone (the seam
+  // line those two sections drew as a 1px border until then).
+  --foot-jig-id: #{foot-jig('flat', 'jig', 'band')};
+  --foot-jig-id-rim: #{foot-jig-ring(0px, 1px, 'flat', 'jig', 'band', true)};
+  --foot-jig-dash: #{foot-jig('jig', 'flat', 'band')};
+  --foot-jig-dash-rim: #{foot-jig-ring(0px, 1px, 'jig', 'flat', 'band', true)};
   --nav-band-veil: #{rgba($grey-4, 0.6)};
   --nav-band-rule: var(--grey-6);
   // ⭐ THE CHECKER (2026-09-26, user ask: "help me creating a checkered svg
@@ -2553,7 +2594,9 @@ $warning:   #F2C037;
   // `$brown-2` of the 09-26 board) is retired with its squares.
   $nav-band-check-cream: #e9e7e1;
   $nav-band-check-line: $grey-5;
-  --nav-band-check: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 4 4%27 shape-rendering=%27crispEdges%27%3E%3Cpath fill=%27%23#{string.slice(meta.inspect($nav-band-check-cream), 2)}%27 d=%27M1 0h1v1H1zM3 0h1v1H3zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1zM3 2h1v1H3zM0 3h1v1H0zM2 3h1v1H2z%27/%3E%3Cpath fill=%27none%27 stroke=%27%23#{string.slice(meta.inspect($nav-band-check-line), 2)}%27 stroke-width=%27.16%27 d=%27M1.08 .08h.84v.84h-.84zM3.08 .08h.84v.84h-.84zM.08 1.08h.84v.84h-.84zM2.08 1.08h.84v.84h-.84zM1.08 2.08h.84v.84h-.84zM3.08 2.08h.84v.84h-.84zM.08 3.08h.84v.84h-.84zM2.08 3.08h.84v.84h-.84z%27/%3E%3Cpath fill=%27%23fff%27 fill-opacity=%27.38%27 d=%27M1.16 0.68h.68v.16h-.68zM3.16 0.68h.68v.16h-.68zM0.16 1.68h.68v.16h-.68zM2.16 1.68h.68v.16h-.68zM1.16 2.68h.68v.16h-.68zM3.16 2.68h.68v.16h-.68zM0.16 3.68h.68v.16h-.68zM2.16 3.68h.68v.16h-.68z%27/%3E%3C/svg%3E");
+  // ⭐ 2 × 5 since 2026-12-10 (FIVE rows): the band's height sets the tile's,
+  // two columns are the checker's horizontal period, so it repeats seamlessly.
+  --nav-band-check: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 2 5%27 shape-rendering=%27crispEdges%27%3E%3Cpath fill=%27%23#{string.slice(meta.inspect($nav-band-check-cream), 2)}%27 d=%27M1 0h1v1H1zM0 1h1v1H0zM1 2h1v1H1zM0 3h1v1H0zM1 4h1v1H1z%27/%3E%3Cpath fill=%27none%27 stroke=%27%23#{string.slice(meta.inspect($nav-band-check-line), 2)}%27 stroke-width=%27.16%27 d=%27M1.08 .08h.84v.84h-.84zM.08 1.08h.84v.84h-.84zM1.08 2.08h.84v.84h-.84zM.08 3.08h.84v.84h-.84zM1.08 4.08h.84v.84h-.84z%27/%3E%3Cpath fill=%27%23fff%27 fill-opacity=%27.38%27 d=%27M1.16 0.68h.68v.16h-.68zM0.16 1.68h.68v.16h-.68zM1.16 2.68h.68v.16h-.68zM0.16 3.68h.68v.16h-.68zM1.16 4.68h.68v.16h-.68z%27/%3E%3C/svg%3E");
   // ⭐ THE PAINT UNDER THE OPEN SQUARES (2026-11-16, NavigationBar.vue
   // `.nav-band-paint`): each square wears a creation button's contrast,
   // mixed toward black by this much (user ask that evening: "use a darker
@@ -3099,7 +3142,8 @@ $warning:   #F2C037;
   // chip's `grip 6 · rule 19` to the pixel) and for the lane's two horizontal
   // shoulders: 1 + 20 head + 2 + 68 lane + 2 + 1 + 2 + 11 + 5 + 1 = 113.
   // Three pills still in view; `.nav-right`'s reserve follows the dial.
-  --pins-strip-w: calc(var(--nav-cell) * var(--nav-pins-cells)); // 2026-12-08 (T4): whole cells, no grip — 113px until then
+  // + the cells its left edge was stretched by (2026-12-10, `--nav-pins-extra`)
+  --pins-strip-w: calc(var(--nav-cell) * (var(--nav-pins-cells) + var(--nav-pins-extra, 0))); // 2026-12-08 (T4): whole cells, no grip — 113px until then
   // ⭐ THE CHAT STRIP (2026-10-31, user ask: the chat button's "style match
   // the same as the pinned elements window … the same height as the pinned
   // one … an inner bubble scroll but with profile pics of the most recent
@@ -3114,7 +3158,8 @@ $warning:   #F2C037;
   // in the well, not on the next face or under the rim. Three faces in
   // view; the rest scroll, newest first from the left. Desktop only — a
   // phone draws the head alone (NavigationBar's ≤600px block).
-  --chat-strip-w: calc(var(--nav-cell) * var(--nav-chat-cells)); // 2026-12-08 (T4): whole cells, no grip — 146px until then
+  // + the cells its right edge was stretched by (2026-12-10, `--nav-chat-extra`)
+  --chat-strip-w: calc(var(--nav-cell) * (var(--nav-chat-cells) + var(--nav-chat-extra, 0))); // 2026-12-08 (T4): whole cells, no grip — 146px until then
   // ⭐ THE PHONE'S STRIP WIDTH (2026-09-23, user ask: on mobile the pin
   // section should "match the style of the pin Bubble on desktop mode and show
   // only the last pinned item inside a Bubble", and the stack section come
@@ -3251,7 +3296,9 @@ $warning:   #F2C037;
 // On `:root`, because that is where the dial lives — a component-level
 // override would not reach the strip.
 @media (min-width: 1024px) {
-  :root { --nav-id-w: 140px; }
+  // 156px since 2026-12-10 (the denser chip: 3 pad + 30 face + 4 gap + the
+  // column + the 6px puzzle column + 5 air; its 12px name and 16px seats)
+  :root { --nav-id-w: 156px; }
 }
 
 // The pins strip parks to ONE bubble on a phone (2026-09-23) — see
@@ -3263,7 +3310,7 @@ $warning:   #F2C037;
   // ⭐ 2026-12-08 (T4): both phone bubbles are nine cells (56.25px) — the
   // glyph, a one-face bubble and the puzzle column — and the creation row
   // between them is packed to the cell by NavigationBar (`phoneFit`).
-  :root { --strip-phone-w: calc(var(--nav-cell) * 9); }
+  :root { --strip-phone-w: calc(var(--nav-cell) * 9); } // 9 cells: 54px on the 6px cell (2026-12-10)
 }
 
 // The thumb's lights (2026-11-03) — 20px dots fit every window head on a

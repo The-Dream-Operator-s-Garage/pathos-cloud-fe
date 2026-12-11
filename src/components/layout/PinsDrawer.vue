@@ -74,6 +74,12 @@
          on both layouts now — the footer puzzle row's RIGHT wall
          (utils/trailSlider.js) — and its left side is cut to the footer
          jig (the style block). -->
+    <!-- ⭐ THE STRETCH EDGE (2026-12-10, user ask — ChatStrip's, mirrored on
+         "the dashboard-pinned_items scenario"): the parked strip's LEFT
+         puzzle column drags its left edge outward square by square, pushing
+         and then sticking to the pieces it meets (utils/trailSlider.js
+         `startWallStretch('pins')`). Parked + desktop only. -->
+    <span v-if="win.minimized && !windows.isMobile" class="pins-stretch" title="Drag to lengthen the pins bubble" @pointerdown="onStretch" @click.stop @mouseenter="onStretchEnter" @mouseleave="onStretchLeave" />
     <!-- THE THIN HEADER (2026-09-06 PM) — StackPanel's, on the pins: the
          house traffic cluster (red + yellow park — this widget is never
          closed; green = full height), the name, and at the right the door
@@ -225,6 +231,7 @@
 
 <script>
 import { defineComponent, ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { startWallStretch } from 'src/utils/trailSlider'
 import { useRouter, useRoute } from 'vue-router'
 import { useWindowsStore } from 'src/stores/windows'
 import { pinService } from 'src/services/pin.service'
@@ -428,8 +435,12 @@ export default defineComponent({
         hoverTimer = null
       }
     }
+    // The stretch edge never opens the panel: resting on it, or dragging it
+    // (2026-12-10), holds the hover off; leaving it for the strip re-arms.
+    let onEdge = false
+    let stretching = false
     const armHover = () => {
-      if (hoverTimer) return
+      if (hoverTimer || onEdge || stretching) return
       hoverTimer = setTimeout(() => { hoverTimer = null; windows.restorePanel('pins') }, 150)
     }
     const onHoverEnter = (e) => {
@@ -547,7 +558,17 @@ export default defineComponent({
       return windows.isMobile && !windows.flyoutUp ? EDGE_Z_UNDER : EDGE_Z_OPEN
     })
 
-    return { win, windows, pins, listPins, shownPins, summaries, loading, copiedId, listEl, kindKeyOf, hashOf, isCurrent, openPin, onHoverEnter, onHoverLeave, clearHover, toggleMax, railTitle, onUnpin, onCopy, onHistory, openSkeleton, skeletonOpening, pinnable, isCurrentPinned, onTack, zIndex, rootEl }
+    const onStretchEnter = () => { onEdge = true; clearHover() }
+    const onStretchLeave = () => { onEdge = false; if (!stretching && win.value.minimized && !windows.isMobile) armHover() }
+    const onStretch = (e) => {
+      clearHover()
+      if (!startWallStretch('pins', e)) return
+      stretching = true
+      const done = () => { stretching = false; window.removeEventListener('pointerup', done, true); window.removeEventListener('pointercancel', done, true) }
+      window.addEventListener('pointerup', done, true)
+      window.addEventListener('pointercancel', done, true)
+    }
+    return { onStretch, onStretchEnter, onStretchLeave, win, windows, pins, listPins, shownPins, summaries, loading, copiedId, listEl, kindKeyOf, hashOf, isCurrent, openPin, onHoverEnter, onHoverLeave, clearHover, toggleMax, railTitle, onUnpin, onCopy, onHistory, openSkeleton, skeletonOpening, pinnable, isCurrentPinned, onTack, zIndex, rootEl }
   }
 })
 </script>
@@ -578,7 +599,9 @@ export default defineComponent({
   left: auto;
   // + the board's sub-cell remainder `.nav-end` carries (2026-12-08, T4 —
   // NavigationBar `fitGrid`), so the strip stays glued to that block
-  right: calc(var(--nav-dash-w) + var(--nav-fit-rem, 0px));
+  // − one cell since 2026-12-10: its RIGHT side is a puzzle side too, its
+  // teeth one cell into the dashboard block's left notches
+  right: calc(var(--nav-dash-w) + var(--nav-fit-rem, 0px) - var(--nav-cell));
   border-bottom: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -641,8 +664,12 @@ export default defineComponent({
     // it, so the two strips reflect each other across the bar.
     flex-direction: row-reverse;
     align-items: center;
-    height: calc(var(--nav-bar-h) - 1px);
-    bottom: 0;
+    // ⭐ INSIDE THE LIPS (2026-12-10, user ask: "put them inside the frieze
+    // bar lips, like the creation buttons"): the band's interior — 30px,
+    // five 6px rows — standing on its bottom lip, `--nav-jig-t` (3px) up from
+    // the bar's floor; the whole 31px content row at `bottom: 0` until then.
+    height: calc(var(--nav-band-h) - 2px);
+    bottom: var(--nav-jig-t);
     width: var(--pins-strip-w); // three pills + glyph (2026-09-03; --stack-w until then) + the grip zone and the bubble's two shoulders (2026-09-26: 113px)
     // The guard the stack's 48vw cap is, mirrored: never into the docks'
     // left half — moot at `--stack-w` 240px, stated for the day the dial
@@ -654,12 +681,13 @@ export default defineComponent({
     // ⭐ GLUED + CUT (2026-12-08, T4): no verticals of its own — the
     // dashboard block's hairline is the seam on the right — and the LEFT
     // side is the footer jig (`foot-jig`, _tokens.scss), ChatStrip's right
-    // side mirrored: teeth on rows 1 and 3, the band's margins standing out.
+    // side mirrored: teeth on rows 1 and 3, notches on 0, 2 and 4.
     // The head keeps out of the puzzle column (`padding-left`). ⭐ OUTLINED
     // (2026-12-08 PM — ChatStrip's note): the `::after` line runs the whole
     // outline in brown-7 (a brown-3 hairline on the cut alone until then).
     border: 0;
     padding-left: calc(var(--nav-cell) + 1px);
+    padding-right: calc(var(--nav-cell) + 1px); // the right puzzle column (2026-12-10)
     clip-path: var(--foot-jig-pins);
     &::after {
       content: '';
@@ -668,8 +696,26 @@ export default defineComponent({
       pointer-events: none;
       background: var(--brown-7);
       clip-path: var(--foot-jig-pins-rim);
+      // ONE LINE PER JOINT (2026-12-10): the dashboard block's seam draws
+      // the right joint, so this outline stops before the right column
+      mask: linear-gradient(to left, transparent calc(var(--nav-cell) + 1px), #000 0);
     }
   }
+}
+
+// The stretch edge — the parked strip's left puzzle column (ChatStrip's
+// `.chat-strip__stretch`, mirrored).
+.pins-stretch {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  // two cells: the puzzle column is notched on alternate rows (a press
+  // there would fall through), so the empty pad beside it is handle too
+  width: calc(2 * var(--nav-cell));
+  cursor: ew-resize;
+  touch-action: none;
 }
 
 // Header bar at the BOTTOM of the expanded panel, sharing the plaque with no
@@ -863,7 +909,7 @@ export default defineComponent({
     // so the two bars sat at different heights on the same row; the same ask
     // that thinned them ("make sure both item's style and color are
     // consistent") is what put them back in step. Move them together.
-    --side-item-h: 21px;
+    --side-item-h: 22px; // inside the lips (2026-12-10): 1 + 1 + 2 + 22 + 2 + 1 + 1 = the 30px interior
     // The tile's LINE, one structural ink in both strips (SidePanelItem's
     // dial). The kind colour keeps the glyph and the current tile's fill.
     --side-item-rim: var(--grey-6);
@@ -899,7 +945,7 @@ export default defineComponent({
     // left to right on desktop, the strip is now:
     //   1 rim · 20 head · 2 · 68 lane · 2 · 1 hairline · 19 grip zone · 1 rim
     // = `--pins-strip-w` 113 (90 until this day); three pills still in view.
-    margin: var(--strip-shoulder);
+    margin: 1px var(--strip-shoulder); // 1px top and bottom inside the lips (2026-12-10)
     background: var(--strip-well);
     border: 1px solid var(--strip-rule);
     border-radius: var(--strip-lane-radius);

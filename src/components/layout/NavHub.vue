@@ -280,9 +280,9 @@ export default defineComponent({
   --ear-mount-r: calc(var(--hub-d) / 2 + var(--hub-mount-pad));
   position: absolute;
   z-index: 1;
-  bottom: calc(var(--hub-foot) + var(--hub-d) / 2 - var(--hub-mount-base) + var(--nav-bar-h, 32px) - 1px - var(--nav-jig-t, 3px) - 4 * var(--nav-cell, 6.25px));
-  width: calc(var(--nav-cell, 6.25px) + var(--hub-line));
-  height: calc(4 * var(--nav-cell, 6.25px));
+  bottom: calc(var(--hub-foot) + var(--hub-d) / 2 - var(--hub-mount-base) + var(--nav-bar-h, 32px) - 1px - var(--nav-jig-t, 3px) - 5 * var(--nav-cell, 6px));
+  width: calc(var(--nav-cell, 6px) + var(--hub-line));
+  height: calc(5 * var(--nav-cell, 6px)); // FIVE rows since 2026-12-10
   background: var(--hub-rim);
   pointer-events: none;
   &::before {
@@ -293,14 +293,16 @@ export default defineComponent({
   }
 }
 .nav-hub__ear--l {
-  left: calc(50% - var(--ear-mount-r) - var(--nav-cell, 6.25px));
-  clip-path: polygon(100% 25%, 0 25%, 0 50%, 100% 50%, 100% 75%, 0 75%, 0 100%, 100% 100%);
-  &::before { clip-path: polygon(100% calc(25% + var(--hub-line)), var(--hub-line) calc(25% + var(--hub-line)), var(--hub-line) calc(50% - var(--hub-line)), 100% calc(50% - var(--hub-line)), 100% calc(75% + var(--hub-line)), var(--hub-line) calc(75% + var(--hub-line)), var(--hub-line) calc(100% - var(--hub-line)), 100% calc(100% - var(--hub-line))); }
+  left: calc(50% - var(--ear-mount-r) - var(--nav-cell, 6px));
+  // teeth on rows 1 and 3 of five (2026-12-10)
+  clip-path: polygon(100% 20%, 0 20%, 0 40%, 100% 40%, 100% 60%, 0 60%, 0 80%, 100% 80%);
+  &::before { clip-path: polygon(100% calc(20% + var(--hub-line)), var(--hub-line) calc(20% + var(--hub-line)), var(--hub-line) calc(40% - var(--hub-line)), 100% calc(40% - var(--hub-line)), 100% calc(60% + var(--hub-line)), var(--hub-line) calc(60% + var(--hub-line)), var(--hub-line) calc(80% - var(--hub-line)), 100% calc(80% - var(--hub-line))); }
 }
 .nav-hub__ear--r {
   left: calc(50% + var(--ear-mount-r) - var(--hub-line));
-  clip-path: polygon(0 0, 100% 0, 100% 25%, 0 25%, 0 50%, 100% 50%, 100% 75%, 0 75%);
-  &::before { clip-path: polygon(0 var(--hub-line), calc(100% - var(--hub-line)) var(--hub-line), calc(100% - var(--hub-line)) calc(25% - var(--hub-line)), 0 calc(25% - var(--hub-line)), 0 calc(50% + var(--hub-line)), calc(100% - var(--hub-line)) calc(50% + var(--hub-line)), calc(100% - var(--hub-line)) calc(75% - var(--hub-line)), 0 calc(75% - var(--hub-line))); }
+  // teeth on rows 0, 2 and 4 of five (2026-12-10)
+  clip-path: polygon(0 0, 100% 0, 100% 20%, 0 20%, 0 40%, 100% 40%, 100% 60%, 0 60%, 0 80%, 100% 80%, 100% 100%, 0 100%);
+  &::before { clip-path: polygon(0 var(--hub-line), calc(100% - var(--hub-line)) var(--hub-line), calc(100% - var(--hub-line)) calc(20% - var(--hub-line)), 0 calc(20% - var(--hub-line)), 0 calc(40% + var(--hub-line)), calc(100% - var(--hub-line)) calc(40% + var(--hub-line)), calc(100% - var(--hub-line)) calc(60% - var(--hub-line)), 0 calc(60% - var(--hub-line)), 0 calc(80% + var(--hub-line)), calc(100% - var(--hub-line)) calc(80% + var(--hub-line)), calc(100% - var(--hub-line)) calc(100% - var(--hub-line)), 0 calc(100% - var(--hub-line))); }
 }
 
 .nav-hub__grip {

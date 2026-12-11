@@ -35,7 +35,7 @@
     @click="identity.toggle()"
   >
     <span class="identity-chip__facebox">
-      <EntityAvatar :entity="user" :size="24" />
+      <EntityAvatar :entity="user" :size="faceSize" />
       <!-- The mask chip floats on the avatar's corner exactly as it did in
            the drawer: acting as an alter-ego must read in the collapsed
            (avatar-only) state too. -->
@@ -70,8 +70,8 @@
           :class="{ 'is-active': !!identity.actingOrg && identity.actingOrg.id === b.org.id }"
           :title="roleBadgeTitle(b.org, b) + (identity.actingOrg && identity.actingOrg.id === b.org.id ? ' — the seat you occupy' : '')"
         >
-          <OrgLogoChip :org="b.org" :size="12" :link="false" />
-          <q-icon :name="roleBadgeGlyph(b)" size="10px" class="identity-chip__badge-glyph" />
+          <OrgLogoChip :org="b.org" :size="14" :link="false" />
+          <q-icon :name="roleBadgeGlyph(b)" size="12px" class="identity-chip__badge-glyph" />
         </span>
       </span>
     </span>
@@ -79,7 +79,7 @@
 </template>
 
 <script>
-import { defineComponent, computed, onMounted, watch } from 'vue'
+import { defineComponent, computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useAuthStore } from 'src/stores/auth'
 import { useIdentityStore } from 'src/stores/identity'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
@@ -115,7 +115,18 @@ export default defineComponent({
     onMounted(() => { if (auth.isAuthenticated) identity.load() })
     watch(() => auth.entityId, (id) => { if (id) identity.load(true) })
 
-    return { identity, user, isAlterEgo, name, tooltip, roleBadgeGlyph, roleBadgeTitle }
+    // The face: 30px beside the name column (≥1024px, the desktop gate the
+    // column opens on), 26px alone in the phone/tablet cell (2026-12-10;
+    // 24 everywhere until then).
+    const DESK_MQ = '(min-width: 1024px)'
+    const mq = typeof window !== 'undefined' ? window.matchMedia(DESK_MQ) : null
+    const wide = ref(!!(mq && mq.matches))
+    const onMq = (e) => { wide.value = e.matches }
+    if (mq) mq.addEventListener('change', onMq)
+    onBeforeUnmount(() => { if (mq) mq.removeEventListener('change', onMq) })
+    const faceSize = computed(() => (wide.value ? 30 : 26))
+
+    return { identity, user, isAlterEgo, name, tooltip, roleBadgeGlyph, roleBadgeTitle, faceSize }
   }
 })
 </script>
@@ -139,7 +150,9 @@ export default defineComponent({
   // 21px glyph in at the other end. A picture, and the air around it.
   justify-content: center;
   gap: 0;
-  padding: 0;
+  // the right puzzle column (2026-12-10) — the chip fills the slot, teeth
+  // and all, and keeps its face out of the column
+  padding: 0 var(--nav-cell) 0 0;
   border: none;
   // ⭐ THE VEIL (2026-09-22 PM4, user ask): the identity window's coat — the
   // entity family's pale at 40% over the bar's light-cream sheet — so the
@@ -225,9 +238,9 @@ export default defineComponent({
 // bar's display face at 10px, one line, ellipsis. grey-9: the bar's ink.
 .identity-chip__name {
   font-family: var(--font-display, inherit);
-  font-size: 10px;
+  font-size: 12px; // 10 → 12 (2026-12-10, "denser … so the profile pic and the name font and the orgs sub profiles can be bigger")
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.2;
   letter-spacing: 0.02em;
   color: var(--entity-ink, #263238); // the entity family's ink (blue-grey-10)
   white-space: nowrap;
@@ -240,9 +253,13 @@ export default defineComponent({
   display: flex;
   align-items: center;
   gap: 3px;
-  height: 14px;
+  height: 16px;
   min-width: 0;
   overflow: hidden;
+  // whole seats only (2026-12-10): a seat that would be cut by the cell's
+  // edge wraps onto the hidden second line instead of showing a sliver
+  flex-wrap: wrap;
+  row-gap: 4px;
   flex: 0 0 auto;
 }
 // ONE SEAT — `.post-square__seat` restated (2026-09-22 PM; was a 17px pill
@@ -252,7 +269,7 @@ export default defineComponent({
 // the role's glyph in the entity family's accent. `is-active` = the seat
 // the user OCCUPIES (the acting org): the accent on the rim.
 .identity-chip__badge {
-  --seat-h: 14px;
+  --seat-h: 16px; // 14 → 16 (2026-12-10)
   display: inline-flex;
   align-items: center;
   gap: 1px;
@@ -274,10 +291,16 @@ export default defineComponent({
 // DESKTOP: the face moves to the cell's left edge and the column stands
 // beside it. The same 1024px gate NavigationBar's labels open on.
 @media (min-width: 1024px) {
+  // ⭐ DENSER (2026-12-10, user ask: "make it denser by reducing outer
+  // padding of its inner elements so the profile pic and the name font and
+  // the orgs sub profiles can be bigger. Also add some padding on the inner
+  // right side. it is too close from the puzzle edge now"): 3px outside the
+  // 30px face (5 around a 24 until then), a 4px gap, and on the right the
+  // puzzle column + 5px of air before the notches.
   .identity-chip {
     justify-content: flex-start;
     gap: 4px;
-    padding: 0 4px 0 5px;
+    padding: 0 calc(var(--nav-cell) + 5px) 0 3px;
   }
   .identity-chip__lines { display: flex; }
 }

@@ -39,23 +39,8 @@
          on both layouts — the footer puzzle row's left wall — so the slider
          handle that led it (`.strip-grip`, `grip-down`) is gone. Its right
          side is cut to the footer jig (`foot-jig`, the style block). -->
-    <button
-      type="button"
-      class="chat-strip__head chat-btn"
-      title="Chats — private conversations"
-      @click.stop="$emit('toggle')"
-    >
-      <q-icon name="forum" class="chat-strip__glyph" />
-      <q-badge
-        v-if="events.unreadCount > 0 && !(windows.isMobile && shown.length)"
-        floating color="amber-9" text-color="black"
-        class="chat-unread-badge"
-      >{{ events.unreadCount }}</q-badge>
-    </button>
-    <!-- THE QUEUE HEAD (2026-12-04) — the labeling queue's button, a second
-         20px head beside the chat glyph (LabelQueueButton.vue). It swallows
-         its own clicks; `--chat-strip-w` carries its 20px. -->
-    <LabelQueueButton />
+    <!-- (THE QUEUE HEAD stood here 2026-12-04 → 12-10: the labeling queue
+         is its own puzzle piece now, `.nav-queue` in NavigationBar.) -->
     <!-- THE BUBBLE — the most recent conversations, newest at the left, one
          face each (the first OTHER seat's, ChatDock's row law: a group shows
          its first peer). Each face wears a count chip: AMBER with the unread
@@ -72,7 +57,7 @@
         :title="faceTitle(c)"
         @click.stop="$emit('open-chat', c.id)"
       >
-        <EntityAvatar :entity="peerOf(c)" :id="peerOf(c) ? null : c.owner_id" :size="21" />
+        <EntityAvatar :entity="peerOf(c)" :id="peerOf(c) ? null : c.owner_id" :size="22" />
         <span
           v-if="countOf(c)"
           class="chat-strip__count mono"
@@ -80,6 +65,29 @@
         >{{ countOf(c) }}</span>
       </button>
     </div>
+    <!-- ⭐ THE HEAD STANDS AT THE RIGHT END (2026-12-10, user ask: "put the
+         chat icon on the right side of the button instead of the left"):
+         the bubble first, the glyph after it, then the puzzle column. -->
+    <button
+      type="button"
+      class="chat-strip__head chat-btn"
+      title="Chats — private conversations"
+      @click.stop="$emit('toggle')"
+    >
+      <q-icon name="forum" class="chat-strip__glyph" />
+      <q-badge
+        v-if="events.unreadCount > 0 && !(windows.isMobile && shown.length)"
+        floating color="amber-9" text-color="black"
+        class="chat-unread-badge"
+      >{{ events.unreadCount }}</q-badge>
+    </button>
+    <!-- ⭐ THE STRETCH EDGE (2026-12-10, user ask: "if i click on the right
+         edge of the chats section, i should be able to extend the length of
+         the chat section, square by square as long as i keep dragging the
+         edge. if i stop at another button, it sticks to it too and i start
+         dragging everything together"): the right puzzle column is the
+         handle — utils/trailSlider.js `startWallStretch('chat')`. -->
+    <span class="chat-strip__stretch" title="Drag to lengthen the chat bubble" @pointerdown="onStretch" @click.stop />
   </div>
 </template>
 
@@ -89,8 +97,8 @@ import { useChatStore } from 'src/stores/chat'
 import { useEventsStore } from 'src/stores/events'
 import { useAuthStore } from 'src/stores/auth'
 import { useWindowsStore } from 'src/stores/windows'
+import { startWallStretch } from 'src/utils/trailSlider'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
-import LabelQueueButton from 'src/components/labels/LabelQueueButton.vue'
 
 // How many conversations the bubble holds (three in view, the rest a scroll).
 const RECENT = 12
@@ -100,7 +108,7 @@ const CHAT_KINDS = ['chat.message', 'poll.minted', 'poll.decided', 'org.invite']
 
 export default defineComponent({
   name: 'ChatStrip',
-  components: { EntityAvatar, LabelQueueButton },
+  components: { EntityAvatar },
   props: {
     // The chat window is up (NavigationBar's `chatExpanded`).
     active: { type: Boolean, default: false }
@@ -155,7 +163,9 @@ export default defineComponent({
     watch(() => props.active, (up, was) => { if (was && !up) refresh() })
     watch(() => auth.entityId, refresh)
 
-    return { chat, events, windows, laneEl, recent, shown, peerOf, unreadOf, countOf, faceTitle, onWheel }
+    const onStretch = (e) => { startWallStretch('chat', e) }
+
+    return { chat, events, windows, laneEl, recent, shown, peerOf, unreadOf, countOf, faceTitle, onWheel, onStretch }
   }
 })
 </script>
@@ -172,15 +182,19 @@ export default defineComponent({
   // verticals only, square, no cast.
   flex: 0 0 var(--chat-strip-w);
   width: var(--chat-strip-w);
-  align-self: stretch;
+  // ⭐ INSIDE THE LIPS (2026-12-10, user ask: "put them inside the frieze
+  // bar lips, like the creation buttons" — it stood the bar's whole 31px
+  // row until then): the band's interior, 30px = five 6px rows, centred on the
+  // row like every creation chip, so its puzzle sides are cut at `$t: 0`.
+  align-self: center;
+  height: calc(var(--nav-band-h) - 2px);
   display: flex;
   align-items: center;
   background: var(--strip-coat);
   // ⭐ GLUED + CUT (2026-12-08, T4): no verticals of its own — the identity
   // section's hairline is the seam on the left, and the RIGHT side is the
   // footer jig (`foot-jig`, _tokens.scss): a square wave of one checker
-  // cell on the band's four rows, its teeth on rows 0 and 2, the margins
-  // above and below the band standing out (row 3's notch a closed hole).
+  // cell on the band's five rows, its teeth on rows 0, 2 and 4.
   // The bubble keeps out of the puzzle column (`padding-right`).
   // ⭐ OUTLINED (2026-12-08 PM, user ask: "paint borders on all the other
   // buttons on the footerbar, except the dashboard and identity sections"):
@@ -189,6 +203,11 @@ export default defineComponent({
   // contrast register (it was a brown-3 hairline on the puzzle side alone).
   position: relative;
   border: 0;
+  // ⭐ BOTH SIDES PUZZLE (2026-12-10): the left side's teeth (rows 1, 3)
+  // reach one cell INTO the identity section's right column, whose notches
+  // take them — so the box starts one cell left of the identity's edge.
+  margin-left: calc(-1 * var(--nav-cell));
+  padding-left: calc(var(--nav-cell) + 1px);
   padding-right: calc(var(--nav-cell) + 1px);
   clip-path: var(--foot-jig-chat);
   cursor: pointer;
@@ -199,7 +218,28 @@ export default defineComponent({
     pointer-events: none;
     background: var(--brown-7);
     clip-path: var(--foot-jig-chat-rim);
+    // ONE LINE PER JOINT (2026-12-10): the identity section's seam draws the
+    // left joint, so this outline starts past the left puzzle column
+    mask: linear-gradient(to right, transparent calc(var(--nav-cell) + 1px), #000 0);
   }
+}
+
+// The stretch edge: the right puzzle column, over everything, a resize
+// cursor. Desktop only (the phone row is packed; no stretching there).
+.chat-strip__stretch {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  // two cells: the puzzle column is notched on alternate rows (a press
+  // there would fall through), so the empty pad beside it is handle too
+  width: calc(2 * var(--nav-cell));
+  cursor: ew-resize;
+  touch-action: none;
+}
+@media (max-width: 600px) {
+  .chat-strip__stretch { display: none; }
 }
 
 // The head glyph's seat — the pins' 20px `.pins-side-head`, a button here.
@@ -241,10 +281,11 @@ export default defineComponent({
 }
 
 // THE BUBBLE — PinsDrawer's `.pins-list.is-parked`, number for number: the
-// `--strip-well` floor under its `--strip-rule` rim, `--strip-shoulder` of
-// coat on all four sides, all four corners at `--strip-lane-radius`, the
-// 31px row zero-sum (2 shoulder + 1 rim + 2 pad + 21 face + 2 pad + 1 rim +
-// 2 shoulder). Only the horizontal rhythm differs — 5px gaps and a 4px
+// `--strip-well` floor under its `--strip-rule` rim, all four corners at
+// `--strip-lane-radius`. ⭐ INSIDE THE LIPS (2026-12-10) the strip is 30px,
+// zero-sum: 1 shoulder + 1 rim + 2 pad + 22 face + 2 pad + 1 rim + 1
+// shoulder (2 / 2 / 21 on the 31px row until then); `--strip-shoulder`
+// stays the side shoulder. Only the horizontal rhythm differs — 5px gaps and a 4px
 // right pad where the pins' are 2 / 1, the room each count chip hangs into
 // (`--chat-strip-w` carries the sum).
 .chat-strip__lane {
@@ -254,8 +295,8 @@ export default defineComponent({
   display: flex;
   align-items: center;
   gap: 5px;
-  height: calc(21px + 2 * 2px + 2px);
-  margin: var(--strip-shoulder);
+  height: calc(22px + 2 * 2px + 2px);
+  margin: 1px var(--strip-shoulder);
   padding: 2px 4px 2px 2px;
   background: var(--strip-well);
   border: 1px solid var(--strip-rule);
@@ -270,9 +311,9 @@ export default defineComponent({
 // ONE curve — the tile and the well round alike (2026-09-06's law).
 .chat-strip__face {
   position: relative;
-  flex: 0 0 21px;
-  width: 21px;
-  height: 21px;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -297,7 +338,7 @@ export default defineComponent({
 // amber with black ink for what is new.
 .chat-strip__count {
   position: absolute;
-  top: -2px;
+  top: -2px; // into the 2px pad, never past the well's top edge
   right: -4px;
   min-width: 11px;
   height: 10px;
@@ -340,5 +381,7 @@ export default defineComponent({
     flex: 0 0 auto;
     padding: 2px;
   }
+  // the pad that faced the old left head now faces the identity notches
+  .chat-strip { padding-left: var(--nav-cell); padding-right: var(--nav-cell); }
 }
 </style>
