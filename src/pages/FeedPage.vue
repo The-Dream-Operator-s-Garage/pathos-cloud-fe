@@ -629,11 +629,34 @@ export default defineComponent({
 // `dvh` tracks the viewport actually shown. The `vh` line stays as the
 // fallback for engines without `dvh`; desktop and the Playwright emulator
 // have no toolbar, so they measure the same either way (why no witness saw it).
+// ⭐ 2026-12-11 — THE COLUMN RUNS BEHIND BOTH CHECKERS (user ask: "make the
+// feed container extend behind the header and footer bars checkered grids.
+// keep talavero's board working between the header and footer inner-facing
+// lips"). The page box grows by the top rail's own height upward and by the
+// footer's downward (`--feed-under-t` / `--feed-under-b`, negative margins of
+// the same size, so the document's height still equals the window's — the
+// arithmetic two notes down), and the feed container fills it: the cards
+// scroll on under the rail's and the footer's open checker squares. The
+// paint order is untouched (container 3001 under the footer's 3110 and the
+// rail's 3125) — the bars' cream lips cover it, their open squares show it.
+// What stays BETWEEN the lips: the stream's well pads its first and last
+// card clear of both bars and Talavero's board travels only between them
+// (FeedStream publishes the measured overlaps as `--feed-under-t/-b-px`),
+// and the side viewer keeps its old span (margins below).
 .feed-page {
-  height: calc(100vh - var(--nav-footer-h) - var(--top-chrome-h, var(--media-tabs-h, 0px))); // ⭐ 2026-10-08: the rail slides — its bottom line, not its height
-  height: calc(100dvh - var(--nav-footer-h) - var(--top-chrome-h, var(--media-tabs-h, 0px)));
+  --feed-under-t: var(--media-tabs-h, 0px);
+  --feed-under-b: var(--nav-footer-h);
+  height: calc(100vh - var(--nav-footer-h) - var(--top-chrome-h, var(--media-tabs-h, 0px)) + var(--feed-under-t) + var(--feed-under-b)); // ⭐ 2026-10-08: the rail slides — its bottom line, not its height
+  height: calc(100dvh - var(--nav-footer-h) - var(--top-chrome-h, var(--media-tabs-h, 0px)) + var(--feed-under-t) + var(--feed-under-b));
+  margin-top: calc(-1 * var(--feed-under-t));
+  margin-bottom: calc(-1 * var(--feed-under-b));
   padding: 0;
   overflow: hidden;
+}
+// The side viewer does not run under the bars: it keeps the span between them.
+.feed-track > .side-viewer {
+  margin-top: var(--feed-under-t);
+  margin-bottom: var(--feed-under-b);
 }
 
 // ── ⚠ THE DESKTOP GROWTH BLOCK IS GONE AGAIN (2026-09-05, user ask: "make

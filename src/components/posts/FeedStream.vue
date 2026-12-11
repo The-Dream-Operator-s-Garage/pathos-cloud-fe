@@ -2147,8 +2147,36 @@ export default defineComponent({
     // the glimpse — the card shrank, the observer re-measured, and it fell
     // to 0 within a few frames. Embeds read their host's box instead (the
     // EMBED'S CEILING rule in the stylesheet).
+    // ⭐ 2026-12-11 — THE WELL RUNS UNDER BOTH BARS (FeedPage's `.feed-page`
+    // note has the ask): how far the top rail and the footer actually overlap
+    // this well, MEASURED off their boxes (the rail slides; a page that does
+    // not extend measures 0 and nothing changes). Published on the pane in px
+    // as `--feed-under-t-px` / `--feed-under-b-px`: the well pads its first
+    // and last card clear of the bars with them, Talavero's board (FeedHeadBox)
+    // clamps its travel to the span between the two inner lips with them, and
+    // `--feed-well-h` below is the VISIBLE height — the overlaps taken off —
+    // so the expanded card still fits between the lips.
+    const underlap = (el) => {
+      if (!el || props.embedItem || typeof document === 'undefined') return { t: 0, b: 0 }
+      const r = el.getBoundingClientRect()
+      const rail = document.querySelector('.media-tabs')
+      const foot = document.querySelector('.nav-footer')
+      const t = rail ? Math.max(0, Math.round(rail.getBoundingClientRect().bottom - r.top)) : 0
+      const b = foot ? Math.max(0, Math.round(r.bottom - foot.getBoundingClientRect().top)) : 0
+      return { t, b }
+    }
     const publishWellH = (el) => {
-      if (el && !props.embedItem) el.style.setProperty('--feed-well-h', `${el.clientHeight}px`)
+      if (!el || props.embedItem) return
+      const u = underlap(el)
+      const pane = el.parentElement
+      if (pane && (pane.__under?.t !== u.t || pane.__under?.b !== u.b)) {
+        pane.__under = u
+        pane.style.setProperty('--feed-under-t-px', `${u.t}px`)
+        pane.style.setProperty('--feed-under-b-px', `${u.b}px`)
+        // the board re-clamps on this (its own observers cannot see a style change)
+        pane.dispatchEvent(new CustomEvent('feed-underlap'))
+      }
+      el.style.setProperty('--feed-well-h', `${Math.max(0, el.clientHeight - u.t - u.b)}px`)
     }
     onMounted(() => {
       if (!streamEl.value || typeof ResizeObserver === 'undefined') return
@@ -4782,6 +4810,12 @@ export default defineComponent({
   // back; top and bottom untouched. `.feed-stream` narrows with it, so
   // `--post-square-max` (and the 1.5× ceiling) follow on their own.
   padding: 6px 8px calc(var(--fhead-h, 120px) + 18px + var(--frieze-h) + 8px);
+  // ⭐ 2026-12-11: the same two ends, pushed clear of the bars the well now
+  // runs under (`--feed-under-t-px` / `-b-px`, measured in setup — 0 where
+  // the page does not extend). The shorthand above stays as written: the
+  // `expanded-card` witness reads its three numbers.
+  padding-top: calc(6px + var(--feed-under-t-px, 0px));
+  padding-bottom: calc(var(--fhead-h, 120px) + 18px + var(--frieze-h) + 8px + var(--feed-under-b-px, 0px));
 
   // ── THE BED'S SIDE BORDERS (2026-08-07, user ask) — 1px `--indigo-6` down
   // each side, nothing on the ends. This box IS what holds the post cards, and

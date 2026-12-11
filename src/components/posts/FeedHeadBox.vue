@@ -521,19 +521,35 @@ export default defineComponent({
     // A stored offset means placed at mount: "where you left it" outranks the
     // resting place, exactly as it did when the resting place was the top.
     const placed = ref(props.offset != null)
+    // ⭐ 2026-12-11: `bottom` adds the footer's overlap — the pane runs under
+    // the footer's checker now and the board rests on the footer's inner lip
+    // (FeedStream publishes `--feed-under-b-px`; 0 where nothing overlaps).
     const boxStyle = computed(() => (
-      placed.value ? { top: y.value + 'px' } : { bottom: EDGE + 'px' }
+      placed.value ? { top: y.value + 'px' } : { bottom: `calc(${EDGE}px + var(--feed-under-b-px, 0px))` }
     ))
 
     // The travel limits, measured rather than assumed: the container is a
     // percentage of a scroll track and the box's own height follows its
     // content, so both ends move with the window.
+    // ⭐ 2026-12-11: the pane runs UNDER the top rail and the footer (the
+    // feed page's checker extension), so both ends come in by those overlaps
+    // — the board travels between the two bars' INNER lips, never under a
+    // checker. FeedStream measures them and publishes them on the pane.
+    const underlaps = (parent) => {
+      const cs = getComputedStyle(parent)
+      return {
+        t: parseFloat(cs.getPropertyValue('--feed-under-t-px')) || 0,
+        b: parseFloat(cs.getPropertyValue('--feed-under-b-px')) || 0
+      }
+    }
     const bounds = () => {
       const el = rootEl.value
       const parent = el && el.parentElement
       if (!el || !parent) return { min: EDGE, max: EDGE }
-      const max = parent.clientHeight - el.offsetHeight - EDGE
-      return { min: EDGE, max: Math.max(EDGE, max) }
+      const u = underlaps(parent)
+      const min = EDGE + u.t
+      const max = parent.clientHeight - el.offsetHeight - EDGE - u.b
+      return { min, max: Math.max(min, max) }
     }
 
     const clamp = (v) => {
@@ -643,7 +659,7 @@ export default defineComponent({
         // Home is the top END of the run and End the bottom one, which is
         // what they mean in every scroller. It is the RESTING place that
         // moved, so `End` is now the key that puts the board back home.
-        moveTo(e.key === 'Home' ? EDGE : Number.MAX_SAFE_INTEGER)
+        moveTo(e.key === 'Home' ? 0 : Number.MAX_SAFE_INTEGER) // the clamp puts Home on the top lip
       } else {
         moveTo(y.value + step)
       }
@@ -656,6 +672,7 @@ export default defineComponent({
     // simply stale) position legal when the window or the content changes
     // shape under it.
     let ro = null
+    let underHost = null
     const remeasure = () => {
       const el = rootEl.value
       if (!el) return
@@ -692,6 +709,10 @@ export default defineComponent({
         mq.addEventListener('change', syncMq)
       }
       remeasure()
+      // the bars' overlaps arrive after this mount (FeedStream measures them) and
+      // move with the rail's slide — re-clamp whenever the stream republishes
+      underHost = rootEl.value && rootEl.value.parentElement
+      if (underHost) underHost.addEventListener('feed-underlap', remeasure)
       if (typeof ResizeObserver === 'undefined') return
       ro = new ResizeObserver(remeasure)
       ro.observe(rootEl.value)
@@ -703,6 +724,8 @@ export default defineComponent({
       mq = null
       if (ro) ro.disconnect()
       ro = null
+      if (underHost) underHost.removeEventListener('feed-underlap', remeasure)
+      underHost = null
       teardown()
     })
 
