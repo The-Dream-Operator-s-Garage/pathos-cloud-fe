@@ -140,7 +140,7 @@
             <q-icon name="drag_indicator" size="15px" />
           </span>
           <span class="nav-btn__grip-rule" />
-          <q-icon :name="ROACH" size="15px" class="create-btn__roach" />
+          <q-icon :name="ROACH" size="17px" class="create-btn__roach" />
           <span class="nav-btn__label">BUGS</span>
           <q-tooltip>Report a bug — or write the fix as an idea for the prompt layer (public, mailed to allegue@pathos.cloud)</q-tooltip>
         </q-btn>
@@ -255,7 +255,7 @@
              chip in the row now). No ref (`setChip`): the desktop chip holds
              `bugs`, and `measureChips` finds this one by its class. -->
         <q-btn v-if="windows.isMobile" unelevated class="nav-btn create-btn create-btn--bugs create-btn--bugs-phone" :class="{ 'is-active': creationExpanded.bugs }" :style="chipStyle('bugs')" @click="$emit('open-bugs')">
-          <q-icon :name="ROACH" size="15px" class="create-btn__roach" />
+          <q-icon :name="ROACH" size="17px" class="create-btn__roach" />
           <q-tooltip>Report a bug</q-tooltip>
         </q-btn>
         <q-btn unelevated class="nav-btn create-btn create-btn--maker" :class="{ 'is-active': creationExpanded.maker }" :ref="setChip('maker')" :style="chipStyle('maker')" @click="$emit('open-maker')">
@@ -266,7 +266,7 @@
           <!-- ⭐ 2026-10-12 (user ask: "for the post one use the post icon
                we use on the post cards") — `sym_o_post`, kinds.js's posts
                mark, where `add_circle_outline` stood. -->
-          <q-icon name="sym_o_post" size="15px" />
+          <q-icon name="sym_o_post" size="17px" />
           <span class="nav-btn__label">POST</span>
           <q-tooltip>Make post</q-tooltip>
         </q-btn>
@@ -301,7 +301,7 @@
             <q-icon name="drag_indicator" size="15px" />
           </span>
           <span class="nav-btn__grip-rule" />
-          <q-icon name="schema" size="15px" />
+          <q-icon name="schema" size="17px" />
           <span class="nav-btn__label">SCHEMAS</span>
           <q-tooltip>Build schemas — define and fork templates; instances are populated on their own viewer</q-tooltip>
         </q-btn>
@@ -310,7 +310,7 @@
             <q-icon name="drag_indicator" size="15px" />
           </span>
           <span class="nav-btn__grip-rule" />
-          <q-icon name="label" size="15px" />
+          <q-icon name="label" size="17px" />
           <span class="nav-btn__label">LABELS</span>
           <q-tooltip>Label maker — grow, fork and reorganize label trees</q-tooltip>
         </q-btn>
@@ -2589,7 +2589,7 @@ export default defineComponent({
 @media (min-width: 1024px) {
   .nav-btn__label {
     display: inline;
-    font-size: 10.5px; // 9px until 2026-10-12 ("make their inner font a little bigger")
+    font-size: 11.5px; // 9px until 2026-10-12 ("make their inner font a little bigger"), 10.5px until 2026-12-10 ("slightly bigger")
     line-height: 1;
     letter-spacing: 0.05em;   // the `.nasalization` utility's own tracking
     // The words are the chip's ink, not a second colour on the bar: they take
@@ -3009,7 +3009,7 @@ export default defineComponent({
 // The chip IS the band's four rows (25px), so its rows are the board's.
 // The old rims (the glass edge's border + four inset lines) cannot follow
 // a stepped outline: the edge is drawn by two clipped bands instead —
-// `::before` the bold 2px rim in the word's own ink (`--chip-word`), lit at
+// `::before` the bold rim (2px → 1.5px on 2026-12-10, "slightly thinner") in the word's own ink (`--chip-word`), lit at
 // the top and shaded at the bottom, `::after` a 1px white bevel inside it.
 // The content stays out of the two puzzle columns (the padding).
 .nav-bar .nav-btn.create-btn {

@@ -2493,8 +2493,8 @@ $warning:   #F2C037;
   //            until 2026-12-08 PM — user ask: borders on every footer
   //            button but the dashboard and identity sections).
   --foot-jig-piece: #{foot-jig('jig', 'jig')};
-  --foot-jig-piece-rim: #{foot-jig-ring(0px, 2px, 'jig', 'jig')};
-  --foot-jig-piece-bevel: #{foot-jig-ring(2px, 3px, 'jig', 'jig')};
+  --foot-jig-piece-rim: #{foot-jig-ring(0px, 1.5px, 'jig', 'jig')}; // 2px until 2026-12-10 ("slightly thinner")
+  --foot-jig-piece-bevel: #{foot-jig-ring(1.5px, 2.5px, 'jig', 'jig')};
   --foot-jig-piece-rim-1: #{foot-jig-ring(0px, 1px, 'jig', 'jig')};
   --foot-jig-chat: #{foot-jig('flat', 'jig', 'band')};
   --foot-jig-chat-rim: #{foot-jig-ring(0px, 1px, 'flat', 'jig', 'band')};

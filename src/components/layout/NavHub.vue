@@ -216,6 +216,18 @@ export default defineComponent({
   --hub-mount-base: var(--nav-bar-h, 32px);
   --hub-petal-d: 34px;
   --hub-rim: var(--uploader-contrast, #00897b);
+  // ⭐ ONE LINE WEIGHT FOR THE WHOLE PIECE (2026-12-10, user ask: "make the
+  // borders of the green upload button the same size as the other creation
+  // buttons") — the disc's ring (2px until then), the arch and the ears' teeth
+  // (1px) all draw at the creation chips' rim: 1.5px on the desktop
+  // (`--foot-jig-piece-rim`), 1px on a phone (`--foot-jig-piece-rim-1`).
+  --hub-line: 1.5px;
+  // ⚠ DRAWN AS INSET SHADOWS, NOT BORDERS: Chromium snaps a `border-width`
+  // down to whole CSS px (1.5 → 1, even on a 2× screen — measured), while
+  // the chips' rims are clip-path bands that keep the half pixel. A spread
+  // shadow is never snapped, so the disc and the arch draw their line as
+  // one (`--hub-ring` is the disc's line colour, which hover/open turn).
+  --hub-ring: var(--hub-rim);
   --hub-ink: var(--teal-10, #004d40);
   --hub-glow: var(--teal-3, #80cbc4);
   --hub-face: var(--plaque-flat, #f8f2e4);
@@ -237,17 +249,20 @@ export default defineComponent({
   z-index: 0;
   left: 50%;
   translate: -50% 0;
-  bottom: calc(var(--hub-foot) + var(--hub-d) / 2 - var(--hub-mount-base));
+  // one line-width lower and taller, then clipped back: the inset shadow
+  // draws all four sides, and its bottom one is cut off below the floor
+  bottom: calc(var(--hub-foot) + var(--hub-d) / 2 - var(--hub-mount-base) - var(--hub-line));
   width: calc(var(--mount-r) * 2);
-  height: calc(var(--mount-r) + var(--hub-mount-base));
+  height: calc(var(--mount-r) + var(--hub-mount-base) + var(--hub-line));
+  clip-path: inset(0 0 var(--hub-line) 0);
   box-sizing: border-box;
   // ⭐ TEAL since 2026-12-08 PM (user ask: "paint a thin teal border on the
   // uploader button on the footer nav bar, just like the other buttons next
   // to it") — the mount's line and the ears' teeth wear the hub's rim
   // (`--hub-rim`, the uploader's contrast) as the chips wear theirs; grey-6
   // (the bar's own line) until then.
-  border: 1px solid var(--hub-rim);
-  border-bottom: 0;
+  border: 0;
+  box-shadow: inset 0 0 0 var(--hub-line) var(--hub-rim);
   border-radius: var(--mount-r) var(--mount-r) 0 0;
   background: var(--plaque-flat, #f8f2e4);
   pointer-events: none;
@@ -266,7 +281,7 @@ export default defineComponent({
   position: absolute;
   z-index: 1;
   bottom: calc(var(--hub-foot) + var(--hub-d) / 2 - var(--hub-mount-base) + var(--nav-bar-h, 32px) - 1px - var(--nav-jig-t, 3px) - 4 * var(--nav-cell, 6.25px));
-  width: calc(var(--nav-cell, 6.25px) + 1px);
+  width: calc(var(--nav-cell, 6.25px) + var(--hub-line));
   height: calc(4 * var(--nav-cell, 6.25px));
   background: var(--hub-rim);
   pointer-events: none;
@@ -280,12 +295,12 @@ export default defineComponent({
 .nav-hub__ear--l {
   left: calc(50% - var(--ear-mount-r) - var(--nav-cell, 6.25px));
   clip-path: polygon(100% 25%, 0 25%, 0 50%, 100% 50%, 100% 75%, 0 75%, 0 100%, 100% 100%);
-  &::before { clip-path: polygon(100% calc(25% + 1px), 1px calc(25% + 1px), 1px calc(50% - 1px), 100% calc(50% - 1px), 100% calc(75% + 1px), 1px calc(75% + 1px), 1px calc(100% - 1px), 100% calc(100% - 1px)); }
+  &::before { clip-path: polygon(100% calc(25% + var(--hub-line)), var(--hub-line) calc(25% + var(--hub-line)), var(--hub-line) calc(50% - var(--hub-line)), 100% calc(50% - var(--hub-line)), 100% calc(75% + var(--hub-line)), var(--hub-line) calc(75% + var(--hub-line)), var(--hub-line) calc(100% - var(--hub-line)), 100% calc(100% - var(--hub-line))); }
 }
 .nav-hub__ear--r {
-  left: calc(50% + var(--ear-mount-r) - 1px);
+  left: calc(50% + var(--ear-mount-r) - var(--hub-line));
   clip-path: polygon(0 0, 100% 0, 100% 25%, 0 25%, 0 50%, 100% 50%, 100% 75%, 0 75%);
-  &::before { clip-path: polygon(0 1px, calc(100% - 1px) 1px, calc(100% - 1px) calc(25% - 1px), 0 calc(25% - 1px), 0 calc(50% + 1px), calc(100% - 1px) calc(50% + 1px), calc(100% - 1px) calc(75% - 1px), 0 calc(75% - 1px)); }
+  &::before { clip-path: polygon(0 var(--hub-line), calc(100% - var(--hub-line)) var(--hub-line), calc(100% - var(--hub-line)) calc(25% - var(--hub-line)), 0 calc(25% - var(--hub-line)), 0 calc(50% + var(--hub-line)), calc(100% - var(--hub-line)) calc(50% + var(--hub-line)), calc(100% - var(--hub-line)) calc(75% - var(--hub-line)), 0 calc(75% - var(--hub-line))); }
 }
 
 .nav-hub__grip {
@@ -314,7 +329,7 @@ export default defineComponent({
   height: var(--hub-d);
   padding: 0;
   border-radius: 50%;
-  border: 2px solid var(--hub-rim);
+  border: 0;
   background: var(--hub-face);
   color: var(--hub-ink);
   display: inline-flex;
@@ -323,11 +338,13 @@ export default defineComponent({
   cursor: pointer;
   // The chip's edge system at disc scale: a white lip inside the rim, a
   // grey rim ring outside it, and the cast that lifts it off the plaque.
+  // (The rim itself is the first layer — the `--hub-line` note above.)
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 85%),
+    inset 0 0 0 var(--hub-line) var(--hub-ring),
+    inset 0 0 0 calc(var(--hub-line) + 1px) rgb(255 255 255 / 85%),
     0 0 0 1px color-mix(in srgb, var(--grey-9) 30%, transparent),
     0 2px 8px -2px color-mix(in srgb, var(--grey-9) 55%, transparent);
-  transition: background 0.16s, color 0.16s, border-color 0.16s, box-shadow 0.16s, transform 0.16s;
+  transition: background 0.16s, color 0.16s, box-shadow 0.16s, transform 0.16s;
   // The glyph is 80% of the disc (32px on the 40px bar disc, ~29 on the
   // phone's 36) — the denser disc carries a BIGGER mark than the 52px
   // one did (28px, 54%): the disc is mostly node now, little cream ring.
@@ -336,7 +353,7 @@ export default defineComponent({
     text-shadow: var(--chip-carve, none);
     transition: text-shadow 0.16s;
   }
-  &:hover { border-color: var(--hub-ink); }
+  &:hover { --hub-ring: var(--hub-ink); }
   &:active { transform: scale(0.96); }
   &:focus-visible { outline: 2px solid var(--hub-glow); outline-offset: 2px; }
 }
@@ -346,7 +363,7 @@ export default defineComponent({
 // resting disc's own cream-and-rim skin.
 .nav-hub.is-open .nav-hub__core {
   background: var(--hub-rim);
-  border-color: var(--hub-rim);
+  --hub-ring: var(--hub-rim);
   color: var(--hub-face);
   .nav-hub__glyph { text-shadow: none; }
 }
@@ -442,5 +459,8 @@ export default defineComponent({
 
 @media (prefers-reduced-motion: reduce) {
   .nav-hub__petal { transition-duration: 0.01s; }
+}
+@media (max-width: 600px) {
+  .nav-hub { --hub-line: 1px; }
 }
 </style>
