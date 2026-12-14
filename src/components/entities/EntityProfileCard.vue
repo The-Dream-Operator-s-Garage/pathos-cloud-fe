@@ -223,6 +223,8 @@
 
         <!-- Where this entity is referenced (backlinks) — draws only when
              the reader can read at least one. -->
+        <!-- A platonic band's members; a person's bands (2026-12-14). -->
+        <EntityMembers :entity-id="entity.id" />
         <EntityReferences :entity-id="entity.id" />
 
         <!-- Decoded protobuf — refs render as Info chips. -->
@@ -271,11 +273,12 @@ import LabelSlider from 'src/components/labels/LabelSlider.vue'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import EntityReferences from 'src/components/entities/EntityReferences.vue'
 import EntityReference from 'src/components/entities/EntityReference.vue'
+import EntityMembers from 'src/components/entities/EntityMembers.vue'
 import { PLATONIC_ICON, platonicAccount as accountOf } from 'src/utils/platonic'
 
 export default defineComponent({
   name: 'EntityProfileCard',
-  components: { InfoChip, MomentInfo, EntityInfo, EntityAvatar, LabelSlider, OrgLogoChip, EntityReferences, EntityReference },
+  components: { InfoChip, MomentInfo, EntityInfo, EntityAvatar, LabelSlider, OrgLogoChip, EntityReferences, EntityReference, EntityMembers },
   props: {
     // GET /entities/:id → `entity` (row + username + profile)
     entity: { type: Object, required: true },

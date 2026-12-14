@@ -125,6 +125,12 @@
     <div v-else class="origin-sky__center origin-sky__empty">
       nothing to unravel
     </div>
+
+    <!-- MEMBER EDGES (2026-12-14): a platonic band's members and a
+         person's bands are stars of the same sky, each hanging off this
+         entity by a thread (EntityMembers, `sky`). Draws nothing for an
+         entity with no memberships. -->
+    <EntityMembers v-if="!loading" sky :entity-id="entityId" />
   </div>
 </template>
 
@@ -148,10 +154,11 @@ import { defineComponent, ref, computed, watch, onMounted } from 'vue'
 import { useQuasar } from 'quasar'
 import { entityService } from 'src/services/entity.service'
 import EntityAvatar from './EntityAvatar.vue'
+import EntityMembers from './EntityMembers.vue'
 
 export default defineComponent({
   name: 'OriginSky',
-  components: { EntityAvatar },
+  components: { EntityAvatar, EntityMembers },
   props: {
     entityId: { type: Number, required: true },
     // A block in a column rather than a dialog's card.

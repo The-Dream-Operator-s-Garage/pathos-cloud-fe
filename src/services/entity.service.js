@@ -39,6 +39,14 @@ export const entityService = {
     return data
   },
 
+  // An entity's neighbourhood as plain data (2026-12-14): { entity, nodes:
+  // [{ id, name, photo, kind, platonic, works, sounds }], edges: [{ org,
+  // member, roles, from, to }] } — a band's members, a person's bands.
+  async graph (id, depth = 1) {
+    const { data } = await api.get(`/entities/${id}/graph`, { params: { depth } })
+    return data
+  },
+
   async origin (id) {
     const { data } = await api.get(`/entities/${id}/origin`)
     return data
