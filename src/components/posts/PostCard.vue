@@ -32,7 +32,7 @@
         :origins="origins"
         :title="title"
         :title-tip="post.path || title"
-        :acts="[shareAct, pinAct, skeletonAct, openAct]"
+        :acts="[shareAct, pinAct, trashAct, skeletonAct, openAct]"
       />
     </template>
 

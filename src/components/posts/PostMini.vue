@@ -40,6 +40,7 @@
     <template #head>
       <MiniHead
         kind="posts"
+        :owner-id="post.owner_id ?? null"
         :id="post.id"
         :path="postAddress"
         :integrity="post.integrity || null"

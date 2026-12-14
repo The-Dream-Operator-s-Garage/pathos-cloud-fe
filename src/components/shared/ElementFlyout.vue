@@ -331,6 +331,15 @@
         >
           <q-icon name="push_pin" size="13px" />
         </button>
+        <!-- THE TRASH KEY (2026-12-14) — `useTrash`, the faces' one key. -->
+        <button
+          v-if="throwable"
+          type="button" class="dock-bar__action element-flyout__act"
+          :class="{ 'is-on': thrown }" :disabled="trashBusy" data-testid="trash-key"
+          :title="trashTitle" @click.stop="toggleTrash"
+        >
+          <q-icon :name="trashIcon" size="13px" />
+        </button>
 
         <!-- The SKELETON's own cluster (skeletons plan phase 4, 2026-09-01):
              what a post's foot offers, a skeleton's offers too — comment
@@ -455,6 +464,7 @@ import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { useWindowsStore } from 'src/stores/windows'
 import { useNavStore } from 'src/stores/navigation'
 import { pinService } from 'src/services/pin.service'
+import { useTrash } from 'src/composables/useTrash'
 import { nodeInteractionService } from 'src/services/nodeInteraction.service'
 import { skeletonService } from 'src/services/skeleton.service'
 import CommentMaker from 'src/components/comments/CommentMaker.vue'
@@ -1300,6 +1310,20 @@ export default defineComponent({
       } catch (e) { /* unauthenticated or offline — leave it unpinned */ }
     }
 
+    // THE TRASH KEY — what this window is on, in the bin's terms. A node, a
+    // post, a bare skeleton; a path or a link by its element summary.
+    const { throwable, thrown, trashBusy, trashTitle, trashIcon, toggleTrash } = useTrash(() => {
+      if (targetNode.value) return { kind: 'nodes', id: targetNode.value.id, ownerId: targetNode.value.owner_id ?? null }
+      if (targetItem.value) return { kind: 'skeletons', id: targetItem.value.skeleton_id, ownerId: targetItem.value.owner_id ?? null }
+      if (targetElement.value) {
+        const s = targetElement.value.summary
+        return ['paths', 'links'].includes(elementPrefix.value) && s?.id != null ? { kind: elementPrefix.value, id: s.id, ownerId: s.owner_id ?? s.author?.id ?? null } : null
+      }
+      if (targetEntity.value) return null
+      if (resolvedInfo.value?.id != null && !resolvedInfo.value.is_schema) return { kind: 'skeletons', id: resolvedInfo.value.id, ownerId: resolvedInfo.value.owner_id ?? null }
+      return null
+    })
+
     const togglePin = async () => {
       const t = pinTarget.value
       if (!t) return
@@ -1530,6 +1554,12 @@ export default defineComponent({
       copyPath,
       pinned,
       togglePin,
+      throwable,
+      thrown,
+      trashBusy,
+      trashTitle,
+      trashIcon,
+      toggleTrash,
       isSkeletonTarget,
       canSeal,
       skelBusy,

@@ -1,0 +1,106 @@
+// THE TRASH KEY (2026-12-14, service plan § 7.4: "a trash key on every
+// element face"). The pin's sibling (`usePin`): one session-wide set, so a
+// card, a Mini and a window showing the same element answer the same way.
+//
+//   · the KINDS a bin takes — node | skeleton (posts and dashboards ARE
+//     skeletons) | path | link. Labels, moments, secrets and entities have
+//     no key: the API refuses them (trashService `TYPE_OF`).
+//   · the OWNER — only an element's owner throws it. A face that knows the
+//     owner (`ownerId`) shows the key to the owner alone; a face that does
+//     not know shows it and lets the API answer (40310, said in a toast).
+//   · the STATE — a thrown element leaves every listing, so a face on
+//     screen is not in a bin until THIS session throws it. From then on the
+//     key is lit and the same press restores it (the undo), and the toast
+//     carries the same undo.
+//   · the EPOCH — `trashEpoch` ticks on every throw and restore. The Trash
+//     section re-reads on it, and a list may drop the element on it.
+import { ref, computed } from 'vue'
+import { Notify } from 'quasar'
+import { trashService } from 'src/services/trash.service'
+import { useAuthStore } from 'src/stores/auth'
+import { kindFor, prefixFor } from 'src/utils/kinds'
+
+// The kinds a bin takes (api: trashService `TYPE_OF`).
+export const TRASH_TYPE = { nodes: 'node', skeletons: 'skeleton', posts: 'skeleton', dashboards: 'skeleton', paths: 'path', links: 'link' }
+
+// 'type:id' → trash item id, for what this session threw
+const thrownItems = ref(new Map())
+export const trashEpoch = ref(0)
+
+export const isThrown = (type, id) => thrownItems.value.has(`${type}:${id}`)
+
+const setThrown = (key, itemId) => {
+  const next = new Map(thrownItems.value)
+  if (itemId == null) next.delete(key); else next.set(key, itemId)
+  thrownItems.value = next
+  trashEpoch.value++
+}
+
+// The Trash section restored (or moved) something by its item id.
+export function forgetThrownItem (itemId) {
+  for (const [k, v] of thrownItems.value) if (v === itemId) { setThrown(k, null); return }
+  trashEpoch.value++
+}
+
+const say = (message, actions) => Notify.create({ message, timeout: actions ? 6000 : 3500, position: 'top', classes: 'trash-toast', actions })
+const refusal = (e) => e?.response?.data?.error?.message || 'the trash did not answer'
+
+// The two acts, free of any component: a list that draws many faces in one
+// `v-for` (the feed) cannot call a composable per row and presses these.
+// `word` names the element in the toast ("post", "node"…).
+export async function restoreElement (type, id, word = 'element') {
+  const key = `${type}:${id}`
+  const itemId = thrownItems.value.get(key)
+  if (!itemId) return false
+  try {
+    await trashService.restore(itemId)
+    setThrown(key, null)
+    say(`Restored: the ${word} is back where it stood`)
+    return true
+  } catch (e) { say(refusal(e)); return false }
+}
+
+export async function throwElement (type, id, word = 'element') {
+  const key = `${type}:${id}`
+  try {
+    const r = await trashService.throwAway({ kind: type, id })
+    setThrown(key, r.item?.id ?? null)
+    const more = r.also ? ` (with ${r.also} part${r.also === 1 ? '' : 's'} it alone held)` : ''
+    say(`Thrown into the bin${more}. Nothing is erased.`, [{ label: 'Undo', color: 'white', handler: () => restoreElement(type, id, word) }])
+    return true
+  } catch (e) { say(refusal(e)); return false }
+}
+
+export const toggleElement = (type, id, word) => (isThrown(type, id) ? restoreElement(type, id, word) : throwElement(type, id, word))
+
+// `spec` — a getter returning the element's facts as its row resolves:
+//   { kind, id, label, ownerId }  (kind: a kinds.js prefix or slug)
+export function useTrash (spec) {
+  const auth = useAuthStore()
+  const facts = computed(() => spec() || {})
+  const prefix = computed(() => prefixFor(facts.value.kind || 'unknown'))
+  const meta = computed(() => kindFor(prefix.value))
+  const trashType = computed(() => TRASH_TYPE[prefix.value] || null)
+  const trashKey = computed(() => (trashType.value && facts.value.id != null ? `${trashType.value}:${facts.value.id}` : null))
+  const mine = computed(() => {
+    const o = facts.value.ownerId
+    if (o == null) return true // the face does not know: the API answers
+    return o === auth.entityId || (auth.rootEntityId != null && o === auth.rootEntityId)
+  })
+  const throwable = computed(() => !!trashKey.value && mine.value)
+  const thrown = computed(() => !!(trashKey.value && thrownItems.value.has(trashKey.value)))
+  const trashBusy = ref(false)
+
+  const toggleTrash = async () => {
+    if (!trashKey.value || trashBusy.value) return
+    trashBusy.value = true
+    await toggleElement(trashType.value, facts.value.id, meta.value.kind)
+    trashBusy.value = false
+  }
+  const trashTitle = computed(() => (thrown.value
+    ? `Restore this ${meta.value.kind} from the bin`
+    : `Throw this ${meta.value.kind} into the bin (it can be restored)`))
+  const trashIcon = computed(() => (thrown.value ? 'restore_from_trash' : 'delete_outline'))
+
+  return { trashType, throwable, thrown, trashBusy, trashTitle, trashIcon, toggleTrash }
+}

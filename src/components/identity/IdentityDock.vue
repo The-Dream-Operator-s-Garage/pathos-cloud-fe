@@ -51,6 +51,9 @@
       mandates it) each with a revoke; RECEIVED = whose reads this seat
       holds (a root lists its alter-egos) each with a drop. SEAT-STRICT
       like the API: put on a mask and both lists change.
+    · TRASH (2026-12-14) — the bins (components/trash/TrashPanel.vue):
+      the private TRASH tree, the picked bin's items with their origin,
+      restore / move / erase.
     · BADGES — the wardrobe: each org-given role title with a visibility
       toggle; shown badges ride the bar chip so the authority an org
       granted can be pointed at.
@@ -537,6 +540,9 @@
           </div>
         </div>
 
+        <!-- ── Trash — the bins (2026-12-14, service plan § 7.4) ── -->
+        <TrashPanel />
+
         <!-- ── Badges — the wardrobe ────────────────────────── -->
         <div class="identity-dock__well">
           <div class="identity-dock__well-head nasalization">
@@ -590,11 +596,12 @@ import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
+import TrashPanel from 'src/components/trash/TrashPanel.vue'
 import { BRANDS } from 'src/utils/brandIcons'
 
 export default defineComponent({
   name: 'IdentityDock',
-  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip },
+  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel },
   setup () {
     const $q = useQuasar()
     const router = useRouter()

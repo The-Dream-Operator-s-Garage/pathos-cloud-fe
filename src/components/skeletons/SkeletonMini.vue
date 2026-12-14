@@ -223,6 +223,20 @@
         >
           <q-icon name="push_pin" size="10px" />
         </button>
+        <!-- THE TRASH KEY (2026-12-14) — instances only; a schema is never thrown. -->
+        <button
+          v-if="throwable"
+          type="button"
+          class="skel-mini__zone skel-mini__zone--pin skel-mini__zone--trash"
+          :class="{ 'is-on': thrown }"
+          :title="trashTitle"
+          :aria-pressed="thrown"
+          :disabled="trashBusy"
+          data-testid="trash-key"
+          @click.stop.prevent="toggleTrash"
+        >
+          <q-icon :name="trashIcon" size="10px" />
+        </button>
 
         <!-- THE CORNER: this skeleton in its own floating window — the card
              family's `open_in_new` since 2026-10-18 (⤢ before), ALWAYS a
@@ -303,6 +317,7 @@ import { refService } from 'src/services/ref.service'
 import { useAuthStore } from 'src/stores/auth'
 import { useFlyoutViewersStore, openInSideViewer } from 'src/stores/flyoutViewers'
 import { usePin } from 'src/composables/usePin'
+import { useTrash } from 'src/composables/useTrash'
 import { elementTarget } from 'src/utils/elementTarget'
 import { kindFor } from 'src/utils/kinds'
 
@@ -508,6 +523,11 @@ export default defineComponent({
     const { pinnable, pinned, pinBusy, pinTitle, togglePin } = usePin(() => ({
       kind: 'skeletons', id: head.value?.id ?? null, address: head.value?.path || '', label: headline.value
     }))
+    const { throwable, thrown, trashBusy, trashTitle, trashIcon, toggleTrash } = useTrash(() => (
+      head.value?.id != null && !head.value.is_schema && !props.readonly
+        ? { kind: 'skeletons', id: head.value.id, label: headline.value, ownerId: head.value.owner_id ?? null }
+        : null
+    ))
     const copied = ref(false)
     const copyAddress = async () => {
       try {
@@ -613,6 +633,12 @@ export default defineComponent({
       pinBusy,
       pinTitle,
       togglePin,
+      throwable,
+      thrown,
+      trashBusy,
+      trashTitle,
+      trashIcon,
+      toggleTrash,
       copied,
       copyAddress,
       isOwner,
@@ -816,6 +842,7 @@ export default defineComponent({
 .skel-mini__zone--labels:not(.is-on) { opacity: 0.55; }
 .skel-mini__zone--labels:not(.is-on):hover { opacity: 1; }
 .skel-mini__zone--pin.is-on { color: var(--accent, #c79a00); }
+.skel-mini__zone--trash.is-on { color: var(--red-8, #c62828); }
 
 // ── The withheld face (2026-09-17) ───────────────────────────────────
 // (`.skel-mini__integrity`, the panel's own 8px dot at NodeMini's scale,

@@ -35,6 +35,7 @@
            faces and its skeleton one header switch away). -->
       <MiniHead
         kind="nodes"
+        :owner-id="node.owner_id ?? null"
         :id="node.id"
         :path="node.path"
         :integrity="node.integrity"

@@ -1015,6 +1015,23 @@
                   <q-icon name="push_pin" size="13px" />
                 </button>
               </div>
+              <!-- THE TRASH KEY (2026-12-14) — owner-only (`canEdit`); the
+                   free acts of composables/useTrash, a v-for has no composable. -->
+              <template v-if="canEdit(item)">
+                <span class="post-square__cap-rule" aria-hidden="true" />
+                <div class="post-square__cap-cell">
+                  <button
+                    type="button"
+                    class="post-square__cap-act"
+                    :class="{ 'is-on': isThrown('skeleton', item.skeleton_id) }"
+                    :title="isThrown('skeleton', item.skeleton_id) ? 'Restore this post from the bin' : 'Throw this post into the bin (it can be restored)'"
+                    data-testid="trash-key"
+                    @click.stop="toggleElement('skeleton', item.skeleton_id, 'post')"
+                  >
+                    <q-icon :name="isThrown('skeleton', item.skeleton_id) ? 'restore_from_trash' : 'delete_outline'" size="13px" />
+                  </button>
+                </div>
+              </template>
               <span class="post-square__cap-rule" aria-hidden="true" />
               <!-- THE SIDE DOOR (`.post-square__cap-side`, `sym_o_left_panel_open`)
                    stood here, between pin and flyout, 2026-10-16 → 10-18. It is
@@ -1825,6 +1842,7 @@ import { useEventsStore } from 'src/stores/events'
 import { useChatStore } from 'src/stores/chat'
 import { useNavStore } from 'src/stores/navigation'
 import { pinService } from 'src/services/pin.service'
+import { isThrown, toggleElement } from 'src/composables/useTrash'
 import { refService } from 'src/services/ref.service'
 import FeedHeadBox from 'src/components/posts/FeedHeadBox.vue'
 import { useStateHolder } from 'src/composables/useStateHolder'
@@ -3600,6 +3618,8 @@ export default defineComponent({
       capTitleTip,
       pinnedIds,
       togglePin,
+      isThrown,
+      toggleElement,
       labelPaths,
       labelBundles,
       onSuggestionDecided,

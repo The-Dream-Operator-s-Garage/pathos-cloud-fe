@@ -60,6 +60,7 @@
              glyph of what it OFFERS (SkeletonMini's switch, verbatim) -->
         <MiniHead
           kind="paths"
+          :owner-id="row.owner_id ?? null"
           :id="row.id"
           :path="row.path"
           :integrity="row.integrity || null"

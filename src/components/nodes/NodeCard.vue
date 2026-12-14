@@ -23,7 +23,7 @@
         :origins="origins"
         :title="nodeLabel"
         :title-tip="row.path || nodeLabel"
-        :acts="[editAct, shareAct, pinAct, skeletonAct, openAct]"
+        :acts="[editAct, shareAct, pinAct, trashAct, skeletonAct, openAct]"
       />
     </template>
 

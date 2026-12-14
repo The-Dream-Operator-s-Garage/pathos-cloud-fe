@@ -1169,3 +1169,30 @@ untouched. Witnesses: `flow-puzzle-bundles.mjs` (8 laws, the header) +
   toggle, no navigation). While it runs `<html>` wears `is-puzzle-gliding`
   (260ms ease on `translate` / `left` for both bars' pieces and the windows
   riding them); a hovered joint wears `is-puzzle-seam` (col-resize cursor).
+
+## The trash key and the Trash section (2026-12-14)
+
+*Service plan § 7.4; concept `docs/concepts/trash.md`; witness
+`flow-trash.mjs` (18).*
+
+- **The trash key** (`composables/useTrash.js`) is the pin's sibling: one
+  session-wide state, so a card, a Mini and a window on the same element
+  answer the same way. Glyph `delete_outline`; once thrown it is lit red,
+  reads `restore_from_trash`, and the same press restores. A toast at the
+  top says nothing is erased and carries an Undo.
+- **Kinds**: node, post / skeleton instance / dashboard, path, link. A
+  schema, a label, a moment, a secret and an entity have no key.
+- **Owner only**: a face that knows the owner shows the key to the owner
+  (the acting seat or its root); a face that does not know shows it and the
+  API's refusal is said in the toast.
+- **Where it is**: the card family's act row (`trashAct` in
+  `useElementCard`), every `MiniHead` (after the pin), the skeleton Mini's
+  head, the element window's head bar, the feed's post card cap.
+- **A thrown element stays on screen, lit**, until the list is read again;
+  the server already hides it everywhere.
+- **The Trash section** (`components/trash/TrashPanel.vue`) is a well in the
+  identity window, above Badges: the bins as an indented tree with counts,
+  a field to make a bin inside the picked one or rename it, and the picked
+  bin's items newest first, each a ref chip with when it was thrown, where
+  it stood and through what, a Restore key and a Move menu. The Erase key
+  appears only when the erase door exists (`trashService.erase`).

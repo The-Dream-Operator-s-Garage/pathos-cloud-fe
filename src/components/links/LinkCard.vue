@@ -17,7 +17,7 @@
         :origins="origins"
         :title="headline"
         :title-tip="link.path"
-        :acts="[shareAct, skeletonAct, openAct]"
+        :acts="[shareAct, trashAct, skeletonAct, openAct]"
       />
     </template>
 

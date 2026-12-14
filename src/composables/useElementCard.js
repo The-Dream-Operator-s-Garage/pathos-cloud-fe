@@ -24,6 +24,7 @@ import { useAuthStore } from 'src/stores/auth'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { refService } from 'src/services/ref.service'
 import { usePin } from 'src/composables/usePin'
+import { useTrash } from 'src/composables/useTrash'
 import { hashOf, kindFor, prefixFor } from 'src/utils/kinds'
 
 // The props every XCard declares, by name (spread into the component).
@@ -171,6 +172,19 @@ export function useElementCard (props, emit, spec) {
     disabled: pinBusy.value,
     onClick: togglePin
   } : null))
+  // ── TRASH (2026-12-14) — `composables/useTrash`, shared with the minis
+  // and the windows. Owner-only; lit once thrown, the same press restores.
+  const { throwable, thrown, trashBusy, trashTitle, trashIcon, toggleTrash } = useTrash(
+    () => ({ kind: prefix.value, id: facts.value.id, label: facts.value.label, ownerId: facts.value.ownerId ?? null })
+  )
+  const trashAct = computed(() => (throwable.value ? {
+    key: 'trash',
+    icon: trashIcon.value,
+    title: trashTitle.value,
+    on: thrown.value,
+    disabled: trashBusy.value,
+    onClick: toggleTrash
+  } : null))
   const shareAct = computed(() => ({
     key: 'share',
     icon: 'share',
@@ -268,6 +282,8 @@ export function useElementCard (props, emit, spec) {
     openSkeleton,
     pinned,
     pinAct,
+    trashAct,
+    thrown,
     togglePin,
     totals,
     threadStats,

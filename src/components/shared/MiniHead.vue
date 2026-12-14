@@ -100,6 +100,21 @@
     <q-icon name="push_pin" size="10px" />
   </button>
 
+  <!-- THE TRASH KEY — `useTrash`, the pin's sibling: throw this element
+       into the bin; lit once thrown, and the same press restores it. -->
+  <button
+    v-if="throwable"
+    type="button"
+    :class="[zone('trash'), 'mini-head__zone--switch', { 'is-on': thrown }]"
+    :title="trashTitle"
+    :aria-pressed="thrown"
+    :disabled="trashBusy"
+    data-testid="trash-key"
+    @click.stop.prevent="toggleTrash"
+  >
+    <q-icon :name="trashIcon" size="10px" />
+  </button>
+
   <button
     v-if="openable"
     type="button"
@@ -118,6 +133,7 @@ import { kindFor, prefixFor, hashOf } from 'src/utils/kinds'
 import { elementTarget } from 'src/utils/elementTarget'
 import { useFlyoutViewersStore, openInSideViewer } from 'src/stores/flyoutViewers'
 import { usePin } from 'src/composables/usePin'
+import { useTrash } from 'src/composables/useTrash'
 
 export default defineComponent({
   name: 'MiniHead',
@@ -126,6 +142,9 @@ export default defineComponent({
   props: {
     // The element kind — a kinds.js prefix ('nodes') or slug ('node').
     kind: { type: String, required: true },
+    // The element's owner, when the face knows it: the trash key shows to
+    // the owner alone (unknown → shown, and the API answers).
+    ownerId: { type: [Number, String], default: null },
     // The kind's own BEM block for the second class on every element.
     // Default `<slug>-mini` (node-mini, path-mini, post-mini, …).
     block: { type: String, default: '' },
@@ -222,7 +241,11 @@ export default defineComponent({
       kind: prefix.value, id: props.id, address: props.path || '', label: props.name
     }))
 
-    return { prefix, el, zone, copyValue, copyTitleShown, copied, copyHash, open, panel, onName, openSide, pinnable, pinned, pinBusy, pinTitle, togglePin }
+    // THE TRASH KEY.
+    const { throwable, thrown, trashBusy, trashTitle, trashIcon, toggleTrash } = useTrash(() => ({
+      kind: prefix.value, id: props.id, label: props.name, ownerId: props.ownerId == null ? null : Number(props.ownerId)
+    }))
+    return { prefix, el, zone, copyValue, copyTitleShown, copied, copyHash, open, panel, onName, openSide, pinnable, pinned, pinBusy, pinTitle, togglePin, throwable, thrown, trashBusy, trashTitle, trashIcon, toggleTrash }
   }
 })
 </script>
@@ -331,6 +354,8 @@ export default defineComponent({
 // THE PIN (2026-10-18) — lit in the card family's "on" amber (CardCap's
 // `.is-on`), so a pinned element reads the same on a card and on a Mini.
 .mini-head__zone--pin.is-on { color: var(--accent, #c79a00); }
+// THE TRASH KEY (2026-12-14) — lit in the refusal red once thrown.
+.mini-head__zone--trash.is-on { color: var(--red-8, #c62828); }
 
 // THE CORNER keeps NodeMini's coral — the door's one colour on every kind
 // (mint on the old teal coat was ~1.1:1). It lights when the corner itself is

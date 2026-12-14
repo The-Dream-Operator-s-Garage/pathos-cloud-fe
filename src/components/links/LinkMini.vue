@@ -17,6 +17,7 @@
     <template #head>
       <MiniHead
         kind="links"
+        :owner-id="link.owner_id ?? null"
         :id="link.id"
         :path="link.path"
         :integrity="link.integrity || null"
