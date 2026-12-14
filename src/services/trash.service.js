@@ -27,6 +27,16 @@ export const trashService = {
     const { data } = await api.post('/trash/restore', { item })
     return data
   },
+  // Erase for good, from inside a bin (data.erase). → { erased, elements, bytes, tombstones }
+  async erase (item) {
+    const { data } = await api.delete(`/trash/items/${item}`)
+    return data
+  },
+  // Everything in a bin and the bins inside it. → { erased, elements, bytes, refused }
+  async eraseBin (id) {
+    const { data } = await api.delete(`/trash/bins/${id}`)
+    return data
+  },
   async createBin (name, parent = null) {
     const { data } = await api.post('/trash/bins', { name, parent })
     return data

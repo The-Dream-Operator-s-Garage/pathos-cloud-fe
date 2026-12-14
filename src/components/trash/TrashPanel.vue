@@ -73,6 +73,9 @@
         <button v-if="current && !current.root" type="button" class="trash-panel__btn trash-panel__btn--quiet" :disabled="!binName || busy" title="Rename the picked bin" data-testid="trash-bin-rename" @click="renameBin">
           Rename
         </button>
+        <button v-if="canErase && current && current.items" type="button" class="trash-panel__btn trash-panel__btn--danger" :disabled="busy" title="Erase everything in this bin and the bins inside it, for good" data-testid="trash-empty-bin" @click="emptyBin">
+          <q-icon name="delete_forever" size="12px" /> Empty
+        </button>
       </div>
 
       <!-- ── the picked bin's items ──────────────────────────── -->
@@ -204,6 +207,20 @@ export default defineComponent({
         ok: { label: 'Erase', color: 'negative', flat: true }
       }).onOk(() => act(async () => { await trashService.erase(it.id); await load() }))
     }
+    const emptyBin = () => {
+      const b = current.value
+      if (!b) return
+      $q.dialog({
+        title: `Empty ${b.root ? 'the bin' : b.name}?`,
+        message: `Everything in it${b.bytes ? ` (${bytesText(b.bytes)})` : ''} and in the bins inside it is destroyed and cannot be brought back. What other people have built on is refused and stays. A signed record of each erasure stays.`,
+        cancel: true,
+        ok: { label: 'Erase all', color: 'negative', flat: true }
+      }).onOk(() => act(async () => {
+        const r = await trashService.eraseBin(b.id)
+        if (r.refused?.length) error.value = `${r.refused.length} item${r.refused.length === 1 ? '' : 's'} could not be erased: ${r.refused[0].error?.message || 'refused'}`
+        await load()
+      }))
+    }
     const addBin = () => act(async () => {
       if (!binName.value) return
       const r = await trashService.createBin(binName.value, current.value && !current.value.root ? current.value.id : null)
@@ -238,7 +255,7 @@ export default defineComponent({
     onMounted(() => load())
     watch(trashEpoch, () => load())
 
-    return { bins, tree, current, items, total, loading, busy, error, binName, canErase, load, more, pick, restore, move, erase, addBin, renameBin, when, origin, bytesText }
+    return { bins, tree, current, items, total, loading, busy, error, binName, canErase, load, more, pick, restore, move, erase, emptyBin, addBin, renameBin, when, origin, bytesText }
   }
 })
 </script>

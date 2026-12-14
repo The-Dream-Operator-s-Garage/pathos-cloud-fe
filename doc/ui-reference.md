@@ -1196,3 +1196,7 @@ untouched. Witnesses: `flow-puzzle-bundles.mjs` (8 laws, the header) +
   bin's items newest first, each a ref chip with when it was thrown, where
   it stood and through what, a Restore key and a Move menu. The Erase key
   appears only when the erase door exists (`trashService.erase`).
+- **Erase and Empty (2026-12-14)**: an item's Erase key and a bin's Empty
+  key open a confirm that says the bytes cannot be brought back and that a
+  signed record stays. A refusal (another person built on it) is shown in
+  the section's error line. Each bin row shows the bytes it holds.
