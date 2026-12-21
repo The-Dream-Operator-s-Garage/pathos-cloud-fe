@@ -2217,3 +2217,13 @@ html.is-puzzle-gliding {
     transition: translate 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
   }
 }
+
+// ── THE PADDED PAGES START BELOW THE PARKED-WINDOW CHAIN (2026-12-21) ───────
+// On a desktop the minimized windows' chain (MediaTabsBar
+// `.media-tabs__chain`) hangs `--media-tabs-park-h` under the header from the
+// screen's left edge, over the page's own top line: a standard page's 16px pad
+// left its first control 3px under it. The hang + 8px of air instead, always
+// (parking a window moves nothing). The feed pays its own (FeedStream).
+@media (min-width: 601px) {
+  .q-page-container > .q-page.q-pa-md { padding-top: calc(var(--media-tabs-park-h) + 8px); }
+}

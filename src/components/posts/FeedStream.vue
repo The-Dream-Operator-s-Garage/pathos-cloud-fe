@@ -2181,20 +2181,31 @@ export default defineComponent({
       const foot = document.querySelector('.nav-footer')
       const t = rail ? Math.max(0, Math.round(rail.getBoundingClientRect().bottom - r.top)) : 0
       const b = foot ? Math.max(0, Math.round(r.bottom - foot.getBoundingClientRect().top)) : 0
-      return { t, b }
+      // ⭐ 2026-12-21 (user ask: "on a fresh load the items start being drawn
+      // below the chain, but once it gets scrolled … the feed items go behind
+      // the chain and the header"): `c` = what the parked-window chain hangs
+      // under the rail on a desktop (`--media-tabs-park-h`; a phone parks on
+      // the wall). It pads the well's first card only — inside the scroll, so
+      // it scrolls away — and it is constant, the way the side viewer keeps
+      // it: parking a window never moves the feed.
+      const c = t && window.innerWidth > 600
+        ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--media-tabs-park-h')) || 0
+        : 0
+      return { t, b, c }
     }
     const publishWellH = (el) => {
       if (!el || props.embedItem) return
       const u = underlap(el)
       const pane = el.parentElement
-      if (pane && (pane.__under?.t !== u.t || pane.__under?.b !== u.b)) {
+      if (pane && (pane.__under?.t !== u.t || pane.__under?.b !== u.b || pane.__under?.c !== u.c)) {
         pane.__under = u
         pane.style.setProperty('--feed-under-t-px', `${u.t}px`)
         pane.style.setProperty('--feed-under-b-px', `${u.b}px`)
+        pane.style.setProperty('--feed-chain-px', `${u.c}px`)
         // the board re-clamps on this (its own observers cannot see a style change)
         pane.dispatchEvent(new CustomEvent('feed-underlap'))
       }
-      el.style.setProperty('--feed-well-h', `${Math.max(0, el.clientHeight - u.t - u.b)}px`)
+      el.style.setProperty('--feed-well-h', `${Math.max(0, el.clientHeight - u.t - u.b - u.c)}px`)
     }
     onMounted(() => {
       if (!streamEl.value || typeof ResizeObserver === 'undefined') return
@@ -4834,7 +4845,8 @@ export default defineComponent({
   // runs under (`--feed-under-t-px` / `-b-px`, measured in setup — 0 where
   // the page does not extend). The shorthand above stays as written: the
   // `expanded-card` witness reads its three numbers.
-  padding-top: calc(6px + var(--feed-under-t-px, 0px));
+  // ⭐ 2026-12-21: + the parked-window chain's hang (`underlap`'s `c`).
+  padding-top: calc(6px + var(--feed-under-t-px, 0px) + var(--feed-chain-px, 0px));
   padding-bottom: calc(var(--fhead-h, 120px) + 18px + var(--frieze-h) + 8px + var(--feed-under-b-px, 0px));
 
   // ── THE BED'S SIDE BORDERS (2026-08-07, user ask) — 1px `--indigo-6` down

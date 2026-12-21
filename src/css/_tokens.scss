@@ -66,6 +66,42 @@
   @return 'polygon(evenodd, #{jig-points-4($from, $from, $from)}, calc(var(--jig-d) + #{$from}) #{$from}, '
     + '#{jig-points-4($to, $to, $to)}, calc(var(--jig-d) + #{$to}) #{$to})';
 }
+// THE CHAIN'S TWO END PIECES (2026-12-21 — MediaTabsBar `.media-tabs__cap`):
+// the four-row outline with ONE puzzle side. 'l' opens the chain: flat on the
+// left, the right side's teeth on rows 0 and 2 (what a tab's left side locks
+// into). 'r' closes it: teeth on rows 1 and 3 at the left, flat on the right.
+// Same insets as `jig-points-4`, so the coin edge follows the cut.
+@function jig-cap-points($side, $i) {
+  $d: var(--jig-d);
+  $c: var(--media-tabs-check-cell);
+  @if $side == 'l' {
+    @return '#{$i} #{$i}, '
+      + 'calc(100% - #{$i}) #{$i}, '
+      + 'calc(100% - #{$i}) calc(#{$c} - #{$i}), '
+      + 'calc(100% - #{$d} - #{$i}) calc(#{$c} - #{$i}), '
+      + 'calc(100% - #{$d} - #{$i}) calc(2 * #{$c} + #{$i}), '
+      + 'calc(100% - #{$i}) calc(2 * #{$c} + #{$i}), '
+      + 'calc(100% - #{$i}) calc(3 * #{$c} - #{$i}), '
+      + 'calc(100% - #{$d} - #{$i}) calc(3 * #{$c} - #{$i}), '
+      + 'calc(100% - #{$d} - #{$i}) calc(100% - #{$i}), '
+      + '#{$i} calc(100% - #{$i})';
+  }
+  @return 'calc(#{$d} + #{$i}) #{$i}, '
+    + 'calc(100% - #{$i}) #{$i}, '
+    + 'calc(100% - #{$i}) calc(100% - #{$i}), '
+    + '#{$i} calc(100% - #{$i}), '
+    + '#{$i} calc(3 * #{$c} + #{$i}), '
+    + 'calc(#{$d} + #{$i}) calc(3 * #{$c} + #{$i}), '
+    + 'calc(#{$d} + #{$i}) calc(2 * #{$c} - #{$i}), '
+    + '#{$i} calc(2 * #{$c} - #{$i}), '
+    + '#{$i} calc(#{$c} + #{$i}), '
+    + 'calc(#{$d} + #{$i}) calc(#{$c} + #{$i})';
+}
+@function jig-cap-ring($side, $from, $to) {
+  $x: if($side == 'l', '0px', 'var(--jig-d)');
+  @return 'polygon(evenodd, #{jig-cap-points($side, $from)}, calc(#{$x} + #{$from}) #{$from}, '
+    + '#{jig-cap-points($side, $to)}, calc(#{$x} + #{$to}) #{$to})';
+}
 // The same band on the three-row tab outline (MediaTabsBar's parked tabs).
 @function jig-ring($from, $to) {
   @return 'polygon(evenodd, #{jig-points($from, $from, $from)}, calc(var(--jig-d) + #{$from}) #{$from}, '
@@ -2969,7 +3005,12 @@ $warning:   #F2C037;
   // and the tab is deliberately CONTENT-tall, so neither can be read back out
   // of a height declaration. Witnessed by `fsck --static`'s `tab-hang`, which
   // sums those two out of that file and compares the total here.
-  --media-tabs-park-h: 14px;
+  // ⭐ 2026-12-21 (user ask: "make the buttons slightly higher so their inner
+  // icons do not get cut off"): a desktop tab is FOUR checker cells tall (20px,
+  // three = 15 until then — the 3px coin edge left 9px for a 12px glyph), so
+  // the hang is 20 less the rim row it shares with the rail = 19 (14 until
+  // then). `tab-hang` reads `--mtab-rows` × the cell − the rim now.
+  --media-tabs-park-h: 19px;
   // ⭐ 2026-09-29 — THE WALL (user ask, phones only: "a thin grey bar on the
   // right of the screen where [the tabs are] gonna be sticking"): the width
   // of the strip `MediaTabsBar` stands down the screen's right edge at
@@ -3059,6 +3100,15 @@ $warning:   #F2C037;
   --jig-band-4-outer: #{string.unquote(jig-ring-4(0px, 1px))};
   --jig-band-4-mid: #{string.unquote(jig-ring-4(1px, 2px))};
   --jig-band-4-inner: #{string.unquote(jig-ring-4(2px, 3px))};
+  // ⭐ 2026-12-21: the parked-tab chain's end pieces (`jig-cap-points`).
+  --jig-cap-l: polygon(#{string.unquote(jig-cap-points('l', 0px))});
+  --jig-cap-l-outer: #{string.unquote(jig-cap-ring('l', 0px, 1px))};
+  --jig-cap-l-mid: #{string.unquote(jig-cap-ring('l', 1px, 2px))};
+  --jig-cap-l-inner: #{string.unquote(jig-cap-ring('l', 2px, 3px))};
+  --jig-cap-r: polygon(#{string.unquote(jig-cap-points('r', 0px))});
+  --jig-cap-r-outer: #{string.unquote(jig-cap-ring('r', 0px, 1px))};
+  --jig-cap-r-mid: #{string.unquote(jig-cap-ring('r', 1px, 2px))};
+  --jig-cap-r-inner: #{string.unquote(jig-cap-ring('r', 2px, 3px))};
   --rail-lip-cast:
     inset 2px 0 2px -1px rgba(var(--ink-rgb-deep), 0.30),
     inset -2px 0 2px -1px rgba(var(--ink-rgb-deep), 0.30);
