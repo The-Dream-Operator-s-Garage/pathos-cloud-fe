@@ -53,6 +53,14 @@
 //     section's right), where NavigationBar's `bandPaint` anchors its board
 //     too — so every step, every tooth and every notch lands on a square;
 //   · offsets are no longer whole px (`setTrailOffset` keeps 2 decimals).
+// ⭐ 2026-12-21 — THE BUBBLES COME OFF (user ask: "make the chat and pinned
+// sections be decoupable from the identity and dashboard sections"): chat and
+// pins are movable bodies too, and the identity / dashboard sections are the
+// row's walls. A bubble standing in its section (offset 0) is DOCKED, and a
+// docked bubble nobody is holding still plays the wall (`rowOf`): pulling a
+// piece off it, or pushing one into it, leaves it where it is. Its own drag,
+// or a click on its joint with the section, is what takes it out.
+import { ref } from 'vue'
 import { useWindowsStore } from 'src/stores/windows'
 import { beginMagnetDrag, settleRow, splitAt, jointsOf } from 'src/utils/puzzleMagnets'
 
@@ -61,11 +69,13 @@ const chipEls = {}
 // Every body the slider moves, in the bar's flow order (desktop).
 // `queue` (2026-12-10) = the labeling queue's piece, first: its flow seat is
 // against the chat bubble.
-export const TRAIL_MOVABLES = ['queue', 'bugs', 'maker', 'schemaBuilder', 'labelMaker', 'hub']
+export const TRAIL_MOVABLES = ['queue', 'bugs', 'maker', 'schemaBuilder', 'labelMaker', 'hub', 'chat', 'pins']
 
-// The two walls: the chat bubble (its RIGHT side a puzzle edge) and the
-// parked pins strip (its LEFT side a puzzle edge).
-const WALL_SELECTORS = { chat: '.nav-bar .chat-strip', pins: '.pins-window.is-parked' }
+// The piece in the hand (null between drags) — the band's paint leans from it.
+export const trailGrabbed = ref(null)
+
+// The two bubbles, read off the DOM (pins only while parked).
+const BUBBLE_SELECTORS = { chat: '.nav-bar .chat-strip', pins: '.pins-window.is-parked' }
 
 // A body's box beyond its element: the hub's slider element is its mount,
 // and its two puzzle ears hang one cell outside it on each side.
@@ -74,7 +84,7 @@ const OUTSET_CELLS = { hub: 1 }
 export function setTrailChip (key, el) { chipEls[key] = el || null }
 
 export function trailEl (key) {
-  if (key in WALL_SELECTORS) return document.querySelector(WALL_SELECTORS[key])
+  if (key in BUBBLE_SELECTORS) return document.querySelector(BUBBLE_SELECTORS[key])
   return chipEls[key] || null
 }
 
@@ -113,28 +123,32 @@ function bodyOf (key, cell) {
   return { key, left: r.left - out, width: r.width + 2 * out, top: r.top, bottom: r.bottom, edges, off: useWindowsStore().trailShiftOf(key) }
 }
 
-// The row as the module sees it: the five pieces + the two walls. A missing
-// wall falls back to a numeric bound (the identity section's right / the
-// dashboard block's left).
-function rowOf () {
+// The row as the module sees it: the pieces between two walls — the identity
+// section and the dashboard block, or the bubble DOCKED in one. `held` = the
+// piece being dragged (a docked bubble in the hand is a body, not a wall);
+// `free` = every bubble a body (the joints, a split, a stretch).
+// ⚠ THE BUBBLES ARE PLACED, NOT MEASURED, along the bar: chat's seat is one
+// cell into the identity section, pins' right end one cell into the dashboard
+// block, plus their offsets. The pins strip EASES its `right` (the docks'
+// transition), so a settle that measured it mid-slide chained every piece to
+// a wall still on its way (2026-12-08). Only their widths are read.
+function rowOf ({ held = null, free = false } = {}) {
   const grid = footerGrid()
-  const bodies = TRAIL_MOVABLES.map((k) => bodyOf(k, grid.cell)).filter(Boolean)
   const bounds = trailBounds()
-  // ⚠ THE WALLS ARE PLACED, NOT MEASURED, along the bar: chat starts at the
-  // grid's anchor, pins ends at the dashboard block's left edge. The pins
-  // strip EASES its `right` (the docks' transition), so a settle that
-  // measured it mid-slide — right after the board's remainder moved —
-  // chained every piece to a wall still on its way (2026-12-08: a reload
-  // left the row ~0.6px off its columns). Only their widths are read.
-  const chat = bodyOf('chat', grid.cell)
-  const pins = bodyOf('pins', grid.cell)
-  // (one cell INTO the identity section / the dashboard block since
-  // 2026-12-10: their inner sides are puzzle sides the bubbles lock into)
-  const walls = {
-    left: chat ? { ...chat, left: grid.origin - grid.cell } : null,
-    right: pins ? { ...pins, left: bounds.right + grid.cell - pins.width } : null
+  const { cell } = grid
+  const bodies = TRAIL_MOVABLES.map((k) => bodyOf(k, cell)).filter(Boolean)
+  for (const b of bodies) {
+    if (b.key === 'chat') b.left = grid.origin - cell + b.off
+    if (b.key === 'pins') b.left = bounds.right + cell - b.width + b.off
   }
-  return { grid, bodies, walls, bounds }
+  const docked = (k) => (free || held === k ? null : bodies.find((b) => b.key === k && b.off === 0) || null)
+  const chat = docked('chat')
+  const pins = docked('pins')
+  const walls = {
+    left: chat || { key: '#identity', left: grid.origin - 10 * cell, width: 10 * cell, edges: { l: 'flat', r: 'jig' } },
+    right: pins || { key: '#dashboard', left: bounds.right, width: 10 * cell, edges: { l: 'jig', r: 'flat' } }
+  }
+  return { grid, bodies: bodies.filter((b) => b !== chat && b !== pins), walls, bounds }
 }
 
 // The two bounds without walls: the identity section's right and the
@@ -157,7 +171,9 @@ function apply (windows, row, positions) {
   for (const b of row.bodies) {
     const to = positions[b.key]
     if (to == null) continue
-    windows.setTrailOffset(b.key, b.off + (to - b.left))
+    const off = b.off + (to - b.left)
+    // a bubble back in its section is docked: exactly 0, no float residue
+    windows.setTrailOffset(b.key, b.key in BUBBLE_SELECTORS && Math.abs(off) < 0.5 ? 0 : off)
   }
 }
 
@@ -166,23 +182,24 @@ function apply (windows, row, positions) {
 // lays it out for the dragged piece `dx` px off its pointer-down seat (the
 // module's five laws) and returns the dx it actually took (stepped,
 // magnet-pulled, held by a wall); `end()` persists. Null on a phone or for a
-// key that is not a piece (chat and pins are walls now).
+// key that is not a piece.
 // ⭐ 2026-12-09 — `bundle`: the pieces attached to this one, link by link,
 // move with it as one (a grip's drag); a window's head-bar drag keeps
 // moving its own piece alone (dockDrag.js — the way to pull one free).
 export function beginTrailMove (key, { bundle = false } = {}) {
   const windows = useWindowsStore()
   if (windows.isMobile || !TRAIL_MOVABLES.includes(key)) return null
-  const row = rowOf()
+  const row = rowOf({ held: key })
   const session = beginMagnetDrag({ bodies: row.bodies, key, grid: row.grid, walls: row.walls, bounds: row.bounds, bundle })
   if (!session) return null
+  trailGrabbed.value = key
   return {
     moveBy: (dx) => {
       const layout = session.moveBy(dx)
       apply(windows, row, layout.positions)
       return layout.dx
     },
-    end: () => { windows.persistTrail() },
+    end: () => { trailGrabbed.value = null; windows.persistTrail() },
     last: session.last
   }
 }
@@ -224,6 +241,7 @@ export function startTrailDragLazy (key, e, threshold = 4) {
   const pointerId = e.pointerId
   let session = null
   const move = (ev) => {
+    if (ev.pointerId !== pointerId) return
     if (!session) {
       if (Math.abs(ev.clientX - startX) < threshold) return
       session = beginTrailMove(key, { bundle: true })
@@ -233,19 +251,22 @@ export function startTrailDragLazy (key, e, threshold = 4) {
     session.moveBy(ev.clientX - startX)
   }
   const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault() }
-  const done = () => {
-    host.removeEventListener('pointermove', move)
-    host.removeEventListener('pointerup', done)
-    host.removeEventListener('pointercancel', done)
+  const done = (ev) => {
+    if (ev && ev.pointerId !== pointerId) return
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', done)
+    window.removeEventListener('pointercancel', done)
     if (session) {
       session.end()
       host.addEventListener('click', swallow, { capture: true, once: true })
       setTimeout(() => host.removeEventListener('click', swallow, { capture: true }), 0)
     }
   }
-  host.addEventListener('pointermove', move)
-  host.addEventListener('pointerup', done)
-  host.addEventListener('pointercancel', done)
+  // on `window`, not the piece (2026-12-21): until the capture lands, a flick
+  // whose first move is already off a small piece would never be heard
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', done)
+  window.addEventListener('pointercancel', done)
   return true
 }
 
@@ -262,7 +283,8 @@ export function startTrailDragLazy (key, e, threshold = 4) {
 // `--chat-strip-w` / `--pins-strip-w`), saved under `pathos_nav_walls`.
 //   · GROWING, the edge pushes the first piece it reaches; that piece
 //     attaches (one cell of interlock) and the chain it heads is pushed on;
-//     a step that would drive the chain into the far wall is refused.
+//     a step that would drive the chain past the far end section is refused
+//     (a bubble out of its dock is pushed like any piece, 2026-12-21).
 //   · SHRINKING, every piece attached to the edge (link by link) comes back
 //     with it — what it stuck to stays stuck. Never under the default width.
 // The model is kept in viewport px and re-applied through a FRESH row each
@@ -290,9 +312,12 @@ export function wallExtraOf (wall) { return wallExtra[wall] || 0 }
 export function startWallStretch (wall, e, hostEl = null) {
   const windows = useWindowsStore()
   if (windows.isMobile || (e.button != null && e.button !== 0)) return false
-  const row0 = rowOf()
+  const row0 = rowOf({ free: true })
   const { cell } = row0.grid
-  if (!row0.walls.left || !row0.walls.right) return false
+  // the model: every piece's box, left to right, the stretched bubble among them
+  const model = row0.bodies.map((b) => ({ key: b.key, l: b.left, w: b.width })).sort((a, b) => a.l - b.l)
+  const at = model.findIndex((p) => p.key === wall)
+  if (at < 0) return false
   e.preventDefault()
   e.stopPropagation()
   // the edge's own element (the seam router passes it: its event's
@@ -301,64 +326,40 @@ export function startWallStretch (wall, e, hostEl = null) {
   try { host.setPointerCapture(e.pointerId) } catch (_) { /* listeners still work */ }
   const startX = e.clientX
   const EPS = 0.05
-  // the model: every piece's painted box, left to right
-  const model = row0.bodies.map((b) => ({ key: b.key, l: b.left, w: b.width })).sort((a, b) => a.l - b.l)
-  const chatL = row0.walls.left.left
-  let chatR = chatL + row0.walls.left.width
-  let pinsL = row0.walls.right.left
+  const me = model[at]
+  // `side` = the way this edge grows: chat's right (+1), pins' left (−1).
+  // The pieces that way, nearest first, and the end section they may reach.
+  const side = wall === 'chat' ? 1 : -1
+  const ahead = side > 0 ? model.slice(at + 1) : model.slice(0, at).reverse()
+  const limit = side > 0 ? row0.bounds.right + cell : row0.grid.origin - cell
+  const front = (p) => (side > 0 ? p.l + p.w : p.l) // the edge facing the growth
+  const back = (p) => (side > 0 ? p.l : p.l + p.w)
   // one cell outward (+1) or back (−1); false when refused
   const step = (dir) => {
-    if (wall === 'chat') {
-      if (dir > 0) {
-        let R = chatR + cell
-        const moved = []
-        for (const p of model) {
-          const min = R - cell
-          if (p.l >= min - EPS) break
-          moved.push([p, min])
-          R = min + p.w
-        }
-        if (R - cell > pinsL + EPS) return false // the chain would ride into the pins wall
-        for (const [p, l] of moved) p.l = l
-        chatR += cell
-      } else {
-        if (wallExtra.chat <= 0) return false
-        let edge = chatR
-        for (const p of model) {
-          if (Math.abs(p.l - (edge - cell)) > EPS) break
-          edge = p.l + p.w
-          p.l -= cell
-        }
-        chatR -= cell
+    if (dir > 0) {
+      let edge = front(me) + side * cell
+      const moved = []
+      for (const p of ahead) {
+        const by = (edge - side * cell - back(p)) * side // how far it must go
+        if (by <= EPS) break
+        moved.push([p, by])
+        edge = front(p) + side * by
       }
-      wallExtra.chat += dir
+      if ((edge - limit) * side > EPS) return false // the chain would ride past the end section
+      for (const [p, by] of moved) p.l += side * by
     } else {
-      if (dir > 0) {
-        let L = pinsL - cell
-        const moved = []
-        for (let i = model.length - 1; i >= 0; i--) {
-          const p = model[i]
-          const max = L + cell // a piece's right edge may reach this far
-          if (p.l + p.w <= max + EPS) break
-          moved.push([p, max - p.w])
-          L = max - p.w
-        }
-        if (L + cell < chatR - EPS) return false // the chain would ride into the chat wall
-        for (const [p, l] of moved) p.l = l
-        pinsL -= cell
-      } else {
-        if (wallExtra.pins <= 0) return false
-        let edge = pinsL
-        for (let i = model.length - 1; i >= 0; i--) {
-          const p = model[i]
-          if (Math.abs(p.l + p.w - (edge + cell)) > EPS) break
-          edge = p.l
-          p.l += cell
-        }
-        pinsL += cell
+      if (wallExtra[wall] <= 0) return false
+      let edge = front(me)
+      for (const p of ahead) {
+        if (Math.abs(back(p) - (edge - side * cell)) > EPS) break
+        if (Math.abs(front(p) - limit) <= EPS) break // locked in the end section: it stays
+        edge = front(p)
+        p.l -= side * cell
       }
-      wallExtra.pins += dir
     }
+    me.w += dir * cell
+    if (side < 0) me.l -= dir * cell
+    wallExtra[wall] += dir
     return true
   }
   const base = wallExtra[wall]
@@ -372,8 +373,9 @@ export function startWallStretch (wall, e, hostEl = null) {
     }
     if (!changed) return
     writeWalls()
-    const fresh = rowOf() // reads layout: the new width and the flow seats it moved
-    apply(windows, fresh, Object.fromEntries(model.map((p) => [p.key, p.l])))
+    const fresh = rowOf({ free: true }) // reads layout: the new width and the flow seats it moved
+    // (the bubble itself keeps its offset: only its far edge moved)
+    apply(windows, fresh, Object.fromEntries(ahead.map((p) => [p.key, p.l])))
   }
   const up = () => {
     host.removeEventListener('pointermove', move)
@@ -415,9 +417,9 @@ export function reconcileTrail () {
 // two boxes one checker cell apart, the pieces beyond pushed as needed).
 export function footerSeams () {
   if (useWindowsStore().isMobile) return []
-  const row = rowOf()
-  const all = [...row.bodies, row.walls.left, row.walls.right].filter(Boolean)
-  if (!row.bodies.length) return []
+  const row = rowOf({ free: true })
+  const all = row.bodies
+  if (!all.length) return []
   const top = Math.min(...all.map((b) => b.top))
   const bottom = Math.max(...all.map((b) => b.bottom))
   return jointsOf({ bodies: row.bodies, grid: row.grid, walls: row.walls })
@@ -426,7 +428,7 @@ export function footerSeams () {
 
 export function splitFooter (a, b) {
   const windows = useWindowsStore()
-  const row = rowOf()
+  const row = rowOf({ free: true })
   const positions = splitAt({ bodies: row.bodies, grid: row.grid, walls: row.walls, a, b })
   if (!positions) return false
   apply(windows, row, positions)

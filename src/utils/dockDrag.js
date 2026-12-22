@@ -38,10 +38,9 @@ import { useWindowsStore } from 'src/stores/windows'
 import { beginTrailMove, footerGrid } from 'src/utils/trailSlider'
 
 // Which slider body each window belongs to.
-// ⭐ 2026-12-08 (T4): `chat` LEFT this map — its bubble is glued to the
-// identity section now (a wall of the puzzle row), so its window moves
-// alone, like the dashboard's and the identity's.
-const BODY_OF = { maker: 'maker', schemaBuilder: 'schemaBuilder', labelMaker: 'labelMaker', capture: 'hub', uploader: 'hub' }
+// (`chat` was out 2026-12-08 → 12-21, while its bubble was glued to the
+// identity section; it is a slider body again and rides with its window.)
+const BODY_OF = { chat: 'chat', maker: 'maker', schemaBuilder: 'schemaBuilder', labelMaker: 'labelMaker', capture: 'hub', uploader: 'hub' }
 
 const CONTROLS = 'button, a, input, textarea, select, [role="button"], [contenteditable="true"], .q-btn, .q-field, .traffic, .dock-tab'
 const PINNED = ['is-max', 'is-split-left', 'is-split-right']

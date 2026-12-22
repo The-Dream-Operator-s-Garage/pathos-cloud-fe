@@ -1,7 +1,8 @@
 <template>
   <div
     class="chat-strip"
-    :class="{ 'is-active': active }"
+    :class="{ 'is-active': active, 'is-docked': windows.trailShiftOf('chat') === 0 }"
+    @dragstart.prevent
     @click="$emit('toggle')"
   >
     <!-- ── ⭐ THE CHAT STRIP (2026-10-31, user ask: "modify the chats button
@@ -38,7 +39,10 @@
          side is a puzzle edge"). The strip is glued to the identity section
          on both layouts — the footer puzzle row's left wall — so the slider
          handle that led it (`.strip-grip`, `grip-down`) is gone. Its right
-         side is cut to the footer jig (`foot-jig`, the style block). -->
+         side is cut to the footer jig (`foot-jig`, the style block).
+         ⭐ IT COMES OFF AGAIN SINCE 2026-12-21 (user ask: "decoupable from the
+         identity and dashboard sections"): the whole face drags past 4px,
+         as BUGS and the queue do — no handle (NavigationBar `startBubbleDrag`). -->
     <!-- (THE QUEUE HEAD stood here 2026-12-04 → 12-10: the labeling queue
          is its own puzzle piece now, `.nav-queue` in NavigationBar.) -->
     <!-- THE BUBBLE — the most recent conversations, newest at the left, one
@@ -234,7 +238,6 @@ export default defineComponent({
     pointer-events: none;
     clip-path: var(--foot-jig-piece-bevel);
     background: rgb(255 255 255 / 55%);
-    mask: linear-gradient(to right, transparent calc(var(--nav-cell) + 1px), #000 0);
   }
   &::after {
     content: '';
@@ -247,10 +250,13 @@ export default defineComponent({
       color-mix(in srgb, var(--chip-word) 78%, black)
     );
     clip-path: var(--foot-jig-piece-rim);
-    // ONE LINE PER JOINT (2026-12-10): the identity section's seam draws the
-    // left joint, so this outline starts past the left puzzle column
-    mask: linear-gradient(to right, transparent calc(var(--nav-cell) + 1px), #000 0);
   }
+  // ONE LINE PER JOINT (2026-12-10): the identity section's seam draws the
+  // left joint, so DOCKED this outline starts past the left puzzle column;
+  // out in the open (2026-12-21) it closes round the whole piece.
+  &.is-docked::before,
+  &.is-docked::after { mask: linear-gradient(to right, transparent calc(var(--nav-cell) + 1px), #000 0); }
+  touch-action: none; // the face is the drag handle (the lane still pans)
 }
 
 // The stretch edge: the right puzzle column, over everything, a resize
@@ -337,6 +343,7 @@ export default defineComponent({
   border: 1px solid color-mix(in srgb, var(--chip-word) 30%, var(--deep-purple-1));
   border-radius: var(--strip-lane-radius);
   overflow-x: auto;
+  touch-action: pan-x;
   overflow-y: hidden;
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }

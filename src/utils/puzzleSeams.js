@@ -69,11 +69,31 @@ function onDown (e) {
   // right side (or the pins bubble's left side) with an attached piece IS
   // that edge's column, so a press there drags the edge
   // (trailSlider `startWallStretch`), the stuck piece riding it.
-  if (seam.bar === 'footer' && (seam.a === 'chat' || seam.b === 'pins')) {
+  // ⭐ 2026-12-21: a press that never travels is still a CLICK, and a click on
+  // a joint parts it — the bubbles leave their sections now, and a bubble in
+  // the open would otherwise never come off the piece it stuck to. Against an
+  // end section (`#identity` / `#dashboard`) there is nothing to stretch into.
+  const ends = seam.a[0] === '#' || seam.b[0] === '#'
+  if (seam.bar === 'footer' && !ends && (seam.a === 'chat' || seam.b === 'pins')) {
     const wall = seam.a === 'chat' ? 'chat' : 'pins'
+    let travelled = false
+    const move = (ev) => { if (Math.abs(ev.clientX - e.clientX) > SLOP) travelled = true }
+    const up = (ev) => {
+      window.removeEventListener('pointermove', move, true)
+      window.removeEventListener('pointerup', up, true)
+      window.removeEventListener('pointercancel', up, true)
+      if (!travelled && ev.type === 'pointerup') part(seam)
+    }
+    window.addEventListener('pointermove', move, true)
+    window.addEventListener('pointerup', up, true)
+    window.addEventListener('pointercancel', up, true)
     startWallStretch(wall, e, document.querySelector(wall === 'chat' ? '.nav-bar .chat-strip__stretch' : '.pins-stretch'))
     return
   }
+  part(seam)
+}
+
+function part (seam) {
   glide()
   // the glide class must be on before the new seats are painted
   requestAnimationFrame(() => {

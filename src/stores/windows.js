@@ -119,8 +119,13 @@ export const TRAIL_CHIPS = ['maker', 'schemaBuilder', 'labelMaker', 'bugs', 'cha
 // rail beside Back (StackPanel) and left the slider with the footer.
 export const TRAIL_STRIPS = ['pins']
 const TRAIL_KEYS = [...TRAIL_CHIPS, ...TRAIL_STRIPS]
-// The two bubbles glued to the bar's end sections since 2026-12-08 (T4).
-export const TRAIL_FIXED = ['chat', 'pins']
+// ⭐ 2026-12-21 (user ask: "make the chat and pinned sections be decoupable
+// from the identity and dashboard sections"): the two bubbles are slider
+// bodies again — glued to the end sections (`TRAIL_FIXED`) 12-08 → 12-21.
+// Offset 0 = DOCKED in the end section. A row saved before that day may hold
+// a stale offset for them, so theirs are read from a `_grid: 2` save only.
+export const TRAIL_BUBBLES = ['chat', 'pins']
+const TRAIL_GRID = 2
 // ⭐ 2026-09-21 PM6: the builder's chip is `schemaBuilder` (the footer word
 // went SKELETONS → SCHEMAS — that window mints SCHEMAS; the populated
 // skeleton is the brown family now, see kinds.js). An offset saved under
@@ -129,7 +134,7 @@ export const TRAIL_FIXED = ['chat', 'pins']
 const TRAIL_LEGACY_KEYS = { schemaBuilder: 'skeletonBuilder' }
 
 function loadTrailGridded () {
-  try { return JSON.parse(localStorage.getItem(TRAIL_KEY))?._grid === 1 } catch (_) { return false }
+  try { return JSON.parse(localStorage.getItem(TRAIL_KEY))?._grid >= 1 } catch (_) { return false }
 }
 
 function loadTrailOffsets () {
@@ -138,6 +143,7 @@ function loadTrailOffsets () {
   try {
     const saved = JSON.parse(localStorage.getItem(TRAIL_KEY))
     for (const k of TRAIL_KEYS) {
+      if (TRAIL_BUBBLES.includes(k) && saved?._grid !== TRAIL_GRID) continue
       const v = saved?.[k] ?? saved?.[TRAIL_LEGACY_KEYS[k]]
       if (typeof v === 'number' && isFinite(v)) out[k] = Math.round(v * 100) / 100
     }
@@ -289,10 +295,7 @@ export const useWindowsStore = defineStore('windows', {
     trailShiftOf () {
       // Only slider bodies ride an offset: a chip that LEFT the slider (the
       // uploader) may still have one persisted, and must ignore it.
-      // ⭐ 2026-12-08 (mobile redesign T4): chat and pins are GLUED to the
-      // identity and dashboard sections — the puzzle row's two walls — so
-      // they ride no offset however one was saved (`TRAIL_FIXED`).
-      return (key) => (this.isMobile || !TRAIL_KEYS.includes(key) || TRAIL_FIXED.includes(key) ? 0 : this.trailOffsets[key] || 0)
+      return (key) => (this.isMobile || !TRAIL_KEYS.includes(key) ? 0 : this.trailOffsets[key] || 0)
     },
 
     // The custom property a dock binds into its inline style — how far its
@@ -341,7 +344,7 @@ export const useWindowsStore = defineStore('windows', {
     persistTrail () {
       try {
         this.trailGridded = true
-        localStorage.setItem(TRAIL_KEY, JSON.stringify({ ...this.trailOffsets, _grid: 1 }))
+        localStorage.setItem(TRAIL_KEY, JSON.stringify({ ...this.trailOffsets, _grid: TRAIL_GRID }))
       } catch (_) { /* storage blocked — offsets just won't survive reload */ }
     },
 

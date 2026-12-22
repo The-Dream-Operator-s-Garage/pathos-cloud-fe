@@ -22,12 +22,8 @@
         <rect v-for="c in bandPaint.cells" :key="c.k" :x="c.x" :y="c.y" :width="c.s" :height="c.s" :style="{ fill: c.fill }" />
         <!-- (the cream squares were drawn here until 2026-12-10 — they are OPEN
              to the starfield now, see `bandPaint`) -->
-        <!-- the veneer: a thin, flat, see-through coat of the buttons' cream over every painted square (2026-12-10, see `bandPaint`) -->
-        <path class="nav-band-paint__veneer" :d="bandPaint.veneer" />
-        <!-- the frames: a very thin opaque line inside every painted square's edge, in that square's own ink — its button's darkest tone (2026-12-10, see `bandPaint`) -->
-        <path v-for="f in bandPaint.frames" :key="f.ink" class="nav-band-paint__frame" :d="f.d" :style="{ stroke: f.ink }" />
-        <!-- the glaze: one lighter 1px line along every painted square's bottom edge (see `bandPaint`) -->
-        <path class="nav-band-paint__glint" :d="bandPaint.glint" />
+        <!-- the edge: one very subtle line round ALL FOUR sides of every painted square (2026-12-21, see `bandPaint`) -->
+        <path class="nav-band-paint__edge" :d="bandPaint.edge" />
       </svg>
 
       <!-- ── THE TRAIL BAND IS DELETED (2026-09-23, user ask: "remove the frieze
@@ -103,9 +99,15 @@
              No grip, no offset: the puzzle row's LEFT WALL
              (utils/trailSlider.js). Its right side is the footer jig
              (`foot-jig`, ChatStrip.vue); the identity section's hairline is
-             the seam on its left. -->
+             the seam on its left.
+             ⭐ IT COMES OFF SINCE 2026-12-21 (user ask: "make the chat and
+             pinned sections be decoupable from the identity and dashboard
+             sections"): a slider body whose seat is this dock — dragged out
+             by its face, or parted by a click on the joint. -->
         <ChatStrip
           :ref="setChip('chat')"
+          :style="chipStyle('chat')"
+          @pointerdown="startBubbleDrag"
           :active="chatExpanded"
           @toggle="toggleChat"
           @open-chat="openChatAt"
@@ -563,7 +565,7 @@
 import { defineComponent, ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { useWindowsStore, TRAIL_CHIPS } from 'src/stores/windows'
-import { setTrailChip, startTrailDrag, startTrailDragLazy, initWallStretch, reconcileTrail as reconcileSlider, footerGrid, FOOTER_ROWS } from 'src/utils/trailSlider'
+import { trailGrabbed, trailEl, setTrailChip, startTrailDrag, startTrailDragLazy, initWallStretch, reconcileTrail as reconcileSlider, footerGrid, FOOTER_ROWS } from 'src/utils/trailSlider'
 import { packRow, snapWidth } from 'src/utils/puzzleMagnets'
 import { useMakerStore, draftLabel } from 'src/stores/maker'
 import { useUploaderStore, uploadLabel } from 'src/stores/uploader'
@@ -680,6 +682,7 @@ export default defineComponent({
       labelMaker: labelMakerStore.isOpen && !labelMakerStore.isMinimized,
       bugs: bugsStore.isOpen && !bugsStore.isMinimized,
       uploader: uploaderStore.isOpen && !uploaderStore.isMinimized,
+      chat: chatExpanded.value, // the paint's pivot reads it (2026-12-21)
       // the hub's glyph lights while the capture window stands (its chip)
       capture: captureStore.isOpen && !captureStore.isMinimized
     }))
@@ -753,6 +756,10 @@ export default defineComponent({
       if (windows.isMobile) return
       if (startTrailDragLazy('bugs', e) && PAINT_INK.bugs) paintPivot.value = 'bugs'
     }
+
+    // The chat bubble's face drags the same way (2026-12-21; PinsDrawer has
+    // the pins bubble's own).
+    const startBubbleDrag = (e) => { if (!windows.isMobile) startTrailDragLazy('chat', e) }
 
     // Persisted offsets were measured against SOME OTHER layout — another
     // viewport width, another word gate, another strip width. The shared
@@ -929,6 +936,13 @@ export default defineComponent({
         const b = next[k]
         if (b && k !== 'hub') root.setProperty(`--seat-${k}`, `${b.left + b.width / 2}px`)
       }
+      // The pins bubble (2026-12-21, its tiles are pink): mounted by
+      // MainLayout, so read off the page, and only while parked — under a
+      // hover-expanded panel its last seat stands.
+      const pins = trailEl('pins')
+      const pr = pins && pins.getBoundingClientRect()
+      if (pr && pr.width > 0) next.pins = { left: pr.left - windows.trailShiftOf('pins'), width: pr.width }
+      else if (chipBoxes.value.pins) next.pins = chipBoxes.value.pins
       // The dashboard is NOT a trail chip — it became the bar's full-height
       // end block on 2026-09-02 — so it has no ref and no shift. Its tab
       // stands on it all the same: same law, one query.
@@ -1013,7 +1027,11 @@ export default defineComponent({
       schemaBuilder: 'var(--yellow-10)',
       labelMaker: 'var(--red-10)',
       bugs: 'var(--brown-10)',
-      hub: 'var(--teal-10)'
+      hub: 'var(--teal-10)',
+      // ⭐ 2026-12-21 (user ask: "make them render purple and pink tiles too"):
+      // the two bubbles' own inks, `--chip-word` on each strip
+      chat: 'var(--deep-purple-9)',
+      pins: 'var(--pink-9)'
     }
     const bandBox = ref(null)
     // The LATEST SELECTED button — the peak every diagonal leans from. Set
@@ -1025,6 +1043,8 @@ export default defineComponent({
       const was = (k) => (k === 'hub' ? before && (before.capture || before.uploader) : before && before[k])
       for (const k of Object.keys(PAINT_INK)) if (lit(k) && !was(k)) paintPivot.value = k
     })
+    // …and whichever piece is taken in the hand (the bubbles too, 2026-12-21)
+    watch(trailGrabbed, (k) => { if (k && PAINT_INK[k]) paintPivot.value = k })
     // ⭐ WHOLE SQUARES ONLY (2026-11-16 PM, user ask: "we do not want
     // squares that are half one color and half another … even if you modify
     // the diagonal a little and it looks 'curvated'"). The paint is not a
@@ -1097,33 +1117,16 @@ export default defineComponent({
         }
         return chips[last].fill
       }
-      // ⭐ THE GLAZE (2026-11-26, user ask: "for all tiles, add to them an
-      // inner very thin lighter shadow on the bottom edges to simulate a very
-      // subtle texture for each tile, like the tiles of a bathroom"): one 1px
-      // line of `--nav-band-tile-glint` (white at a low alpha, so it is
-      // lighter than WHATEVER tile it lies on) along the inside of every
-      // square's bottom edge — the bottom row of a painted square, the row
-      // just inside the hairline of a cream one. All of them on ONE path, in
-      // this same svg (one drawing — the law above).
-      let glint = ''
-      // ⭐ THE VENEER (2026-12-10, user ask: "over the colored tiles … a thin
-      // transparented layer of the cream color of the buttons so they look a
-      // little shiny, but plain, no gradients"): every painted square once
-      // more, as ONE path, filled flat in `--plaque-flat` at
-      // `--nav-band-tile-veneer` opacity — one tone, no gradient.
-      let veneer = ''
-      // ⭐ THE FRAMES (same evening, user ask: "very thin opaque cream borders
-      // to each square of the new transparent layer"; then "make the borders
-      // thinner"): a 0.5px `--plaque-flat` line (1px for its first minutes)
-      // drawn INSIDE every painted square's edge (inset half its stroke, as
-      // the old cream squares drew their hairline), opaque. The glaze
-      // moved one row up, inside the frame, so the frame keeps its bottom row.
-      // ⭐ THE FRAMES TAKE THE INK (2026-12-10 EVE, user ask: "make the thin
-      // borders … the darkest quasar tone of their color instead of
-      // cream"): one path PER INK (the square's own `inkAt` fill, already
-      // the -10 tone), stroked in that ink — drawn over the veneer, so the
-      // line reads as the pure dark tone ringing its lighter, glazed square.
-      const frame = {}
+      // ⭐ SOLID TILES (2026-12-21, user ask: "make their color solid and be
+      // the same as the color of the icons and the text of the buttons
+      // instead of this lighter tone. also remove the weird bright line below
+      // each square. instead add around every square a very subtle border so
+      // they look like tiles, but not only on one side"): the cream VENEER,
+      // the ink frames and the bottom-edge GLAZE (11-26 → 12-10) are gone —
+      // a square is its button's ink, flat, and one path draws the same thin
+      // line (`--nav-band-tile-edge`) INSIDE all four of its sides (inset
+      // half its 0.5px stroke, so no line lies in the open square next door).
+      let edge = ''
       const cells = []
       // ⭐ THE BOARD'S PHASE IS THE PUZZLE GRID'S (2026-12-08, T4): column 0
       // starts at `band.origin` (the chat bubble's left edge), not at the
@@ -1138,10 +1141,7 @@ export default defineComponent({
           const x = o + col * s
           if (((col + row) % 2 + 2) % 2 === 0) {
             cells.push({ k: `${col}:${row}`, x: x - BLEED, y: row * s - BLEED, s: s + 2 * BLEED, fill: inkAt(x + s / 2, row * s + s / 2) })
-            veneer += `M${x} ${row * s}h${s}v${s}h${-s}z`
-            const ink = cells[cells.length - 1].fill
-            frame[ink] = (frame[ink] || '') + `M${x + 0.25} ${row * s + 0.25}h${s - 0.5}v${s - 0.5}h${0.5 - s}z`
-            glint += `M${x + 1} ${(row + 1) * s - 2}h${s - 2}v1h${2 - s}z`
+            edge += `M${x + 0.25} ${row * s + 0.25}h${s - 0.5}v${s - 0.5}h${0.5 - s}z`
           }
           // ⭐ THE CREAM SQUARES ARE OPEN (2026-12-10, user ask: "make the
           // cream tiles transparent so i can see the space noise
@@ -1149,8 +1149,7 @@ export default defineComponent({
           // hairline, no glaze — so the page's starfield shows through.
         }
       }
-      const frames = Object.entries(frame).map(([ink, d]) => ({ ink, d }))
-      return { w: W, h: H, cells, veneer, frames, glint }
+      return { w: W, h: H, cells, edge }
     })
 
     // The flare span, in JS as well as in CSS, because the tab's BOX is inset
@@ -1269,10 +1268,12 @@ export default defineComponent({
       setTimeout(reconcileTrail, 400)
       if (window.ResizeObserver) {
         setTimeout(() => {
-          const strips = [...document.querySelectorAll('.pins-window')]
+          const strips = [...document.querySelectorAll('.pins-window, .nav-bar .chat-strip')]
           if (strips.length) {
             stripObserver = new ResizeObserver((entries) => {
-              if (entries.some((e) => e.target.classList.contains('is-parked'))) queueReconcile()
+              if (!entries.some((e) => e.target.matches('.is-parked, .chat-strip'))) return
+              measureChips() // a stretched bubble repaints its tiles as it grows (2026-12-21)
+              queueReconcile()
             })
             strips.forEach((el) => stripObserver.observe(el))
           }
@@ -1467,6 +1468,7 @@ export default defineComponent({
       hubStyle,
       bandPaint,
       startChipDrag,
+      startBubbleDrag,
       startQueueDrag,
       startBugsDrag,
       // the hub's two seats pick by the store's 600px gate (NavHub.vue)
@@ -2385,24 +2387,17 @@ export default defineComponent({
 .nav-bar--painted::before { background-image: none; }
 // (`.nav-band-paint__cream` — the cream squares' fill + grey hairline — is
 // gone since 2026-12-10: those squares are open to the starfield.)
-// the veneer — the buttons' cream, flat and thin, over every painted square
-.nav-band-paint__veneer {
-  fill: var(--plaque-flat);
-  fill-opacity: var(--nav-band-tile-veneer);
-}
-// the frames — a very thin opaque line inside every painted square, in its
-// own button ink (the stroke comes per path from `bandPaint.frames`; cream
-// until 2026-12-10 EVE)
-.nav-band-paint__frame {
+// the edge — a very subtle line inside all four sides of every painted square
+// (`bandPaint`; the veneer, ink frames and bottom glaze until 2026-12-21)
+.nav-band-paint__edge {
   fill: none;
+  stroke: var(--nav-band-tile-edge);
   stroke-width: 0.5px;
   // half a pixel can't be snapped (crispEdges would round it to 1px or 0):
   // anti-aliased, it reads as a fainter hairline at 1× and is ONE device
   // pixel on a 2× screen
   shape-rendering: geometricPrecision;
 }
-// the glaze — a lighter line inside every square's bottom edge (`bandPaint`)
-.nav-band-paint__glint { fill: var(--nav-band-tile-glint); }
 
 // ── Three sections ─────────────────────────────────────────
 // Each is a full-height grid cell (the bar stretches them) that centers its own

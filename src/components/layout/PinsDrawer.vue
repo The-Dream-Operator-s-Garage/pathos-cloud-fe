@@ -62,8 +62,10 @@
     v-if="win.open"
     ref="rootEl"
     class="pins-window dock-window"
-    :class="{ 'is-parked': win.minimized, 'is-max': win.maximized }"
-    :style="{ zIndex }"
+    :class="{ 'is-parked': win.minimized, 'is-max': win.maximized, 'is-docked': windows.trailShiftOf('pins') === 0 }"
+    :style="{ zIndex, translate: seatShift }"
+    @pointerdown="onBodyDown"
+    @dragstart.prevent
     @mouseenter="onHoverEnter"
     @mouseleave="onHoverLeave"
   >
@@ -73,7 +75,11 @@
          its right end from 2026-09-26; it is glued to the dashboard block
          on both layouts now — the footer puzzle row's RIGHT wall
          (utils/trailSlider.js) — and its left side is cut to the footer
-         jig (the style block). -->
+         jig (the style block).
+         ⭐ IT COMES OFF AGAIN SINCE 2026-12-21 (user ask: "decoupable from the
+         identity and dashboard sections"): the parked face drags past 4px,
+         no handle. The HEAD GLYPH is where to take it — resting there never
+         opens the panel, which a hover over the tiles does in 150ms. -->
     <!-- ⭐ THE STRETCH EDGE (2026-12-10, user ask — ChatStrip's, mirrored on
          "the dashboard-pinned_items scenario"): the parked strip's LEFT
          puzzle column drags its left edge outward square by square, pushing
@@ -223,6 +229,8 @@
          panel; the tap stays for touch screens. 15px: the glyph rides inside
          the 21px trail band, the nav buttons' own glyph-in-band chain. -->
     <button v-else type="button" class="dock-side-head pins-side-head"
+      title="Pinned — click to open, drag to move"
+      @mouseenter="onStretchEnter" @mouseleave="onStretchLeave"
       @click="windows.restorePanel('pins')">
       <q-icon name="push_pin" size="15px" />
     </button>
@@ -231,7 +239,7 @@
 
 <script>
 import { defineComponent, ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { startWallStretch } from 'src/utils/trailSlider'
+import { startWallStretch, startTrailDragLazy } from 'src/utils/trailSlider'
 import { useRouter, useRoute } from 'vue-router'
 import { useWindowsStore } from 'src/stores/windows'
 import { pinService } from 'src/services/pin.service'
@@ -560,15 +568,31 @@ export default defineComponent({
 
     const onStretchEnter = () => { onEdge = true; clearHover() }
     const onStretchLeave = () => { onEdge = false; if (!stretching && win.value.minimized && !windows.isMobile) armHover() }
-    const onStretch = (e) => {
-      clearHover()
-      if (!startWallStretch('pins', e)) return
+    // A gesture on the strip holds the hover-expand off until its release.
+    const holdHover = () => {
       stretching = true
       const done = () => { stretching = false; window.removeEventListener('pointerup', done, true); window.removeEventListener('pointercancel', done, true) }
       window.addEventListener('pointerup', done, true)
       window.addEventListener('pointercancel', done, true)
     }
-    return { onStretch, onStretchEnter, onStretchLeave, win, windows, pins, listPins, shownPins, summaries, loading, copiedId, listEl, kindKeyOf, hashOf, isCurrent, openPin, onHoverEnter, onHoverLeave, clearHover, toggleMax, railTitle, onUnpin, onCopy, onHistory, openSkeleton, skeletonOpening, pinnable, isCurrentPinned, onTack, zIndex, rootEl }
+    const onStretch = (e) => {
+      clearHover()
+      if (startWallStretch('pins', e)) holdHover()
+    }
+    // The parked strip walks the bar by its face (2026-12-21).
+    const onBodyDown = (e) => {
+      if (!win.value.minimized || windows.isMobile) return
+      clearHover()
+      if (startTrailDragLazy('pins', e)) holdHover()
+    }
+    // Off its seat by its slider offset. The open panel is wider than the
+    // strip and hangs from the same right end, so far left it is held on screen.
+    const seatShift = computed(() => {
+      const dx = windows.trailShiftOf('pins')
+      if (!dx) return undefined
+      return win.value.minimized ? `${dx}px 0` : `max(${dx}px, calc(var(--stack-w) + var(--nav-dash-w) + 8px - 100vw)) 0`
+    })
+    return { onBodyDown, seatShift, onStretch, onStretchEnter, onStretchLeave, win, windows, pins, listPins, shownPins, summaries, loading, copiedId, listEl, kindKeyOf, hashOf, isCurrent, openPin, onHoverEnter, onHoverLeave, clearHover, toggleMax, railTitle, onUnpin, onCopy, onHistory, openSkeleton, skeletonOpening, pinnable, isCurrentPinned, onTack, zIndex, rootEl }
   }
 })
 </script>
@@ -704,7 +728,6 @@ export default defineComponent({
       pointer-events: none;
       clip-path: var(--foot-jig-piece-bevel);
       background: rgb(255 255 255 / 55%);
-      mask: linear-gradient(to left, transparent calc(var(--nav-cell) + 1px), #000 0);
     }
     &::after {
       content: '';
@@ -717,10 +740,14 @@ export default defineComponent({
         color-mix(in srgb, var(--chip-word) 78%, black)
       );
       clip-path: var(--foot-jig-piece-rim);
-      // ONE LINE PER JOINT (2026-12-10): the dashboard block's seam draws
-      // the right joint, so this outline stops before the right column
-      mask: linear-gradient(to left, transparent calc(var(--nav-cell) + 1px), #000 0);
     }
+    // ONE LINE PER JOINT (2026-12-10): the dashboard block's seam draws the
+    // right joint, so DOCKED this outline stops before the right column; out
+    // in the open (2026-12-21) it closes round the whole piece.
+    &.is-docked::before,
+    &.is-docked::after { mask: linear-gradient(to left, transparent calc(var(--nav-cell) + 1px), #000 0); }
+    touch-action: none; // the face is the drag handle
+    .pins-side-head { cursor: grab; }
   }
 }
 

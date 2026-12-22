@@ -962,6 +962,32 @@ docs/plans/mobile-redesign.md T3, on top of the panes above. Witness:
 
 ## The footer's puzzle pieces (2026-12-08)
 
+> ⭐ **2026-12-21 — THE BUBBLES COME OFF, THE TILES ARE SOLID** (user ask;
+> witness `flow-footer-bubbles.mjs` 18 laws). Supersedes the boxes below
+> where they differ.
+> - **Chat and pins are slider bodies** whose seat (offset 0) is a DOCK in the
+>   identity / dashboard section. Taken out by a face drag past 4px (no grip;
+>   for pins the HEAD GLYPH is the handle, since resting there never opens the
+>   panel) or by a click on the joint with the section (one cell apart); the
+>   magnet pulls them back in. The chat window rides its bubble (`BODY_OF`).
+> - **A docked bubble nobody holds is still a wall** (`trailSlider.rowOf`):
+>   pulling a piece off it, or pushing one into it, leaves it docked. `held`
+>   = the dragged key, `free` = every bubble a body (joints, splits, stretch).
+> - **A joint on the bubble's stretch edge**: a drag stretches, a click with no
+>   travel parts it (`puzzleSeams.part`).
+> - **Outline**: `.is-docked` masks the section-side column (one line per
+>   joint); loose, the rim closes round the piece. The open pins panel rises
+>   from the strip and is held on screen (`seatShift`).
+> - **Saved row**: `pathos_nav_trail._grid` is 2; chat / pins offsets from an
+>   older save are ignored (they were stale from before the glue).
+> - **Tiles** (`bandPaint`): each square is its button's icon / word ink, FLAT;
+>   chat paints deep-purple-9 and pins pink-9 too. One `.nav-band-paint__edge`
+>   path draws a 0.5px line inside all four sides (`--nav-band-tile-edge`,
+>   white 30%). The cream veneer, the ink frames and the bottom glaze are gone.
+> - A tile takes its colour from the nearest painted pieces, so with the
+>   labeling queue against the chat bubble purple shows only once there is open
+>   band beside chat; pink likewise beside pins.
+
 > ⭐ **2026-12-10 EVE — FIVE ROWS, EVERYTHING IN THE LIPS, STRETCHING WALLS**
 > (user asks, one sitting; witness `flow-footer-puzzle.mjs` 45 laws, B · E ·
 > Q · BG · S added). This box supersedes the numbers below where they differ.
