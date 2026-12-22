@@ -963,7 +963,7 @@ docs/plans/mobile-redesign.md T3, on top of the panes above. Witness:
 ## The footer's puzzle pieces (2026-12-08)
 
 > ⭐ **2026-12-21 — THE BUBBLES COME OFF, THE TILES ARE SOLID** (user ask;
-> witness `flow-footer-bubbles.mjs` 18 laws). Supersedes the boxes below
+> witness `flow-footer-bubbles.mjs` 20 laws). Supersedes the boxes below
 > where they differ.
 > - **Chat and pins are slider bodies** whose seat (offset 0) is a DOCK in the
 >   identity / dashboard section. Taken out by a face drag past 4px (no grip;
@@ -975,15 +975,20 @@ docs/plans/mobile-redesign.md T3, on top of the panes above. Witness:
 >   = the dragged key, `free` = every bubble a body (joints, splits, stretch).
 > - **A joint on the bubble's stretch edge**: a drag stretches, a click with no
 >   travel parts it (`puzzleSeams.part`).
-> - **Outline**: `.is-docked` masks the section-side column (one line per
->   joint); loose, the rim closes round the piece. The open pins panel rises
+> - **Outline**: both bubbles draw their whole rim, docked or loose; at a
+>   section joint each side has its own line. The open pins panel rises
 >   from the strip and is held on screen (`seatShift`).
 > - **Saved row**: `pathos_nav_trail._grid` is 2; chat / pins offsets from an
 >   older save are ignored (they were stale from before the glue).
 > - **Tiles** (`bandPaint`): each square is its button's icon / word ink, FLAT;
 >   chat paints deep-purple-9 and pins pink-9 too. One `.nav-band-paint__edge`
 >   path draws a 0.5px line inside all four sides (`--nav-band-tile-edge`,
->   white 30%). The cream veneer, the ink frames and the bottom glaze are gone.
+>   a mid-grey at 60% that reads on ink and cream alike). The OTHER squares,
+>   open to the starfield since 12-10, are filled in the bar lips' own
+>   `--plaque-flat` (`.nav-band-paint__cream`) and wear the same edge. The cream veneer, the ink frames and the bottom glaze are gone.
+> - **The identity / dashboard inner edges** are ruled in the bar lips' own flat
+>   grey (`--nav-end-seam: var(--nav-band-rule)`), 2px along the cut (a 1px
+>   grey-10 gradient until then).
 > - A tile takes its colour from the nearest painted pieces, so with the
 >   labeling queue against the chat bubble purple shows only once there is open
 >   band beside chat; pink likewise beside pins.

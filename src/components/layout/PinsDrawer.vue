@@ -62,7 +62,7 @@
     v-if="win.open"
     ref="rootEl"
     class="pins-window dock-window"
-    :class="{ 'is-parked': win.minimized, 'is-max': win.maximized, 'is-docked': windows.trailShiftOf('pins') === 0 }"
+    :class="{ 'is-parked': win.minimized, 'is-max': win.maximized }"
     :style="{ zIndex, translate: seatShift }"
     @pointerdown="onBodyDown"
     @dragstart.prevent
@@ -741,11 +741,13 @@ export default defineComponent({
       );
       clip-path: var(--foot-jig-piece-rim);
     }
-    // ONE LINE PER JOINT (2026-12-10): the dashboard block's seam draws the
-    // right joint, so DOCKED this outline stops before the right column; out
-    // in the open (2026-12-21) it closes round the whole piece.
-    &.is-docked::before,
-    &.is-docked::after { mask: linear-gradient(to left, transparent calc(var(--nav-cell) + 1px), #000 0); }
+    // THE WHOLE OUTLINE, DOCKED OR LOOSE (2026-12-21, user ask: "make them have
+    // borders all around themselves … instead of having the border being sort
+    // of cut off"): the dashboard-side column was masked off while docked (one line
+    // per joint, 12-10); each side of the joint draws its own line now.
+    // moves with the row at once: the docks' eased `right` / `width` left it
+    // px behind its neighbours whenever the bar re-fitted its grid
+    transition: none;
     touch-action: none; // the face is the drag handle
     .pins-side-head { cursor: grab; }
   }

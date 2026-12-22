@@ -2583,9 +2583,9 @@ $warning:   #F2C037;
   // band stay straight). The `-rim`s are the puzzle side alone (the seam
   // line those two sections drew as a 1px border until then).
   --foot-jig-id: #{foot-jig('flat', 'jig', 'band')};
-  --foot-jig-id-rim: #{foot-jig-ring(0px, 1px, 'flat', 'jig', 'band', true)};
+  --foot-jig-id-rim: #{foot-jig-ring(0px, 2px, 'flat', 'jig', 'band', true)};
   --foot-jig-dash: #{foot-jig('jig', 'flat', 'band')};
-  --foot-jig-dash-rim: #{foot-jig-ring(0px, 1px, 'jig', 'flat', 'band', true)};
+  --foot-jig-dash-rim: #{foot-jig-ring(0px, 2px, 'jig', 'flat', 'band', true)};
   --nav-band-veil: #{rgba($grey-4, 0.6)};
   --nav-band-rule: var(--grey-6);
   // ⭐ THE CHECKER (2026-09-26, user ask: "help me creating a checkered svg
@@ -2657,11 +2657,13 @@ $warning:   #F2C037;
   --nav-band-paint-tint: 55%;
   // ⭐ THE TILE'S EDGE (2026-12-21, user ask: "add around every square a very
   // subtle border so they look like tiles, but not only on one side"): the
-  // 0.5px line inside all four sides of every painted square. White at an
-  // alpha, so it reads on every ink; the squares themselves are flat ink.
+  // 0.5px line inside all four sides of every square, coloured and cream
+  // alike. A mid-grey at an alpha: it darkens the cream and lightens the dark
+  // inks, so ONE line reads on both (white 30% for its first hours, while the
+  // cream squares were still open to the starfield).
   // (`--nav-band-tile-glint`, the bottom-edge glaze, and
   // `--nav-band-tile-veneer`, the cream coat, are gone with it.)
-  --nav-band-tile-edge: #{rgba(#fff, 0.3)};
+  --nav-band-tile-edge: #{rgba(#8c8c8c, 0.6)};
   // …and since that evening it draws the CREAM squares too (one drawing,
   // so the two can never drift apart at a fractional zoom), in the tile's
   // own two tones, published here for it.

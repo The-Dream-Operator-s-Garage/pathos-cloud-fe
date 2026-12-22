@@ -1,7 +1,7 @@
 <template>
   <div
     class="chat-strip"
-    :class="{ 'is-active': active, 'is-docked': windows.trailShiftOf('chat') === 0 }"
+    :class="{ 'is-active': active }"
     @dragstart.prevent
     @click="$emit('toggle')"
   >
@@ -251,11 +251,10 @@ export default defineComponent({
     );
     clip-path: var(--foot-jig-piece-rim);
   }
-  // ONE LINE PER JOINT (2026-12-10): the identity section's seam draws the
-  // left joint, so DOCKED this outline starts past the left puzzle column;
-  // out in the open (2026-12-21) it closes round the whole piece.
-  &.is-docked::before,
-  &.is-docked::after { mask: linear-gradient(to right, transparent calc(var(--nav-cell) + 1px), #000 0); }
+  // THE WHOLE OUTLINE, DOCKED OR LOOSE (2026-12-21, user ask: "make them have
+  // borders all around themselves … instead of having the border being sort
+  // of cut off"): the identity-side column was masked off while docked (one line
+  // per joint, 12-10); each side of the joint draws its own line now.
   touch-action: none; // the face is the drag handle (the lane still pans)
 }
 

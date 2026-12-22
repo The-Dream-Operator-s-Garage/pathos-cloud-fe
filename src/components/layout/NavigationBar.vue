@@ -20,9 +20,9 @@
            so a drag repaints every frame. See `bandPaint`. ── -->
       <svg v-if="bandPaint" class="nav-band-paint" :viewBox="`0 0 ${bandPaint.w} ${bandPaint.h}`" preserveAspectRatio="none" aria-hidden="true">
         <rect v-for="c in bandPaint.cells" :key="c.k" :x="c.x" :y="c.y" :width="c.s" :height="c.s" :style="{ fill: c.fill }" />
-        <!-- (the cream squares were drawn here until 2026-12-10 — they are OPEN
-             to the starfield now, see `bandPaint`) -->
-        <!-- the edge: one very subtle line round ALL FOUR sides of every painted square (2026-12-21, see `bandPaint`) -->
+        <!-- the cream squares, back since 2026-12-21 (open to the starfield 12-10 → 12-21, see `bandPaint`) -->
+        <path class="nav-band-paint__cream" :d="bandPaint.cream" />
+        <!-- the edge: one very subtle line round ALL FOUR sides of EVERY square, coloured and cream (2026-12-21, see `bandPaint`) -->
         <path class="nav-band-paint__edge" :d="bandPaint.edge" />
       </svg>
 
@@ -1127,6 +1127,7 @@ export default defineComponent({
       // line (`--nav-band-tile-edge`) INSIDE all four of its sides (inset
       // half its 0.5px stroke, so no line lies in the open square next door).
       let edge = ''
+      let cream = ''
       const cells = []
       // ⭐ THE BOARD'S PHASE IS THE PUZZLE GRID'S (2026-12-08, T4): column 0
       // starts at `band.origin` (the chat bubble's left edge), not at the
@@ -1141,15 +1142,19 @@ export default defineComponent({
           const x = o + col * s
           if (((col + row) % 2 + 2) % 2 === 0) {
             cells.push({ k: `${col}:${row}`, x: x - BLEED, y: row * s - BLEED, s: s + 2 * BLEED, fill: inkAt(x + s / 2, row * s + s / 2) })
-            edge += `M${x + 0.25} ${row * s + 0.25}h${s - 0.5}v${s - 0.5}h${0.5 - s}z`
+          } else {
+            cream += `M${x} ${row * s}h${s}v${s}h${-s}z`
           }
-          // ⭐ THE CREAM SQUARES ARE OPEN (2026-12-10, user ask: "make the
-          // cream tiles transparent so i can see the space noise
-          // background"): the other parity draws nothing — no fill, no
-          // hairline, no glaze — so the page's starfield shows through.
+          edge += `M${x + 0.25} ${row * s + 0.25}h${s - 0.5}v${s - 0.5}h${0.5 - s}z`
+          // ⭐ THE CREAM SQUARES ARE BACK (2026-12-21, user ask: "i don't
+          // like the transparent tiles anymore; they generate a lot of
+          // visual noise … the same cream color as the footer bar lips, but
+          // also put them the subtle tile border"): the other parity, open
+          // since 12-10, is filled in the lips' own `--plaque-flat` and
+          // wears the same edge — one kind of tile, two families of colour.
         }
       }
-      return { w: W, h: H, cells, edge }
+      return { w: W, h: H, cells, cream, edge }
     })
 
     // The flare span, in JS as well as in CSS, because the tab's BOX is inset
@@ -2385,9 +2390,9 @@ export default defineComponent({
 // stands it draws the cream squares itself, so the checker's own tile goes;
 // the band's two rules (`::before`'s borders) stay.
 .nav-bar--painted::before { background-image: none; }
-// (`.nav-band-paint__cream` — the cream squares' fill + grey hairline — is
-// gone since 2026-12-10: those squares are open to the starfield.)
-// the edge — a very subtle line inside all four sides of every painted square
+// the cream squares — the bar lips' own colour (`.nav-bar`'s two margin rows)
+.nav-band-paint__cream { fill: var(--plaque-flat); }
+// the edge — a very subtle line inside all four sides of every square
 // (`bandPaint`; the veneer, ink frames and bottom glaze until 2026-12-21)
 .nav-band-paint__edge {
   fill: none;
@@ -2442,11 +2447,12 @@ export default defineComponent({
 // on `--grey-10`. Width stays 1px: content + 1px = the dial (`--nav-id-w`,
 // `--nav-dash-w`), and the chip drag clamps against these two lines.
 .nav-bar {
-  --nav-end-seam: linear-gradient(
-    color-mix(in srgb, var(--grey-10) 72%, white),
-    var(--grey-10) 50%,
-    color-mix(in srgb, var(--grey-10) 78%, black)
-  );
+  // ⭐ THE LIPS' OWN LINE (2026-12-21, user ask: "the same kind of borders as
+  // the lips of the footer nav bar so they look thicker and slightly lighter
+  // and consistent with the bar style"): the flat grey the lips are ruled in,
+  // 2px wide along the cut (`--foot-jig-id-rim` / `-dash-rim`); a 1px
+  // grey-10 gradient from 12-10 until then.
+  --nav-end-seam: var(--nav-band-rule);
 }
 // ⭐ The seam moved onto the identity section's own box (2026-12-08, T4):
 // the chat bubble lives in `.nav-left` now, glued to the identity's right,
