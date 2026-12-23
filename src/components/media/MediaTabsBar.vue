@@ -28,7 +28,7 @@
        this strip is their home: a floating box retreats UPWARD, out of
        the way of the page it was covering, where a docked window folds
        back down into the bar it rose from. -->
-  <div class="media-tabs" role="toolbar" aria-label="minimized windows">
+  <div class="media-tabs" role="toolbar" aria-label="minimized windows" :style="{ '--planet-dx': planetDx + 'px' }">
     <!-- ── THE INLAID FRIEZE BAND (2026-08-22, user ask: "take the cyan-indigo
          frieze bar from the post cards and incrust it on the top navigation
          header of the whole screen") ──────────────────────────────────────
@@ -323,16 +323,18 @@
       :aria-valuemax="slideMax"
       :aria-valuenow="headerY"
       tabindex="0"
-      :title="slide ? 'pathos.cloud — drag up or down to slide the bar' : 'pathos.cloud'"
+      :title="slide ? 'pathos.cloud — drag it along the bar, or up and down to slide the bar' : 'pathos.cloud'"
       @pointerdown="planetDown"
       @pointermove="planetMove"
       @pointerup="planetUp"
       @pointercancel="planetUp"
       @keydown="planetKey"
+      @dblclick="planetHome"
     >
-      <div class="media-tabs__badge">
-        <div class="media-tabs__hex"><div class="media-tabs__hex-face" /></div>
-      </div>
+      <!-- ⭐ 2026-12-23: a TRANSPARENT PUZZLE PIECE (user ask) — the board is
+           cut out along its outline (`.media-tabs__checker`'s mask), so the
+           page's starfield stands behind the planet; the hexagon is gone. -->
+      <span class="media-tabs__planet-mark" aria-hidden="true" />
     </div>
     <!-- ── ⭐ THE PANE ARROW — A PHONE'S ONE SWITCH (2026-12-08, user ask,
          docs/plans/mobile-redesign.md T1: the planet, its turned seat and its
@@ -519,6 +521,7 @@ import { defineComponent, computed, ref, watch, nextTick, onMounted, onBeforeUnm
 import { useRoute, useRouter } from 'vue-router'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { seamEdge, seamRails, shiftSeam } from 'src/composables/useSeamAnchor'
+import { beginHeaderMove, planetDx, savePlanetDx, settleHeaderSoon } from 'src/utils/headerMagnets'
 import { headerY, slideTo, rememberSlide, maxSlide, engageHeaderSlide, releaseHeaderSlide } from 'src/composables/useHeaderSlide'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
 import { windowInk } from 'src/utils/kinds'
@@ -654,12 +657,12 @@ export default defineComponent({
     // shape" — on a phone the three pieces are cut at both seats (the feed's
     // rails and the free seat), so the snap runs there as well; the free
     // seat's strip meets Forward FLUSH (no `sep`), which also locks.
-    const applied = { back: 0, fwd: 0, dl: 0, dw: 0 }
+    const applied = { back: 0, fwd: 0, planet: 0, dl: 0, dw: 0 }
     const setJig = (k, v) => {
       const px = Math.round(v * 64) / 64 // the layout's own unit (1/64px): what is applied is exactly what is remembered
       if (px === applied[k]) return
       applied[k] = px
-      const name = { back: '--jig-back-dx', fwd: '--jig-fwd-dx', dl: '--jig-strip-dl', dw: '--jig-strip-dw' }[k]
+      const name = { back: '--jig-back-dx', fwd: '--jig-fwd-dx', planet: '--jig-planet-dx', dl: '--jig-strip-dl', dw: '--jig-strip-dw' }[k]
       document.documentElement.style.setProperty(name, px + 'px')
     }
     const snapCream = () => {
@@ -669,13 +672,21 @@ export default defineComponent({
       const strip = document.querySelector('.stack-window.is-parked')
       const board = document.querySelector('.media-tabs__checker')
       const phone = window.innerWidth < 601
+      const c = parseFloat(getComputedStyle(html).getPropertyValue('--media-tabs-check-cell')) || 5
+      const R = board ? board.getBoundingClientRect().right : 0
+      const snap = (x) => R - Math.round((R - x) / c) * c
+      // ⭐ 2026-12-23: the planet's piece stands on the board at BOTH seats
+      // (its outline is cut out of the board, so it must fall on the squares);
+      // rounded UP, never back onto the feed's rail
+      if (board && planetEl.value) {
+        const slid = parseFloat(getComputedStyle(planetEl.value).getPropertyValue('--planet-dx')) || 0 // its slide rides on the home seat, never into it
+        const pL0 = planetEl.value.getBoundingClientRect().left - applied.planet - slid
+        setJig('planet', R - Math.floor((R - pL0) / c + 0.01) * c - pL0)
+      }
       if ((!phone && !html.classList.contains('is-feed-railed')) || !back || !fwd || !board) {
         ['back', 'fwd', 'dl', 'dw'].forEach((k) => { if (applied[k]) setJig(k, 0) })
         return
       }
-      const c = parseFloat(getComputedStyle(html).getPropertyValue('--media-tabs-check-cell')) || 5
-      const R = board.getBoundingClientRect().right
-      const snap = (x) => R - Math.round((R - x) / c) * c
       const b = back.getBoundingClientRect()
       const f = fwd.getBoundingClientRect()
       const bL0 = b.left - applied.back
@@ -735,21 +746,49 @@ export default defineComponent({
       if (!props.slide) return
       if (e.pointerType === 'mouse' && e.button !== 0) return
       slideMax.value = maxSlide()
-      slide = { id: e.pointerId, y0: e.clientY, start: headerY.value }
+      slide = { id: e.pointerId, x0: e.clientX, y0: e.clientY, start: headerY.value, axis: null, magnet: null }
       e.currentTarget.setPointerCapture(e.pointerId)
       e.preventDefault()
     }
     const planetMove = (e) => {
       if (!slide || e.pointerId !== slide.id) return
-      slideTo(slide.start + (e.clientY - slide.y0))
+      // ⭐ 2026-12-23 (user ask: "let me move the container (make it draggable
+      // horizontally)"): the first 4px of travel choose the axis for the whole
+      // gesture. Sideways it is a piece of the row, run by the header's
+      // magnets like the rest; up and down it slides the whole bar, as before.
+      const dx = e.clientX - slide.x0
+      const dy = e.clientY - slide.y0
+      if (!slide.axis) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 4) return
+        slide.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y'
+        if (slide.axis === 'x') slide.magnet = beginHeaderMove('planet')
+      }
+      if (slide.axis === 'y') slideTo(slide.start + dy)
+      else if (slide.magnet) slide.magnet.moveBy(dx)
     }
     const planetUp = (e) => {
       if (!slide || e.pointerId !== slide.id) return
+      if (slide.magnet) slide.magnet.end()
+      if (slide.axis === 'y') rememberSlide()
       slide = null
-      rememberSlide()
+      nextTick(followPlanet)
+    }
+    // a double-click puts it back beside Forward, as the stack strip's does
+    const planetHome = () => {
+      if (!planetDx.value) return
+      planetDx.value = 0
+      savePlanetDx()
+      settleHeaderSoon()
     }
     const planetKey = (e) => {
       if (!props.slide) return
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault()
+        const cell = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--media-tabs-check-cell')) || 5
+        const m = beginHeaderMove('planet', { magnet: 0 })
+        if (m) { m.moveBy((e.shiftKey ? 8 : 1) * cell * (e.key === 'ArrowLeft' ? -1 : 1)); m.end() }
+        return
+      }
       const px = e.shiftKey ? 40 : 8
       let next = null
       if (e.key === 'ArrowDown') next = headerY.value + px
@@ -1050,6 +1089,8 @@ export default defineComponent({
       planetMove,
       planetUp,
       planetKey,
+      planetHome,
+      planetDx,
       gripDown
     }
   }
@@ -1143,7 +1184,6 @@ export default defineComponent({
   top: var(--header-y, 0px);
   // The badge's box HEIGHT — the rail's face; its width is a root token
   // (`--media-tabs-hex-w`, 48 / 36 on a phone) the feed's reserve reads too.
-  --media-tabs-hex-h: var(--media-tabs-band);
   left: 0;
   right: 0;
   box-sizing: border-box;
@@ -1662,7 +1702,31 @@ export default defineComponent({
   // jigsaw outline lands on one of the board's column lines.
   background-position: 100% 0;
   background-origin: padding-box; // phase 0 under the top rule, not on it
+
+  // ⭐ THE HOLE (2026-12-23, user ask: the logo's piece is "transparent and its
+  // transparency traspasses the checkered friezebar so we can see the space
+  // background from behind"): the board is masked out along the planet
+  // piece's four-row outline, one mask layer a row — rows 0 and 2 stand one
+  // cell in on the left, rows 1 and 3 one cell in on the right
+  // (`--jig-shape-4`). The two 1px rules stay: the lips redraw them anyway.
+  // Phones have no planet, and no hole.
+  @media (min-width: 601px) {
+    --hole-c: var(--media-tabs-check-cell);
+    --hole-l: calc(var(--planet-l) + var(--jig-planet-dx, 0px) + var(--planet-dx, 0px));
+    --hole-r: calc(var(--hole-l) + var(--media-tabs-hex-w));
+    --hole-a: linear-gradient(90deg, #000 calc(var(--hole-l) + var(--hole-c)), transparent 0, transparent var(--hole-r), #000 0);
+    --hole-b: linear-gradient(90deg, #000 var(--hole-l), transparent 0, transparent calc(var(--hole-r) - var(--hole-c)), #000 0);
+    mask-image: var(--hole-a), var(--hole-b), var(--hole-a), var(--hole-b), linear-gradient(#000, #000), linear-gradient(#000, #000);
+    mask-size: 100% var(--hole-c), 100% var(--hole-c), 100% var(--hole-c), 100% var(--hole-c), 100% 1px, 100% 1px;
+    mask-position: 0 1px, 0 calc(1px + var(--hole-c)), 0 calc(1px + 2 * var(--hole-c)), 0 calc(1px + 3 * var(--hole-c)), 0 0, 0 100%;
+    mask-repeat: no-repeat;
+  }
 }
+// Where the planet's piece stands along the rail, before it is snapped to the
+// board: `sep` past Forward's free seat, or `sep` past the feed's right rail.
+// On the rail itself — the piece and the board's hole both read it.
+.media-tabs { --planet-l: calc(var(--stack-free-r) + var(--media-tabs-back-w, 26px) + var(--media-tabs-sep)); }
+:root.is-feed-railed .media-tabs { --planet-l: calc(var(--feed-rail-rr) + var(--media-tabs-sep)); }
 
 // THE LEFT FRIEZE — the band as it was (mask b-mirror, the sky at 90deg)
 // with ONE change: its mask is anchored at its RIGHT edge — `100%` through
@@ -1753,109 +1817,9 @@ export default defineComponent({
   pointer-events: none;
 }
 
-// The badge — centred on the seam, its top on the rail's top edge (`-lead`
-// lifts it out of the band by the lead's 2px), its bottom on the rim: the
-// hexagon is the rail's face and lives inside it. ⭐ A THIN CAST OVER THE
-// FRIEZES (2026-09-28, user asks: "make the logo project a thin shadow over
-// the friezes", then "add to it a little shadow on top of the bar"):
-// `drop-shadow` on THIS box, never on the hexagon —
-// `clip-path` clips a box-shadow with the box, a filter on the parent
-// follows the clipped silhouette — 1px down, 2px soft, the deep ink at
-// 40%: on the grey-8 plate under the pane it reads as a hairline of
-// shade along the badge's lower edges, and it vanishes into the rail's
-// cream lips above and below (the badge stands over the friezes at z 1,
-// so the cast lands on the band, not under it). It wore no cast from the
-// plate's hour to this ask — the parked tabs wear none.
-.media-tabs__badge {
-  // ⭐ 2026-10-08: the badge fills its planet block — top 0 of the rail, ON the
-  // rim, exactly where it stood; it was centred on the seam with a
-  // `translateX(-50%)` and lifted by the lead while it rode the band.
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  filter: drop-shadow(0 1px 2px rgba(var(--ink-rgb-deep), 0.4));
-}
-
-// THE HEXAGON — flat-top, `--media-tabs-hex-w` (48) wide and the RAIL'S
-// FACE (`--media-tabs-hex-h` = `--media-tabs-band`, 21: the bar's height
-// above its rim) tall — stretched, not regular: the bar is the height it
-// has and the badge lives inside it (user asks: "fits inside the top nav
-// bar"; "constrained to the top nav header bar's height … not like
-// overlapped and slipped to the bottom"). FOUR nested clip-paths — all
-// `path()`s in PIXELS with six quadratic corners (a `polygon()` has no
-// curves; the numbers are generated from the vertices, each corner cut
-// along both edges and joined through the vertex; a px path is drawn for
-// THIS box, the price of the curves) — and ⭐ THEY ARE THE LIPS' OWN
-// LAYERS (the sitting's last ask on the badge: "for the frame, adapt it to
-// look exactly like the lips of the friezebars so it matches the
-// aesthetic"): reading inward exactly as the rail reads down from its top
-// edge — the COAT, 2px of cream `--plaque-flat` (the element); the RULE,
-// 1px of `--grey-6` (`::before`, inset 2px / 2.6px — the sides' inset is
-// 1.3× the top's, the diagonals' run over their rise on this box, so the
-// ring reads one thickness round); the PAD, 1px of the band's `--grey-8`
-// plate (`.media-tabs__hex-face`, the element, inset 3px / 3.9px); and
-// the FACE (its `::before`, inset 4px / 5.2px → 37.6 × 13 on the band's
-// own rows). The badge's cross-section IS the rail's: coat · rule · pad ·
-// drawing · pad · rule · coat, 21px, its face rows the band's drawing
-// rows. (The morning walked outline → none → outline; this is neither: the
-// grey line is the RULE, inside the coat, where the band's own rule is.)
-.media-tabs__hex {
-  --hex-coat: var(--plaque-flat, #f8f2e4);
-  --hex-rule: var(--grey-6, #9e9e9e);
-  position: relative;
-  width: var(--media-tabs-hex-w);
-  height: var(--media-tabs-hex-h);
-  clip-path: path('M 9.366 2.305 Q 12 0 15.5 0 L 32.5 0 Q 36 0 38.634 2.305 L 45.366 8.195 Q 48 10.5 45.366 12.805 L 38.634 18.695 Q 36 21 32.5 21 L 15.5 21 Q 12 21 9.366 18.695 L 2.634 12.805 Q 0 10.5 2.634 8.195 Z');
-  background: var(--hex-coat);
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 2px 2.6px;
-    clip-path: path('M 8.351 1.866 Q 10.7 0 13.7 0 L 29.1 0 Q 32.1 0 34.449 1.866 L 40.451 6.634 Q 42.8 8.5 40.451 10.366 L 34.449 15.134 Q 32.1 17 29.1 17 L 13.7 17 Q 10.7 17 8.351 15.134 L 2.349 10.366 Q 0 8.5 2.349 6.634 Z');
-    background: var(--hex-rule);
-    transition: background 0.12s;
-  }
-}
-
-// THE PAD AND THE FACE — this element is the 1px pad ring in the band's
-// own plate (`--grey-8`, the grey the ask names in place of the feed
-// rail's `--indigo-10`), and its `::before` is the face: `--grey-9`,
-// Quasar's grey-9 (user asks, the sitting's last on the face: "make the
-// background color of the hexagonal logo on the headbar a dark tone of
-// grey instead of indigo", then "make the grey less dark" — grey-10 for a
-// minute; grey-9 is one step under the pad's grey-8, so the pad ring
-// still reads as a line; `--indigo-10` for the hour before, the page's
-// starfield layers for the hour before that — the tile's base rect is
-// opaque black, a colour cannot sit under it), with the mark over it —
-// `assets/logo/pathos-planet-cream.png` (354², the cream planet on a
-// TRANSPARENT ground, the second supplied file), CROPPED ALL AROUND to the
-// planet ("make sure the icon is perfectly visible"): `auto 215%` of the
-// face's 13px draws the file 28px tall — the planet ~12.2px tall and
-// ~19.7 wide, half a row of indigo above and below, the ring's tips 2px
-// inside the slants — and CENTRED BY MEASUREMENT: the PNG's opaque box is
-// x 53–301, y 109–262, its centre 8.5 file px BELOW the file's centre
-// (which `center` alone had honoured, so the mark hung low); at this
-// scale that is 0.67px, and the position lifts the image by exactly that.
-.media-tabs__hex-face {
-  position: absolute;
-  inset: 3px 3.9px;
-  clip-path: path('M 7.886 1.615 Q 10.05 0 12.75 0 L 27.45 0 Q 30.15 0 32.314 1.615 L 38.036 5.885 Q 40.2 7.5 38.036 9.115 L 32.314 13.385 Q 30.15 15 27.45 15 L 12.75 15 Q 10.05 15 7.886 13.385 L 2.164 9.115 Q 0 7.5 2.164 5.885 Z');
-  background: var(--grey-8, #616161);
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 1px 1.3px;
-    clip-path: path('M 7.344 1.422 Q 9.4 0 11.9 0 L 25.7 0 Q 28.2 0 30.256 1.422 L 35.544 5.078 Q 37.6 6.5 35.544 7.922 L 30.256 11.578 Q 28.2 13 25.7 13 L 11.9 13 Q 9.4 13 7.344 11.578 L 2.056 7.922 Q 0 6.5 2.056 5.078 Z');
-    background:
-      url('../../assets/logo/pathos-planet-cream.png') 50% calc(50% - 0.67px) / auto 215% no-repeat,
-      var(--grey-9, #424242);
-  }
-}
+// ⚠ THE HEXAGON (2026-09-28 → 2026-12-23) stood here: four nested `path()`
+// clips, a grey face, a cast. The planet is a puzzle piece now — see
+// `.media-tabs__planet` below.
 
 // ⭐ TOMBSTONE — THE NAME PLATE (2026-09-28, one hour). Under the 18px
 // hexagon hung a plate that WAS a parked tab (`.media-tabs__tab` on the
@@ -2586,9 +2550,12 @@ export default defineComponent({
 // phone), since CSS cannot measure a sibling. Its rule moved to its RIGHT
 // edge, the side that now meets the band; the glass closes its left. (At
 // `right: 0` with a left rule from 2026-08-31 until then.)
+// ⭐ 2026-12-23: `--stack-free-r` (_components.scss) now — the restated width
+// had missed the strip's 1.2 (2026-12-01), so off the feed the strip lay over
+// the whole button and 17px of the planet.
 .media-tabs__forward {
   right: auto;
-  left: calc(var(--media-tabs-back-w, 26px) + min(var(--stack-head-w, 228px), 50vw - var(--media-tabs-back-w, 26px)));
+  left: var(--stack-free-r);
   width: var(--media-tabs-back-w, 26px);
   justify-content: center;
   border-right: 1px solid var(--grey-6, #9e9e9e);
@@ -2676,26 +2643,55 @@ export default defineComponent({
   pointer-events: none;
 }
 
-// THE PLANET — the badge's block (the `.media-tabs__badge` / `__hex` rules
-// above draw it, unchanged): on the rail's face at `top: 0`, the hexagon's own
-// box, `sep` right of Forward. Its grab cursor is the rail's: it moves the bar.
+// ── ⭐ THE PLANET'S CONTAINER (2026-12-23, user asks: "instead of the fixed
+// hexagon, please turn it into a puzzle piece too, but this one is
+// transparent"; then "at least 2 checker squares of width on each size. let me
+// move the container (make it draggable horizontally). make the planet a little
+// tinier so it has a little more padding around and also … remove the weird
+// inner double borders"). Twelve cells of the board, between the lips like
+// every other piece, on the grid at both seats (`snapCream`), and NO FACE: the
+// board under it is cut away (`.media-tabs__checker`'s mask), so the starfield
+// is its ground. Its top and bottom edges ARE the rail's two lips
+// (`.rail-lips`, unbroken now), and ONE 1px line in the lips' rule ink runs
+// down each stepped side to join them (three bevel bands for an hour: in a
+// 6px notch they read as double borders). It is a piece of the header's
+// magnets — `--planet-dx`, its slide along the bar off the home seat — and
+// still the rail's vertical handle.
 .media-tabs__planet {
   pointer-events: auto;
   position: absolute;
-  top: 0;
-  left: calc(2 * var(--media-tabs-back-w, 26px) + min(var(--stack-head-w, 228px), 50vw - var(--media-tabs-back-w, 26px)) + var(--media-tabs-sep)); // the free seat: `sep` right of Forward's free seat
+  top: calc(var(--media-tabs-lead) + 1px);
+  height: calc(var(--media-tabs-frieze-h) - 2px);
+  left: var(--planet-l);
+  margin-left: calc(var(--jig-planet-dx, 0px) + var(--planet-dx, 0px));
   width: var(--media-tabs-hex-w);
-  height: var(--media-tabs-hex-h);
   z-index: 2;
   cursor: grab;
   touch-action: none;
   user-select: none;
   outline: none;
+  clip-path: var(--jig-shape-4);
   &:active { cursor: grabbing; }
-  &:focus-visible .media-tabs__hex { --hex-rule: var(--indigo-6, #3f51b5); }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--grey-7, #757575);
+    clip-path: var(--jig-sides-4);
+  }
+  &:focus-visible::after { background: var(--indigo-6, #3f51b5); }
 }
-:root.is-feed-railed .media-tabs__planet {
-  left: calc(var(--feed-rail-rr) + var(--media-tabs-sep));
+// The mark: 18 of the 24px, 3px clear of each lip. The PNG is 354² and its
+// planet x 53–301, y 109–262, so an 18px planet is a 41.65px file (6.941
+// cells), lifted by the 8.5 file px its centre hangs under the file's (0.1667
+// cells).
+.media-tabs__planet-mark {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url('../../assets/logo/pathos-planet-cream.png') 50% calc(50% - 0.1667 * var(--media-tabs-check-cell)) / calc(6.941 * var(--media-tabs-check-cell)) auto no-repeat;
 }
 
 // ── ⭐ THE LIPS RIDE ON TOP (2026-11-16 — the template note has the ask) ──
@@ -2706,17 +2702,9 @@ export default defineComponent({
 // Same paint as the rail they cover (`--plaque-coat`, `--grey-6` lines), so on
 // a bare bar they are invisible; they only SHOW where something used to sit on
 // a lip. `pointer-events: none` — a press on a lip still reaches Back/Forward,
-// a grip or a dock button underneath. The mask cuts a hole the planet's width
-// at the planet's seat (its two `left`s below, its phone seat in the phone
-// block): the badge stands over both lips as it always has.
-.rail-lips {
-  --rail-lips-hole-l: calc(2 * var(--media-tabs-back-w, 26px) + min(var(--stack-head-w, 228px), 50vw - var(--media-tabs-back-w, 26px)) + var(--media-tabs-sep));
-  --rail-lips-hole-w: var(--media-tabs-hex-w);
-  display: contents;
-}
-:root.is-feed-railed .rail-lips {
-  --rail-lips-hole-l: calc(var(--feed-rail-rr) + var(--media-tabs-sep));
-}
+// a grip or a dock button underneath. ⭐ 2026-12-23: unbroken from end to end —
+// the hole they kept for the hexagon is gone; they frame the planet's piece.
+.rail-lips { display: contents; }
 .rail-lips__lip {
   position: fixed;
   left: 0;
@@ -2725,8 +2713,6 @@ export default defineComponent({
   box-sizing: border-box;
   pointer-events: none;
   background: var(--plaque-coat);
-  -webkit-mask-image: linear-gradient(90deg, #000 var(--rail-lips-hole-l), transparent var(--rail-lips-hole-l), transparent calc(var(--rail-lips-hole-l) + var(--rail-lips-hole-w)), #000 calc(var(--rail-lips-hole-l) + var(--rail-lips-hole-w)));
-  mask-image: linear-gradient(90deg, #000 var(--rail-lips-hole-l), transparent var(--rail-lips-hole-l), transparent calc(var(--rail-lips-hole-l) + var(--rail-lips-hole-w)), #000 calc(var(--rail-lips-hole-l) + var(--rail-lips-hole-w)));
 }
 // ⭐ THE COIN EDGE ON THE LIPS (2026-12-05, user ask: "add this same texture
 // to the top and bottom cream lips of the header frieze bar" — the bevel the
@@ -2757,18 +2743,6 @@ export default defineComponent({
     linear-gradient(var(--grey-5, #bdbdbd), var(--grey-5, #bdbdbd)) 0 0 / 100% 1px no-repeat, // the body, against the rule
     linear-gradient(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.75)) 0 100% / 100% 1px no-repeat, // the highlight, outermost
     var(--plaque-coat);
-  // The badge paints rows 0–20 only, so the RIM ROW keeps no hole: a second
-  // mask layer — the last `--media-tabs-rim` rows, opaque — UNIONED with the
-  // hole's, so the rim runs whole under the badge too (a tab hanging there
-  // would otherwise show its own grey-7 edge through the hole).
-  -webkit-mask-image:
-    linear-gradient(180deg, transparent calc(100% - var(--media-tabs-rim)), #000 calc(100% - var(--media-tabs-rim))),
-    linear-gradient(90deg, #000 var(--rail-lips-hole-l), transparent var(--rail-lips-hole-l), transparent calc(var(--rail-lips-hole-l) + var(--rail-lips-hole-w)), #000 calc(var(--rail-lips-hole-l) + var(--rail-lips-hole-w)));
-  -webkit-mask-composite: source-over;
-  mask-image:
-    linear-gradient(180deg, transparent calc(100% - var(--media-tabs-rim)), #000 calc(100% - var(--media-tabs-rim))),
-    linear-gradient(90deg, #000 var(--rail-lips-hole-l), transparent var(--rail-lips-hole-l), transparent calc(var(--rail-lips-hole-l) + var(--rail-lips-hole-w)), #000 calc(var(--rail-lips-hole-l) + var(--rail-lips-hole-w)));
-  mask-composite: add;
 }
 // THE GRIPS — PERFORATED GLASS. The plate is the stack strip's glass recipe
 // (StackPanel `.stack-window.is-parked`: the cream-tinted wash, the 1.6px
@@ -2957,11 +2931,6 @@ export default defineComponent({
   :root.is-feed-railed .media-tabs__back { margin-left: var(--jig-back-dx, 0px); }
   .media-tabs__forward,
   :root.is-feed-railed .media-tabs__forward { margin-left: var(--jig-fwd-dx, 0px); }
-  .rail-lips,
-  :root.is-feed-railed .rail-lips {
-    --rail-lips-hole-l: 100vw;
-    --rail-lips-hole-w: 0px;
-  }
   // (the pair's phone rules — `gap: 0` and the words' `display: none` —
   // retired 2026-09-29 EVE: no words and one glyph at every width now)
 

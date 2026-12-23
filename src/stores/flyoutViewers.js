@@ -257,7 +257,10 @@ export const useFlyoutViewersStore = defineStore('flyoutViewers', {
     // parks as a BUTTON on the rail (components/media/FlyoutTopDock), never
     // as a tab in the row below — see `parked`. Desktop only: on a phone
     // (`windows.isMobile`) the flags are kept but read as free.
-    viewers: []
+    viewers: [],
+    // When the boot put docked windows back (performance.now(), 0 = it did
+    // not) — the header leaves that row alone while its names land.
+    restoredAt: 0
   }),
 
   getters: {
@@ -348,6 +351,9 @@ export const useFlyoutViewersStore = defineStore('flyoutViewers', {
         // THE TOP DOCK (2026-11-03) — a boot row comes back attached.
         docked: !!opts.docked,
         dockH: Number.isFinite(opts.dockH) ? opts.dockH : null,
+        // Its button's distance from the window's centre (2026-12-23) — 0
+        // unless the window met the viewport's edge and the button went on.
+        dockOff: Number.isFinite(opts.dockOff) ? opts.dockOff : 0,
         // THE SIGNATURE (2026-12-08, T3) — the kinds.js prefix the window
         // is SHOWING (ElementFlyout's `sigKind`, written through `setSig`),
         // so the parked tab and the top dock's button letter in its ink
@@ -420,7 +426,8 @@ export const useFlyoutViewersStore = defineStore('flyoutViewers', {
               view: v.view || null,
               // Attached to the rail (2026-11-03) — a reload keeps it there.
               docked: !!v.docked,
-              dockH: v.dockH ?? null
+              dockH: v.dockH ?? null,
+              dockOff: v.dockOff || 0
             })
           }
           navService.saveWindows(rows)
@@ -439,6 +446,7 @@ export const useFlyoutViewersStore = defineStore('flyoutViewers', {
       try {
         const r = await navService.getWindows()
         if (!r?.success || !Array.isArray(r.windows)) return
+        if (r.windows.some((w) => w?.docked)) this.restoredAt = performance.now()
         for (const [i, w] of r.windows.entries()) {
           if (!w?.ref) continue
           this.spawn({ kind: 'ref', ref: String(w.ref) }, {
@@ -450,6 +458,7 @@ export const useFlyoutViewersStore = defineStore('flyoutViewers', {
             view: w.view || null,
             docked: !!w.docked,
             dockH: w.dockH ?? null,
+            dockOff: w.dockOff || 0,
             parkedAt: w.parkedAt || i + 1,
             rehydrating: true
           })
@@ -620,6 +629,18 @@ export const useFlyoutViewersStore = defineStore('flyoutViewers', {
       const v = this.byId(id)
       if (!v || v.docked) return
       v.docked = true
+      v.dockOff = 0
+      this._persist()
+    },
+
+    // Where the header's magnets put a docked window along the rail, and how
+    // far its button stands from its centre (utils/headerMagnets).
+    setDockPlace (id, x, off) {
+      const v = this.byId(id)
+      if (!v || !v.rect) return
+      if (Math.round(v.rect.x) === x && (v.dockOff || 0) === off) return
+      v.rect = { ...v.rect, x }
+      v.dockOff = off
       this._persist()
     },
 
@@ -631,6 +652,7 @@ export const useFlyoutViewersStore = defineStore('flyoutViewers', {
       if (!v) return
       v.docked = false
       v.dockH = null
+      v.dockOff = 0
       if (rect) v.rect = { ...rect }
       this._persist()
     },

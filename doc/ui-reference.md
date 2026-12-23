@@ -1123,6 +1123,9 @@ the desktop magnets: grid, step, snap, insert + push, windows riding, a sweep
 that never overlaps, the strip's slide, reload; the phone: the four rail
 pieces cut and locked at both seats, the arrow, the wall's tabs, the flip).
 
+- ⚠ 2026-12-23: 6px cells on a desktop (5 on a phone), the planet is a piece
+  too, and a button no longer stops where its window does — § The header's
+  magnets outside a drag, below.
 - **Which pieces drag** — on a desktop, two kinds: the TOP DOCK's buttons
   (`FlyoutTopDock.vue`, a button's place = its docked window's centre) and
   the PARKED navigation-stack strip (`StackPanel.vue`, its seat + `stackDx`).
@@ -1207,9 +1210,8 @@ untouched. Witnesses: `flow-puzzle-bundles.mjs` (8 laws, the header) +
   interlock one cell on the rails); dragged past a fence's centre it jumps
   to the far side; a segment between two fences too short for what is
   dragged into it holds the drag at its last legal step. A fence is clipped
-  off the parked strip's HOME seat (the free seat's strip stands over
-  Forward and the planet's rim by design — Forward, wholly under it, is no
-  fence).
+  off the parked strip's HOME seat. (⚠ 2026-12-23: the planet is no fence any
+  more, and the free seat's strip no longer covers Forward — next section.)
 - **The header settles** (`settleHeader`) after a window docks, a button is
   re-measured, the screen resizes or the parked strip changes width
   (StackPanel's ResizeObserver): every piece off the fences and off each
@@ -1232,6 +1234,38 @@ untouched. Witnesses: `flow-puzzle-bundles.mjs` (8 laws, the header) +
   toggle, no navigation). While it runs `<html>` wears `is-puzzle-gliding`
   (260ms ease on `translate` / `left` for both bars' pieces and the windows
   riding them); a hovered joint wears `is-puzzle-seam` (col-resize cursor).
+
+## The header's magnets outside a drag, and the planet's container (2026-12-23)
+
+User asks: "make the items on the header nav bar behave like magnets that do
+not overlap on top of each other"; the bar "slightly higher. just a little";
+the logo as a transparent puzzle piece framed like the lips, "at least 2
+checker squares" clear on each side, draggable sideways, one border line.
+Witness: `flow-header-magnets.mjs` (`PART=a|b` for halves).
+
+- **The bar**: 31px, 6px cells (27 / 5 until then; a phone keeps those).
+  `--media-tabs-pair-w` 42 (7 cells), `--media-tabs-park-h` 23.
+- **What settles the row now** — a drag never overlapped; everything else did:
+  the feed dragged or resized under the bar (live while a rail is held,
+  `seamHeld`; once it rests otherwise), a page change, a docked window slid by
+  its own bar (runs through the magnets) or resized by its rim
+  (`pushFromDock`: its button pushes the neighbours), the strip double-clicked
+  home or parked again.
+- **A button outlives its window's reach** — `viewer.dockOff`: a docked window
+  stops at the screen's edge, its button goes on. Without it, wide windows
+  (centres all mid-screen) could only pile their buttons up.
+- **The squeeze** — `dockCap` (200 → 55px): only when the row cannot hold every
+  button, their names ellipsize together; the width returns with the room.
+- **Off the feed** Forward stands past the strip's real right edge
+  (`--stack-free-r`). It had been hidden under the strip since 2026-12-01.
+- **The planet's container** (`.media-tabs__planet`): 12 × 4 cells, the
+  four-row cut, NO face — `.media-tabs__checker` is masked along the outline, so
+  the page's starfield shows. Top and bottom edges are the rail's lips
+  (unbroken now: `--rail-lips-hole-*` is gone); one 1px grey-7 line
+  (`--jig-sides-4`) down each stepped side. The mark is 18px of the 24.
+- **It drags two ways** — the first 4px choose: sideways it is a magnet piece
+  (`planetDx`, key `pathos.planetDx`; ←/→ one cell, 8 with Shift; double-click =
+  home beside Forward), up and down it slides the whole bar as before.
 
 ## The trash key and the Trash section (2026-12-14)
 

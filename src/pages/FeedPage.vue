@@ -145,7 +145,7 @@ import FriezeBarVertical from 'src/components/layout/FriezeBarVertical.vue'
 import FriezeBarVerticalB from 'src/components/layout/FriezeBarVerticalB.vue'
 import FeedStream from 'src/components/posts/FeedStream.vue'
 import SideViewer from 'src/components/viewer/SideViewer.vue'
-import { anchorSeam, releaseSeam } from 'src/composables/useSeamAnchor'
+import { anchorSeam, releaseSeam, seamHeld } from 'src/composables/useSeamAnchor'
 import { phonePortrait } from 'src/composables/usePhonePortrait'
 
 // ── THE CONTAINER'S GEOMETRY (2026-08-18, user ask) ──────────────────────
@@ -499,6 +499,7 @@ export default defineComponent({
       settleRaf = requestAnimationFrame(tick)
     }
     watch([widthPct, leftPct, phonePortrait], settle)
+    watch(sizing, (side) => { seamHeld.value = !!side })
 
     let ro = null
     const reclamp = () => {

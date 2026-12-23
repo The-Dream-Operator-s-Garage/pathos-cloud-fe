@@ -577,7 +577,12 @@ export default defineComponent({
       if (e.target.closest('.traffic, .side-head__open')) return
       stackDx.value = 0
       saveStackDx()
+      settleHeaderSoon() // home may be taken: whatever stands there makes way
     }
+    // the open panel slides free and is no piece of the row — it becomes one
+    // again when it parks (at the same width off the feed, so the observer
+    // below never hears of it)
+    watch(() => win.value.minimized, (parked) => { if (parked) settleHeaderSoon(200) })
     const onResize = () => {
       if (stackDx.value) stackDx.value = clampDx(stackDx.value)
     }

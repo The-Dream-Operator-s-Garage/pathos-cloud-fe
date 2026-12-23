@@ -49,6 +49,10 @@ import { ref } from 'vue'
 export const seamAnchor = ref(null)
 export const seamEdge = ref(null)
 export const seamRails = ref(null)
+// ⭐ 2026-12-23: true while a rail (or the whole container) is under the
+// pointer — the header's pieces are pushed live only then; an animated or
+// mounting feed is settled once it stands still (FlyoutTopDock).
+export const seamHeld = ref(false)
 let grip = null
 
 const RAIL_PROPS = ['ll', 'lr', 'rl', 'rr']
@@ -84,6 +88,7 @@ export function anchorSeam (x, handle, edge, rails) {
 
 export function releaseSeam () {
   grip = null
+  seamHeld.value = false
   if (seamAnchor.value !== null) seamAnchor.value = null
   if (seamEdge.value !== null) seamEdge.value = null
   if (seamRails.value !== null) {

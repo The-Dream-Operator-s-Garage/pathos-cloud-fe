@@ -10,9 +10,10 @@
 // after, listeners removed on release AND onBeforeUnmount, and the
 // gesture-state classes the shell wears kill its CSS transitions so the
 // window tracks the pointer 1:1 instead of rubber-banding after it.
-import { ref, onBeforeUnmount } from 'vue'
+import { ref, nextTick, onBeforeUnmount } from 'vue'
 import { clampRect, minSize, chromeOf, MIN_W } from 'src/utils/mediaFit'
 import { dockedRectOf, measureDock, overRail, clampDockX, UNDOCK_PX, DOCK_MIN_H } from 'src/composables/useTopDock'
+import { beginHeaderMove, pushFromDock, settleHeaderSoon } from 'src/utils/headerMagnets'
 
 // ── THE TOP DOCK's three gestures (2026-11-03, composables/useTopDock) ──
 // · ATTACH — a free window's bar drag whose POINTER reaches the top rail
@@ -68,6 +69,7 @@ export function useMediaWindowGestures ({ viewer, store, roam, measure, friezeH,
   let capEl = null // the capturing element (bar or handle)
   let origin = null // pointer position at gesture start
   let base = null // window rect at gesture start, pre-clamped
+  let magnet = null // { session, dx0 } — a docked window's slide, run by the header's magnets
   let mode = null // 'move' | a HANDLES letter
   let mins = null // proportional shrink floor for this gesture
   let ratio = 16 / 9
@@ -216,13 +218,22 @@ export function useMediaWindowGestures ({ viewer, store, roam, measure, friezeH,
         const gx = (origin.x - base.x) * (w / Math.max(1, base.w))
         const gy = Math.max(4, Math.min(origin.y - base.y, 24))
         const next = clampRect({ x: e.clientX - gx, y: e.clientY - gy, w, h }, a)
+        dropMagnet()
         store.undock(v.id, next)
         docked = false
         base = { ...next }
         origin = { x: e.clientX, y: e.clientY }
         return
       }
-      // SLIDE along the rail — horizontal only.
+      // SLIDE along the rail — horizontal only. ⭐ 2026-12-23: its button is
+      // a puzzle piece, so the slide goes through the header's magnets as the
+      // button's own drag does (steps, snaps, pushes, never overlaps); freely
+      // only until the button is measured (a window attached this instant).
+      if (!magnet && dx) {
+        const session = beginHeaderMove('dock:' + v.id)
+        if (session) magnet = { session, dx0: Math.abs(dx) > 8 ? dx : 0 }
+      }
+      if (magnet) { magnet.session.moveBy(dx - magnet.dx0); return }
       store.setRect(v.id, { ...v.rect, x: clampDockX(base.x + dx, base.w) })
       return
     }
@@ -251,9 +262,16 @@ export function useMediaWindowGestures ({ viewer, store, roam, measure, friezeH,
       const r = resizedDocked(dx, dy, a)
       store.setRect(v.id, { ...v.rect, x: r.x, w: r.w })
       if (r.h != null) store.setDockH(v.id, r.h)
+      const id = v.id
+      nextTick(() => pushFromDock(id)) // its button walked with its centre: the neighbours make way
       return
     }
     store.setRect(v.id, resized(dx, dy, a))
+  }
+
+  const dropMagnet = () => {
+    if (magnet) magnet.session.end()
+    magnet = null
   }
 
   const end = (e) => {
@@ -271,6 +289,8 @@ export function useMediaWindowGestures ({ viewer, store, roam, measure, friezeH,
       capEl.removeEventListener('pointercancel', end)
       try { capEl.releasePointerCapture(pid) } catch (err) { /* pointer already gone */ }
     }
+    dropMagnet()
+    if (docked) settleHeaderSoon()
     capEl = null
     pid = null
     mode = null

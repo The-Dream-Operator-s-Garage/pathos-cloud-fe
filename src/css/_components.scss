@@ -2005,7 +2005,16 @@ $prose: ':where(:not(.pathos-ref-slot *))';
   // ⭐ 2026-12-08 (mobile redesign T5): the free seat's Back / Forward are
   // jigsaw pieces on a phone, so their width is whole board cells — 30px (six
   // 5px cells), the railed pair's own — not the desktop free seat's 26.
-  :root { --media-tabs-hex-w: 36px; --media-tabs-pair-w: 30px; --media-tabs-back-w: 30px; }
+  // ⭐ 2026-12-23: and the phone keeps the 27px rail and its 5px cell — its
+  // wall, pane arrow and 30px pair are drawn on that grid (the desktop's went 6 / 31).
+  :root {
+    --media-tabs-hex-w: 36px;
+    --media-tabs-pair-w: 30px;
+    --media-tabs-back-w: 30px;
+    --media-tabs-check-cell: 5px;
+    --media-tabs-band: calc(27px - var(--media-tabs-rim));
+    --media-tabs-park-h: 19px;
+  }
   // ⭐ THE TWO FOOTER STRIPS ARE BACK ON A PHONE (2026-09-23, user ask). They
   // hid here from 2026-07-31 to 09-22 ("hover-driven permanent fixtures —
   // both presentations meaningless on a 375px touch screen") and the bar

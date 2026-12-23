@@ -66,6 +66,12 @@
   @return 'polygon(evenodd, #{jig-points-4($from, $from, $from)}, calc(var(--jig-d) + #{$from}) #{$from}, '
     + '#{jig-points-4($to, $to, $to)}, calc(var(--jig-d) + #{$to}) #{$to})';
 }
+// The same band with the top and bottom edges left out (insets 0): the two
+// stepped sides alone.
+@function jig-sides-4($from, $to) {
+  @return 'polygon(evenodd, #{jig-points-4($from, 0px, 0px)}, calc(var(--jig-d) + #{$from}) 0px, '
+    + '#{jig-points-4($to, 0px, 0px)}, calc(var(--jig-d) + #{$to}) 0px)';
+}
 // THE CHAIN'S TWO END PIECES (2026-12-21 — MediaTabsBar `.media-tabs__cap`):
 // the four-row outline with ONE puzzle side. 'l' opens the chain: flat on the
 // left, the right side's teeth on rows 0 and 2 (what a tab's left side locks
@@ -2932,8 +2938,13 @@ $warning:   #F2C037;
   // footer"): four rows of 5px (the footer's are ~6.25) = a 20px span.
   // coat 2 · [rule 1 · 5 · 5 · 5 · 5 · rule 1] · coat 2 · rim 1 = 27,
   // under the footer bar's 32. `--media-tabs-frieze-h` 26 → 22.
-  --media-tabs-band: calc(27px - var(--media-tabs-rim));
-  --media-tabs-check-cell: 5px;
+  // ⭐ 31px TOTAL, 6px CELLS SINCE 2026-12-23 (user ask: "make the nav header
+  // frieze bar slightly higher. just a little"): four rows of 6px = a 24px
+  // span, coat 2 · [rule 1 · 24 · rule 1] · coat 2 · rim 1 = 31, still under
+  // the footer's 37. A phone keeps 27 / 5 (_components.scss's phone block).
+  // Every piece's width is a whole number of these cells.
+  --media-tabs-band: calc(31px - var(--media-tabs-rim));
+  --media-tabs-check-cell: 6px;
   // ⚠ THE `+ Npx` IS THE RIM, and the two must move together. The band is
   // `border-box`, so its `height` has to carry the rim's own pixels or the
   // FACE thins by exactly what the rim gains; and this token is what every
@@ -3009,7 +3020,8 @@ $warning:   #F2C037;
   // three = 15 until then — the 3px coin edge left 9px for a 12px glyph), so
   // the hang is 20 less the rim row it shares with the rail = 19 (14 until
   // then). `tab-hang` reads `--mtab-rows` × the cell − the rim now.
-  --media-tabs-park-h: 19px;
+  // ⭐ 2026-12-23: 24 − 1 = 23 on the 6px cell (a phone keeps 19 with its 5px).
+  --media-tabs-park-h: 23px;
   // ⭐ 2026-09-29 — THE WALL (user ask, phones only: "a thin grey bar on the
   // right of the screen where [the tabs are] gonna be sticking"): the width
   // of the strip `MediaTabsBar` stands down the screen's right edge at
@@ -3062,9 +3074,14 @@ $warning:   #F2C037;
   // read it, and ON A PHONE all three — sep's partners — are restated on
   // `:root` in `_components.scss`'s phone block (36 / 30), where the stack
   // strip, a sibling of the rail, can read them as readily as the rail can.
-  --media-tabs-hex-w: 48px;
+  --media-tabs-hex-w: 72px; // ⭐ 2026-12-23: the planet's puzzle container, 12 cells — two clear cells between the planet and its border on each side (the 48px hexagon until then)
   --media-tabs-sep: 4px;
-  --media-tabs-pair-w: 40px;
+  --media-tabs-pair-w: 42px; // 7 cells (40 on the 5px cell)
+  // ⭐ WHERE FORWARD STANDS OFF THE FEED (2026-12-23): past the parked strip's
+  // real right edge — Back's width + the strip's (`--stack-head-w` × its 1.2
+  // `--stack-frac`, capped as StackPanel caps it) — plus two seps, enough
+  // that the strip always has a whole-cell seat between Back and Forward.
+  --stack-free-r: calc(var(--media-tabs-back-w) + min(var(--stack-head-w) * 1.2, 50vw - var(--media-tabs-back-w)) + 2 * var(--media-tabs-sep));
   // ⭐ THE JIGSAW EDGE (2026-12-05, user asks: the parked tabs' sides as "a
   // horizontal tetris puzzle with the shape of the checkers behind, like a
   // square wave … when an item is next to the other, they fit each other's
@@ -3099,6 +3116,9 @@ $warning:   #F2C037;
   --jig-band-4-outer: #{string.unquote(jig-ring-4(0px, 1px))};
   --jig-band-4-mid: #{string.unquote(jig-ring-4(1px, 2px))};
   --jig-band-4-inner: #{string.unquote(jig-ring-4(2px, 3px))};
+  // ⭐ 2026-12-23: ONE 1px line down the two stepped SIDES only — the planet's
+  // container, whose top and bottom edges are the rail's lips themselves.
+  --jig-sides-4: #{string.unquote(jig-sides-4(0px, 1px))};
   // ⭐ 2026-12-21: the parked-tab chain's end pieces (`jig-cap-points`).
   --jig-cap-l: polygon(#{string.unquote(jig-cap-points('l', 0px))});
   --jig-cap-l-outer: #{string.unquote(jig-cap-ring('l', 0px, 1px))};

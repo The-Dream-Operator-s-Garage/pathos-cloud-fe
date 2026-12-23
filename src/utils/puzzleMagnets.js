@@ -209,11 +209,20 @@ export function beginMagnetDrag (opts) {
   const segs = segmentsOf(opts, grid)
   const cores = segs.map((s) => coreDrag(unit, rest.filter(inSeg(s)), s, grid, magnet))
   const start = unit.left
+  let at = segOf(segs, start + unit.width / 2) // the segment it stands in
   let lastLayout = null
 
   const layoutAt = (xRaw) => {
-    const i = segOf(segs, xRaw + unit.width / 2)
-    const l = i >= 0 ? cores[i](xRaw) : null
+    // a pointer past the row's end asks for the end (⭐ 2026-12-23: a fast one
+    // used to strand the piece at the last place it was sampled)
+    const mid = Math.min(Math.max(xRaw + unit.width / 2, segs[0].lc), segs[segs.length - 1].rc - EPS)
+    const i = segOf(segs, mid)
+    // a segment that cannot hold it leaves it where it was — pressed as far
+    // that way as its own segment goes, not at the last place a fast pointer
+    // happened to be sampled
+    let l = i >= 0 ? cores[i](xRaw) : null
+    if (l) at = i
+    else if (at >= 0) l = cores[at](xRaw)
     if (!l) return lastLayout || stay()
     const positions = {}
     for (const b of rest) positions[b.key] = b.left
@@ -375,7 +384,49 @@ export function settleRow (opts) {
     if (!moved) break
   }
   for (const b of opts.bodies) if (out[b.key] == null) out[b.key] = round2(b.left)
-  return out
+  // ⭐ 2026-12-23: evictions can chase one body back and forth between two
+  // full segments and give up with an overlap standing, while another
+  // assignment would have held everyone — so an illegal answer is retried by
+  // `fitRow` before it is accepted.
+  return isLegal(opts, out) ? out : (fitRow(opts) || out)
+}
+
+// Whether `positions` leaves every body clear of the others, the fences and
+// the row's ends ("never overlap", over the whole row).
+export function isLegal (opts, positions) {
+  const placed = opts.bodies.map((b) => ({ ...b, left: positions[b.key] ?? b.left }))
+  const segs = segmentsOf(opts, opts.grid)
+  if (placed.some((b) => segOf(segs, b.left + b.width / 2) < 0)) return false
+  // an EMPTY segment is never asked: two fences may touch or overlap there
+  // (Back's box, widened to the grid, passes the screen's own edge)
+  return segs.every((s) => {
+    const list = placed.filter(inSeg(s))
+    return !list.length || !overlaps(list, opts.grid.cell, { left: s.L, right: s.R }).length
+  })
+}
+
+// First fit: the widest body first, each into the segment nearest its own
+// centre that still holds it with everything already there. Null when some
+// body fits nowhere (the row is too full at these widths).
+function fitRow (opts) {
+  const { grid } = opts
+  const segs = segmentsOf(opts, grid)
+  const held = segs.map(() => ({ list: [], pos: {} }))
+  for (const b of [...opts.bodies].sort((a, c) => c.width - a.width || a.left - c.left)) {
+    const mid = b.left + b.width / 2
+    const away = (s) => Math.max(s.lc - mid, mid - s.rc, 0)
+    const order = segs.map((s, i) => i).sort((i, j) => away(segs[i]) - away(segs[j]))
+    const home = order.find((i) => {
+      const s = segs[i]
+      const list = [...held[i].list, b]
+      const pos = settleOne({ bodies: list, grid, walls: { left: s.L, right: s.R }, magnet: 0 })
+      if (overlaps(list.map((x) => ({ ...x, left: pos[x.key] })), grid.cell, { left: s.L, right: s.R }).length) return false
+      held[i] = { list, pos }
+      return true
+    })
+    if (home == null) return null
+  }
+  return Object.assign({}, ...held.map((h) => h.pos))
 }
 
 function settleOne (opts) {

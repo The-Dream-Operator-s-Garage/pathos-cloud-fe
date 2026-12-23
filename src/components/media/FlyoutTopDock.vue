@@ -33,6 +33,7 @@
       class="flyout-top-dock__btn nasalization"
       :class="{ 'is-open': d.open, 'is-dragging': dragId === d.id, 'is-snapped': !!snapW[d.id] }"
       :data-id="d.id"
+      :data-w="snapW[d.id] || null"
       :style="placeOf(d)"
       :title="(d.open ? 'Park ' : 'Open ') + d.name + ' — drag to move it along the bar'"
       :aria-expanded="d.open ? 'true' : 'false'"
@@ -56,7 +57,8 @@ import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
 import { windowInk } from 'src/utils/kinds'
 import { dockedRectOf, clampDockX, measureDock } from 'src/composables/useTopDock'
-import { beginHeaderMove, settleHeaderSoon } from 'src/utils/headerMagnets'
+import { beginHeaderMove, dockCap, quietHeader, settleHeader, settleHeaderSoon } from 'src/utils/headerMagnets'
+import { seamHeld, seamRails } from 'src/composables/useSeamAnchor'
 
 // Travel before a press becomes a drag — under it, the press is a toggle.
 const DRAG_PX = 3
@@ -71,7 +73,7 @@ export default defineComponent({
       return {
         id: v.id,
         open: !v.minimized,
-        cx: r.x + r.w / 2,
+        cx: r.x + r.w / 2 + (v.dockOff || 0), // the button's centre: its window's, plus what the viewport's edge kept the window from following
         w: r.w,
         x: r.x,
         icon: v.icon || iconForTarget(v.target),
@@ -119,10 +121,10 @@ export default defineComponent({
       snapW.value = out
     }
     const placeOf = (d) => {
-      const w = snapW.value[d.id]
+      const c = cellPx()
+      const w = Math.min(snapW.value[d.id] || 0, Math.floor(dockCap.value / c) * c) // THE SQUEEZE (utils/headerMagnets)
       const ink = d.ink ? { '--dock-btn-ink': d.ink } : null
       if (!w || !boardR.value) return { left: d.cx + 'px', ...ink }
-      const c = cellPx()
       const left = boardR.value - Math.round((boardR.value - (d.cx - w / 2)) / c) * c
       return { left: left + 'px', width: w + 'px', ...ink }
     }
@@ -131,9 +133,29 @@ export default defineComponent({
     // with its name, a resize — the header row is settled once the buttons
     // are measured (utils/headerMagnets `settleHeader`: off the fences, off
     // each other, the windows riding their buttons).
-    const snapAndSettle = () => { snapDocks(); settleHeaderSoon() }
+    const snapAndSettle = () => {
+      const fresh = 1200 - (performance.now() - store.restoredAt)
+      if (store.restoredAt && fresh > 0) quietHeader(fresh) // a row the reload just put back
+      snapDocks()
+      settleHeaderSoon()
+    }
     watch(() => docks.value.map((d) => d.id + '|' + d.name + '|' + d.open).join(','), () => { nextTick(snapAndSettle) })
+    // a docked window placed or resized by anything but a drag (its button
+    // follows its centre) — a no-op while the row is already legal
+    watch(() => docks.value.map((d) => d.x + '|' + d.w).join(','), () => settleHeaderSoon())
     const onResize = () => { readBoard(); settleHeaderSoon(250) }
+    // ⭐ 2026-12-23 — THE FEED MOVES THE FENCES: Back, Forward, the grips and
+    // the planet stand on the feed's rails, so dragging the feed drives them
+    // along the bar into buttons that stand still. While it is held the row
+    // is settled each frame (after MediaTabsBar has laid the fences on the
+    // grid), so they push; any other move of the rails — a page change, a
+    // dock opening, the feed's own transition — is settled at its end.
+    let railRaf = 0
+    watch(seamRails, () => {
+      if (seamHeld.value && !railRaf) railRaf = requestAnimationFrame(() => { railRaf = 0; settleHeader() })
+      settleHeaderSoon(360)
+    })
+    onBeforeUnmount(() => cancelAnimationFrame(railRaf))
     onMounted(() => {
       window.addEventListener('resize', onResize)
       nextTick(snapAndSettle)
@@ -212,7 +234,7 @@ export default defineComponent({
       if (!v || !v.rect) return
       // ⭐ 2026-12-09: the keys walk the piece through the magnets too (one
       // board cell, eight with Shift) — bundle, fences, pushes and all.
-      const m = snapW.value[d.id] ? beginHeaderMove('dock:' + d.id) : null
+      const m = snapW.value[d.id] ? beginHeaderMove('dock:' + d.id, { magnet: 0 }) : null
       if (m) {
         m.moveBy((e.shiftKey ? 8 : 1) * cellPx() * (e.key === 'ArrowLeft' ? -1 : 1))
         m.end()
