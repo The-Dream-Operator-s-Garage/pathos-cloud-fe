@@ -434,8 +434,12 @@
          ON A PHONE the wrapper is `display: contents` and the two pieces are
          not drawn: the row is the wall's, turned, with its own pager.
          A window attached to the rail (FlyoutTopDock) hangs where these tabs
-         hang and simply paints OVER them; the tabs keep their slots. -->
-    <div class="media-tabs__chain nasalization">
+         hang and simply paints OVER them; the tabs keep their slots.
+         ⭐ 2026-12-23 (user ask: start "after the right side of the indigo
+         frieze bar's lip of the feed container instead of the absolute left
+         end of the screen"): while a feed is up the chain starts at its left
+         rail's right edge and follows it (`chainLeft`); elsewhere, at x 0. -->
+    <div class="media-tabs__chain nasalization" :style="{ '--chain-left': chainLeft + 'px' }">
       <button
         v-if="tabs.length"
         type="button"
@@ -952,6 +956,8 @@ export default defineComponent({
     const pages = ref(1)
     const measurePages = () => {
       const el = rowNode()
+      winW.value = document.documentElement.clientWidth
+      cellPx.value = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--media-tabs-check-cell')) || 5
       measureChain(el)
       if (!el || !el.clientWidth) { pages.value = 1; page.value = 1; return }
       pages.value = Math.max(1, Math.ceil((el.scrollWidth - 1) / el.clientWidth))
@@ -964,11 +970,22 @@ export default defineComponent({
     // boundary nearest to it, so the first tab in view always locks into the
     // left piece; it moves at least one tab, and stops at the row's end.
     // `goal` is where a step still in flight is heading, so quick clicks add
-    // up instead of measuring a moving row. `capOdd`: the board's grid is
-    // anchored at the screen's RIGHT edge and the chain starts at the left, so
-    // the left piece takes the odd 0–4px of the width and every joint after
-    // it stands on a board column line.
-    const capOdd = ref(0)
+    // up instead of measuring a moving row. `chainLeft` (2026-12-23) = where
+    // the chain starts: the feed's left rail's right edge, on a whole pixel
+    // (the rail's box paints snapped, a clip-path does not), never so far
+    // right that the pieces and a tab lose their room; 0 with no feed up.
+    // `capOdd`: the board's grid is anchored at the screen's RIGHT edge, so
+    // the left piece takes the odd px between the start and the grid, and
+    // every joint after it stands on a board column line. Both are computed,
+    // so a feed under the pointer moves the start and the joints in one paint.
+    const CHAIN_MIN_W = 240
+    const winW = ref(document.documentElement.clientWidth)
+    const cellPx = ref(5)
+    const chainLeft = computed(() => {
+      const x = seamRails.value ? Math.round(seamRails.value.lr) : 0
+      return Math.max(0, Math.min(x, winW.value - CHAIN_MIN_W))
+    })
+    const capOdd = computed(() => (winW.value - chainLeft.value) % cellPx.value)
     const range = ref('')
     const canPrev = ref(false)
     const canNext = ref(false)
@@ -978,8 +995,6 @@ export default defineComponent({
     const measureChain = (el) => {
       const n = tabs.value.length
       if (!el || !n) { range.value = ''; canPrev.value = canNext.value = false; return }
-      const cell = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--media-tabs-check-cell')) || 5
-      capOdd.value = document.documentElement.clientWidth % cell
       const l = el.scrollLeft
       const r = l + el.clientWidth
       canPrev.value = l > 1
@@ -1050,6 +1065,8 @@ export default defineComponent({
         setTimeout(measurePages, 220)
       })
     })
+    // the start moved: the row's room did too (the count, the two keys)
+    watch(chainLeft, () => { nextTick(measurePages) })
     onMounted(() => {
       window.addEventListener('resize', measurePages)
       nextTick(() => { snapTabs(); measurePages() })
@@ -1070,6 +1087,7 @@ export default defineComponent({
       pages,
       measurePages,
       nextPage,
+      chainLeft,
       capOdd,
       range,
       canPrev,
@@ -1851,7 +1869,7 @@ export default defineComponent({
 // top of BOTH columns") now holds on every route without exception.
 
 // ⚠ 2026-12-21: the seat below (right-pinned, half the screen) is history on
-// a desktop — THE CHAIN block further down starts the row at the left edge.
+// a desktop — THE CHAIN block further down starts the row at the left.
 // Tabs hang DOWN from the band, minitab-style (rounded bottoms — the nav
 // strip's device mirrored to the top edge), and the row is pinned to the
 // RIGHT: it starts at the right edge and grows leftward, capped at half
@@ -2334,7 +2352,8 @@ export default defineComponent({
 }
 
 // ── ⭐ THE CHAIN (2026-12-21, user ask — the template note has it) ──────────
-// Desktop: a flex line from the screen's left edge, hung under the rail's
+// Desktop: a flex line from the feed's left rail (`--chain-left`, 2026-12-23;
+// the screen's left edge until then, and still with no feed up), hung under the rail's
 // bottom lip — left piece, row, right piece, one cell of overlap per joint
 // (the clip-paths make the overlap free: each piece paints and catches clicks
 // only inside its own cut). The pieces stand OVER the row, so a tab scrolled
@@ -2350,8 +2369,8 @@ export default defineComponent({
     --mtab-rows: 4;
     position: absolute;
     top: 100%;
-    left: 0;
-    max-width: 100%;
+    left: var(--chain-left, 0px);
+    max-width: calc(100% - var(--chain-left, 0px));
     display: flex;
     align-items: flex-start;
   }

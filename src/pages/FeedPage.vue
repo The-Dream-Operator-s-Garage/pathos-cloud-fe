@@ -644,9 +644,16 @@ export default defineComponent({
 // card clear of both bars and Talavero's board travels only between them
 // (FeedStream publishes the measured overlaps as `--feed-under-t/-b-px`),
 // and the side viewer keeps its old span (margins below).
+// ⭐ 2026-12-23 — BETWEEN THE LIPS AGAIN (user ask: "make the feed container
+// start being drawn vertically below the header checkered bar lower lip and
+// above the footer nav bar upper lip instead of being drawn behind them"):
+// both reaches are 0, so the box runs from the header's lower lip to the
+// footer's upper one and the bars' open squares show the starfield. The two
+// dials stay: everything around them (the height, the margins, the side
+// viewer, the measured `-px` twins) is written against them.
 .feed-page {
-  --feed-under-t: var(--media-tabs-h, 0px);
-  --feed-under-b: var(--nav-footer-h);
+  --feed-under-t: 0px;
+  --feed-under-b: 0px;
   height: calc(100vh - var(--nav-footer-h) - var(--top-chrome-h, var(--media-tabs-h, 0px)) + var(--feed-under-t) + var(--feed-under-b)); // ⭐ 2026-10-08: the rail slides — its bottom line, not its height
   height: calc(100dvh - var(--nav-footer-h) - var(--top-chrome-h, var(--media-tabs-h, 0px)) + var(--feed-under-t) + var(--feed-under-b));
   margin-top: calc(-1 * var(--feed-under-t));

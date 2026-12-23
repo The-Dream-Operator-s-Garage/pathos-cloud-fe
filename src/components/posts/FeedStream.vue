@@ -2174,6 +2174,7 @@ export default defineComponent({
     // clamps its travel to the span between the two inner lips with them, and
     // `--feed-well-h` below is the VISIBLE height — the overlaps taken off —
     // so the expanded card still fits between the lips.
+    // (⭐ 2026-12-23: the page stops at both lips again, so both read 0 there.)
     const underlap = (el) => {
       if (!el || props.embedItem || typeof document === 'undefined') return { t: 0, b: 0 }
       const r = el.getBoundingClientRect()
@@ -2187,8 +2188,10 @@ export default defineComponent({
       // under the rail on a desktop (`--media-tabs-park-h`; a phone parks on
       // the wall). It pads the well's first card only — inside the scroll, so
       // it scrolls away — and it is constant, the way the side viewer keeps
-      // it: parking a window never moves the feed.
-      const c = t && window.innerWidth > 600
+      // it: parking a window never moves the feed. ⭐ 2026-12-23: asked of the
+      // PAGE, not of `t` — the feed stops at the header's lower lip now (`t`
+      // is 0 there) and the chain still hangs over its top.
+      const c = el.closest('.feed-page') && window.innerWidth > 600
         ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--media-tabs-park-h')) || 0
         : 0
       return { t, b, c }
