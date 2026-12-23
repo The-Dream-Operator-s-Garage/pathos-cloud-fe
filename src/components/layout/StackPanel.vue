@@ -85,185 +85,47 @@
        (the footer's rising posture turned over) — same seat, same width.
        Everything below that speaks of the footer bar is the record of the
        seat it left. -->
+  <!-- ⭐⭐⭐ 2026-12-23 — TWO ELEMENTS (user ask: "preserving the layout of the
+       header … when we expand the bar; instead of drawing the extended
+       version on top, please draw the whole thing below the bar"). The strip
+       used to turn INTO the panel, which took a piece out of the header's row
+       and laid the panel over the rail. Now the STRIP (`.stack-window`) never
+       leaves its seat and is always `.is-parked` — the class the header's
+       magnets and MediaTabsBar's snap read it by — and the PANEL
+       (`.stack-panel`, below) hangs under the rail at the strip's own left
+       and width. `win.minimized` = "the panel is closed". -->
   <section
     v-if="win.open"
     ref="rootEl"
-    class="stack-window dock-window"
-    :class="{ 'is-parked': win.minimized, 'is-max': win.maximized, 'is-dragging': dragging }"
-    :style="{ zIndex: win.minimized ? EDGE_Z : EDGE_Z_OPEN, '--stack-dx': stackDx + 'px' }"
+    class="stack-window dock-window is-parked"
+    :class="{ 'is-expanded': !win.minimized, 'is-pinned': pinned, 'is-dragging': dragging }"
+    :style="{ zIndex: EDGE_Z, '--stack-dx': stackDx + 'px' }"
     @pointerdown="onDragDown"
     @click.capture="onDragClick"
+    @click="onStripClick"
     @dblclick="onDragReset"
     @mouseenter="onHoverEnter"
     @mouseleave="onHoverLeave"
   >
-    <span v-if="win.minimized" class="stack-jig-edge" aria-hidden="true" />
-    <!-- THE THIN HEADER (2026-09-06 PM, user ask: "add them a thin header
-         with traffic light buttons, title and add a button on the right that
-         opens up a flyout skeleton view of the stacks of items they carry").
-         Shared chrome: `.side-head` in _components.scss carries the
-         arguments. Red and yellow both PARK (the widget has no closed state
-         — its strip is always on the bar), green flips the height cap to the
-         full window (`is-max`), and the door at the right opens the user's
-         NAVIGATION skeleton in the flyout viewer: PATH_REF's list is this
-         very ledger, one NAV_STOP per stop, each stop's SUBSTACK its
-         sub-stack (navSkeletonService § THE STOP STORY). -->
-    <!-- ⭐ 2026-12-01 — THE STRIP, GROWN (user ask: "redesign the extended
-         version of this item accordingly … re-arrange everything inside
-         because when clicked it looks like a different component"). The head
-         LEADS with what the strip leads with, on the same pixels — the drag
-         dots, then the `layers` glyph — then the name, left-aligned beside
-         them; the skeleton door and the traffic lights close the row at the
-         right. (Lights left · centred title+glyph · door, until then.) -->
-    <header v-if="!win.minimized" class="side-head stack-head">
-      <span v-if="!windows.isMobile" class="stack-grip" aria-hidden="true">
-        <q-icon name="drag_indicator" size="13px" />
-      </span>
-      <span class="stack-head__glyph"><q-icon name="layers" size="13px" /></span>
-      <span class="side-head__title stack-head__title nasalization">
-        <span class="side-head__label">Navigation stack</span>
-      </span>
-      <button type="button" class="side-head__open" :disabled="skeletonOpening"
-        title="Open the stack as a skeleton — every stop and its sub-stack, in the flyout viewer"
-        @click.stop="openSkeleton">
-        <q-icon name="sym_o_mitre" size="13px" />
-      </button>
-      <!-- ⭐ 2026-12-01 — GREEN ALONE (user ask: "remove the streetlight
-           buttons out of the header when the stack viewer is in extended
-           mode. Leave the green 'expand' one only"). Red and yellow both
-           PARKED, which the panel already does by itself — leaving it on a
-           pointer, the foot bar's tap on a touch screen. -->
-      <div class="traffic">
-        <button type="button" class="traffic__dot traffic__dot--green"
-          :title="win.maximized ? 'Restore height' : 'Full height'" @click.stop="toggleMax">
-          <q-icon :name="win.maximized ? 'close_fullscreen' : 'open_in_full'" />
-        </button>
-      </div>
-    </header>
-
-    <!-- Frieze band at the expanded panel's top edge — THE FLYOUT'S BAND since
-         2026-09-02 (user ask: "change the friezebar [to] match the thin
-         friezebars on the node flyout viewers"): `slim`, no `flip`, dialled
-         in the style block exactly as `ElementFlyout.vue` dials its own.
-         (Full-height, flipped, in the side-chrome trio's three greys from
-         2026-08-21 until then.) EXPANDED ONLY since the bottom-left move
-         (2026-08-30): the parked face is a horizontal strip now, and a
-         horizontal wave band has no place inside a band-height row. (It
-         stood in for the crown strip while the widget owned the top-right
-         corner; that role is over.) The shared shell's `overflow: hidden`
-         clips this band INTO the panel's two rounded top corners, the same
-         load-bearing rule the flyout leans on. -->
-    <FriezeChecker v-if="!win.minimized" :rows="2" class="stack-frieze" />
-
-    <div v-if="trail.length === 0 && !win.minimized" class="stack-empty">No visits yet.</div>
-
-    <div v-else ref="listEl" class="stack-list" :class="{ 'is-parked': win.minimized }">
-      <!-- Ordered OLDEST→NEWEST along the flow axis (the natural history
-           order): top-to-bottom expanded, LEFT-TO-RIGHT parked — either way
-           the NEWEST step lands at the end nearest the header / head glyph,
-           so the list reads most-recent-nearest-the-controls in BOTH
-           presentations. The natural index `i` IS the
-           real history index. Each row is the one mutating side-bar item
-           (SidePanelItem): expanded face = micro chip · title · visited-x-ago
-           · author with the kind button palette-inverted on the right; parked
-           face = the flat kind-colored icon chip. The step you are AT wraps
-           in the kind-colored bubble (expanded) / inverts to a solid fill
-           (parked). -->
-      <!-- `rows` is the WHOLE TRAIL expanded and its LAST THREE stops parked
-           (2026-09-02, "shows up to 3 elements"). ⭐ The window now always
-           ENDS at the newest stop, so the arrangement is fixed — TWO TINY
-           PILLS THEN THE WIDE TILE (2026-09-06 ask) — instead of the wide
-           seat following a cursor around the row. Each row carries its REAL
-           ledger index `i`, so nothing downstream sees the slice.
-           The tiny tiles are the GLYPH ALONE (a title rode each of them for
-           one deploy on 2026-09-02 and overlapped its neighbours: "the text
-           overlaps … just display the icon"); the wide one letters TWO
-           LINES, the stop on top and its sub-stack's newest act beneath.
-           A stop opened in a FLOATING WINDOW (surface: 'window') is the same
-           stop as the page for that element — the trail records how you got
-           there, and the tile does not draw two different things for it. -->
+    <span class="stack-jig-edge" aria-hidden="true" />
+    <!-- The LAST THREE stops (two on a phone), oldest → newest: tiny kind
+         tiles, then the newest one wide and lettered on one line. Each row
+         carries its real ledger index `i`. A stop opened in a floating window
+         (surface: 'window') is the same stop as the page for that element. -->
+    <div class="stack-list is-parked">
       <SidePanelItem
-        v-for="{ entry, i } in rows"
+        v-for="{ entry, i } in parkedRows"
         :key="entry.key + ':' + i"
         class="stack-item"
-        :class="{
-          'is-checkpoint': checkpointIndices.includes(i),
-          'is-past':       i < currentIndex,
-          'is-window':     entry.surface === 'window'
-        }"
-        :collapsed="win.minimized"
-        :kind="entry.id ? chipKind(entry.type) : null"
-        :icon="entry.id ? null : typeIcon(entry.type)"
-        :hash="entry.hash || ''"
-        :display="entry.hash ? '' : (entry.id ? '#' + entry.id : '')"
-        :title="entry.title"
-        :sub-label="lastActionOf(entry).label"
-        :sub-icon="lastActionOf(entry).icon"
-        :time="entry.lastAt || entry.timestamp"
-        :author="authorOf(entry)"
-        :current="i === currentIndex"
-        :tooltip="entry.title
-          + (entry.actions.length ? ' — ' + lastActionOf(entry).label : '')
-          + (i === currentIndex ? ' — you are here' : '')"
+        :class="itemClass(entry, i)"
+        v-bind="itemProps(entry, i)"
+        collapsed
         rail-icon-size="11px"
         wide-current
         inline
         @activate="jumpToIndex(i)"
-      >
-        <!-- ⭐ 2026-12-01 — AN ENTITY STOP WEARS ITS FACE (user ask: "load the
-             actual profile pics for entities on the extended stack
-             dropdown"): the row's tile is the entity's `EntityAvatar` —
-             photo, else the pioneer's star, else the monogram — resolved
-             from the bare id through the cached refs/summary. Expanded
-             rows only (the slot does not exist on the parked face). -->
-        <template v-if="isEntityStop(entry)" #tile>
-          <EntityAvatar :id="entry.id" :size="24" class="stack-item__face" />
-        </template>
-        <template v-if="entry.isCheckpoint || entry.actions.length" #badges>
-          <q-icon v-if="entry.isCheckpoint" name="flag" size="11px" class="text-amber" />
-          <!-- The SUB-STACK's depth, as a count beside the title: the
-               expanded row already letters the newest act on the wide face,
-               and this says how much else is under it. -->
-          <span v-if="entry.actions.length" class="stack-item__subcount mono">
-            {{ entry.actions.length }}
-          </span>
-        </template>
-      </SidePanelItem>
+      />
     </div>
-
-    <!-- Second frieze band, INSIDE the widget (2026-07-24): the same block at
-         the same size, dividing the scroll well from the header below it —
-         so the well sits between two identical bands and the stack icon
-         reads as its own strip of chrome. This one is the flyout's band in
-         the flyout's own POSITION too: the one line between a box's bar and
-         its well (the stack's bar is at the bottom, so the band is above it).
-         Expanded only since the bottom-left move (2026-08-30), same reason
-         as its twin above. -->
-    <FriezeChecker v-if="!win.minimized" :rows="2" class="stack-frieze stack-frieze--inner" />
-
-    <!-- Header/controls box at the BOTTOM of the expanded panel (below the
-         list), so it sits right beside the newest step. The traffic light is
-         gone (2026-07-24, 7th pass) — the bar ITSELF parks the widget, which
-         is only a touch-screen affordance anyway (hover already parks it on
-         the way out). Minimize-only: the stack has no nav-bar button and
-         docks as a permanent top-edge fixture, so it parks to the icon
-         column instead of closing (a full close would strand it). -->
-    <header v-if="!win.minimized" class="dock-bar dock-bar--park"
-      title="Park to the icon column" @click="windows.minimizePanel('stack')">
-      <!-- ⭐ 12-01: the glyph + name that stood here repeated the head's; the
-           foot keeps the count (left) and the history door (right). -->
-      <span class="dock-bar__meta mono">
-        {{ trail.length }} stop{{ trail.length === 1 ? '' : 's' }}
-      </span>
-      <q-space />
-      <!-- History control at the very right end of the info box: the clock
-           glyph standing for "the stack's own history". Stops the click from
-           reaching the bar (which parks the widget). -->
-      <button type="button" class="dock-bar__action" @click.stop="onHistory">
-        <q-icon name="history" size="15px" />
-        <q-tooltip anchor="top middle" self="bottom middle">Navigation stack history</q-tooltip>
-      </button>
-    </header>
 
     <!-- Parked replacement for the header: the tiny head glyph at the strip's
          RIGHT END (the flex row puts the DOM's last child there — the same
@@ -273,8 +135,10 @@
     <!-- 15px, not the side widgets' 20px: the glyph rides inside the 21px
          trail band now (third ask), the same glyph-in-band chain the nav
          buttons obey. -->
-    <button v-else type="button" class="dock-side-head stack-side-head"
-      @click="windows.restorePanel('stack')">
+    <!-- ⭐ 12-23: its click is the strip's (`onStripClick`) — the button is
+         what a keyboard reaches. -->
+    <button type="button" class="dock-side-head stack-side-head"
+      aria-label="Navigation stack" :aria-expanded="!win.minimized">
       <q-icon name="layers" :size="windows.isMobile ? '15px' : '13px'" />
     </button>
     <!-- ⭐ 2026-12-01 — THE DOTS (user ask: "add to it drag dots on the right,
@@ -286,9 +150,118 @@
          affordance, not a handle — the strip drags from anywhere on its body
          (`onDragDown`), and the dots say so. Desktop only: the slide stands
          down on a phone. -->
-    <span v-if="win.minimized && !windows.isMobile" class="stack-grip" aria-hidden="true">
+    <span v-if="!windows.isMobile" class="stack-grip" aria-hidden="true">
       <q-icon name="drag_indicator" size="13px" />
     </span>
+  </section>
+
+  <!-- ⭐ THE PANEL (2026-12-23) — hangs from the rail's bottom edge, as wide as
+       the strip and riding every move it makes (both read the same seat: the
+       `stack-seat` mixins). Down to the side viewer's lower border unless the
+       foot was dragged to another height. Opened by a hover it leaves with
+       the pointer; opened (or caught open) by a click on the strip it stays
+       until the next one. -->
+  <section
+    v-if="win.open && !win.minimized"
+    ref="panelEl"
+    class="stack-panel dock-window"
+    :class="{ 'is-max': isMax, 'is-resizing': resizing, 'is-dragging': dragging }"
+    :style="{
+      zIndex: EDGE_Z_OPEN,
+      '--stack-dx': stackDx + 'px',
+      '--stack-panel-h': panelH ? panelH + 'px' : null
+    }"
+    @mouseenter="clearLeave"
+    @mouseleave="onHoverLeave"
+  >
+    <!-- Head: name · skeleton door (the user's NAVIGATION skeleton in the
+         flyout viewer) · the green light. The dots and the `layers` glyph it
+         led with (2026-12-01) are the strip's, which stands right above. -->
+    <header class="side-head stack-head">
+      <span class="side-head__title stack-head__title nasalization">
+        <span class="side-head__label">Navigation stack</span>
+      </span>
+      <button type="button" class="side-head__open" :disabled="skeletonOpening"
+        title="Open the stack as a skeleton — every stop and its sub-stack, in the flyout viewer"
+        @click.stop="openSkeleton">
+        <q-icon name="sym_o_mitre" size="13px" />
+      </button>
+      <div class="traffic">
+        <button type="button" class="traffic__dot traffic__dot--green"
+          :title="isMax ? 'Restore height' : 'Full height'" @click.stop="toggleMax">
+          <q-icon :name="isMax ? 'close_fullscreen' : 'open_in_full'" />
+        </button>
+      </div>
+    </header>
+
+    <!-- The flyout's thin band, twice: between the head and the well, and
+         between the well and the foot. -->
+    <FriezeChecker :rows="2" class="stack-frieze" />
+
+    <div v-if="trail.length === 0" class="stack-empty">No visits yet.</div>
+
+    <!-- The WHOLE trail, oldest → newest, top to bottom. -->
+    <div v-else ref="listEl" class="stack-list" @scroll.passive="onListScroll">
+      <SidePanelItem
+        v-for="(entry, i) in trail"
+        :key="entry.key + ':' + i"
+        class="stack-item"
+        :class="itemClass(entry, i)"
+        v-bind="itemProps(entry, i)"
+        :author="authorOf(entry)"
+        @activate="jumpToIndex(i)"
+      >
+        <!-- ⭐ 2026-12-01 — AN ENTITY STOP WEARS ITS FACE (user ask: "load the
+             actual profile pics for entities on the extended stack
+             dropdown"): photo, else the pioneer's star, else the monogram,
+             resolved from the bare id through the cached refs/summary. -->
+        <template v-if="isEntityStop(entry)" #tile>
+          <EntityAvatar :id="entry.id" :size="24" class="stack-item__face" />
+        </template>
+        <template v-if="entry.isCheckpoint || entry.actions.length" #badges>
+          <q-icon v-if="entry.isCheckpoint" name="flag" size="11px" class="text-amber" />
+          <!-- The SUB-STACK's depth: how many acts were made in that stop. -->
+          <span v-if="entry.actions.length" class="stack-item__subcount mono">
+            {{ entry.actions.length }}
+          </span>
+        </template>
+      </SidePanelItem>
+    </div>
+
+    <FriezeChecker :rows="2" class="stack-frieze stack-frieze--inner" />
+
+    <!-- Foot: count · THE HEIGHT HANDLE · history. On a desktop the whole bar
+         drags the panel's height (⭐ 2026-12-23, "let me manipulate the height
+         of the component"); a double-click gives the full height back; the
+         arrow keys step it. On a phone the footprint is fixed and a tap parks
+         the panel, as before. -->
+    <footer
+      class="dock-bar stack-foot"
+      :class="{ 'dock-bar--park': windows.isMobile, 'is-handle': !windows.isMobile }"
+      :title="windows.isMobile ? 'Close the stack' : 'Drag to resize — double-click for full height'"
+      @click="windows.isMobile && closePanel()"
+      @pointerdown="onResizeDown"
+      @dblclick="onResizeReset"
+    >
+      <span class="dock-bar__meta mono">
+        {{ trail.length }} stop{{ trail.length === 1 ? '' : 's' }}
+      </span>
+      <span
+        v-if="!windows.isMobile"
+        class="stack-foot__grip"
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label="Stack panel height"
+        tabindex="0"
+        @keydown.up.prevent="stepHeight(-24)"
+        @keydown.down.prevent="stepHeight(24)"
+      />
+      <q-space v-else />
+      <button type="button" class="dock-bar__action" @click.stop="onHistory" @dblclick.stop>
+        <q-icon name="history" size="15px" />
+        <q-tooltip anchor="top middle" self="bottom middle">Navigation stack history</q-tooltip>
+      </button>
+    </footer>
   </section>
 </template>
 
@@ -383,58 +356,75 @@ export default defineComponent({
       const start = Math.max(0, t.length - parkedSlots.value)
       return t.slice(start).map((entry, k) => ({ entry, i: start + k }))
     })
-    const rows = computed(() => (
-      win.value.minimized
-        ? parkedRows.value
-        : trail.value.map((entry, i) => ({ entry, i }))
-    ))
 
-    // End-anchored list: pin the scroll to the NEWEST end whenever a new step
-    // is pushed — the bottom expanded, the RIGHT end parked (the strip flows
-    // left-to-right since the bottom-left move) — so the latest activity stays
-    // visible even when history overflows the cap. Setting both axes is
-    // cheaper than branching: each face has exactly one live scroll axis and
-    // the other assignment is a no-op.
+    // What both faces of a row are told about its stop.
+    const itemClass = (entry, i) => ({
+      'is-checkpoint': checkpointIndices.value.includes(i),
+      'is-past': i < currentIndex.value,
+      'is-window': entry.surface === 'window'
+    })
+    const itemProps = (entry, i) => {
+      const act = lastActionOf(entry)
+      const here = i === currentIndex.value
+      return {
+        kind: entry.id ? chipKind(entry.type) : null,
+        icon: entry.id ? null : typeIcon(entry.type),
+        hash: entry.hash || '',
+        display: entry.hash ? '' : (entry.id ? '#' + entry.id : ''),
+        title: entry.title,
+        subLabel: act.label,
+        subIcon: act.icon,
+        time: entry.lastAt || entry.timestamp,
+        current: here,
+        tooltip: entry.title + (act.label ? ' — ' + act.label : '') + (here ? ' — you are here' : '')
+      }
+    }
+
+    // End-anchored list: the panel opens on the NEWEST end (the bottom) and
+    // returns to it whenever a stop is pushed. (The newest STOP is watched,
+    // not the count: the ledger is capped, and at the cap a push leaves its
+    // length where it was.)
     const listEl = ref(null)
     const scrollToNewest = () => {
       const el = listEl.value
-      if (!el) return
-      el.scrollTop = el.scrollHeight
-      el.scrollLeft = el.scrollWidth
+      if (el) el.scrollTop = el.scrollHeight
     }
     watch(
-      () => trail.value.length,
+      () => [trail.value[trail.value.length - 1], win.value.minimized],
       () => { nextTick(scrollToNewest) },
       { immediate: true }
     )
 
-    // ONE scroller across both presentations — and since the bottom-left move
-    // the morph is an AXIS ROTATION, not just a face swap: expanded scrolls
-    // vertically, parked horizontally. Carry the relative position through the
-    // flip by reading the OLD face's axis (the watcher runs pre-flush, so the
-    // DOM still holds the old geometry) and applying the ratio to the NEW
-    // face's axis after the patch.
-    watch(
-      () => win.value.minimized,
-      (parked) => {
-        const el = listEl.value
-        if (!el) return
-        const oldMax = parked
-          ? el.scrollHeight - el.clientHeight // was expanded: vertical
-          : el.scrollWidth - el.clientWidth //  was parked:   horizontal
-        const oldPos = parked ? el.scrollTop : el.scrollLeft
-        const ratio = oldMax > 0 ? oldPos / oldMax : 1
-        nextTick(() => {
-          if (parked) el.scrollLeft = ratio * (el.scrollWidth - el.clientWidth)
-          else el.scrollTop = ratio * (el.scrollHeight - el.clientHeight)
-        })
-      }
-    )
+    // A height change keeps the end it stood on: a list at its newest stop is
+    // still there after the foot is dragged up (the rows would otherwise be
+    // cut from the newest end first).
+    // ⚠ A scroll event lands a frame after the scroll: mid-drag the list has
+    // shrunk again by then and would read as "not at the end". Only a scroll
+    // at the height last observed says where the reader stands.
+    let atNewest = true
+    let listH = 0
+    const onListScroll = () => {
+      const el = listEl.value
+      if (el && el.clientHeight === listH) atNewest = el.scrollHeight - el.clientHeight - el.scrollTop < 4
+    }
+    let listRO = null
+    watch(listEl, (el) => {
+      listRO?.disconnect()
+      listRO = null
+      atNewest = true
+      if (!el || typeof ResizeObserver !== 'function') return
+      listRO = new ResizeObserver(() => {
+        listH = el.clientHeight
+        if (atNewest) scrollToNewest()
+      })
+      listRO.observe(el)
+    })
+    onBeforeUnmount(() => listRO?.disconnect())
 
     // Click-to-jump routes through the store so return-marking (the yellow
-    // halo) and persistence both fire. Expanded rows park the panel so the
-    // destination lands in full view (the stack stays one tap away for
-    // history-hopping); parked chips jump without changing the presentation.
+    // halo) and persistence both fire. A row of a hovered panel closes it so the
+    // destination lands in full view; a PINNED panel stays (it is there for
+    // history-hopping); the strip's tiles jump without touching the panel.
     // A trail stop is not an index into the Back/Forward stack — most are
     // not on it at all — so the store resolves it: on the cursor, go
     // through `jumpTo` and keep the return halo; otherwise it is an
@@ -444,13 +434,54 @@ export default defineComponent({
       // jump has nowhere to go — the tap extends the section instead (the
       // head glyph's own act), rather than falling dead. (2026-09-23)
       if (windows.isMobile && win.value.minimized && idx === currentIndex.value) {
-        windows.restorePanel('stack')
+        togglePinned()
         return
       }
       const stop = trail.value[idx]
       if (stop && idx !== currentIndex.value) navStore.jumpToStop(stop, router)
-      if (!win.value.minimized) windows.minimizePanel('stack')
+      if (!win.value.minimized && !pinned.value) closePanel()
     }
+
+    // ── ⭐ PINNED (2026-12-23, user ask: "if i click on the bar on the header,
+    // outside the item scroll, extend the extended version so that if i
+    // de-hover from it it doesn't dissappear"). A click on the strip's own
+    // body — dots, glyph, coat, never a tile — keeps the panel open; the next
+    // one closes it. Per browser, like the height; a phone has no hover, so
+    // there the same tap simply opens and closes.
+    const PANEL_KEY = 'pathos.stackPanel'
+    const saved = (() => {
+      try { return JSON.parse(localStorage.getItem(PANEL_KEY)) || {} } catch { return {} }
+    })()
+    const pinned = ref(!!saved.pinned)
+    const panelH = ref(Number(saved.h) || null) // px, or null = down to the side viewer's lower border
+    let lastH = Number(saved.lastH) || null // the height the green light goes back to
+    const savePanel = () => {
+      try {
+        localStorage.setItem(PANEL_KEY, JSON.stringify({ pinned: pinned.value, h: panelH.value, lastH }))
+      } catch { /* private window */ }
+    }
+    const setPinned = (v) => { pinned.value = v; savePanel() }
+    const closePanel = () => {
+      clearHover()
+      clearLeave()
+      if (pinned.value) setPinned(false)
+      windows.minimizePanel('stack')
+    }
+    const togglePinned = () => {
+      clearHover()
+      clearLeave()
+      if (!win.value.minimized && (pinned.value || windows.isMobile)) return closePanel()
+      if (!windows.isMobile) setPinned(true)
+      windows.restorePanel('stack')
+    }
+    const onStripClick = (e) => {
+      if (e.target.closest('.side-item__btn')) return // a tile jumps
+      togglePinned()
+    }
+    // A reload finds the panel as the store saved it: open is only right if
+    // it was pinned — a hovered one has no pointer to leave it.
+    if (!win.value.minimized && !pinned.value) windows.minimizePanel('stack')
+    if (win.value.minimized && pinned.value) setPinned(false)
 
     // Hover-driven presentation (2026-07-24): resting the pointer on the
     // parked column expands the panel after a short intent delay (so a
@@ -469,24 +500,85 @@ export default defineComponent({
       hoverTimer = setTimeout(() => { hoverTimer = null; windows.restorePanel('stack') }, 150)
     }
     const onHoverEnter = () => {
+      clearLeave()
       // ⚠ NEVER ON A PHONE (2026-09-23) — a tap fires `mouseenter` first;
       // see PinsDrawer's `onHoverEnter` for the whole argument. The head
       // glyph (or the lone tile) is the phone's tap up.
       if (windows.isMobile || !win.value.minimized || dragging.value) return
       armHover()
     }
+    // The strip and the panel are one hover zone with the rail's lip between
+    // them, so a leave waits this long for the pointer to arrive on the other.
+    const LEAVE_MS = 220
+    let leaveTimer = null
+    const clearLeave = () => {
+      clearTimeout(leaveTimer)
+      leaveTimer = null
+    }
     // ⚠ A HEIGHT TOGGLE CAN LEAVE THE POINTER OUTSIDE (2026-09-06 PM): the
-    // green light restores the cap, the panel SHRINKS under the pointer
-    // resting on the header at its top, and the `mouseleave` that fires
-    // is the panel leaving the pointer, not the reverse — parking it the
-    // instant the user asked for a smaller one. A short settle window after
-    // a toggle ignores that one leave (found by the witness: the door was
-    // unreachable a click after the green dot).
+    // panel shrinks under the pointer and the `mouseleave` that fires is the
+    // panel leaving the pointer, not the reverse. A short settle window after
+    // a toggle ignores that one leave.
     let settleUntil = 0
+
+    // ── ⭐ THE HEIGHT (2026-12-23) ──
+    const MIN_H = 160
+    const panelEl = ref(null)
+    const resizing = ref(false)
+    // the room: the panel's own max-height, which is the full-height rule
+    const roomH = () => parseFloat(getComputedStyle(panelEl.value).maxHeight) || window.innerHeight
+    const setHeight = (h) => {
+      const room = roomH()
+      // within a row's snap of the floor it IS full height, and follows the window again
+      panelH.value = h >= room - 10 ? null : Math.round(Math.max(Math.min(MIN_H, room), h))
+      if (panelH.value) lastH = panelH.value
+    }
+    const isMax = computed(() => (windows.isMobile ? win.value.maximized : panelH.value === null))
     const toggleMax = () => {
       settleUntil = Date.now() + 600
-      windows.toggleMaximizePanel('stack')
+      if (windows.isMobile) return windows.toggleMaximizePanel('stack')
+      if (panelH.value) panelH.value = null
+      else setHeight(lastH || roomH() / 2)
+      savePanel()
     }
+    let resize = null
+    const onResizeMove = (e) => {
+      if (!resize) return
+      const dy = e.clientY - resize.y0
+      if (!resizing.value) {
+        if (Math.abs(dy) < 3) return
+        resizing.value = true
+        // a height is set to be kept: the panel stays when the pointer goes
+        if (!pinned.value) setPinned(true)
+      }
+      setHeight(resize.h0 + dy)
+    }
+    const onResizeUp = () => {
+      window.removeEventListener('pointermove', onResizeMove)
+      window.removeEventListener('pointerup', onResizeUp)
+      window.removeEventListener('pointercancel', onResizeUp)
+      if (resizing.value) savePanel()
+      resizing.value = false
+      resize = null
+    }
+    const onResizeDown = (e) => {
+      if (windows.isMobile || e.button !== 0 || e.target.closest('button')) return
+      e.preventDefault() // no text selection while dragging
+      resize = { y0: e.clientY, h0: panelEl.value.getBoundingClientRect().height }
+      window.addEventListener('pointermove', onResizeMove)
+      window.addEventListener('pointerup', onResizeUp)
+      window.addEventListener('pointercancel', onResizeUp)
+    }
+    const onResizeReset = () => {
+      if (windows.isMobile) return
+      panelH.value = null
+      savePanel()
+    }
+    const stepHeight = (d) => {
+      setHeight(panelEl.value.getBoundingClientRect().height + d)
+      savePanel()
+    }
+
     // ⭐ A TAP OUTSIDE PARKS IT ON A PHONE (2026-11-03). It did by ACCIDENT
     // until today: the panel opened from under the finger (over the strip, on the rail),
     // so the next tap elsewhere fired the synthetic `mouseleave` that
@@ -497,14 +589,14 @@ export default defineComponent({
     const rootEl = ref(null)
     const onDocDown = (e) => {
       if (!windows.isMobile || win.value.minimized) return
-      if (rootEl.value && !rootEl.value.contains(e.target)) windows.minimizePanel('stack')
+      if (panelEl.value?.contains(e.target) || rootEl.value?.contains(e.target)) return // the strip's own tap toggles
+      closePanel()
     }
     onMounted(() => document.addEventListener('pointerdown', onDocDown, true))
 
     // ⭐ THE STRIP SLIDES ALONG THE RAIL (2026-11-18 — the style note on
-    // `.stack-window`). Press anywhere on the strip (or the open panel's
-    // head) that is not a control, travel 4px, and the glass follows the
-    // pointer's X — strip and hanging panel together. Under 4px it is still
+    // `.stack-window`). Press anywhere on the strip, travel 4px, and it
+    // follows the pointer's X, the open panel hanging from it. Under 4px it is still
     // a tap (a tile jumps, the glyph opens); past it the click that ends the
     // gesture is swallowed. Clamped so the whole box stays on screen;
     // persisted per browser; a double-click puts it back on its seat. Not on
@@ -536,9 +628,8 @@ export default defineComponent({
         try { rootEl.value.setPointerCapture(e.pointerId) } catch { /* gone */ }
         // ⭐ T5: the PARKED strip is a puzzle piece of the rail — it steps a
         // board cell at a time, snaps onto a dock button brought close,
-        // pushes, inserts, never overlaps (utils/headerMagnets). The open
-        // panel (dragged by its head) keeps the free slide.
-        magnet = win.value.minimized ? beginHeaderMove('stack') : null
+        // pushes, inserts, never overlaps (utils/headerMagnets).
+        magnet = beginHeaderMove('stack')
       }
       if (magnet) magnet.moveBy(e.clientX - drag.x0)
       else stackDx.value = clampDx(drag.dx0 + travel)
@@ -558,9 +649,6 @@ export default defineComponent({
     }
     const onDragDown = (e) => {
       if (windows.isMobile || e.button !== 0) return
-      // The open panel drags by its head only — the list scrolls.
-      if (!win.value.minimized && !e.target.closest('.stack-head')) return
-      if (e.target.closest('.traffic, .side-head__open')) return
       drag = { x0: e.clientX, dx0: stackDx.value }
       window.addEventListener('pointermove', onDragMove)
       window.addEventListener('pointerup', onDragUp)
@@ -574,15 +662,10 @@ export default defineComponent({
     }
     const onDragReset = (e) => {
       if (windows.isMobile || stackDx.value === 0) return
-      if (e.target.closest('.traffic, .side-head__open')) return
       stackDx.value = 0
       saveStackDx()
       settleHeaderSoon() // home may be taken: whatever stands there makes way
     }
-    // the open panel slides free and is no piece of the row — it becomes one
-    // again when it parks (at the same width off the feed, so the observer
-    // below never hears of it)
-    watch(() => win.value.minimized, (parked) => { if (parked) settleHeaderSoon(200) })
     const onResize = () => {
       if (stackDx.value) stackDx.value = clampDx(stackDx.value)
     }
@@ -599,7 +682,7 @@ export default defineComponent({
           const w = rootEl.value ? rootEl.value.offsetWidth : 0
           if (Math.abs(w - stripW) < 1) return
           stripW = w
-          if (win.value.minimized && !dragging.value) settleHeaderSoon(200)
+          if (!dragging.value) settleHeaderSoon(200)
         })
         stripRO.observe(rootEl.value)
       }
@@ -608,12 +691,19 @@ export default defineComponent({
       window.removeEventListener('resize', onResize)
       if (stripRO) stripRO.disconnect()
       onDragUp()
+      onResizeUp()
+      clearHover()
+      clearLeave()
     })
     onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocDown, true))
     const onHoverLeave = () => {
       clearHover()
-      if (Date.now() < settleUntil) return
-      if (!win.value.minimized) windows.minimizePanel('stack')
+      if (windows.isMobile || win.value.minimized || pinned.value || Date.now() < settleUntil) return
+      clearLeave()
+      leaveTimer = setTimeout(() => {
+        leaveTimer = null
+        if (!win.value.minimized && !pinned.value && !dragging.value) closePanel()
+      }, LEAVE_MS)
     }
 
     // ── Author line for the expanded rows ────────────────────────
@@ -709,10 +799,9 @@ export default defineComponent({
       win,
       windows,
       trail,
-      rows,
-      currentIndex,
-      lastActionOf,
-      checkpointIndices,
+      parkedRows,
+      itemClass,
+      itemProps,
       listEl,
       jumpToIndex,
       onHoverEnter,
@@ -722,11 +811,21 @@ export default defineComponent({
       onDragDown,
       onDragClick,
       onDragReset,
+      onStripClick,
+      pinned,
+      closePanel,
+      clearLeave,
+      panelEl,
+      onListScroll,
+      panelH,
+      isMax,
       toggleMax,
+      resizing,
+      onResizeDown,
+      onResizeReset,
+      stepHeight,
       authorOf,
-      isEntityStop,
-      typeIcon,
-      chipKind
+      isEntityStop
     }
   }
 })
@@ -767,7 +866,26 @@ export default defineComponent({
 // ink note in _components.scss) and still castless, while the expanded panel
 // wears the same coat plus 1px `--grey-6` rims on its three exposed edges
 // and the rounded top-right free corner.
+//
+// ⭐ 2026-12-23 — THE SEAT, SHARED: strip and panel are two elements that must
+// stand on the same left edge at the same width wherever the strip goes (its
+// home, a drag, a settle's glide, a feed that moves). Both include these, so
+// there is one arithmetic and nothing to measure. `--stack-dx` is bound on
+// each; `--jig-strip-dl/-dw` (MediaTabsBar's snap) are on <html>.
+@mixin stack-seat-free {
+  --stack-frac: 1.2;
+  left: var(--media-tabs-back-w, 26px);
+  right: auto;
+  translate: var(--stack-dx, 0px) 0;
+  width: calc(var(--stack-head-w) * var(--stack-frac));
+  max-width: calc(50vw - var(--media-tabs-back-w, 26px));
+}
+@mixin stack-seat-railed {
+  margin-left: var(--jig-strip-dl, 0px);
+  width: calc(min(var(--stack-head-w) * var(--stack-frac), var(--feed-rail-rl) - var(--feed-rail-lr) - 2 * (2 * var(--media-tabs-sep) + var(--media-tabs-pair-w))) + var(--jig-strip-dw, 0px));
+}
 .stack-window {
+  @include stack-seat-free;
   // INSIDE the footer bar (the sitting's second ask — the first pass seated
   // the widget ON the bar's top edge): `bottom: 0` puts the parked strip on
   // the bar's own rows, filling its whole `--nav-bar-h`. It starts at
@@ -788,8 +906,6 @@ export default defineComponent({
   // it is — `top` is the slide, not 0.
   top: var(--header-y, 0px);
   bottom: auto;
-  left: var(--media-tabs-back-w, 26px);
-  right: auto;
   border-top: none;
   // ⭐ 2026-11-18 — 60% WIDE AND IT SLIDES (user ask: "make the stack bar on
   // the header draggable across the header and make it like 60% of its
@@ -806,8 +922,6 @@ export default defineComponent({
   // seat takes it whole (`--stack-head-w` × 1.2, still capped at half the
   // screen); the RAILED seat caps at 1 — the feed's whole inner span, 1.67× —
   // because 1.2 of it would stand on Forward and the planet's seam.
-  --stack-frac: 1.2;
-  translate: var(--stack-dx, 0px) 0;
   touch-action: pan-y;
   &.is-dragging { cursor: grabbing; user-select: none; }
   // The shared `--plaque-coat` since 2026-08-17 (user ask) — a --light-cream
@@ -825,54 +939,6 @@ export default defineComponent({
   // stay blur-free.
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-
-  // Shrink-to-fit in BOTH presentations — the widget hugs its item bundle and
-  // only starts scrolling once the bundle would pass its cap. Expanded that
-  // cap is still the stack's --dock-stack-h (63vh — the 70% share struck when
-  // the two side widgets split the right-edge band; the pins widget keeps its
-  // 27vh and nothing collides now that the stack lives at the other corner).
-  // Parked, the cap is horizontal: 48vw, stopping short of the creation
-  // docks' 50vw half (see the note at the top of this block).
-  &:not(.is-parked) {
-    width: calc(var(--stack-head-w) * var(--stack-frac));
-    max-width: calc(100vw - var(--media-tabs-back-w, 26px) - 8px);
-    height: auto;
-    // HANGS from the rail since 2026-09-30: the cap grows by the rail's own
-    // height, the last-bar-over law the footer seat stated with
-    // `--nav-footer-h` — the top `--media-tabs-h` is rail the panel lies over.
-    max-height: min(
-      calc(var(--dock-stack-h) + var(--media-tabs-h)),
-      calc(100vh - var(--header-y, 0px) - var(--nav-footer-h, 0px))
-    ); // ⭐ 2026-10-08: and never past the footer — a rail slid a third of the way down a phone would otherwise hang the panel under it
-    background: var(--plaque-coat);
-    // Rims on the three exposed edges (the floor stays bare); BOTH top
-    // corners rounded since 2026-09-02 (user ask: "make sure the top edges
-    // of the window are rounded" — the left one was square from the days
-    // the strip abutted the burger's slot; it stands free beside the
-    // identity section now). The shared `.dock-window` shell's `overflow:
-    // hidden` clips the top frieze band into the curve — the flyout's own
-    // load-bearing rule. Shadow rises (the widget grows from the bar) plus
-    // a RIGHT-edge cast — `--shadow-side-edge` with the x-offset sign
-    // flipped, the same mirroring the burger slot once did with that token
-    // at this corner.
-    // Turned over with the seat (2026-09-30): the rims close the three
-    // edges that stand free BELOW the rail, the bottom corners round, and
-    // the cast falls downward.
-    border-bottom: 1px solid var(--grey-6);
-    border-right: 1px solid var(--grey-6);
-    border-left: 1px solid var(--grey-6);
-    border-radius: 0; // ⭐ 12-01: square, the strip's corners (`0 0 --radius-lg --radius-lg` until then)
-    box-shadow:
-      0 10px 40px rgba(var(--ink-rgb-deep), 0.18),
-      5px 0 12px rgba(var(--ink-rgb-deep), 0.16);
-  }
-
-  // THE GREEN LIGHT (2026-09-06 PM): the cap flips to the whole window under
-  // the top tabs band — the room a ledger of hundreds of stops wants. The
-  // panel still shrink-fits below it; only the ceiling moves.
-  &:not(.is-parked).is-max {
-    max-height: calc(100vh - var(--header-y, 0px) - var(--nav-footer-h, 0px)); // ⭐ 2026-10-08: from the slid rail to the footer
-  }
 
     // THE COAT'S NEGATIVE (2026-09-03, user ask: "invert the color palette
     // for the stack bar and the pin bar inside the frieze bar so they look
@@ -943,17 +1009,8 @@ export default defineComponent({
     // corners only) until then.
     top: calc(var(--header-y, 0px) + var(--media-tabs-lead) + 1px);
     height: calc(var(--media-tabs-frieze-h) - 2px);
-    // FIXED at the widget's one width since 2026-09-02 (`width: auto` —
-    // shrink-to-fit — from the relocation until then): the strip is exactly
-    // as wide as the panel that rises out of it. The 48vw cap below stays
-    // as the guard it always was.
-    width: calc(var(--stack-head-w) * var(--stack-frac));
+    // (Its width and cap are the shared seat's, `stack-seat-free`.)
     cursor: grab;
-    // The cap subtracts the LEFT FLANK's width — the identity section's
-    // `--nav-id-w` since 2026-08-31 (the burger's `--dock-rail-w` before) —
-    // so the strip's right edge still stops at 48vw, short of the creation
-    // docks' 50vw half.
-    max-width: calc(50vw - var(--media-tabs-back-w, 26px));
     // THE BAR'S OWN COAT AGAIN (2026-09-05, the same ask's second half:
     // "make their background color the same as the footer bar"). The dial
     // is unchanged — `--strip-coat` points at `--plaque-coat` now
@@ -1028,13 +1085,12 @@ export default defineComponent({
 // `--media-tabs-sep` of bare band between every two pieces (_tokens.scss has
 // the row's law). The free seat above — Back's width in, `--stack-head-w`
 // wide, capped at half the screen — is what a page with no feed falls back
-// to, unchanged. The panel that HANGS from the strip takes the strip's left
-// and width too (a list hanging from a wide pane, not a narrow panel under a
-// wide one). `:root.is-feed-railed` outranks every free-seat rule, the phone
+// to, unchanged. The panel that hangs from the strip takes the same seat
+// (⭐ 2026-12-23; it spanned the feed's whole inner width until then). `:root.is-feed-railed` outranks every free-seat rule, the phone
 // block's 45px included — by specificity, so source order cannot undo it.
-:root.is-feed-railed .stack-window {
+:root.is-feed-railed .stack-window,
+:root.is-feed-railed .stack-panel {
   left: calc(var(--feed-rail-lr) + 2 * var(--media-tabs-sep) + var(--media-tabs-pair-w));
-  width: calc((var(--feed-rail-rl) - var(--feed-rail-lr) - 2 * (2 * var(--media-tabs-sep) + var(--media-tabs-pair-w))) * min(var(--stack-frac, 1), 1));
   max-width: none;
 }
 // ── ⭐ THE CREAM JIGSAW STRIP (2026-12-05, user ask: "and also the stack and
@@ -1052,19 +1108,17 @@ export default defineComponent({
 // `width` 0.18s, and the width IS the snap's output — `snapCream` read a
 // half-animated box, subtracted the FINAL offset, wrote a bigger one, and the
 // ResizeObserver fed every frame back in until the strip ran the rail's whole
-// width. The parked strip lands at once; the open panel keeps its morph.
+// width. The strip lands at once, and the panel with it.
 @media (min-width: 601px) {
+  :root.is-feed-railed .stack-panel { @include stack-seat-railed; }
   :root.is-feed-railed .stack-window.is-parked {
     transition: none;
-    margin-left: var(--jig-strip-dl, 0px);
+    @include stack-seat-railed;
     // ⭐ ITS OWN WIDTH, NOT THE SPAN (2026-12-06, user ask: "fix the width of
     // the stack bar in collapsed state so it doesnt automatically expand to
-    // take up the whole nav header bar space"): the free seat's
-    // `--stack-head-w` × `--stack-frac` (273.6px), capped at the rails' span
-    // on a narrow feed — where it then still locks into Forward. It was the
-    // span × min(frac, 1), i.e. the whole span since the 12-01 doubling. The
-    // open panel keeps the span.
-    width: calc(min(var(--stack-head-w) * var(--stack-frac), var(--feed-rail-rl) - var(--feed-rail-lr) - 2 * (2 * var(--media-tabs-sep) + var(--media-tabs-pair-w))) + var(--jig-strip-dw, 0px));
+    // take up the whole nav header bar space"): `--stack-head-w` ×
+    // `--stack-frac`, capped at the rails' span on a narrow feed — where it
+    // then still locks into Forward.
     padding-left: calc(var(--jig-d) + 4px);
     padding-right: calc(var(--jig-d) + 4px);
     border-left-width: 0;
@@ -1091,15 +1145,66 @@ export default defineComponent({
   inset: 0;
   pointer-events: none;
 }
-.stack-window .dock-bar {
+
+// ── ⭐⭐ THE PANEL (2026-12-23) ─────────────────────────────────────────────
+// Hangs from the rail's bottom edge (`--top-chrome-h`, which follows the
+// rail's slide): nothing of the header is covered. The strip's own coat and
+// square corners.
+.stack-panel {
+  @include stack-seat-free;
+  top: var(--top-chrome-h, var(--media-tabs-h, 0px));
+  bottom: auto;
+  // FULL HEIGHT IS THE CAP: down to the side viewer's lower border, which
+  // stands 14px over the footer (SideViewer's `--side-viewer-gap`, stated on
+  // its own box and out of reach here — `flow-stack-panel` holds them equal). `height` is the dragged one, else the cap itself.
+  --stack-panel-max: calc(100vh - var(--top-chrome-h, var(--media-tabs-h, 0px)) - var(--nav-footer-h, 0px) - 14px);
+  height: var(--stack-panel-h, var(--stack-panel-max));
+  max-height: var(--stack-panel-max);
+  box-sizing: border-box;
+  background: var(--plaque-coat);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--grey-6);
+  border-top: none; // the rail's lip closes it
+  border-radius: 0;
+  box-shadow:
+    0 10px 24px rgba(var(--ink-rgb-deep), 0.18),
+    5px 0 12px rgba(var(--ink-rgb-deep), 0.16);
+  // height alone eases (the green light); the width is the snap's output
+  transition: height 0.18s ease;
+  &.is-resizing { transition: none; user-select: none; cursor: ns-resize; }
+}
+// A split joint glides the strip for 260ms (`html.is-puzzle-gliding`,
+// _components.scss); the panel hangs from it, so it glides along.
+:global(html.is-puzzle-gliding .stack-panel) {
+  transition: translate 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+
+.stack-foot {
   background: var(--plaque-coat);
   border-top: none;
   border-bottom: none;
+  &.is-handle { cursor: ns-resize; touch-action: none; }
 }
-
-// Icon + title ink comes from the shared `.dock-bar--park` rule (--grey-9,
-// 2026-07-24 8th pass) — the old ink-2 tint on this glyph is gone, the info
-// box reads as one consistent piece of chrome.
+.is-resizing .stack-foot__grip::before,
+.stack-foot.is-handle:hover .stack-foot__grip::before { background: var(--grey-8); }
+.stack-foot__grip {
+  flex: 1 1 auto;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+  &::before {
+    content: '';
+    width: 34px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--grey-6);
+    transition: background 0.12s;
+  }
+  &:focus-visible::before { background: var(--grey-9); outline: 2px solid var(--grey-7); outline-offset: 2px; }
+}
 
 // Parked head glyph stands at the strip's RIGHT END (last flex child of the
 // row), riding the band at its full height like the nav bar's own bare
@@ -1147,6 +1252,9 @@ export default defineComponent({
   background: none;
   border: none;
 }
+// Held open: the glyph takes the deep ink, the strip's one sign that the panel
+// will not leave with the pointer.
+.stack-window.is-pinned .stack-side-head { color: var(--grey-10, #212121); }
 // THE DOTS — FlyoutTopDock's `.flyout-top-dock__grip`, same glyph, size, ink.
 .stack-grip {
   order: -2;
@@ -1334,6 +1442,7 @@ export default defineComponent({
 }
 
 .stack-list {
+  flex: 1 1 auto; // the panel's height is stated (12-23): the well fills it
   min-height: 0; // let the list shrink + scroll once the panel hits its cap
   overflow-y: auto;
   overflow-x: hidden; // rows ellipsize — never show a horizontal scrollbar
@@ -1562,43 +1671,25 @@ export default defineComponent({
 .stack-item.is-future { color: var(--ink-soft); font-style: italic; }
 .stack-item.is-checkpoint :deep(.side-item__title) { color: var(--coral-deep); }
 
-// ── ⭐ THE STRIP, GROWN (2026-12-01, user ask: "redesign the extended version
-// … accordingly … re-arrange everything inside because when clicked it looks
-// like a different component") ───────────────────────────────────────────
-// The hanging panel is the strip's own plate (`--plaque-coat`, grey-6 rim,
-// square) and keeps its ORDER: dots · glyph first in the head, on the strip's
-// pixels (the panel's 1px rim, then the same 14px grip and 17px glyph seat);
-// every row leads with its kind tile at the LEFT, as a parked tile leads with
-// its glyph; and the well, its rows and their tiles round at the tiles'
-// `--stack-tile-r` (2px) instead of `--radius-md`.
-.stack-head {
-  padding-left: 0;
-  gap: 0;
-}
-.stack-head__glyph {
-  flex: 0 0 17px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--grey-8);
-}
-.stack-head__title {
-  justify-content: flex-start;
-  margin-left: 5px;
-}
-.stack-head .side-head__open { margin: 0 6px; }
+// ── THE PANEL'S HEAD AND ROWS ──────────────────────────────────────────────
+// Every row leads with its kind tile at the LEFT, as a parked tile leads with
+// its glyph. ⭐ 2026-12-23: the tiles are ROUND (user ask: "make the icons of
+// the listed elements round, like the collapsed bar ones") — the strip's 6px
+// on a 15px tile is all but a half-circle, which on a square tile is a circle.
+// (`--stack-tile-r` 2px squares from 12-01.)
+.stack-head__title { justify-content: flex-start; }
 .stack-list:not(.is-parked) {
   border-radius: var(--stack-tile-r, 2px);
   :deep(.side-item) { border-radius: var(--stack-tile-r, 2px); }
   :deep(.side-item__btn--inverse) {
     order: -1;
-    border-radius: var(--stack-tile-r, 2px);
-    overflow: hidden; // the face is clipped to the tile's own corners
+    border-radius: 50%;
+    overflow: hidden; // the face is clipped to the tile's own circle
   }
-  // The entity's face fills the tile's 24px interior, square — the tile's
-  // rim and 2px corners frame it (EntityAvatar's own 26% curve stands down).
+  // The entity's face fills the tile's 24px interior; the tile's rim frames it
+  // (EntityAvatar's own 26% curve stands down).
   :deep(.stack-item__face) {
-    border-radius: 0;
+    border-radius: 50%;
     border: none;
     box-shadow: none;
   }
@@ -1620,7 +1711,8 @@ export default defineComponent({
 // planet's column instead of the 45px bubble.
 @media (max-width: 600px) {
   // The 11-18 slide and 60% stand down on a phone: the strip keeps its run.
-  .stack-window { --stack-frac: 1; translate: none; }
+  .stack-window,
+  .stack-panel { --stack-frac: 1; translate: none; }
   .stack-window.is-parked {
     width: calc(100vw - 2 * var(--media-tabs-back-w, 26px) - var(--phone-feed-reserve) + var(--jig-strip-dw, 0px));
     max-width: none;
@@ -1671,22 +1763,20 @@ export default defineComponent({
   // ⭐ THE PHONE WINDOW, HANGING (2026-11-03 — _components.scss § THE PHONE
   // WINDOW): open, the panel is the footprint every bar-born window shares
   // on a phone — the feed's span, 90% of the run between the bars — hung
-  // from the rail's BOTTOM edge (it hung over the rail's own face, at
-  // `--header-y`, from 2026-09-30: over Back and Forward). Green = the whole
+  // from the rail's BOTTOM edge. Green = the whole
   // run, edge to edge, square. `:root.is-feed-railed` restated: the railed
   // seat above outranks a bare class.
-  .stack-window:not(.is-parked),
-  :root.is-feed-railed .stack-window:not(.is-parked) {
+  .stack-panel,
+  :root.is-feed-railed .stack-panel {
     left: 0;
     right: var(--phone-win-r);
     width: auto;
     max-width: none;
-    top: var(--top-chrome-h, var(--media-tabs-h, 0px));
     height: var(--phone-win-h);
     max-height: none;
   }
-  .stack-window:not(.is-parked).is-max,
-  :root.is-feed-railed .stack-window:not(.is-parked).is-max {
+  .stack-panel.is-max,
+  :root.is-feed-railed .stack-panel.is-max {
     right: 0;
     height: var(--phone-avail-h);
     border-left: none;
