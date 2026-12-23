@@ -2010,6 +2010,7 @@ $prose: ':where(:not(.pathos-ref-slot *))';
   :root {
     --media-tabs-hex-w: 36px;
     --media-tabs-pair-w: 30px;
+    --media-tabs-rail-gap: var(--media-tabs-sep);
     --media-tabs-back-w: 30px;
     --media-tabs-check-cell: 5px;
     --media-tabs-band: calc(27px - var(--media-tabs-rim));

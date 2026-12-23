@@ -11,9 +11,12 @@
 //   · `stack` — the PARKED navigation-stack strip (StackPanel), whose place
 //     is its seat plus `stackDx` (the `translate` the strip wears).
 //   · `planet` (⭐ 2026-12-23) — the logo's container, home seat + `planetDx`.
-// Back, Forward and the grips are FIXED chrome, not pieces: none
-// of them moves, so none is a body (the strip at `stackDx = 0` stands locked
-// one cell into Back — MediaTabsBar's `snapCream`, its home seat).
+//   · `back` / `fwd` (⭐ 2026-12-23, later) — the history pair, home seats
+//     locked onto the feed rails' extensions, plus `backDx` / `fwdDx`.
+// Only the EXTENSIONS of the feed's two frieze rails (`.media-tabs__grip`) are
+// fixed: they are the feed's own edges, puzzle-cut on both sides, and every
+// piece attaches to them (the strip at `stackDx = 0` stands locked one cell
+// into Back's home — MediaTabsBar's `snapCream`).
 // The grid is the header board's: `--media-tabs-check-cell` columns counted
 // from the checker's RIGHT edge (where the board is anchored). The row runs
 // the whole screen (`bounds`), and each body also has a range of its own —
@@ -24,23 +27,37 @@
 // (`dockOff`, the button's distance from its window's centre): three wide
 // windows all have their centres mid-screen, and buttons tied to those
 // centres could only pile up.
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { seamRails } from 'src/composables/useSeamAnchor'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { useWindowsStore } from 'src/stores/windows'
 import { beginMagnetDrag, isLegal, overlaps, settleRow, splitAt, jointsOf } from 'src/utils/puzzleMagnets'
 import { clampDockX, dockedRectOf } from 'src/composables/useTopDock'
 
-// THE STRIP'S SLIDE, shared: StackPanel binds it (`--stack-dx`) and its own
-// fallback drag writes it; the magnet drag below writes it too. Persisted
-// per browser under the key the 2026-11-18 slide used.
-const DX_KEY = 'pathos.stackDx'
-const readDx = () => {
-  try { return Number(localStorage.getItem(DX_KEY)) || 0 } catch { return 0 }
+// ── THE SLIDES — the four chrome pieces (not windows): each stands at a home
+// seat of its own plus a slide, shared here because a drag of any one of them
+// may push the others. StackPanel binds the strip's (`--stack-dx`) and its own
+// fallback drag writes it; MediaTabsBar binds the rest (`--back-dx`,
+// `--fwd-dx`, `--planet-dx`). Persisted per browser.
+// ⭐ 2026-12-23: PER SEAT. The homes differ on the feed's rails and off them,
+// so one number cannot serve both: a Back dragged left of the feed would stand
+// off the screen on a page with no feed, be settled back, and lose its place.
+// The feed's slides keep the original keys; the other pages' end in `.free`.
+const KEYS = { stack: 'pathos.stackDx', planet: 'pathos.planetDx', back: 'pathos.backDx', fwd: 'pathos.fwdDx' }
+const seatKey = (key) => KEYS[key] + (seamRails.value ? '' : '.free')
+const readSlide = (key) => {
+  try { return Number(localStorage.getItem(seatKey(key))) || 0 } catch { return 0 }
 }
-export const stackDx = ref(readDx())
-export const saveStackDx = () => {
-  try { localStorage.setItem(DX_KEY, String(stackDx.value)) } catch { /* private window */ }
+const saveSlide = (key) => {
+  try { localStorage.setItem(seatKey(key), String(SLIDES[key].value)) } catch { /* private window */ }
 }
+const SLIDES = Object.fromEntries(Object.keys(KEYS).map((k) => [k, ref(readSlide(k))]))
+export const { stack: stackDx, planet: planetDx, back: backDx, fwd: fwdDx } = SLIDES
+export const saveStackDx = () => saveSlide('stack')
+export const savePlanetDx = () => saveSlide('planet')
+watch(() => !!seamRails.value, () => {
+  for (const k in SLIDES) SLIDES[k].value = readSlide(k)
+}, { flush: 'sync' })
 
 // ⭐ THE SQUEEZE (2026-12-23): the widest a dock button may be right now.
 // `settleHeader` lowers it, step by step, only when the row cannot hold every
@@ -49,23 +66,8 @@ export const saveStackDx = () => {
 const SQUEEZE = [200, 140, 100, 75, 55]
 export const dockCap = ref(SQUEEZE[0])
 
-// THE PLANET'S SLIDE (2026-12-23, user ask: "let me move the container (make it
-// draggable horizontally)"): its distance from its home seat beside Forward,
-// as `stackDx` is the strip's. MediaTabsBar binds it (`--planet-dx`).
-const PLANET_KEY = 'pathos.planetDx'
-const readPlanet = () => {
-  try { return Number(localStorage.getItem(PLANET_KEY)) || 0 } catch { return 0 }
-}
-export const planetDx = ref(readPlanet())
-export const savePlanetDx = () => {
-  try { localStorage.setItem(PLANET_KEY, String(planetDx.value)) } catch { /* private window */ }
-}
-// The two pieces that are chrome, not windows: each stands at a home seat of
-// its own plus a slide.
-const SLIDES = { stack: stackDx, planet: planetDx }
 const saveSlides = (row) => {
-  if (row.bodies.some((b) => b.key === 'stack')) saveStackDx()
-  if (row.bodies.some((b) => b.key === 'planet')) savePlanetDx()
+  for (const b of row.bodies) if (SLIDES[b.key]) saveSlide(b.key)
 }
 
 export function headerGrid () {
@@ -77,52 +79,27 @@ export function headerGrid () {
 }
 
 // ⭐ THE FENCES (2026-12-09 — user ask: header items must not overlap one
-// another): Back, Forward and the rail grips (the planet too, until it became a piece) are fixed chrome —
-// still not pieces (none moves), but now FENCES of the row
+// another): fixed chrome is not a piece (it never moves) but a FENCE of the row
 // (puzzleMagnets `fixed`): a piece is never laid on one, it attaches to one
 // (a magnet like a wall), and dragged past a fence's centre it jumps to the
-// far side. A fence is clipped off the parked strip's HOME seat (its box at
-// `stackDx = 0`) beyond the one interlock cell allowed: the free seat's strip
-// stands over Forward and the planet's rim by design, and its home must stay
-// legal (Forward, wholly under it there, is no fence at all).
-const FENCE_SELECTORS = ['.media-tabs__back', '.media-tabs__forward', '.media-tabs__grip']
-
-function fencesOf (railed, grid, strip) {
-  const cell = grid.cell
-  // a clipped edge snaps INWARD onto a column (the module widens a fence's
-  // edges outward, which would lay it back over the strip's home)
-  const up = (x) => grid.origin + Math.ceil((x - grid.origin) / cell - 0.01) * cell
-  const down = (x) => grid.origin + Math.floor((x - grid.origin) / cell + 0.01) * cell
-  const home = strip ? { l: strip.left - stackDx.value, r: strip.left - stackDx.value + strip.width } : null
+// far side. ⭐ 2026-12-23: the feed rails' extensions are the only fences left
+// (Back and Forward are pieces), and they are puzzle-cut, so a piece locks one
+// cell into them.
+function fencesOf () {
   const out = []
-  for (const sel of FENCE_SELECTORS) {
-    document.querySelectorAll(sel).forEach((el, i) => {
-      const cs = getComputedStyle(el)
-      if (cs.display === 'none' || cs.visibility === 'hidden') return
-      const r = el.getBoundingClientRect()
-      if (!(r.width > 0) || r.bottom < 0) return
-      const jig = railed && (sel === '.media-tabs__back' || sel === '.media-tabs__forward')
-      let l = r.left
-      let rr = r.right
-      if (home) {
-        const allow = jig && strip.edges.l === 'jig' ? cell : 0
-        const lap = Math.min(rr, home.r) - Math.max(l, home.l)
-        if (lap > allow + 0.5) {
-          if (l >= home.l - 0.5 && rr <= home.r + 0.5) return // wholly under the strip's home
-          if (rr > home.r) l = up(home.r)
-          else rr = down(home.l)
-        }
-      }
-      if (rr - l < 1) return
-      out.push({ key: sel.slice(13) + (i || ''), left: l, width: rr - l, edges: jig ? { l: 'jig', r: 'jig' } : { l: 'flat', r: 'flat' }, fence: true })
-    })
-  }
+  document.querySelectorAll('.media-tabs__grip').forEach((el, i) => {
+    const r = el.getBoundingClientRect()
+    if (!(r.width > 0) || r.bottom < 0) return
+    out.push({ key: 'grip' + i, left: r.left, width: r.width, edges: { l: 'jig', r: 'jig' }, fence: true })
+  })
   return out
 }
 
+// The chrome pieces' elements, by slide key.
+const CHROME = { back: '.media-tabs__back', fwd: '.media-tabs__forward', stack: '.stack-window.is-parked', planet: '.media-tabs__planet' }
+
 function rowOf () {
   const store = useFlyoutViewersStore()
-  const railed = document.documentElement.classList.contains('is-feed-railed')
   const bodies = []
   document.querySelectorAll('.flyout-top-dock__btn.is-snapped').forEach((el) => {
     const v = store.byId(el.dataset.id)
@@ -131,25 +108,13 @@ function rowOf () {
     if (!(r.width > 0)) return
     bodies.push({ key: 'dock:' + v.id, id: v.id, left: r.left, width: r.width, top: r.top, bottom: r.bottom, edges: { l: 'jig', r: 'jig' }, natural: Number(el.dataset.w) || r.width, x0: dockedRectOf(v).x, ww: dockedRectOf(v).w, off0: v.dockOff || 0 })
   })
-  const strip = document.querySelector('.stack-window.is-parked')
-  let stripBody = null
-  if (strip) {
-    const r = strip.getBoundingClientRect()
-    // the strip is a jigsaw piece on the feed's rails only (its cut is the
-    // railed seat's); off them it is a plain plate — flat sides
-    const e = railed ? 'jig' : 'flat'
-    if (r.width > 0) {
-      stripBody = { key: 'stack', left: r.left, width: r.width, top: r.top, bottom: r.bottom, edges: { l: e, r: e }, off: stackDx.value }
-      bodies.push(stripBody)
-    }
-  }
-  const planet = document.querySelector('.media-tabs__planet')
-  if (planet) {
-    const r = planet.getBoundingClientRect()
-    if (r.width > 0) bodies.push({ key: 'planet', left: r.left, width: r.width, top: r.top, bottom: r.bottom, edges: { l: 'jig', r: 'jig' }, off: planetDx.value })
+  for (const key in CHROME) {
+    const el = document.querySelector(CHROME[key])
+    const r = el && el.getBoundingClientRect()
+    if (r && r.width > 0) bodies.push({ key, left: r.left, width: r.width, top: r.top, bottom: r.bottom, edges: { l: 'jig', r: 'jig' }, off: SLIDES[key].value })
   }
   const grid = headerGrid()
-  return { grid, bodies, fixed: fencesOf(railed, grid, stripBody), bounds: { left: 0, right: window.innerWidth } }
+  return { grid, bodies, fixed: fencesOf(), bounds: { left: 0, right: window.innerWidth } }
 }
 
 // Where a layout puts each body's own handle — the window's x and its
@@ -185,7 +150,7 @@ function apply (store, plan) {
   }
 }
 
-// Open a magnet drag of one header piece ('stack' or 'dock:<id>'), or null
+// Open a magnet drag of one header piece ('stack', 'back', 'fwd', 'planet' or 'dock:<id>'), or null
 // (a phone, a piece not on the grid yet). `moveBy(dx)` lays the row out from
 // the pointer-down snapshot and paints it; `end()` persists.
 // `magnet: 0` for the arrow keys: a one-cell step is inside the magnet's

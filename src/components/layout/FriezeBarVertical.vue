@@ -381,10 +381,12 @@ export default defineComponent({
   inset: 0;
   mask-repeat: repeat-y;
   mask-size: var(--frieze-bar-v-fit, 99% auto);
-  mask-position: center top;
+  // `--frieze-bar-v-y`: where the first tile starts (2026-12-23) — the feed rails'
+  // extensions in the header carry the rail's own pattern on upward with it.
+  mask-position: center var(--frieze-bar-v-y, top);
   -webkit-mask-repeat: repeat-y;
   -webkit-mask-size: var(--frieze-bar-v-fit, 99% auto);
-  -webkit-mask-position: center top;
+  -webkit-mask-position: center var(--frieze-bar-v-y, top);
   // Stepped 1.5/0.75 → 1.05/0.5 with --frieze-h's 30% cut (2026-08-02), same
   // move as the horizontal bars — only the rotated signs differ.
   filter: var(

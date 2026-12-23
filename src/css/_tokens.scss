@@ -3036,7 +3036,9 @@ $warning:   #F2C037;
   // chevron + 3px pad + its 1px right rule. MediaTabsBar sizes `.media-tabs__back`
   // by it and the STACK STRIP, which moved into the rail that day, seats
   // `left:` on it — the two stand edge to edge, so they read one number.
-  --media-tabs-back-w: 26px;
+  // ⭐ 2026-12-23: 7 cells, the slot it fills on the feed (26px until then): it
+  // is a puzzle piece on every page now. The phone's 30px is unchanged.
+  --media-tabs-back-w: 42px;
   // ⭐ THE HEADER STACK'S WIDTH (2026-09-30, user ask: the stack moved from the
   // footer's left run to the top rail beside Back, "longer horizontally so
   // all the main element's information is displayed on a single line"). Both
@@ -3078,6 +3080,10 @@ $warning:   #F2C037;
   --media-tabs-hex-w: 72px; // ⭐ 2026-12-23: the planet's puzzle container, 12 cells — two clear cells between the planet and its border on each side (the 48px hexagon until then)
   --media-tabs-sep: 4px;
   --media-tabs-pair-w: 42px; // 7 cells (40 on the 5px cell)
+  // ⭐ 2026-12-23 — the daylight between a feed rail and the pair's home seat
+  // inside it: one board cell on a desktop, the base of the arms on the rail's
+  // extension (Back / Forward lock into the teeth past it); `sep` on a phone (_components.scss).
+  --media-tabs-rail-gap: var(--media-tabs-check-cell);
   // ⭐ WHERE FORWARD STANDS OFF THE FEED (2026-12-23): past the parked strip's
   // real right edge — Back's width + the strip's (`--stack-head-w` × its 1.2
   // `--stack-frac`, capped as StackPanel caps it) — plus two seps, enough

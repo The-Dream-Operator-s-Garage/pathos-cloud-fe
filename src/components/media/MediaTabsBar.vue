@@ -28,7 +28,7 @@
        this strip is their home: a floating box retreats UPWARD, out of
        the way of the page it was covering, where a docked window folds
        back down into the bar it rose from. -->
-  <div class="media-tabs" role="toolbar" aria-label="minimized windows" :style="{ '--planet-dx': planetDx + 'px' }">
+  <div class="media-tabs" role="toolbar" aria-label="minimized windows" :style="{ '--planet-dx': planetDx + 'px', '--back-dx': backDx + 'px', '--fwd-dx': fwdDx + 'px' }">
     <!-- ── THE INLAID FRIEZE BAND (2026-08-22, user ask: "take the cyan-indigo
          frieze bar from the post cards and incrust it on the top navigation
          header of the whole screen") ──────────────────────────────────────
@@ -256,18 +256,28 @@
          the 21px face, pads 9 → 3px; the `isPhone` glyph swap and its
          matchMedia listener are gone with the words (a name that no longer
          differs needs no query). The button's accessible name is its
-         `title` + `aria-label`. -->
+         `title` + `aria-label`. ⭐ 2026-12-23 (user asks): one plain arrow
+         each, `sym_o_arrow_back` / `_forward` ("use arrow icons instead of the
+         double >> things"), and both are PIECES of the header's magnets on a
+         desktop: a press that travels drags them along the bar, a press that
+         does not goes back / forward. So "nothing to go back to" is
+         `aria-disabled`, not `disabled` — a disabled button takes no press. -->
     <button
       type="button"
       class="media-tabs__back nasalization"
       :class="{ 'is-disabled': !canGoBack }"
-      :disabled="!canGoBack"
-      title="Back"
+      :aria-disabled="!canGoBack"
+      :title="phone ? 'Back' : 'Back — drag to move it along the bar'"
       aria-label="Back"
-      @click="goBack"
+      @pointerdown="pieceDown('back', $event)"
+      @pointermove="pieceMove"
+      @pointerup="pieceUp"
+      @pointercancel="pieceUp"
+      @keydown="pieceKey('back', $event)"
+      @click="pieceClick(goBack)"
     >
       <span class="jig-edge" aria-hidden="true" />
-      <q-icon name="sym_o_keyboard_double_arrow_left" size="22px" class="media-tabs__glyph" />
+      <q-icon name="sym_o_arrow_back" size="22px" class="media-tabs__glyph" />
     </button>
     <!-- FORWARD — the pair's other half at the rail's RIGHT end (the ask
          that followed the in-bar move: "add a forward one at the right end
@@ -281,13 +291,18 @@
       type="button"
       class="media-tabs__forward nasalization"
       :class="{ 'is-disabled': !canGoForward }"
-      :disabled="!canGoForward"
-      title="Forward"
+      :aria-disabled="!canGoForward"
+      :title="phone ? 'Forward' : 'Forward — drag to move it along the bar'"
       aria-label="Forward"
-      @click="goForward"
+      @pointerdown="pieceDown('fwd', $event)"
+      @pointermove="pieceMove"
+      @pointerup="pieceUp"
+      @pointercancel="pieceUp"
+      @keydown="pieceKey('fwd', $event)"
+      @click="pieceClick(goForward)"
     >
       <span class="jig-edge" aria-hidden="true" />
-      <q-icon name="sym_o_keyboard_double_arrow_right" size="22px" class="media-tabs__glyph" />
+      <q-icon name="sym_o_arrow_forward" size="22px" class="media-tabs__glyph" />
     </button>
     <!-- ── ⭐ THE PLANET, RIGHT OF FORWARD — THE RAIL'S HANDLE (2026-10-08, user
          ask: "detach the icon container with the planet from the frieze bar
@@ -331,9 +346,12 @@
       @keydown="planetKey"
       @dblclick="planetHome"
     >
-      <!-- ⭐ 2026-12-23: a TRANSPARENT PUZZLE PIECE (user ask) — the board is
-           cut out along its outline (`.media-tabs__checker`'s mask), so the
-           page's starfield stands behind the planet; the hexagon is gone. -->
+      <!-- ⭐ 2026-12-23: a puzzle piece in the bar's cream, the planet carved
+           into it in dark greys (user ask: "invert its coloring so that its
+           transparent background is cream instead … like it's been carved
+           inside the cream plate"). It was a hole in the board with a cream
+           planet for its first hours. -->
+      <span class="jig-edge" aria-hidden="true" />
       <span class="media-tabs__planet-mark" aria-hidden="true" />
     </div>
     <!-- ── ⭐ THE PANE ARROW — A PHONE'S ONE SWITCH (2026-12-08, user ask,
@@ -393,18 +411,26 @@
          cut by an UPRIGHT oval. The lips' cast (`--rail-lip-cast`) shades
          the channel's two edges in both places, the feed rail's band and
          this plate's glass. Back and Forward took the plates' old slots,
-         `sep` inside the rails, `--media-tabs-pair-w` wide. -->
+         `sep` inside the rails, `--media-tabs-pair-w` wide.
+         ⭐ 2026-12-23 — THE OVALS ARE GONE, THE FRIEZE CLIMBS (user ask: "for
+         this rectangles with ovals inside, let's remove them and just extend
+         the feed side frieze bars where they where … add to them puzzle
+         squares on the sides (i think 1 square width is enough) so i can then
+         attach stuff to them"). Each is its rail carried up through the bar:
+         the rail's own frieze between its two lips, its pattern in phase with
+         the rail below, and one column of teeth each side in the four-row
+         puzzle cut, so any piece locks into it. Still the feed's handle. -->
     <template v-if="onRails">
       <div
         v-for="side in ['l', 'r']"
         :key="side"
         class="media-tabs__grip"
         :class="'media-tabs__grip--' + side"
-        title="Drag to move the feed sideways"
+        :title="phone ? null : 'Drag to move the feed sideways'"
         @pointerdown="gripDown"
       >
-        <div class="media-tabs__grip-glass" />
-        <span class="media-tabs__grip-hole" />
+        <span class="jig-edge" aria-hidden="true" />
+        <component :is="side === 'l' ? 'FriezeBarVertical' : 'FriezeBarVerticalB'" :lip="side === 'l' ? 'right' : 'left'" slim class="media-tabs__grip-frieze" />
       </div>
     </template>
     <!-- ── ⭐ THE WALL (2026-09-29, user ask, phones only: "rearrange the
@@ -525,18 +551,21 @@ import { defineComponent, computed, ref, watch, nextTick, onMounted, onBeforeUnm
 import { useRoute, useRouter } from 'vue-router'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { seamEdge, seamRails, shiftSeam } from 'src/composables/useSeamAnchor'
-import { beginHeaderMove, planetDx, savePlanetDx, settleHeaderSoon } from 'src/utils/headerMagnets'
+import { backDx, beginHeaderMove, fwdDx, planetDx, savePlanetDx, settleHeaderSoon } from 'src/utils/headerMagnets'
 import { headerY, slideTo, rememberSlide, maxSlide, engageHeaderSlide, releaseHeaderSlide } from 'src/composables/useHeaderSlide'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
 import { windowInk } from 'src/utils/kinds'
 import { phonePortrait } from 'src/composables/usePhonePortrait'
 import { useWindowsStore } from 'src/stores/windows'
+import FriezeBarVertical from 'src/components/layout/FriezeBarVertical.vue'
+import FriezeBarVerticalB from 'src/components/layout/FriezeBarVerticalB.vue'
 
 // (THE PHONE QUERY `MOBILE_Q` stood here 2026-09-26 → 09-29 EVE, feeding the
 // retired `isPhone` glyph swap — see the pair's template note.)
 
 export default defineComponent({
   name: 'MediaTabsBar',
+  components: { FriezeBarVertical, FriezeBarVerticalB },
   props: {
     // ⭐ 2026-10-08: whether this rail SLIDES (the planet's drag, useHeaderSlide).
     // MainLayout's rail does; AuthLayout's — the landing page, nothing to
@@ -687,15 +716,17 @@ export default defineComponent({
         const pL0 = planetEl.value.getBoundingClientRect().left - applied.planet - slid
         setJig('planet', R - Math.floor((R - pL0) / c + 0.01) * c - pL0)
       }
-      if ((!phone && !html.classList.contains('is-feed-railed')) || !back || !fwd || !board) {
+      if (!back || !fwd || !board) {
         ['back', 'fwd', 'dl', 'dw'].forEach((k) => { if (applied[k]) setJig(k, 0) })
         return
       }
       const b = back.getBoundingClientRect()
       const f = fwd.getBoundingClientRect()
-      const bL0 = b.left - applied.back
-      const fL0 = f.left - applied.fwd
-      const bL = snap(bL0)
+      // ⭐ 2026-12-23: the pair slides too — its HOME seats are what is snapped
+      // (and what the strip's home locks onto), the slides ride on top
+      const bL0 = b.left - applied.back - (phone ? 0 : backDx.value)
+      const fL0 = f.left - applied.fwd - (phone ? 0 : fwdDx.value)
+      const bL = snap(bL0) < 0 ? snap(bL0) + c : snap(bL0)
       const fL = snap(fL0)
       setJig('back', bL - bL0)
       setJig('fwd', fL - fL0)
@@ -806,18 +837,51 @@ export default defineComponent({
       rememberSlide()
     }
 
-    // ── THE GRIPS (2026-10-08, user ask: "if I grab those new sections with
-    // holes around the holes (not the holes), I should be able to drag the
-    // feed container so I can move it horizontally across the screen") ──
-    // A press on a plate's glass is HANDED to the feed (`shiftSeam` →
-    // FeedPage's move gesture, captured on the plate itself — the handoff
-    // THE GRIP made for the badge, lent to a new hand); a press in the hole
-    // is refused — the hole is a window, not a handle.
+    // ── THE RAILS' EXTENSIONS (2026-10-08, the grips) — a press on one is
+    // HANDED to the feed (`shiftSeam` → FeedPage's move gesture, captured on
+    // the extension itself).
     const gripDown = (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return
-      if (e.target && e.target.closest && e.target.closest('.media-tabs__grip-hole')) return
       shiftSeam(e)
     }
+
+    // ── ⭐ BACK AND FORWARD ARE PIECES (2026-12-23, user ask: "turn the << and
+    // >> buttons to move back and forward into draggable pieces too"). 4px of
+    // travel makes the press a drag, run by the header's magnets; the click
+    // that ends a drag is not a navigation. ← / → walk a focused one a cell
+    // (eight with Shift), as they do every piece. On a phone nothing drags.
+    let piece = null
+    let dragged = false
+    const pieceDown = (key, e) => {
+      dragged = false
+      if (phone.value || (e.pointerType === 'mouse' && e.button !== 0)) return
+      piece = { id: e.pointerId, key, x0: e.clientX, magnet: null }
+      e.currentTarget.setPointerCapture(e.pointerId)
+    }
+    const pieceMove = (e) => {
+      if (!piece || e.pointerId !== piece.id) return
+      const dx = e.clientX - piece.x0
+      if (!dragged) {
+        if (Math.abs(dx) < 4) return
+        dragged = true
+        piece.magnet = beginHeaderMove(piece.key)
+      }
+      if (piece.magnet) piece.magnet.moveBy(dx)
+    }
+    const pieceUp = (e) => {
+      if (!piece || e.pointerId !== piece.id) return
+      if (piece.magnet) piece.magnet.end()
+      piece = null
+    }
+    const pieceKey = (key, e) => {
+      dragged = false // a key's click is always a navigation
+      if (phone.value || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+      e.preventDefault()
+      const cell = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--media-tabs-check-cell')) || 5
+      const m = beginHeaderMove(key, { magnet: 0 })
+      if (m) { m.moveBy((e.shiftKey ? 8 : 1) * cell * (e.key === 'ArrowLeft' ? -1 : 1)); m.end() }
+    }
+    const pieceClick = (go) => { if (!dragged) go() }
 
     onMounted(() => {
       if (props.slide) engageHeaderSlide()
@@ -892,9 +956,9 @@ export default defineComponent({
       expecting = null
       clearTimeout(expectTimer)
     })
-    const goBack = () => { arm('back'); router.back() }
+    const goBack = () => { if (!canGoBack.value) return; arm('back'); router.back() }
     const canGoForward = computed(() => forwardDepth.value > 0)
-    const goForward = () => { arm('forward'); router.forward() }
+    const goForward = () => { if (!canGoForward.value) return; arm('forward'); router.forward() }
     // ── NO ROUTE THE RAIL GIVES WAY TO ANY MORE (2026-08-24, user ask: "make
     // the main public feed container be drawn behind the top navigation header
     // and the footer navigation bar"). `underlaid` and
@@ -1109,6 +1173,13 @@ export default defineComponent({
       planetKey,
       planetHome,
       planetDx,
+      backDx,
+      fwdDx,
+      pieceDown,
+      pieceMove,
+      pieceUp,
+      pieceKey,
+      pieceClick,
       gripDown
     }
   }
@@ -1720,31 +1791,12 @@ export default defineComponent({
   // jigsaw outline lands on one of the board's column lines.
   background-position: 100% 0;
   background-origin: padding-box; // phase 0 under the top rule, not on it
-
-  // ⭐ THE HOLE (2026-12-23, user ask: the logo's piece is "transparent and its
-  // transparency traspasses the checkered friezebar so we can see the space
-  // background from behind"): the board is masked out along the planet
-  // piece's four-row outline, one mask layer a row — rows 0 and 2 stand one
-  // cell in on the left, rows 1 and 3 one cell in on the right
-  // (`--jig-shape-4`). The two 1px rules stay: the lips redraw them anyway.
-  // Phones have no planet, and no hole.
-  @media (min-width: 601px) {
-    --hole-c: var(--media-tabs-check-cell);
-    --hole-l: calc(var(--planet-l) + var(--jig-planet-dx, 0px) + var(--planet-dx, 0px));
-    --hole-r: calc(var(--hole-l) + var(--media-tabs-hex-w));
-    --hole-a: linear-gradient(90deg, #000 calc(var(--hole-l) + var(--hole-c)), transparent 0, transparent var(--hole-r), #000 0);
-    --hole-b: linear-gradient(90deg, #000 var(--hole-l), transparent 0, transparent calc(var(--hole-r) - var(--hole-c)), #000 0);
-    mask-image: var(--hole-a), var(--hole-b), var(--hole-a), var(--hole-b), linear-gradient(#000, #000), linear-gradient(#000, #000);
-    mask-size: 100% var(--hole-c), 100% var(--hole-c), 100% var(--hole-c), 100% var(--hole-c), 100% 1px, 100% 1px;
-    mask-position: 0 1px, 0 calc(1px + var(--hole-c)), 0 calc(1px + 2 * var(--hole-c)), 0 calc(1px + 3 * var(--hole-c)), 0 0, 0 100%;
-    mask-repeat: no-repeat;
-  }
 }
 // Where the planet's piece stands along the rail, before it is snapped to the
-// board: `sep` past Forward's free seat, or `sep` past the feed's right rail.
-// On the rail itself — the piece and the board's hole both read it.
+// board: `sep` past Forward's free seat, or locked into the teeth of the feed's
+// right rail (⭐ 2026-12-23; `sep` past the rail until then).
 .media-tabs { --planet-l: calc(var(--stack-free-r) + var(--media-tabs-back-w, 26px) + var(--media-tabs-sep)); }
-:root.is-feed-railed .media-tabs { --planet-l: calc(var(--feed-rail-rr) + var(--media-tabs-sep)); }
+:root.is-feed-railed .media-tabs { --planet-l: calc(var(--feed-rail-rr) + var(--media-tabs-rail-gap)); }
 
 // THE LEFT FRIEZE — the band as it was (mask b-mirror, the sky at 90deg)
 // with ONE change: its mask is anchored at its RIGHT edge — `100%` through
@@ -2614,16 +2666,14 @@ export default defineComponent({
 // both sides — a plate between two runs of bare band now, not a rail's cap.
 // The grips took the rails (their note below).
 :root.is-feed-railed .media-tabs__back {
-  left: calc(var(--feed-rail-lr) + var(--media-tabs-sep));
+  left: calc(var(--feed-rail-lr) + var(--media-tabs-rail-gap));
   width: var(--media-tabs-pair-w);
   padding: 0 6px;
-  border-left: 1px solid var(--grey-6, #9e9e9e);
 }
 :root.is-feed-railed .media-tabs__forward {
-  left: calc(var(--feed-rail-rl) - var(--media-tabs-sep) - var(--media-tabs-pair-w));
+  left: calc(var(--feed-rail-rl) - var(--media-tabs-rail-gap) - var(--media-tabs-pair-w));
   width: var(--media-tabs-pair-w);
   padding: 0 6px;
-  border-left: 1px solid var(--grey-6, #9e9e9e);
 }
 // ── ⭐ THE CREAM JIGSAW PIECES (2026-12-05 — the script's `snapCream` has the
 // ask and the placement; _tokens.scss `--jig-shape-4` / `--jig-band-4-*` the
@@ -2634,8 +2684,12 @@ export default defineComponent({
 // `::before` / `::after` and the `.jig-edge` span. The pads stay 6px: the
 // 22px glyph sits clear of the 5px notch + 3px edge with 1px to spare.
 @media (min-width: 601px) {
-  :root.is-feed-railed .media-tabs__back,
-  :root.is-feed-railed .media-tabs__forward {
+  // ⭐ 2026-12-23: on every page, not only over the feed (both are dragged
+  // everywhere) — and the planet's piece and the rails' extensions with them.
+  :root .media-tabs__back,
+  :root .media-tabs__forward,
+  .media-tabs__planet,
+  .media-tabs__grip {
     border-left: none;
     border-right: none;
     clip-path: var(--jig-shape-4);
@@ -2653,8 +2707,16 @@ export default defineComponent({
     &::before { background: var(--grey-5, #bdbdbd); clip-path: var(--jig-band-4-mid); }
     .jig-edge::before { background: rgba(255, 255, 255, 0.75); clip-path: var(--jig-band-4-inner); }
   }
-  :root.is-feed-railed .media-tabs__back { margin-left: var(--jig-back-dx, 0px); }
-  :root.is-feed-railed .media-tabs__forward { margin-left: var(--jig-fwd-dx, 0px); }
+  .media-tabs__back { margin-left: calc(var(--jig-back-dx, 0px) + var(--back-dx, 0px)); }
+  .media-tabs__forward { margin-left: calc(var(--jig-fwd-dx, 0px) + var(--fwd-dx, 0px)); }
+  .media-tabs__back,
+  .media-tabs__forward {
+    justify-content: center;
+    touch-action: none;
+    user-select: none;
+    &:active { cursor: grabbing; }
+    &.is-disabled { cursor: grab; }
+  }
 }
 .jig-edge {
   position: absolute;
@@ -2662,20 +2724,14 @@ export default defineComponent({
   pointer-events: none;
 }
 
-// ── ⭐ THE PLANET'S CONTAINER (2026-12-23, user asks: "instead of the fixed
-// hexagon, please turn it into a puzzle piece too, but this one is
-// transparent"; then "at least 2 checker squares of width on each size. let me
-// move the container (make it draggable horizontally). make the planet a little
-// tinier so it has a little more padding around and also … remove the weird
-// inner double borders"). Twelve cells of the board, between the lips like
-// every other piece, on the grid at both seats (`snapCream`), and NO FACE: the
-// board under it is cut away (`.media-tabs__checker`'s mask), so the starfield
-// is its ground. Its top and bottom edges ARE the rail's two lips
-// (`.rail-lips`, unbroken now), and ONE 1px line in the lips' rule ink runs
-// down each stepped side to join them (three bevel bands for an hour: in a
-// 6px notch they read as double borders). It is a piece of the header's
-// magnets — `--planet-dx`, its slide along the bar off the home seat — and
-// still the rail's vertical handle.
+// ── ⭐ THE PLANET'S PIECE (2026-12-23, user asks: a puzzle piece, "at least 2
+// checker squares of width on each size … make it draggable horizontally",
+// then "invert its coloring so that its transparent background is cream …
+// the icon is dark tones of grey … like it's been carved inside the cream
+// plate"). Twelve cells of the board, the bar's cream, the coin edge of every
+// other piece (the block above). It is a piece of the header's magnets —
+// `--planet-dx`, its slide along the bar off the home seat — and still the
+// rail's vertical handle.
 .media-tabs__planet {
   pointer-events: auto;
   position: absolute;
@@ -2685,32 +2741,28 @@ export default defineComponent({
   margin-left: calc(var(--jig-planet-dx, 0px) + var(--planet-dx, 0px));
   width: var(--media-tabs-hex-w);
   z-index: 2;
+  background: var(--plaque-flat, #f8f2e4);
   cursor: grab;
   touch-action: none;
   user-select: none;
   outline: none;
-  clip-path: var(--jig-shape-4);
+  transition: background 0.12s;
+  &:hover { background: var(--light-cream, #fcf3e0); }
   &:active { cursor: grabbing; }
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: var(--grey-7, #757575);
-    clip-path: var(--jig-sides-4);
-  }
   &:focus-visible::after { background: var(--indigo-6, #3f51b5); }
 }
-// The mark: 18 of the 24px, 3px clear of each lip. The PNG is 354² and its
-// planet x 53–301, y 109–262, so an 18px planet is a 41.65px file (6.941
-// cells), lifted by the 8.5 file px its centre hangs under the file's (0.1667
-// cells).
+// The mark: assets/logo/pathos-planet.svg, the logo traced to curves, cropped
+// to its drawing, in a grey that is darkest at the top — the shaded wall of a
+// cut. The carve is the creation buttons' (`--chip-carve`: white below, ink
+// above) as drop-shadows, since `text-shadow` never reaches a picture.
 .media-tabs__planet-mark {
   position: absolute;
-  inset: 0;
+  inset: 4px 0;
   pointer-events: none;
-  background: url('../../assets/logo/pathos-planet-cream.png') 50% calc(50% - 0.1667 * var(--media-tabs-check-cell)) / calc(6.941 * var(--media-tabs-check-cell)) auto no-repeat;
+  background: url('../../assets/logo/pathos-planet.svg') 50% 50% / auto 100% no-repeat;
+  filter:
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 1))
+    drop-shadow(0 -0.75px 0 rgba(var(--ink-rgb-deep), 0.3));
 }
 
 // ── ⭐ THE LIPS RIDE ON TOP (2026-11-16 — the template note has the ask) ──
@@ -2763,102 +2815,75 @@ export default defineComponent({
     linear-gradient(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.75)) 0 100% / 100% 1px no-repeat, // the highlight, outermost
     var(--plaque-coat);
 }
-// THE GRIPS — PERFORATED GLASS. The plate is the stack strip's glass recipe
-// (StackPanel `.stack-window.is-parked`: the cream-tinted wash, the 1.6px
-// backdrop blur, the bright rim, the rounded foot), CUT: a `mask` of one
-// radial ellipse, transparent inside — the pane, its blur and its rim all end
-// at the hole's edge, which is what lets the band show through CRISP where
-// everywhere else under glass it is softened. The hole's LIP is a child, not
-// a pseudo (a mask cuts an element's pseudos with it): an ellipse the hole's
-// exact size wearing the punch — the glass's thickness shading the top of the
-// cut, the sky lighting its bottom, a hair of highlight round the edge. The
-// lip takes the pointer so the script can tell a press IN the hole (refused)
-// from one on the glass around it (the move); the glass is click-through
-// paint under the plate, which is the handle. The outer cast the stack's
-// glass wears is left off — a cast under a hole would draw the hole's
-// shadow on the band and give the cut away as paint.
-//
-// ── ⭐ ON THE RAILS, BETWEEN THE LIPS (2026-10-12, user ask — the template's
-// note): each plate is its rail's own box carried up through the header —
-// `left`/`width` off `--feed-rail-*`, the rail's 2px coat a side (`padding` on
-// the coat background: the LIPS) and its 1px `--grey-6` rim on the inner face,
-// the full header height INCLUDING the rim row, so lips and rim meet the feed
-// rail's at y = `--media-tabs-h` without a seam. Only the lips climb: between
-// them the glass lies over the header's own horizontal band, and the oval in
-// it stands UPRIGHT (7×15, was 22×9 lying down). `::after` is the lips' cast —
-// `--rail-lip-cast`, the very shadow `.feed-container__rail::after` lays on the
-// vertical frieze below, so the channel reads shaded the whole way up.
+// ── ⭐ THE FEED'S RAILS, CARRIED UP THROUGH THE BAR (2026-12-23 — the
+// template's note; perforated glass, then cream plates with an upright oval,
+// from 2026-10-08 until then). The middle is the rail's own box: its
+// `--feed-rail-*` edges, 2px of coat, the 13px frieze in the same dials as
+// `.feed-container__edge` (FeedPage), 2px of coat and the 1px rim. On a desktop
+// two board cells are added each side — the arms' base and their teeth — and
+// the whole is cut to the four-row piece outline, seven cells wide, in the coin
+// edge (the pieces' shared block above). ⭐ The base cell is the follow-up ask
+// ("preserve their lips on the sides too … make the base of the puzzle piece
+// arms a little wider so that in the end they match the checkered pattern"):
+// without it the 3px edge lay over the 2px lip. A 1px line closes each lip on
+// its outer side, over the line the rail wears there below the bar. FeedPage draws the feed on the board's columns, so the cut
+// lands on the squares. The bar's lips run over it, as over everything.
 .media-tabs__grip {
-  --grip-hole-w: 7px;
-  --grip-hole-h: calc(var(--media-tabs-frieze-h) - 2px); // ⭐ 2026-12-01: the inner span between the rules (15 → 18 with the checker band), was a flat 15px
+  --grip-side: 0px; // what stands each side of the rail's own box
+  --grip-line: linear-gradient(var(--grey-6, #9e9e9e), var(--grey-6, #9e9e9e));
   pointer-events: auto;
   position: absolute;
-  // ⭐ 2026-11-16 — BETWEEN THE LIPS: the frieze's own box (lead → pad), so
-  // the 15px oval centres in the 15px between the rules; the bar's lips run
-  // over the grip's (the full header incl. the rim row until then).
-  top: var(--media-tabs-lead);
-  box-sizing: border-box;
-  height: var(--media-tabs-frieze-h);
-  padding: 0 2px;
-  // The coat on the LIPS only — two 2px stops, the channel left clear so the
-  // header's band reads through the glass (the vertical frieze stays below).
-  // `--plaque-flat`, not `-coat`: a layer list cannot be a gradient stop.
-  background: linear-gradient(90deg,
-    var(--plaque-flat, #f8f2e4) 2px, transparent 2px,
-    transparent calc(100% - 2px), var(--plaque-flat, #f8f2e4) calc(100% - 2px));
+  top: calc(var(--media-tabs-lead) + 1px);
+  height: calc(var(--media-tabs-frieze-h) - 2px);
+  background:
+    var(--grip-line) var(--grip-lip-l) 0 / 1px 100% no-repeat,
+    var(--grip-line) var(--grip-lip-r) 0 / 1px 100% no-repeat,
+    var(--plaque-flat, #f8f2e4);
   z-index: 1;
   cursor: grab;
   touch-action: none;
   user-select: none;
   &:active { cursor: grabbing; }
+  @media (min-width: 601px) { --grip-side: calc(2 * var(--media-tabs-check-cell)); }
+}
+.media-tabs__grip--l {
+  --grip-lip-l: calc(var(--grip-side) - 1px);
+  --grip-lip-r: calc(var(--grip-side) + 17px); // the rail's rim
+  left: calc(var(--feed-rail-ll) - var(--grip-side));
+  width: calc(var(--feed-rail-lr) - var(--feed-rail-ll) + 2 * var(--grip-side));
+}
+.media-tabs__grip--r {
+  --grip-lip-l: var(--grip-side); // the rail's rim
+  --grip-lip-r: calc(var(--grip-side) + 18px);
+  left: calc(var(--feed-rail-rl) - var(--grip-side));
+  width: calc(var(--feed-rail-rr) - var(--feed-rail-rl) + 2 * var(--grip-side));
+}
+.media-tabs__grip .media-tabs__grip-frieze {
+  --frieze-bar-v-slim-w: 13px;
+  --frieze-bar-v-base: var(--indigo-10, #1a237e);
+  --frieze-bar-v-wave-one: var(--plaque-flat, #f8f2e4);
+  --frieze-bar-v-wave-two: var(--plaque-flat, #f8f2e4);
+  --frieze-bar-v-edge: var(--grey-6, #9e9e9e);
+  --frieze-bar-v-edge-w: 1px;
+  --frieze-bar-v-lip: var(--grey-6, #9e9e9e);
+  --frieze-bar-v-carve: none;
+  // the first tile starts where the rail below starts, so the two are one bar
+  --frieze-bar-v-y: calc(var(--media-tabs-h) - var(--media-tabs-lead) - 1px);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  height: auto;
+  z-index: 2;
+  // the lips' cast, as the rail below wears it
   &::after {
     content: '';
     position: absolute;
-    inset: 0 2px;
-    pointer-events: none;
+    inset: 0 -1px;
     box-shadow: var(--rail-lip-cast);
   }
 }
-.media-tabs__grip--l {
-  left: var(--feed-rail-ll);
-  width: calc(var(--feed-rail-lr) - var(--feed-rail-ll));
-  border-right: 1px solid var(--grey-6, #9e9e9e);
-}
-.media-tabs__grip--r {
-  left: var(--feed-rail-rl);
-  width: calc(var(--feed-rail-rr) - var(--feed-rail-rl));
-  border-left: 1px solid var(--grey-6, #9e9e9e);
-}
-.media-tabs__grip-glass {
-  position: absolute;
-  inset: 0 2px;
-  box-sizing: border-box;
-  pointer-events: none;
-  // ⭐ 2026-12-08 (user ask: every item in the header nav bar wears the
-  // lips' colour): the grip is the lips' cream, opaque — `--plaque-coat`, the
-  // very paint `.rail-lips__lip` lays — so a grip reads as a piece of the lip
-  // set into the board. It was clear glass over the checker (a white→cream
-  // veil + backdrop blur) until then; the hole and the top highlight stay.
-  background: var(--plaque-coat);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  -webkit-mask-image: radial-gradient(ellipse calc(var(--grip-hole-w) / 2) calc(var(--grip-hole-h) / 2) at 50% 50%, transparent calc(100% - 0.6px), #000 100%);
-  mask-image: radial-gradient(ellipse calc(var(--grip-hole-w) / 2) calc(var(--grip-hole-h) / 2) at 50% 50%, transparent calc(100% - 0.6px), #000 100%);
-}
-.media-tabs__grip-hole {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: var(--grip-hole-w);
-  height: var(--grip-hole-h);
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  pointer-events: auto;
-  cursor: default;
-  box-shadow:
-    inset 0 1.5px 2px rgba(var(--ink-rgb-deep), 0.55),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.55),
-    0 0 0 0.5px rgba(255, 255, 255, 0.35);
-}
+.media-tabs__grip--l .media-tabs__grip-frieze { left: calc(var(--grip-side) + 2px); }
+.media-tabs__grip--r .media-tabs__grip-frieze { left: calc(var(--grip-side) + 3px); }
 .media-tabs__wall { display: none; } // phones only — the block below draws it; this rule must stay ABOVE it (equal specificity, source order decides)
 
 @media (max-width: 600px) {

@@ -302,9 +302,35 @@ export default defineComponent({
     // stylesheet's portrait `flex` IS the widest the clamp allows), and the
     // right rail's resize is refused as well. Both stored fractions are kept
     // for the desktop and landscape postures.
+    // ⭐ 2026-12-23 — ON THE HEADER BOARD'S COLUMNS (user ask: the rails run up
+    // through the header with "puzzle squares on the sides … so i can then
+    // attach stuff to them"). A rail is 18px, three board cells, so once its
+    // edge is on a column its extension, the teeth and every piece locked into
+    // them are too. The fractions stay the truth; what is DRAWN is the nearest
+    // place where both rails stand on the grid (≤ 3px away), so a drag steps
+    // one cell at a time like the header's pieces. `track` = the measured
+    // slot; until it is known, and on a phone, the fractions draw themselves.
+    const track = ref(null) // { left, w, right: the board's origin, cell }
+    const RIM = 1 // the box's own side border, outside each rail
+    const measureTrack = () => {
+      const el = trackEl.value
+      if (!el || !el.clientWidth) return
+      const html = document.documentElement
+      const t = { left: el.getBoundingClientRect().left, w: el.clientWidth, right: html.clientWidth, cell: parseFloat(getComputedStyle(html).getPropertyValue('--media-tabs-check-cell')) || 6 }
+      if (!track.value || Object.keys(t).some((k) => t[k] !== track.value[k])) track.value = t
+    }
     const boxStyle = computed(() => {
       const st = {}
       if (phonePortrait.value) return st
+      const t = track.value
+      if (t && !phone.value) {
+        const col = (x) => t.right - t.left - Math.round((t.right - t.left - x) / t.cell) * t.cell
+        const l0 = (leftPct.value ?? 0.025) * t.w
+        // the left rail keeps two cells to its left: its extension's arms
+        const l = Math.max(col(l0 + RIM), col(2 * t.cell + t.cell / 2)) - RIM
+        const r = col(l0 + (widthPct.value ?? 0.45) * t.w - RIM) + RIM
+        return { marginLeft: l + 'px', flex: `0 0 ${r - l}px` }
+      }
       if (leftPct.value != null) st.marginLeft = (leftPct.value * 100).toFixed(3) + '%'
       if (widthPct.value != null) {
         st.flex = '0 0 ' + (widthPct.value * 100).toFixed(3) + '%'
@@ -528,10 +554,11 @@ export default defineComponent({
 
     onMounted(() => {
       restore()
+      measureTrack()
       settle()
       if (trackEl.value) trackEl.value.addEventListener('scroll', publish, { passive: true })
       if (typeof ResizeObserver === 'undefined') return
-      ro = new ResizeObserver(() => { reclamp(); settle() })
+      ro = new ResizeObserver(() => { measureTrack(); reclamp(); settle() })
       if (trackEl.value) ro.observe(trackEl.value)
       if (boxEl.value) ro.observe(boxEl.value)
     })

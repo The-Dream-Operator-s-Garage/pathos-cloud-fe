@@ -159,10 +159,12 @@ export default defineComponent({
   inset: 0;
   mask-repeat: repeat-y;
   mask-size: var(--frieze-bar-v-fit, 99% auto);
-  mask-position: center top;
+  // `--frieze-bar-v-y`: where the first tile starts (2026-12-23) — the feed rails'
+  // extensions in the header carry the rail's own pattern on upward with it.
+  mask-position: center var(--frieze-bar-v-y, top);
   -webkit-mask-repeat: repeat-y;
   -webkit-mask-size: var(--frieze-bar-v-fit, 99% auto);
-  -webkit-mask-position: center top;
+  -webkit-mask-position: center var(--frieze-bar-v-y, top);
   filter: var(
     --frieze-bar-v-carve,
     drop-shadow(1.05px -1.05px 0 #0b0c10)

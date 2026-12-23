@@ -882,7 +882,7 @@ export default defineComponent({
 }
 @mixin stack-seat-railed {
   margin-left: var(--jig-strip-dl, 0px);
-  width: calc(min(var(--stack-head-w) * var(--stack-frac), var(--feed-rail-rl) - var(--feed-rail-lr) - 2 * (2 * var(--media-tabs-sep) + var(--media-tabs-pair-w))) + var(--jig-strip-dw, 0px));
+  width: calc(min(var(--stack-head-w) * var(--stack-frac), var(--feed-rail-rl) - var(--feed-rail-lr) - 2 * (var(--media-tabs-rail-gap) + var(--media-tabs-sep) + var(--media-tabs-pair-w))) + var(--jig-strip-dw, 0px));
 }
 .stack-window {
   @include stack-seat-free;
@@ -1090,7 +1090,7 @@ export default defineComponent({
 // block's 45px included — by specificity, so source order cannot undo it.
 :root.is-feed-railed .stack-window,
 :root.is-feed-railed .stack-panel {
-  left: calc(var(--feed-rail-lr) + 2 * var(--media-tabs-sep) + var(--media-tabs-pair-w));
+  left: calc(var(--feed-rail-lr) + var(--media-tabs-rail-gap) + var(--media-tabs-sep) + var(--media-tabs-pair-w));
   max-width: none;
 }
 // ── ⭐ THE CREAM JIGSAW STRIP (2026-12-05, user ask: "and also the stack and
@@ -1110,10 +1110,18 @@ export default defineComponent({
 // ResizeObserver fed every frame back in until the strip ran the rail's whole
 // width. The strip lands at once, and the panel with it.
 @media (min-width: 601px) {
-  :root.is-feed-railed .stack-panel { @include stack-seat-railed; }
-  :root.is-feed-railed .stack-window.is-parked {
+  // ⭐ 2026-12-23: off the feed too — Back and Forward are pieces the user
+  // drags on every page, so the strip between them is one on every page.
+  :root .stack-panel,
+  :root .stack-window.is-parked {
+    margin-left: var(--jig-strip-dl, 0px);
+    max-width: none;
+    width: calc(min(var(--stack-head-w) * var(--stack-frac), 50vw - var(--media-tabs-back-w)) + var(--jig-strip-dw, 0px));
+  }
+  :root.is-feed-railed .stack-panel,
+  :root.is-feed-railed .stack-window.is-parked { @include stack-seat-railed; }
+  :root .stack-window.is-parked {
     transition: none;
-    @include stack-seat-railed;
     // ⭐ ITS OWN WIDTH, NOT THE SPAN (2026-12-06, user ask: "fix the width of
     // the stack bar in collapsed state so it doesnt automatically expand to
     // take up the whole nav header bar space"): `--stack-head-w` ×
@@ -1749,7 +1757,7 @@ export default defineComponent({
     .stack-jig-edge::before { background: rgba(255, 255, 255, 0.75); clip-path: var(--jig-band-4-inner); }
   }
   :root.is-feed-railed .stack-window.is-parked {
-    width: calc(var(--feed-rail-rl) - var(--feed-rail-lr) - 2 * (2 * var(--media-tabs-sep) + var(--media-tabs-pair-w)) + var(--jig-strip-dw, 0px));
+    width: calc(var(--feed-rail-rl) - var(--feed-rail-lr) - 2 * (var(--media-tabs-rail-gap) + var(--media-tabs-sep) + var(--media-tabs-pair-w)) + var(--jig-strip-dw, 0px));
   }
   .stack-side-head,
   .stack-window.is-parked .stack-side-head { width: 15px; margin-right: 0; }
