@@ -53,6 +53,20 @@ export const seamRails = ref(null)
 // pointer — the header's pieces are pushed live only then; an animated or
 // mounting feed is settled once it stands still (FlyoutTopDock).
 export const seamHeld = ref(false)
+
+// ── WHERE THE PARKED-WINDOW CHAIN STARTS (2026-12-23, user ask: "after the
+// right side feed container frieze bar instead of the left one") — the right
+// rail's outer edge on a whole pixel (the rail's box paints snapped, a
+// clip-path does not); x 0 with no feed up. A feed that leaves less than
+// CHAIN_MIN_W beside it pulls the chain back over its own top edge, so the
+// end pieces and a tab always have their room; `over` says so, and the feed
+// then keeps its first item clear (FeedStream `underlap`).
+const CHAIN_MIN_W = 240
+export function chainStart (rails, winW) {
+  const want = rails ? Math.round(rails.rr) : 0
+  const x = Math.max(0, Math.min(want, winW - CHAIN_MIN_W))
+  return { x, over: x < want }
+}
 let grip = null
 
 const RAIL_PROPS = ['ll', 'lr', 'rl', 'rr']

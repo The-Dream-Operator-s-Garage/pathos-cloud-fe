@@ -461,10 +461,11 @@
          not drawn: the row is the wall's, turned, with its own pager.
          A window attached to the rail (FlyoutTopDock) hangs where these tabs
          hang and simply paints OVER them; the tabs keep their slots.
-         ⭐ 2026-12-23 (user ask: start "after the right side of the indigo
-         frieze bar's lip of the feed container instead of the absolute left
-         end of the screen"): while a feed is up the chain starts at its left
-         rail's right edge and follows it (`chainLeft`); elsewhere, at x 0. -->
+         ⭐ 2026-12-23 (user ask: start "after the right side feed container
+         frieze bar instead of the left one"): while a feed is up the chain
+         starts at its RIGHT rail's outer edge and follows it (`chainLeft`);
+         elsewhere, at x 0. Same ask: the tabs are the windows' own grey, the
+         two end pieces stay cream, and every piece is two checkers tall. -->
     <div class="media-tabs__chain nasalization" :style="{ '--chain-left': chainLeft + 'px' }">
       <button
         v-if="tabs.length"
@@ -476,7 +477,6 @@
         aria-label="Newer minimized windows"
         @click="stepChain(-1)"
       >
-        <span class="jig-edge" aria-hidden="true" />
         <q-icon name="sym_o_keyboard_double_arrow_left" size="14px" class="media-tabs__glyph" />
       </button>
       <TransitionGroup ref="rowEl" tag="div" name="mtab" class="media-tabs__row" :class="{ 'has-membrane': tabs.length > 0 }" appear @scroll.passive="measurePages">
@@ -504,7 +504,6 @@
         :aria-label="'Older minimized windows, showing ' + range + ' of ' + tabs.length"
         @click="stepChain(1)"
       >
-        <span class="jig-edge" aria-hidden="true" />
         <span class="media-tabs__count">{{ range }}/{{ tabs.length }}</span>
         <q-icon name="sym_o_keyboard_double_arrow_right" size="14px" class="media-tabs__glyph" />
       </button>
@@ -550,7 +549,7 @@
 import { defineComponent, computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
-import { seamEdge, seamRails, shiftSeam } from 'src/composables/useSeamAnchor'
+import { chainStart, seamEdge, seamRails, shiftSeam } from 'src/composables/useSeamAnchor'
 import { backDx, beginHeaderMove, fwdDx, planetDx, savePlanetDx, settleHeaderSoon } from 'src/utils/headerMagnets'
 import { headerY, slideTo, rememberSlide, maxSlide, engageHeaderSlide, releaseHeaderSlide } from 'src/composables/useHeaderSlide'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
@@ -1035,20 +1034,15 @@ export default defineComponent({
     // left piece; it moves at least one tab, and stops at the row's end.
     // `goal` is where a step still in flight is heading, so quick clicks add
     // up instead of measuring a moving row. `chainLeft` (2026-12-23) = where
-    // the chain starts: the feed's left rail's right edge, on a whole pixel
-    // (the rail's box paints snapped, a clip-path does not), never so far
-    // right that the pieces and a tab lose their room; 0 with no feed up.
+    // the chain starts: past the feed's right rail (useSeamAnchor
+    // `chainStart`), 0 with no feed up.
     // `capOdd`: the board's grid is anchored at the screen's RIGHT edge, so
     // the left piece takes the odd px between the start and the grid, and
     // every joint after it stands on a board column line. Both are computed,
     // so a feed under the pointer moves the start and the joints in one paint.
-    const CHAIN_MIN_W = 240
     const winW = ref(document.documentElement.clientWidth)
     const cellPx = ref(5)
-    const chainLeft = computed(() => {
-      const x = seamRails.value ? Math.round(seamRails.value.lr) : 0
-      return Math.max(0, Math.min(x, winW.value - CHAIN_MIN_W))
-    })
+    const chainLeft = computed(() => chainStart(seamRails.value, winW.value).x)
     const capOdd = computed(() => (winW.value - chainLeft.value) % cellPx.value)
     const range = ref('')
     const canPrev = ref(false)
@@ -2363,7 +2357,7 @@ export default defineComponent({
 // their 11px names and 14px glyph; their length is the content's in whole
 // cells, 90–150px (the 10-13 "readable size" — the old 92px floor, on the
 // grid), and the readable 21px spine is this 15px piece now. (The desktop's
-// tabs went FOUR rows on 2026-12-21 — THE CHAIN, next block.)
+// tabs went FOUR rows on 2026-12-21, TWO on 2026-12-23 — THE CHAIN, next block.)
 @media all {
   .media-tabs__row {
     gap: 0;
@@ -2404,21 +2398,24 @@ export default defineComponent({
 }
 
 // ── ⭐ THE CHAIN (2026-12-21, user ask — the template note has it) ──────────
-// Desktop: a flex line from the feed's left rail (`--chain-left`, 2026-12-23;
-// the screen's left edge until then, and still with no feed up), hung under the rail's
-// bottom lip — left piece, row, right piece, one cell of overlap per joint
-// (the clip-paths make the overlap free: each piece paints and catches clicks
-// only inside its own cut). The pieces stand OVER the row, so a tab scrolled
-// past an end slides under it. FOUR ROWS TALL (`--mtab-rows`; "make the
-// buttons slightly higher so their inner icons do not get cut off"): 20px
-// less the coin edge's 3 + 3 leaves 14 for the 12px glyph, where three rows
-// left 9. `fsck --static`'s `tab-hang` ties `--mtab-rows` to
+// Desktop: a flex line from the feed's right rail (`--chain-left`; x 0 with
+// no feed up), hung under the rail's bottom lip — left piece, row, right
+// piece, one cell of overlap per joint (the clip-paths make the overlap free:
+// each piece paints and catches clicks only inside its own cut). The pieces
+// stand OVER the row, so a tab scrolled past an end slides under it.
+// ⭐ 2026-12-23 (user ask: "chain items to be grey, like the flyout windows
+// background color, but keep the edge pieces … cream", "thinner, only 2
+// checkers of height"): TWO ROWS (`--mtab-rows`; four until then) = 12px, the
+// tabs in `--grey-4`, the ends in the lips' cream. The edge is two 1px lines
+// (the coin edge's three would leave 6px), and the writing sits over the lit
+// one: 10px for a 10px glyph and 9px letters, centred in the 11px that show
+// under the lip. `fsck --static`'s `tab-hang` ties `--mtab-rows` to
 // `--media-tabs-park-h`.
 .media-tabs__chain { display: contents; } // a phone: the wall's row alone
 .media-tabs__cap { display: none; }
 @media (min-width: 601px) {
   .media-tabs__chain {
-    --mtab-rows: 4;
+    --mtab-rows: 2;
     position: absolute;
     top: 100%;
     left: var(--chain-left, 0px);
@@ -2434,16 +2431,26 @@ export default defineComponent({
     min-width: 0;
     max-width: none;
     padding: 0;
+    --mtab-membrane: var(--grey-4, #e0e0e0); // the flyout window's own coat
     > .media-tabs__tab:first-child { margin-left: 0; }
   }
   .media-tabs__chain > .media-tabs__row > .media-tabs__tab.media-tabs__tab {
     height: calc(var(--mtab-rows) * var(--media-tabs-check-cell));
-    padding: 0 calc(var(--jig-d) + 4px);
-    clip-path: var(--jig-shape-4);
-    &::after { clip-path: var(--jig-band-4-outer); }
-    &::before { clip-path: var(--jig-band-4-mid); }
-    .media-tabs__edge::before { clip-path: var(--jig-band-4-inner); }
+    padding: 1px calc(var(--jig-d) + 4px) 0;
+    gap: 4px;
+    font-size: 9px;
+    clip-path: var(--jig-shape-2);
+    &::after { clip-path: var(--jig-band-2-line); }
+    &::before { z-index: 0; background: rgba(255, 255, 255, 0.75); clip-path: var(--jig-band-2-lit); }
+    .media-tabs__edge { display: none; }
+    &:hover { --mtab-face: var(--grey-3, #eeeeee); }
+    &:active { --mtab-face: var(--grey-5, #bdbdbd); }
+    .media-tabs__glyph { font-size: 10px !important; } // over QIcon's inline size
   }
+  .media-tabs__chain .media-tabs__glyph,
+  .media-tabs__chain .media-tabs__name,
+  .media-tabs__count { position: relative; z-index: 1; } // over the lit line
+  .media-tabs__chain .media-tabs__tab .media-tabs__glyph { top: -1px; } // the kind glyphs stand low in their box: level with the letters
   .media-tabs__cap {
     pointer-events: auto;
     position: relative;
@@ -2457,13 +2464,13 @@ export default defineComponent({
     border: none;
     background: var(--plaque-flat, #f8f2e4);
     color: var(--grey-8, #616161);
-    font-size: 0.62em;
+    font-size: 8.5px;
     line-height: 1;
     cursor: pointer;
     transition: background 0.12s;
     &:hover { background: var(--light-cream, #fcf3e0); }
     &:active { background: var(--grey-3, #eeeeee); }
-    .media-tabs__glyph { font-variation-settings: 'wght' 700; }
+    .media-tabs__glyph { font-size: 11px !important; font-variation-settings: 'wght' 700; }
     // spent at this end: the glyph mutes, the piece stays opaque (Back's rule
     // — `!important` beats Quasar's `[disabled]` opacity)
     &:disabled {
@@ -2473,36 +2480,31 @@ export default defineComponent({
       .media-tabs__glyph { opacity: 0.4; }
     }
     &::before,
-    &::after,
-    .jig-edge::before {
+    &::after {
       content: '';
       position: absolute;
-      z-index: 1;
       inset: 0;
       pointer-events: none;
     }
-    &::after { background: var(--grey-7, #757575); }
-    &::before { background: var(--grey-5, #bdbdbd); }
-    .jig-edge::before { background: rgba(255, 255, 255, 0.75); }
+    &::after { z-index: 1; background: var(--grey-7, #757575); }
+    &::before { background: rgba(255, 255, 255, 0.75); }
   }
   .media-tabs__cap--l {
     width: calc(5 * var(--media-tabs-check-cell) + var(--cap-odd, 0px));
     margin-right: calc(-1 * var(--jig-d));
-    padding: 0 var(--jig-d) 0 0;
+    padding: 1px var(--jig-d) 0 0;
     clip-path: var(--jig-cap-l);
-    &::after { clip-path: var(--jig-cap-l-outer); }
-    &::before { clip-path: var(--jig-cap-l-mid); }
-    .jig-edge::before { clip-path: var(--jig-cap-l-inner); }
+    &::after { clip-path: var(--jig-cap-l-line); }
+    &::before { clip-path: var(--jig-cap-l-lit); }
   }
   .media-tabs__cap--r {
-    width: calc(16 * var(--media-tabs-check-cell));
+    width: calc(14 * var(--media-tabs-check-cell));
     margin-left: calc(-1 * var(--jig-d));
-    padding: 0 3px 0 calc(var(--jig-d) + 3px);
+    padding: 1px 3px 0 calc(var(--jig-d) + 3px);
     gap: 2px;
     clip-path: var(--jig-cap-r);
-    &::after { clip-path: var(--jig-cap-r-outer); }
-    &::before { clip-path: var(--jig-cap-r-mid); }
-    .jig-edge::before { clip-path: var(--jig-cap-r-inner); }
+    &::after { clip-path: var(--jig-cap-r-line); }
+    &::before { clip-path: var(--jig-cap-r-lit); }
   }
   .media-tabs__count {
     flex: 1 1 auto;

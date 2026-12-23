@@ -1852,6 +1852,7 @@ import { useStateHolder } from 'src/composables/useStateHolder'
 import { useWindowedFeed, FEED_BLOCK_SIZE } from 'src/composables/useWindowedFeed'
 import { provideRenderDepth, readStoredDepth, storeDepth, DEPTH_MIN, DEPTH_MAX, DEPTH_DEFAULT } from 'src/composables/useRenderDepth'
 import { absoluteTime } from 'src/utils/time'
+import { chainStart, seamRails } from 'src/composables/useSeamAnchor'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import { kindFor } from 'src/utils/kinds'
 import { GLOBE_CLOCK } from 'src/utils/glyphs'
@@ -2187,11 +2188,12 @@ export default defineComponent({
       // the chain and the header"): `c` = what the parked-window chain hangs
       // under the rail on a desktop (`--media-tabs-park-h`; a phone parks on
       // the wall). It pads the well's first card only — inside the scroll, so
-      // it scrolls away — and it is constant, the way the side viewer keeps
-      // it: parking a window never moves the feed. ⭐ 2026-12-23: asked of the
-      // PAGE, not of `t` — the feed stops at the header's lower lip now (`t`
-      // is 0 there) and the chain still hangs over its top.
-      const c = el.closest('.feed-page') && window.innerWidth > 600
+      // it scrolls away — and parking a window never moves the feed.
+      // ⭐ 2026-12-23: the chain starts past the feed's RIGHT rail, so it
+      // hangs over the feed only where the feed leaves it no room
+      // (`chainStart().over`); everywhere else this is 0.
+      const c = el.closest('.feed-page') && window.innerWidth > 600 &&
+        chainStart(seamRails.value, document.documentElement.clientWidth).over
         ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--media-tabs-park-h')) || 0
         : 0
       return { t, b, c }
@@ -2221,6 +2223,8 @@ export default defineComponent({
       publishCeiling(streamEl.value)
       publishWellH(wellEl.value)
     })
+    // a feed MOVED without a resize can meet, or free, the chain's room
+    watch(seamRails, () => publishWellH(wellEl.value))
     onBeforeUnmount(() => {
       if (ro) ro.disconnect()
       ro = null
