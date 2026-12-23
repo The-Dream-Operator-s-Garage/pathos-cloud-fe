@@ -7,21 +7,14 @@
     <meta name="format-detection" content="telephone=no">
     <meta name="msapplication-tap-highlight" content="no">
     <meta name="viewport" content="user-scalable=no, initial-scale=1, maximum-scale=1, minimum-scale=1, width=device-width">
-    <!-- Recovered 2026-08-03 from the retired landing page, whose build these
-         four sizes + the .ico were made for. The binaries live TWICE in
-         public/ on purpose: public/landing/** is the preserved old site
-         (byte-frozen), public/{favicon.ico,icons/} is the app's own set
-         — same bytes today, but the landing copy never changes.
-
-         ⚠ THE TWO SETS ARE DIFFERENT ARTWORK, which this comment got wrong
-         until 2026-08-10 (it called the PNGs "the pathos mark"): the four
-         PNGs are a turbine rosette in a cyan ring, and the .ico — declared
-         last, and what a browser actually shows in the tab — is the RINGED
-         PLANET. Anything in the app that wants "the mark the tab wears"
-         means favicon.ico; `src/utils/labelRoots.js` was the first consumer
-         and drew the rosette for one pass on the strength of this note (the
-         registry was retired 2026-09-22 PM7 — the feed card's label plates
-         wear a `verified` badge where the planet stood). -->
+    <!-- ⭐ 2026-12-23: ONE ARTWORK in every file. icons/favicon.svg is the
+         source (the header bar's cream, --plaque-flat, as a rounded tile that
+         fills the box; the ringed planet flat in dark grey, its maze reduced
+         to one groove because the full maze is noise at 16px); the four PNGs
+         and the .ico (16/32/48) are renders of it, so change the SVG and
+         re-render them all. public/landing/** keeps the old site's own set,
+         byte-frozen: never touch it from here. -->
+    <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
     <link rel="icon" type="image/png" sizes="128x128" href="icons/favicon-128x128.png">
     <link rel="icon" type="image/png" sizes="96x96" href="icons/favicon-96x96.png">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
