@@ -1003,7 +1003,7 @@ docs/plans/mobile-redesign.md T3, on top of the panes above. Witness:
 >   `footerGrid()` and `bandPaint`. The jig grammar: RIGHT teeth rows 0, 2, 4;
 >   LEFT teeth rows 1, 3 (`foot-jig-points`); the hub's ears follow (20% rows).
 >   Widths re-counted in 6px cells: chips 8 (601–1023px), hub 9, phone
->   bubbles 9, chat 20 (`--nav-chat-cells`), pins 17.
+>   bubbles 9, chat 21 (`--nav-chat-cells`; 20 until 2026-12-21), pins 17.
 > - **Chat + pins inside the lips** — 30px tall at the band's interior (the
 >   chips' top and height), cut at `$t: 0`, BOTH sides puzzle
 >   (`--foot-jig-chat` / `-pins`). Lane = 1 shoulder + 1 rim + 2 pad + 22 face
@@ -1016,10 +1016,11 @@ docs/plans/mobile-redesign.md T3, on top of the panes above. Witness:
 >   puzzle column. The chip / dashboard button FILLS the puzzle column (its coat
 >   paints the teeth) and pads its content out of it. Chat starts one cell left
 >   of the identity's edge, pins ends one cell right of the dashboard's.
-> - **Identity denser** (desktop): 3px pad, 30px face (26 below 1024px), 12px
->   name, 16px seats (14px marks), the puzzle column + 5px air on the right,
+> - **Identity denser** (desktop): 8px pad (3 until 2026-12-21), 30px face (26 below 1024px), 12px
+>   name, 16px seats (14px marks), the puzzle column + 8px air on the right (5 before),
 >   whole seats only (the row wraps into its hidden second line);
->   `--nav-id-w` 156px.
+>   `--nav-id-w` 164px (156 before). The chat bubble pads 4px inside each
+>   puzzle column (1 before): its 21st cell. Phone widths unchanged.
 > - **The labeling queue is its own piece** (`.nav-queue` in NavigationBar,
 >   `LabelQueueButton` inside it; it left ChatStrip): eight cells — puzzle
 >   column · 13px grip · hairline · glyph · puzzle column — the chips' 1.5px

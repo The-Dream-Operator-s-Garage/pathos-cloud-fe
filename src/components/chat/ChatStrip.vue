@@ -211,8 +211,10 @@ export default defineComponent({
   // reach one cell INTO the identity section's right column, whose notches
   // take them — so the box starts one cell left of the identity's edge.
   margin-left: calc(-1 * var(--nav-cell));
-  padding-left: calc(var(--nav-cell) + 1px);
-  padding-right: calc(var(--nav-cell) + 1px);
+  // 4px of air inside each puzzle column (2026-12-21, user ask; 1px until
+  // then) — the 6px it takes is the bubble's 21st cell (`--nav-chat-cells`).
+  padding-left: calc(var(--nav-cell) + 4px);
+  padding-right: calc(var(--nav-cell) + 4px);
   clip-path: var(--foot-jig-chat);
   cursor: pointer;
   // ⭐ THE CREATION CHIPS' RIM, IN DEEP PURPLE (2026-12-11, user ask: "make

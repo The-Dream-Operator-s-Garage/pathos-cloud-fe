@@ -2553,7 +2553,8 @@ $warning:   #F2C037;
   // own piece (`.nav-queue`, 6 cells) the same day. These are the DEFAULT
   // widths: both bubbles stretch by their inner edge (`--nav-chat-extra` /
   // `--nav-pins-extra`, whole cells, utils/trailSlider.js `startWallStretch`).
-  --nav-chat-cells: 20;
+  // chat 20 → 21 (126px) on 2026-12-21: 3px more side padding each side.
+  --nav-chat-cells: 21;
   --nav-pins-cells: 17;
   // THE OUTLINES, as tokens — the header's way (`--jig-shape-4`): every
   // footer piece reads one of these (computed here, on `:root`, where
@@ -3376,7 +3377,8 @@ $warning:   #F2C037;
 @media (min-width: 1024px) {
   // 156px since 2026-12-10 (the denser chip: 3 pad + 30 face + 4 gap + the
   // column + the 6px puzzle column + 5 air; its 12px name and 16px seats)
-  :root { --nav-id-w: 156px; }
+  // 164px since 2026-12-21 (side padding 3 / 5 → 8 / 8, the column unchanged)
+  :root { --nav-id-w: 164px; }
 }
 
 // The pins strip parks to ONE bubble on a phone (2026-09-23) — see

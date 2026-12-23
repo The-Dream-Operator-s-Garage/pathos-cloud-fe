@@ -297,10 +297,13 @@ export default defineComponent({
   // right side. it is too close from the puzzle edge now"): 3px outside the
   // 30px face (5 around a 24 until then), a 4px gap, and on the right the
   // puzzle column + 5px of air before the notches.
+  // ⭐ AIR ON BOTH SIDES (2026-12-21, user ask: "add padding on the sides of
+  // the identity and message buttons"): 8px outside the face and 8px before
+  // the notches (3 / 5 until then); `--nav-id-w` widened by the same 8px.
   .identity-chip {
     justify-content: flex-start;
     gap: 4px;
-    padding: 0 calc(var(--nav-cell) + 5px) 0 3px;
+    padding: 0 calc(var(--nav-cell) + 8px) 0 8px;
   }
   .identity-chip__lines { display: flex; }
 }
