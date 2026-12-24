@@ -1191,13 +1191,15 @@ puzzle left, flat right). One cell of overlap per joint.
 - **Colour** (⭐ 2026-12-23, user ask: "grey, like the flyout windows
   background color, but keep the edge pieces … cream"): tabs `--grey-4` (hover
   `--grey-3`, press `--grey-5`), end pieces `--plaque-flat`.
-- **Height**: two cells, 12px (⭐ 2026-12-23, "only 2 checkers of height"; four
-  until then). `--mtab-rows` × the cell − the rim = `--media-tabs-park-h`
-  (11px), held by `fsck --static` `tab-hang`. The edge is two 1px lines
+- **Height**: two rows of 8px, 16px (⭐ 2026-12-24, user ask: "a little higher …
+  not adding checkers"; two 6px cells on 2026-12-23, four before). A tooth is one
+  board cell (6px) wide and one row tall, so the joints keep the board's columns.
+  `--mtab-rows` × `--mtab-row-h` − the rim = `--media-tabs-park-h`
+  (15px), held by `fsck --static` `tab-hang`. The edge is two 1px lines
   (grey-7, then a white highlight under the writing), the letters 9px, the
   kind glyph 10px, the count 8.5px, the chevrons 11px.
 - **What stands under it**: the side viewer and the docks, their gap taken off
-  the 11px hang. The feed's first item starts right under the header, except
+  the 15px hang. The feed's first item starts right under the header, except
   where the chain was pulled back over the feed: then it starts below the
   chain (`FeedStream` `underlap().c` → `--feed-chain-px`). The padded pages
   (`.q-page.q-pa-md`) start 8px below the chain. Parking a window moves

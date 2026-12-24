@@ -2405,11 +2405,13 @@ export default defineComponent({
 // stand OVER the row, so a tab scrolled past an end slides under it.
 // ⭐ 2026-12-23 (user ask: "chain items to be grey, like the flyout windows
 // background color, but keep the edge pieces … cream", "thinner, only 2
-// checkers of height"): TWO ROWS (`--mtab-rows`; four until then) = 12px, the
+// checkers of height"): TWO ROWS (`--mtab-rows`; four until then), the
 // tabs in `--grey-4`, the ends in the lips' cream. The edge is two 1px lines
 // (the coin edge's three would leave 6px), and the writing sits over the lit
-// one: 10px for a 10px glyph and 9px letters, centred in the 11px that show
-// under the lip. `fsck --static`'s `tab-hang` ties `--mtab-rows` to
+// one: a 10px glyph and 9px letters, centred in what shows under the lip.
+// ⭐ 2026-12-24 (user ask: "a little higher … not adding checkers"): each row is
+// `--mtab-row-h` (8px) tall, not the board's 6px cell — 16px in all.
+// `fsck --static`'s `tab-hang` ties `--mtab-rows` × `--mtab-row-h` to
 // `--media-tabs-park-h`.
 .media-tabs__chain { display: contents; } // a phone: the wall's row alone
 .media-tabs__cap { display: none; }
@@ -2435,7 +2437,7 @@ export default defineComponent({
     > .media-tabs__tab:first-child { margin-left: 0; }
   }
   .media-tabs__chain > .media-tabs__row > .media-tabs__tab.media-tabs__tab {
-    height: calc(var(--mtab-rows) * var(--media-tabs-check-cell));
+    height: calc(var(--mtab-rows) * var(--mtab-row-h));
     padding: 1px calc(var(--jig-d) + 4px) 0;
     gap: 4px;
     font-size: 9px;
@@ -2460,7 +2462,7 @@ export default defineComponent({
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: calc(var(--mtab-rows) * var(--media-tabs-check-cell));
+    height: calc(var(--mtab-rows) * var(--mtab-row-h));
     border: none;
     background: var(--plaque-flat, #f8f2e4);
     color: var(--grey-8, #616161);

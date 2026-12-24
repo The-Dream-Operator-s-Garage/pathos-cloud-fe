@@ -73,18 +73,19 @@
     + '#{jig-points-4($to, 0px, 0px)}, calc(var(--jig-d) + #{$to}) 0px)';
 }
 // THE TWO-ROW PIECE (2026-12-23, the desktop's parked-window chain): one
-// tooth a side, right on row 0, left on row 1. `$i` insets every edge.
+// tooth a side, right on row 0, left on row 1. `$i` insets every edge. A tooth
+// is one board cell wide and one `--mtab-row-h` tall (2026-12-24).
 @function jig-points-2($i) {
   $d: var(--jig-d);
-  $c: var(--media-tabs-check-cell);
+  $r: var(--mtab-row-h);
   @return 'calc(#{$d} + #{$i}) #{$i}, '
     + 'calc(100% - #{$i}) #{$i}, '
-    + 'calc(100% - #{$i}) calc(#{$c} - #{$i}), '
-    + 'calc(100% - #{$d} - #{$i}) calc(#{$c} - #{$i}), '
+    + 'calc(100% - #{$i}) calc(#{$r} - #{$i}), '
+    + 'calc(100% - #{$d} - #{$i}) calc(#{$r} - #{$i}), '
     + 'calc(100% - #{$d} - #{$i}) calc(100% - #{$i}), '
     + '#{$i} calc(100% - #{$i}), '
-    + '#{$i} calc(#{$c} + #{$i}), '
-    + 'calc(#{$d} + #{$i}) calc(#{$c} + #{$i})';
+    + '#{$i} calc(#{$r} + #{$i}), '
+    + 'calc(#{$d} + #{$i}) calc(#{$r} + #{$i})';
 }
 @function jig-ring-2($from, $to) {
   @return 'polygon(evenodd, #{jig-points-2($from)}, calc(var(--jig-d) + #{$from}) #{$from}, '
@@ -97,12 +98,12 @@
 // right. Same insets as `jig-points-2`, so the edge lines follow the cut.
 @function jig-cap-points($side, $i) {
   $d: var(--jig-d);
-  $c: var(--media-tabs-check-cell);
+  $r: var(--mtab-row-h);
   @if $side == 'l' {
     @return '#{$i} #{$i}, '
       + 'calc(100% - #{$i}) #{$i}, '
-      + 'calc(100% - #{$i}) calc(#{$c} - #{$i}), '
-      + 'calc(100% - #{$d} - #{$i}) calc(#{$c} - #{$i}), '
+      + 'calc(100% - #{$i}) calc(#{$r} - #{$i}), '
+      + 'calc(100% - #{$d} - #{$i}) calc(#{$r} - #{$i}), '
       + 'calc(100% - #{$d} - #{$i}) calc(100% - #{$i}), '
       + '#{$i} calc(100% - #{$i})';
   }
@@ -110,8 +111,8 @@
     + 'calc(100% - #{$i}) #{$i}, '
     + 'calc(100% - #{$i}) calc(100% - #{$i}), '
     + '#{$i} calc(100% - #{$i}), '
-    + '#{$i} calc(#{$c} + #{$i}), '
-    + 'calc(#{$d} + #{$i}) calc(#{$c} + #{$i})';
+    + '#{$i} calc(#{$r} + #{$i}), '
+    + 'calc(#{$d} + #{$i}) calc(#{$r} + #{$i})';
 }
 @function jig-cap-ring($side, $from, $to) {
   $x: if($side == 'l', '0px', 'var(--jig-d)');
@@ -3033,7 +3034,12 @@ $warning:   #F2C037;
   // then). `tab-hang` reads `--mtab-rows` × the cell − the rim now.
   // ⭐ 2026-12-23 (user ask: "make them thinner, only 2 checkers of height"):
   // TWO 6px cells, 12 − 1 = 11 (23 at four; a phone keeps its own 19).
-  --media-tabs-park-h: 11px;
+  // ⭐ 2026-12-24 (user ask: "a little higher … not adding checkers"): still two
+  // rows, each 8px tall instead of the board's 6 — 16 − 1 = 15. Only the height
+  // left the cell: the teeth stay one cell wide, on the board's column lines.
+  // `tab-hang` reads `--mtab-rows` × `--mtab-row-h` − the rim now.
+  --mtab-row-h: 8px;
+  --media-tabs-park-h: 15px;
   // ⭐ 2026-09-29 — THE WALL (user ask, phones only: "a thin grey bar on the
   // right of the screen where [the tabs are] gonna be sticking"): the width
   // of the strip `MediaTabsBar` stands down the screen's right edge at
@@ -3139,7 +3145,7 @@ $warning:   #F2C037;
   --jig-sides-4: #{string.unquote(jig-sides-4(0px, 1px))};
   // The parked-window chain (2026-12-21; two rows tall since 2026-12-23): the
   // tab's cut and the two end pieces' (`jig-cap-points`). TWO 1px lines, not
-  // the coin edge's three: 12px of piece cannot give 6 to its edges. `-line` =
+  // the coin edge's three: a piece this thin cannot give 6px to its edges. `-line` =
   // the outline, `-lit` = the highlight inside it (painted under the writing).
   --jig-shape-2: polygon(#{string.unquote(jig-points-2(0px))});
   --jig-band-2-line: #{string.unquote(jig-ring-2(0px, 1px))};
