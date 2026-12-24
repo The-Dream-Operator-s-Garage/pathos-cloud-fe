@@ -2005,15 +2005,17 @@ $prose: ':where(:not(.pathos-ref-slot *))';
   // ⭐ 2026-12-08 (mobile redesign T5): the free seat's Back / Forward are
   // jigsaw pieces on a phone, so their width is whole board cells — 30px (six
   // 5px cells), the railed pair's own — not the desktop free seat's 26.
-  // ⭐ 2026-12-23: and the phone keeps the 27px rail and its 5px cell — its
-  // wall, pane arrow and 30px pair are drawn on that grid (the desktop's went 6 / 31).
+  // ⭐ 2026-12-24 (user ask: the bar "consistent with the new layout of the
+  // header nav bar here in desktop"): the desktop's 31px rail and 6px cell, and
+  // its one-cell gap past a feed rail (the 27 / 5 / `sep` of 12-23 are gone);
+  // the pair is six cells, one less than the desktop's. The parked windows'
+  // chain, turned down the right edge, has rows of 11px (8 on a desktop) — on
+  // `:root`, where the puzzle cuts read them.
   :root {
     --media-tabs-hex-w: 36px;
-    --media-tabs-pair-w: 30px;
-    --media-tabs-rail-gap: var(--media-tabs-sep);
-    --media-tabs-back-w: 30px;
-    --media-tabs-check-cell: 5px;
-    --media-tabs-band: calc(27px - var(--media-tabs-rim));
+    --media-tabs-pair-w: 36px;
+    --media-tabs-back-w: 36px;
+    --mtab-row-h: 11px;
     --media-tabs-park-h: 19px;
   }
   // ⭐ THE TWO FOOTER STRIPS ARE BACK ON A PHONE (2026-09-23, user ask). They
@@ -2081,11 +2083,13 @@ $prose: ':where(:not(.pathos-ref-slot *))';
   // the run is the screen's top → the rail's top, and the footer windows
   // stand on the rail instead of the bar (`--phone-win-floor`).
   // `--phone-run-top` is where that run starts (the maximized flyout reads it).
+  // ⭐ 2026-12-24: `.is-feed-railed` too — the pane class outlives the feed page,
+  // and on every other page the rail stands at the top whatever the pane says.
   :root {
     --phone-win-floor: var(--nav-footer-h);
     --phone-run-top: var(--top-chrome-h, var(--media-tabs-h, 0px));
   }
-  :root.is-pane-viewer {
+  :root.is-pane-viewer.is-feed-railed {
     --phone-avail-h: calc(100dvh - var(--media-tabs-h, 0px) - var(--nav-footer-h));
     --phone-win-floor: calc(var(--nav-footer-h) + var(--media-tabs-h, 0px));
     --phone-run-top: 0px;
@@ -2129,8 +2133,8 @@ $prose: ':where(:not(.pathos-ref-slot *))';
     border-top-right-radius: 0;
   }
   // (the viewer pane: the rail is on the footer — green runs from the top)
-  :root.is-pane-viewer .dock-window--creation.is-max,
-  :root.is-pane-viewer .dock-window--dashboard.is-edit.is-max { top: 0; }
+  :root.is-pane-viewer.is-feed-railed .dock-window--creation.is-max,
+  :root.is-pane-viewer.is-feed-railed .dock-window--dashboard.is-edit.is-max { top: 0; }
 
   // (The 13 → 17px traffic-light bump for `.dock-window--creation` and
   // `.flyout-window` stood here 2026-08-10 → 11-03. The flyouts had stopped

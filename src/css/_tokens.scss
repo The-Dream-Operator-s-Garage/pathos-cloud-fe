@@ -3048,7 +3048,9 @@ $warning:   #F2C037;
   // grey-4 face. Nothing reserves space for it: it rides over the page's
   // right edge, click-through, the way the top rail's tabs ride over the
   // page's top.
-  --media-tabs-wall-w: 7px;
+  // ⭐ 2026-12-24: 4 — the rail's bottom lip on end (highlight, body, rule, rim);
+  // the turned chain hangs from it.
+  --media-tabs-wall-w: 4px;
   // ⭐ THE BACK PLATE'S WIDTH, STATED (2026-09-30): 3px pad + the 19px double
   // chevron + 3px pad + its 1px right rule. MediaTabsBar sizes `.media-tabs__back`
   // by it and the STACK STRIP, which moved into the rail that day, seats
@@ -3388,7 +3390,9 @@ $warning:   #F2C037;
   // ⭐ 2026-12-08: the planet left the phone (docs/plans/mobile-redesign.md
   // T1) but the column STAYS — the parked tabs' wall still hangs in it and
   // the rail's pane arrow (MediaTabsBar `.media-tabs__pane`) is its width.
-  --phone-feed-reserve: 33px;
+  // ⭐ 2026-12-24: 35 (33 until then) — the rail's outer edge lands on a board
+  // column (36 = six cells from the screen's edge), so its arms meet the squares.
+  --phone-feed-reserve: 35px;
 }
 
 // ⭐ THE IDENTITY SECTION'S DESKTOP WIDTH (2026-09-22 PM, user ask: "on

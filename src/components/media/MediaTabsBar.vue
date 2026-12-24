@@ -436,15 +436,11 @@
     <!-- ── ⭐ THE WALL (2026-09-29, user ask, phones only: "rearrange the
          tabs by rotating them 90 degrees to the right and adding a thin grey
          bar on the right of the screen where they're gonna be sticking") ──
-         On a phone the parked tabs do not hang under the rail: the row
-         below is turned a quarter-turn clockwise and stood along the
-         screen's RIGHT edge, and this is the strip it sticks to — a thin
-         grey bar from the rail's rim down to the footer's lip, the tabs'
-         own face (`--grey-4`) with a 1px `--grey-6` rim on its page side,
-         the rail's doctrine in a second orientation: ALWAYS MOUNTED, so
-         the tabs' home stands there empty as readily as full. Decorative
-         (`aria-hidden`, click-through) and `display: none` above 600px —
-         the phone block in the style block is the only place it draws. -->
+         ⭐ 2026-12-24: the rail's bottom lip stood on end — 4px down the
+         screen's right edge, from the rail to the footer — and the chain
+         below hangs from it, turned, as the desktop's hangs from the rail (a
+         7px flat grey strip until then). Always mounted, click-through,
+         `display: none` above 600px. -->
     <div class="media-tabs__wall" aria-hidden="true" />
     <!-- ── ⭐ THE CHAIN (2026-12-21, user ask: the queue "starts being drawn on
          the left edge of the screen, on the bottom left corner of the header
@@ -457,8 +453,11 @@
          the row of tabs (the scroller), the RIGHT PIECE (the count + `>>`).
          The chain is as long as its tabs until it meets the screen's right
          edge; from there the row scrolls between two pieces that stand still.
-         ON A PHONE the wrapper is `display: contents` and the two pieces are
-         not drawn: the row is the wall's, turned, with its own pager.
+         ⭐ ON A PHONE (2026-12-24, user ask: "the vertical version of this
+         chain … with the pagination pieces and the aesthetic of the chain
+         items … slightly bigger"): this same chain, whole, turned a
+         quarter-turn down the screen's right edge — `<<` under the rail, the
+         count + `>>` last, 22px thick. (Its own pager, 2026-10-13, is gone.)
          A window attached to the rail (FlyoutTopDock) hangs where these tabs
          hang and simply paints OVER them; the tabs keep their slots.
          ⭐ 2026-12-23 (user ask: start "after the right side feed container
@@ -479,7 +478,7 @@
       >
         <q-icon name="sym_o_keyboard_double_arrow_left" size="14px" class="media-tabs__glyph" />
       </button>
-      <TransitionGroup ref="rowEl" tag="div" name="mtab" class="media-tabs__row" :class="{ 'has-membrane': tabs.length > 0 }" appear @scroll.passive="measurePages">
+      <TransitionGroup ref="rowEl" tag="div" name="mtab" class="media-tabs__row" :class="{ 'has-membrane': tabs.length > 0 }" appear @scroll.passive="measureRow">
         <button
           v-for="t in tabs"
           :key="t.key"
@@ -508,25 +507,6 @@
         <q-icon name="sym_o_keyboard_double_arrow_right" size="14px" class="media-tabs__glyph" />
       </button>
     </div>
-    <!-- ── ⭐ THE PAGER (2026-10-13, user ask, phone portrait only: "turns
-         into a scroll that allows the tabs to be of a readable size. Then,
-         put a button that lets me navigate through the paginated elements;
-         order them by most recently minimized") — the wall's tabs are a
-         scroll of full-size spines, newest parked at the top, and this key
-         at the wall's foot (on the footer's top edge, never over it) turns
-         one wall-height page down, wrapping to the first. Drawn only while
-         there is more than one page. -->
-    <button
-      v-if="portrait && pages > 1"
-      type="button"
-      class="media-tabs__pager"
-      :title="'Minimized windows — page ' + page + ' of ' + pages + (page < pages ? ' (next)' : ' (back to the newest)')"
-      :aria-label="'Next page of minimized windows, ' + page + ' of ' + pages"
-      @click="nextPage"
-    >
-      <q-icon :name="page < pages ? 'keyboard_arrow_down' : 'keyboard_double_arrow_up'" size="16px" />
-      <span class="media-tabs__pager-count">{{ page }}/{{ pages }}</span>
-    </button>
   </div>
   <!-- ── ⭐ THE LIPS RIDE ON TOP (2026-11-16, user ask: "make sure the bottom
        and top lip of the friezebar is always on top of everything") ───────
@@ -554,7 +534,6 @@ import { backDx, beginHeaderMove, fwdDx, planetDx, savePlanetDx, settleHeaderSoo
 import { headerY, slideTo, rememberSlide, maxSlide, engageHeaderSlide, releaseHeaderSlide } from 'src/composables/useHeaderSlide'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
 import { windowInk } from 'src/utils/kinds'
-import { phonePortrait } from 'src/composables/usePhonePortrait'
 import { useWindowsStore } from 'src/stores/windows'
 import FriezeBarVertical from 'src/components/layout/FriezeBarVertical.vue'
 import FriezeBarVerticalB from 'src/components/layout/FriezeBarVerticalB.vue'
@@ -981,9 +960,6 @@ export default defineComponent({
     // mediaKind fallbacks catch a window parked before its first
     // describe landed — kind-aware since 2026-09-01 (a ref window used to
     // park as a blank paperclip).
-    // ⭐ 2026-10-13: on a phone in PORTRAIT the wall reads NEWEST-PARKED
-    // first (`parkedByRecency` — the ask: "so I first see what I've just
-    // minimized"); everywhere else the spawn order above holds.
     // ⭐ 2026-11-16 — THE STACK EVERYWHERE (user ask: "the tabs re-arrange
     // everytime they're opened and then minimized again. the lastly minimized
     // one should become the first one on the left, displacing the latest last
@@ -1009,23 +985,12 @@ export default defineComponent({
     // The first pass had this component claim and release the space as it
     // mounted, which worked and made the whole page hop 4px whenever a
     // viewer parked — a band that is permanent has no such moment.
-    // ── THE WALL'S PAGES (2026-10-13, phone portrait) — the row is turned a
-    // quarter-turn, so its own x IS the wall's height: a page = the row's
-    // clientWidth, the page in view = scrollLeft over it. Measured on the
-    // row's scroll, whenever the tabs change, and on resize.
     const rowEl = ref(null)
     const rowNode = () => rowEl.value?.$el || null
-    const page = ref(1)
-    const pages = ref(1)
-    const measurePages = () => {
-      const el = rowNode()
+    const measureRow = () => {
       winW.value = document.documentElement.clientWidth
       cellPx.value = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--media-tabs-check-cell')) || 5
-      measureChain(el)
-      if (!el || !el.clientWidth) { pages.value = 1; page.value = 1; return }
-      pages.value = Math.max(1, Math.ceil((el.scrollWidth - 1) / el.clientWidth))
-      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
-      page.value = atEnd ? pages.value : Math.min(pages.value, Math.floor((el.scrollLeft + 2) / el.clientWidth) + 1)
+      measureChain(rowNode())
     }
     // ── ⭐ THE CAROUSEL (2026-12-21 — the chain's template note) — `range` =
     // the tabs in full view ("4–9"), `canPrev` / `canNext` = is there chain
@@ -1043,7 +1008,8 @@ export default defineComponent({
     const winW = ref(document.documentElement.clientWidth)
     const cellPx = ref(5)
     const chainLeft = computed(() => chainStart(seamRails.value, winW.value).x)
-    const capOdd = computed(() => (winW.value - chainLeft.value) % cellPx.value)
+    // (a phone's chain runs down the edge, over no board: no odd px to take)
+    const capOdd = computed(() => (phone.value ? 0 : (winW.value - chainLeft.value) % cellPx.value))
     const range = ref('')
     const canPrev = ref(false)
     const canNext = ref(false)
@@ -1079,12 +1045,6 @@ export default defineComponent({
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       el.scrollTo({ left: goal, behavior: still ? 'auto' : 'smooth' })
     }
-    const nextPage = () => {
-      const el = rowNode()
-      if (!el) return
-      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
-      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + el.clientWidth, behavior: 'smooth' })
-    }
     // the tabs' enter slide (0.16s) settles before the row's width is final.
     // A NEW tab on top (something just parked) scrolls the wall back to its
     // first page — "so I first see what I've just minimized". (The desktop's
@@ -1102,7 +1062,7 @@ export default defineComponent({
       const el = rowNode()
       if (!el) return
       const cell = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--media-tabs-check-cell')) || 5
-      const cap = Math.floor(180 / cell) * cell
+      const cap = Math.floor((phone.value ? 150 : 180) / cell) * cell
       const out = {}
       el.querySelectorAll('.media-tabs__tab').forEach((b) => {
         const cs = getComputedStyle(b)
@@ -1114,23 +1074,28 @@ export default defineComponent({
       })
       snapW.value = out
     }
-    watch([tabs, phonePortrait], ([now], [before]) => {
+    watch([tabs, phone], ([now], [before]) => {
       nextTick(() => {
         const el = rowNode()
         if (el && now[0] && now[0].key !== before?.[0]?.key) { goal = null; el.scrollTo({ left: 0 }) }
         snapTabs()
-        measurePages()
-        setTimeout(measurePages, 220)
+        measureRow()
+        setTimeout(measureRow, 220)
       })
     })
     // the start moved: the row's room did too (the count, the two keys)
-    watch(chainLeft, () => { nextTick(measurePages) })
+    watch(chainLeft, () => { nextTick(measureRow) })
+    // ⭐ 2026-12-24: the row's own box, watched — on a phone its length is the
+    // run between the bars, which the pane switch changes with no resize event
+    let rowRO = null
     onMounted(() => {
-      window.addEventListener('resize', measurePages)
-      nextTick(() => { snapTabs(); measurePages() })
-      document.fonts?.ready?.then(() => { snapTabs(); nextTick(measurePages) }) // the name's width is the webfont's, not the fallback's
+      window.addEventListener('resize', measureRow)
+      rowRO = new ResizeObserver(measureRow)
+      if (rowNode()) rowRO.observe(rowNode())
+      nextTick(() => { snapTabs(); measureRow() })
+      document.fonts?.ready?.then(() => { snapTabs(); nextTick(measureRow) }) // the name's width is the webfont's, not the fallback's
     })
-    onBeforeUnmount(() => window.removeEventListener('resize', measurePages))
+    onBeforeUnmount(() => { window.removeEventListener('resize', measureRow); rowRO?.disconnect() })
 
     return {
       phone,
@@ -1140,11 +1105,7 @@ export default defineComponent({
       tabs,
       snapW,
       rowEl,
-      portrait: phonePortrait,
-      page,
-      pages,
-      measurePages,
-      nextPage,
+      measureRow,
       chainLeft,
       capOdd,
       range,
@@ -1949,18 +1910,16 @@ export default defineComponent({
   // lift at the TOP (`padding-top`, the tab rule) — their bottoms, the
   // strip's foot, the webs, the fillets and `--media-tabs-park-h` do not
   // move.
-  --mtab-lift: calc(var(--media-tabs-frieze-pad) + var(--media-tabs-rim));
   // ⭐ 2026-11-16 — THE TABS HANG FROM THE BOTTOM LIP (user ask): on desktop
   // the row no longer reaches up over the lip to the frieze's rule — its top
   // (the tabs' top rims) lands on the rail's rim row, which the lips layer
   // redraws over it, so the lip runs unbroken and the tabs hang under it.
-  // The phone's turned wall keeps its lift (its own geometry, untouched).
   // ⭐ 2026-11-16 later — HEADROOM (user ask: "the hanging tabs … look like
   // they're sticking way too close. add them a little padding on the top"):
   // `--mtab-head` 3px of face between the lip and the lettering, inside the
   // tab (it counts in `--mtab-h`, so the membrane's strip deepens with it).
-  --mtab-head: 0px;
-  @media (min-width: 601px) { --mtab-lift: 0px; --mtab-head: 3px; }
+  --mtab-lift: 0px;
+  --mtab-head: 3px;
   position: absolute;
   top: calc(100% - var(--mtab-lift));
   // ── CLEAR OF THE FORWARD BUTTON (2026-08-31 — the pair moved INTO the
@@ -2353,11 +2312,9 @@ export default defineComponent({
 // wall"). This block stood under `@media (min-width: 601px)`; on a phone
 // the SAME row is turned a quarter-turn onto the wall (the phone block), so
 // the cut turns with it: the flat top faces the wall, the square-wave sides
-// run along it, one cell of overlap per joint. The portrait spines keep
-// their 11px names and 14px glyph; their length is the content's in whole
-// cells, 90–150px (the 10-13 "readable size" — the old 92px floor, on the
-// grid), and the readable 21px spine is this 15px piece now. (The desktop's
-// tabs went FOUR rows on 2026-12-21, TWO on 2026-12-23 — THE CHAIN, next block.)
+// run along it, one cell of overlap per joint. (The desktop's tabs went FOUR
+// rows on 2026-12-21, TWO on 2026-12-23 — THE CHAIN, next block, which since
+// 2026-12-24 restates height, cut and type for a phone's too.)
 @media all {
   .media-tabs__row {
     gap: 0;
@@ -2413,107 +2370,110 @@ export default defineComponent({
 // `--mtab-row-h` (8px) tall, not the board's 6px cell — 16px in all.
 // `fsck --static`'s `tab-hang` ties `--mtab-rows` × `--mtab-row-h` to
 // `--media-tabs-park-h`.
-.media-tabs__chain { display: contents; } // a phone: the wall's row alone
-.media-tabs__cap { display: none; }
-@media (min-width: 601px) {
-  .media-tabs__chain {
-    --mtab-rows: 2;
-    position: absolute;
-    top: 100%;
-    left: var(--chain-left, 0px);
-    max-width: calc(100% - var(--chain-left, 0px));
-    display: flex;
-    align-items: flex-start;
-  }
-  .media-tabs__chain > .media-tabs__row {
-    position: relative; // the tabs' offsetParent — `stepChain` reads offsetLeft
-    top: auto;
-    right: auto;
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: none;
-    padding: 0;
-    --mtab-membrane: var(--grey-4, #e0e0e0); // the flyout window's own coat
-    > .media-tabs__tab:first-child { margin-left: 0; }
-  }
-  .media-tabs__chain > .media-tabs__row > .media-tabs__tab.media-tabs__tab {
-    height: calc(var(--mtab-rows) * var(--mtab-row-h));
-    padding: 1px calc(var(--jig-d) + 4px) 0;
-    gap: 4px;
-    font-size: 9px;
-    clip-path: var(--jig-shape-2);
-    &::after { clip-path: var(--jig-band-2-line); }
-    &::before { z-index: 0; background: rgba(255, 255, 255, 0.75); clip-path: var(--jig-band-2-lit); }
-    .media-tabs__edge { display: none; }
-    &:hover { --mtab-face: var(--grey-3, #eeeeee); }
-    &:active { --mtab-face: var(--grey-5, #bdbdbd); }
-    .media-tabs__glyph { font-size: 10px !important; } // over QIcon's inline size
-  }
-  .media-tabs__chain .media-tabs__glyph,
-  .media-tabs__chain .media-tabs__name,
-  .media-tabs__count { position: relative; z-index: 1; } // over the lit line
-  .media-tabs__chain .media-tabs__tab .media-tabs__glyph { top: -1px; } // the kind glyphs stand low in their box: level with the letters
-  .media-tabs__cap {
-    pointer-events: auto;
-    position: relative;
-    z-index: 1;
-    flex: 0 0 auto;
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: calc(var(--mtab-rows) * var(--mtab-row-h));
-    border: none;
+// ⭐ 2026-12-24: AT EVERY WIDTH. A phone turns this whole flex line down its
+// right edge (the phone block restates the seat and the sizes, nothing else).
+.media-tabs__chain {
+  --mtab-rows: 2;
+  // the writing's sizes — a phone's thicker pieces restate them (the phone block)
+  --mtab-type: 9px;
+  --mtab-icon: 10px;
+  --mcap-type: 8.5px;
+  --mcap-icon: 11px;
+  position: absolute;
+  top: 100%;
+  left: var(--chain-left, 0px);
+  max-width: calc(100% - var(--chain-left, 0px));
+  display: flex;
+  align-items: flex-start;
+}
+.media-tabs__chain > .media-tabs__row {
+  position: relative; // the tabs' offsetParent — `stepChain` reads offsetLeft
+  top: auto;
+  right: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  --mtab-membrane: var(--grey-4, #e0e0e0); // the flyout window's own coat
+  > .media-tabs__tab:first-child { margin-left: 0; }
+}
+.media-tabs__chain > .media-tabs__row > .media-tabs__tab.media-tabs__tab {
+  height: calc(var(--mtab-rows) * var(--mtab-row-h));
+  padding: 1px calc(var(--jig-d) + 4px) 0;
+  gap: 4px;
+  font-size: var(--mtab-type);
+  clip-path: var(--jig-shape-2);
+  &::after { clip-path: var(--jig-band-2-line); }
+  &::before { z-index: 0; background: rgba(255, 255, 255, 0.75); clip-path: var(--jig-band-2-lit); }
+  .media-tabs__edge { display: none; }
+  &:hover { --mtab-face: var(--grey-3, #eeeeee); }
+  &:active { --mtab-face: var(--grey-5, #bdbdbd); }
+  .media-tabs__glyph { font-size: var(--mtab-icon) !important; } // over QIcon's inline size
+}
+.media-tabs__chain .media-tabs__glyph,
+.media-tabs__chain .media-tabs__name,
+.media-tabs__count { position: relative; z-index: 1; } // over the lit line
+.media-tabs__chain .media-tabs__tab .media-tabs__glyph { top: -1px; } // the kind glyphs stand low in their box: level with the letters
+.media-tabs__cap {
+  pointer-events: auto;
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--mtab-rows) * var(--mtab-row-h));
+  border: none;
+  background: var(--plaque-flat, #f8f2e4);
+  color: var(--grey-8, #616161);
+  font-size: var(--mcap-type);
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.12s;
+  &:hover { background: var(--light-cream, #fcf3e0); }
+  &:active { background: var(--grey-3, #eeeeee); }
+  .media-tabs__glyph { font-size: var(--mcap-icon) !important; font-variation-settings: 'wght' 700; }
+  // spent at this end: the glyph mutes, the piece stays opaque (Back's rule
+  // — `!important` beats Quasar's `[disabled]` opacity)
+  &:disabled {
+    cursor: default !important;
+    opacity: 1 !important;
     background: var(--plaque-flat, #f8f2e4);
-    color: var(--grey-8, #616161);
-    font-size: 8.5px;
-    line-height: 1;
-    cursor: pointer;
-    transition: background 0.12s;
-    &:hover { background: var(--light-cream, #fcf3e0); }
-    &:active { background: var(--grey-3, #eeeeee); }
-    .media-tabs__glyph { font-size: 11px !important; font-variation-settings: 'wght' 700; }
-    // spent at this end: the glyph mutes, the piece stays opaque (Back's rule
-    // — `!important` beats Quasar's `[disabled]` opacity)
-    &:disabled {
-      cursor: default !important;
-      opacity: 1 !important;
-      background: var(--plaque-flat, #f8f2e4);
-      .media-tabs__glyph { opacity: 0.4; }
-    }
-    &::before,
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-    }
-    &::after { z-index: 1; background: var(--grey-7, #757575); }
-    &::before { background: rgba(255, 255, 255, 0.75); }
+    .media-tabs__glyph { opacity: 0.4; }
   }
-  .media-tabs__cap--l {
-    width: calc(5 * var(--media-tabs-check-cell) + var(--cap-odd, 0px));
-    margin-right: calc(-1 * var(--jig-d));
-    padding: 1px var(--jig-d) 0 0;
-    clip-path: var(--jig-cap-l);
-    &::after { clip-path: var(--jig-cap-l-line); }
-    &::before { clip-path: var(--jig-cap-l-lit); }
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
   }
-  .media-tabs__cap--r {
-    width: calc(14 * var(--media-tabs-check-cell));
-    margin-left: calc(-1 * var(--jig-d));
-    padding: 1px 3px 0 calc(var(--jig-d) + 3px);
-    gap: 2px;
-    clip-path: var(--jig-cap-r);
-    &::after { clip-path: var(--jig-cap-r-line); }
-    &::before { clip-path: var(--jig-cap-r-lit); }
-  }
-  .media-tabs__count {
-    flex: 1 1 auto;
-    text-align: center;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
+  &::after { z-index: 1; background: var(--grey-7, #757575); }
+  &::before { background: rgba(255, 255, 255, 0.75); }
+}
+.media-tabs__cap--l {
+  width: calc(5 * var(--media-tabs-check-cell) + var(--cap-odd, 0px));
+  margin-right: calc(-1 * var(--jig-d));
+  padding: 1px var(--jig-d) 0 0;
+  clip-path: var(--jig-cap-l);
+  &::after { clip-path: var(--jig-cap-l-line); }
+  &::before { clip-path: var(--jig-cap-l-lit); }
+}
+.media-tabs__cap--r {
+  width: calc(var(--mcap-cells, 14) * var(--media-tabs-check-cell));
+  margin-left: calc(-1 * var(--jig-d));
+  padding: 1px 3px 0 calc(var(--jig-d) + 3px);
+  gap: 2px;
+  clip-path: var(--jig-cap-r);
+  &::after { clip-path: var(--jig-cap-r-line); }
+  &::before { clip-path: var(--jig-cap-r-lit); }
+}
+.media-tabs__count {
+  flex: 1 1 auto;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .media-tabs__glyph {
@@ -2833,7 +2793,7 @@ export default defineComponent({
 // its outer side, over the line the rail wears there below the bar. FeedPage draws the feed on the board's columns, so the cut
 // lands on the squares. The bar's lips run over it, as over everything.
 .media-tabs__grip {
-  --grip-side: 0px; // what stands each side of the rail's own box
+  --grip-side: calc(2 * var(--media-tabs-check-cell)); // what stands each side of the rail's own box: the arms' base and their teeth (a phone too since 2026-12-24)
   --grip-line: linear-gradient(var(--grey-6, #9e9e9e), var(--grey-6, #9e9e9e));
   pointer-events: auto;
   position: absolute;
@@ -2848,7 +2808,6 @@ export default defineComponent({
   touch-action: none;
   user-select: none;
   &:active { cursor: grabbing; }
-  @media (min-width: 601px) { --grip-side: calc(2 * var(--media-tabs-check-cell)); }
 }
 .media-tabs__grip--l {
   --grip-lip-l: calc(var(--grip-side) - 1px);
@@ -2920,10 +2879,10 @@ export default defineComponent({
     right: 0;
     top: calc(var(--media-tabs-lead) + 1px);
     bottom: calc(var(--media-tabs-frieze-pad) + 1px);
-    // ⭐ T5: seven board cells (35px) — a jigsaw piece is whole cells, its
-    // right edge on the screen's, where the board is anchored; it reaches
-    // 2px past the 33px reserve column, over the right rail's grip edge
-    width: calc(7 * var(--media-tabs-check-cell));
+    // whole board cells, its right edge on the screen's, where the board is
+    // anchored. ⭐ 2026-12-24: five 6px cells (seven of 5 until then) — what
+    // is left past the rail's arms, one cell of it locked into them
+    width: calc(5 * var(--media-tabs-check-cell));
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2951,13 +2910,16 @@ export default defineComponent({
   // stack strip (StackPanel's phone block) one cell into each, so the row
   // Back · strip · Forward interlocks tooth into notch. The arrow stands on
   // the screen's right edge, whole cells wide — on the grid by construction.
-  // The grips are the feed rails' glass climbing through the bar, not
-  // pieces of the bar; they keep their plates.
+  // ⭐ 2026-12-24 (user ask: the bar "consistent with the new layout of the
+  // header nav bar here in desktop"): the desktop's 31px bar on 6px squares,
+  // and the feed's rail climbs through it with the desktop's puzzle arms —
+  // Forward locks into them on one side, the pane arrow on the other.
   .media-tabs__back,
   .media-tabs__forward,
   :root.is-feed-railed .media-tabs__back,
   :root.is-feed-railed .media-tabs__forward,
-  .media-tabs__pane {
+  .media-tabs__pane,
+  .media-tabs__grip {
     border-left: none;
     border-right: none;
     clip-path: var(--jig-shape-4);
@@ -2982,129 +2944,59 @@ export default defineComponent({
   // (the pair's phone rules — `gap: 0` and the words' `display: none` —
   // retired 2026-09-29 EVE: no words and one glyph at every width now)
 
-  // ── ⭐ THE TABS STAND ON THE RIGHT EDGE (2026-09-29, user ask: "rotate
-  // them 90 degrees to the right and add a thin grey bar on the right of
-  // the screen where they're gonna be sticking") ──────────────────────────
-  // THE WALL: a strip from the rail's rim to the footer's lip down the
-  // screen's right edge — the tabs' face with their rim on its page side.
-  // THE ROW: the same row, turned a quarter-turn CLOCKWISE by a transform
-  // about its top-left corner, so its top edge (where the tabs' top rims
-  // are) runs DOWN the wall and its tabs hang LEFT into the page with
-  // their rounded ends and their webs, and the names read top-to-bottom
-  // like a spine. Layout never learns of the turn: the row is laid out
-  // flat (`left` puts its corner one rim in from the wall's edge, so the
-  // tabs' top rim is the wall's rim; `max-width` is the wall's height),
-  // scrolls on its own x — a finger dragging up the wall — and every
-  // desktop law inside it (the gap, the webs, the enter slide from the
-  // rail = from the wall here) turns with it for free. (`right: 40px`,
-  // the phone's Forward plate, was the row's only phone rule until then.)
+  // ── ⭐ THE CHAIN, STOOD ON THE RIGHT EDGE (2026-12-24, user ask: "the
+  // vertical version of this chain … with the pagination pieces and the
+  // aesthetic of the chain items … slightly bigger") ─────────────────────
+  // THE WALL is the rail's bottom lip on end (its rows, its inks), from the
+  // rail to the footer's top edge. THE CHAIN is the desktop's flex line
+  // turned a quarter-turn clockwise about its top-left corner: its top edge
+  // lands on the wall's rim, the pieces hang LEFT into the page, the names
+  // read top to bottom, `<<` stands at the top and the count + `>>` at the
+  // foot. Layout never learns of the turn: `max-width` is the run between
+  // the bars, the row scrolls on its own x (a finger down the edge), the
+  // script's steps and counts are the desktop's. `dvh`: the footer follows
+  // the browser's address bar, and the chain must never reach over it.
+  // Thickness: two rows of `--mtab-row-h`, 11px here (_components.scss).
+  // (Until this day: from 2026-09-29 only the row turned, 15px three-row
+  // tabs on a 7px grey strip, with a pager key at the foot since 10-13.)
   .media-tabs__wall {
     display: block;
     position: fixed;
-    top: var(--top-chrome-h, var(--media-tabs-h)); // ⭐ 2026-10-08: under the slid rail
+    top: var(--top-chrome-h, var(--media-tabs-h));
     right: 0;
     bottom: var(--nav-footer-h);
     width: var(--media-tabs-wall-w);
-    box-sizing: border-box;
-    background: var(--grey-4, #e0e0e0);
-    border-left: var(--media-tabs-rim) solid var(--grey-6, #9e9e9e);
+    background:
+      linear-gradient(to left,
+        var(--grey-7, #757575) 1px,
+        var(--grey-5, #bdbdbd) 1px 2px,
+        rgba(255, 255, 255, 0.75) 2px 3px,
+        var(--grey-6, #9e9e9e) 3px),
+      var(--plaque-flat, #f8f2e4);
     pointer-events: none;
   }
-  .media-tabs__row {
+  .media-tabs__chain {
+    --mtab-type: 12px;
+    --mtab-icon: 14px;
+    --mcap-type: 11px;
+    --mcap-icon: 15px;
+    --mcap-cells: 16;
+    --chain-top: var(--top-chrome-h, var(--media-tabs-h));
+    --chain-run: calc(100dvh - var(--media-tabs-h) - var(--nav-footer-h) - var(--header-y, 0px));
     position: fixed;
-    top: calc(var(--top-chrome-h, var(--media-tabs-h)) + 8px); // ⭐ 2026-10-08: under the slid rail — and 8px further, past the turned planet's lower tip at the row's end
-    right: auto;
+    top: var(--chain-top);
     left: calc(100vw - var(--media-tabs-wall-w) + var(--media-tabs-rim));
-    max-width: calc(100vh - var(--top-chrome-h, var(--media-tabs-h)) - 8px - var(--nav-footer-h));
+    max-width: var(--chain-run);
     transform-origin: 0 0;
     transform: rotate(90deg);
-    // ⭐ 09-29 EVE: the MEMBRANE is desktop-only (the ask's own words) — on a
-    // phone the WALL is the tabs' strip, so no row paint and no fillets
-    &.has-membrane { background: none; }
-    --mtab-lift: 0px; // no lift on the wall: the turned tabs keep their 15px
-    // (the first / last tab's `::before` / `::after` — the retired fillets —
-    // were switched off here until 2026-12-08; those pseudo-elements are the
-    // jigsaw's coin bands now, which every turned tab wears)
   }
 }
 
-// ── ⭐ PHONE PORTRAIT: THE WALL IS A READABLE SCROLL WITH A PAGER (2026-10-13,
-// user ask: "modify the section on the right side of the screen containing the
-// minimized tabs so that it turns into a scroll that allows the tabs to be of a
-// readable size. Then, put a button that lets me navigate through the paginated
-// elements; Order them by most recently minimized … make sure it does not
-// overlap on top of the dashboard button on the bottom footer nav bar") ──────
-// Until today the turned row SHRANK its tabs to fit the wall (`flex: 0 1`,
-// the 46px floor: a column of "S…" spines). Here every tab keeps a readable
-// size — 11px names, a 14px glyph, a fixed 92–150px spine — and the row
-// SCROLLS (on its own x, which the turn lays down the wall); newest parked
-// sits at the TOP (no `margin-left: auto` pushing a short list to the foot;
-// the order is the script's `parkedByRecency`). The row's length is the wall
-// less the PAGER's seat, in `dvh`: the old `100vh` cap is the LARGE viewport
-// on a phone browser (address bar hidden), so it ran the row past the
-// footer's top edge and its tabs (z 3125) landed over the dashboard button
-// (the bar is 3110). Now it ends on the pager, the pager ends on the footer's
-// top edge, and nothing of the wall ever reaches the bar.
-// The planet's free seat is unchanged; the feed's LEFT grip is hidden (the
-// left rail is a 3px lip in portrait — FeedPage), the right one takes no move.
+// ── PHONE PORTRAIT: the feed's LEFT grip is hidden (the left rail is a 3px lip
+// there — FeedPage), the right one takes no move. ──
 @media (max-width: 600px) and (orientation: portrait) {
-  .media-tabs {
-    --mtab-pager-h: 30px;
-  }
   :root.is-feed-railed .media-tabs__grip--l { display: none; }
   :root.is-feed-railed .media-tabs__grip--r { cursor: default; }
-  .media-tabs__row {
-    max-width: calc(100vh - var(--top-chrome-h, var(--media-tabs-h)) - 8px - var(--nav-footer-h) - var(--mtab-pager-h) - 4px);
-    max-width: calc(100dvh - var(--top-chrome-h, var(--media-tabs-h)) - 8px - var(--nav-footer-h) - var(--mtab-pager-h) - 4px);
-    padding-bottom: 0;
-    > .media-tabs__tab:first-child { margin-left: 0; }
-  }
-  .media-tabs__tab {
-    flex: 0 0 auto;
-    min-width: 92px;
-    max-width: 150px;
-    padding: 2px 9px 3px;
-    gap: 5px;
-    font-size: 11px;
-  }
-  // ⭐ T5: the jigsaw spine (the tab rule's `@media all` block outranks the
-  // one above) — whole cells between 90 and 150px, both on the grid
-  .media-tabs__row > .media-tabs__tab.media-tabs__tab {
-    min-width: calc(18 * var(--media-tabs-check-cell));
-    max-width: calc(30 * var(--media-tabs-check-cell));
-  }
-  .media-tabs__tab .media-tabs__glyph { font-size: 14px !important; }
-  .media-tabs__pager {
-    pointer-events: auto;
-    position: fixed;
-    right: 0;
-    bottom: var(--nav-footer-h);
-    width: 30px;
-    height: var(--mtab-pager-h);
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0;
-    padding: 0;
-    border: var(--media-tabs-rim, 1px) solid var(--grey-6, #9e9e9e);
-    border-right: 0;
-    border-bottom: 0;
-    border-radius: 6px 0 0 0;
-    background: var(--grey-4, #e0e0e0);
-    color: var(--grey-9, #424242);
-    line-height: 1;
-    cursor: pointer;
-    &:hover { background: var(--grey-3, #eeeeee); }
-    &:active { background: var(--grey-5, #bdbdbd); }
-  }
-  .media-tabs__pager-count {
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    margin-top: -2px;
-  }
 }
 
 // ── ⭐ THE VIEWER PANE ON A PHONE (2026-12-08, user ask — docs/plans/
@@ -3120,29 +3012,18 @@ export default defineComponent({
 //   · THE PARKED TABS' WALL — it ran from the rail's rim to the footer, a run
 //     that is 0 here, so it runs from the screen's top to the rail's top
 //     instead: the reserve column beside the viewer (SideViewer stops at it).
-//     The row, its length and the pager follow (the portrait rules' shape,
-//     re-anchored). Source order: after the phone + portrait blocks.
+//     The chain follows. Source order: after the phone block.
 @media (max-width: 600px) {
-  :root.is-pane-viewer .media-tabs {
+  :root.is-pane-viewer.is-feed-railed .media-tabs {
     box-shadow: 0 -6px 8px -4px rgba(var(--ink-rgb-deep), 0.22);
   }
-  :root.is-pane-viewer .media-tabs__wall {
+  :root.is-pane-viewer.is-feed-railed .media-tabs__wall {
     top: 0;
     bottom: calc(var(--nav-footer-h) + var(--media-tabs-h));
   }
-  :root.is-pane-viewer .media-tabs__row {
-    top: 8px;
-    max-width: calc(100vh - 8px - var(--nav-footer-h) - var(--media-tabs-h));
-    max-width: calc(100dvh - 8px - var(--nav-footer-h) - var(--media-tabs-h));
-  }
-}
-@media (max-width: 600px) and (orientation: portrait) {
-  :root.is-pane-viewer .media-tabs__row {
-    max-width: calc(100vh - 8px - var(--nav-footer-h) - var(--media-tabs-h) - var(--mtab-pager-h) - 4px);
-    max-width: calc(100dvh - 8px - var(--nav-footer-h) - var(--media-tabs-h) - var(--mtab-pager-h) - 4px);
-  }
-  :root.is-pane-viewer .media-tabs__pager {
-    bottom: calc(var(--nav-footer-h) + var(--media-tabs-h));
+  :root.is-pane-viewer.is-feed-railed .media-tabs__chain {
+    --chain-top: 0px;
+    --chain-run: calc(100dvh - var(--nav-footer-h) - var(--media-tabs-h));
   }
 }
 
@@ -3156,5 +3037,8 @@ export default defineComponent({
 .mtab-leave-active { transition: opacity 0.12s ease, transform 0.12s ease; }
 .mtab-enter-from,
 .mtab-leave-to { opacity: 0; transform: translateY(-100%); }
-.mtab-move { transition: transform 0.18s ease; }
+// Not on a phone (2026-12-24): Vue measures the move in the screen's axes and
+// applies it in the tab's, which the turned chain has rotated — the tabs slid
+// sideways off the edge. With no transition here Vue skips the move.
+@media (min-width: 601px) { .mtab-move { transition: transform 0.18s ease; } }
 </style>

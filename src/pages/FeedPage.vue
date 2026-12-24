@@ -383,7 +383,7 @@ export default defineComponent({
       // ⭐ 2026-12-08: no planet on a phone (the pane arrow) — the phone's
       // column token less the GAP the clamps add on their own.
       if (!b && phone.value) {
-        const col = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--phone-feed-reserve')) || 33
+        const col = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--phone-feed-reserve')) || 35
         return Math.max(0, col - GAP)
       }
       // (a phone's planet is turned a quarter-turn — the bounding box is the

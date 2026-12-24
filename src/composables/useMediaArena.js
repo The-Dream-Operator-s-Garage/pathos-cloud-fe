@@ -83,7 +83,7 @@ export function useMediaArena () {
     // WINDOW). (Portrait was the top HALF until this day — 105px tall under
     // a rail slid a third of the way down.)
     if (mobile) {
-      const reserve = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--phone-feed-reserve')) || 33
+      const reserve = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--phone-feed-reserve')) || 35
       // ⭐ 2026-12-08 — THE PHONE'S PANES (windows.js `mobilePane`): the rail
       // moves with the pane (useHeaderSlide's `headerY`, read live — the
       // resize-time `crownBottom` would lag a pane flip). Under it in 'feed'

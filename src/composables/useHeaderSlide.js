@@ -110,8 +110,8 @@ export function phonePaneY (pane) {
   const head = document.querySelector('.side-viewer__head')
   if (!head) return 0
   if (pane === 'viewer') {
-    const railH = heightOf('.media-tabs', 27)
-    const footH = heightOf('.nav-footer', 32)
+    const railH = heightOf('.media-tabs', 31)
+    const footH = heightOf('.nav-footer', 37)
     return Math.max(0, Math.round(window.innerHeight - railH - footH))
   }
   return Math.round(head.getBoundingClientRect().height) || 38

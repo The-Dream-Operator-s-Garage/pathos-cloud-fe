@@ -4,7 +4,7 @@
 // (≤ 600px wide, the platform's one phone line) AND taller than wide. The
 // portrait-only layouts read it where CSS alone cannot answer — FeedPage
 // refusing the left rail's resize + the move (the feed is pinned to the
-// screen's left edge there), MediaTabsBar ordering and paging the tab wall.
+// screen's left edge there).
 // The stylesheets state the same line as
 // `@media (max-width: 600px) and (orientation: portrait)`.
 import { ref } from 'vue'

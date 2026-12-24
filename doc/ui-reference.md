@@ -592,7 +592,7 @@ lights everywhere. Witness: `flow-phone-windows.mjs` (driver dir).
   var(--phone-feed-reserve))` — the clamp's own maximum — always draws; the
   right rail keeps its frieze but takes no press (`onRailDown` refuses every
   side, the rail is `pointer-events: none`), and `reclamp` leaves the stored
-  desktop fractions alone. `--phone-feed-reserve` (33px, `_tokens.scss`) =
+  desktop fractions alone. `--phone-feed-reserve` (35px since 2026-12-24, 33 before; `_tokens.scss`) =
   the turned planet (21) + sep (4) + GAP (8). (⭐ 2026-12-08: the planet left
   the phone; the column stays — the wall and the pane arrow, § The phone's
   two panes.)
@@ -898,7 +898,7 @@ Witness: `flow-phone-panes.mjs` (24 laws).
   on `.media-tabs__planet` — its turned seat, its vertical drag and its 36px
   clip paths left the phone block; the desktop keeps the planet and its slide.
 - **The pane arrow** (`.media-tabs__pane`, `/feed` only): the planet's old
-  seat — the rail's right end, `--phone-feed-reserve` (33px) wide, the
+  seat — the rail's right end, five 6px cells wide (30px, 2026-12-24), the
   pair's cream between the lips. DOWN in 'feed' (opens the viewer), UP in
   'viewer' (back to the feed).
 - **'feed'** (`viewer/SideViewer.vue` phone block): the viewer folds to its
@@ -909,7 +909,7 @@ Witness: `flow-phone-panes.mjs` (24 laws).
   screen's top to the rail, x 0 to the reserve column, over the feed
   (`pages/FeedPage.vue` hides `.feed-container` with `visibility`, keeping
   its scroll); the rail's cast turns up (`0 -6px 8px -4px`) so nothing shades
-  the footer; the parked tabs' wall, its row and pager run from the screen's
+  the footer; the parked windows' chain and its wall run from the screen's
   top to the rail; footer docks stand on the rail (`--phone-win-floor`),
   maximized windows run from the top (`--phone-run-top`), and a standing
   flyout re-seats on the new run (`useMediaArena` reads `headerY` live).
@@ -1157,10 +1157,10 @@ pieces cut and locked at both seats, the arrow, the wall's tabs, the flip).
   Forward move onto the board's columns (`--jig-back-dx` / `--jig-fwd-dx`),
   the strip locks one cell into each (`--jig-strip-dl` / `-dw`; the free
   seat's strip meets Forward flush, which counts as meeting). The free seat's
-  pair is 30px on a phone (`--media-tabs-back-w`, six cells). The arrow is
-  seven cells (35px) on the screen's right edge. The grips (the feed rails'
-  glass climbing through the bar) are not pieces and keep their plates.
-- **Phone: the wall's tabs** — the desktop's three-row tab cut + coin edge
+  pair is 36px on a phone (`--media-tabs-back-w`, six cells). The arrow is
+  five cells on the screen's right edge. (⭐ 2026-12-24: 6px cells; the rail's
+  extension is cut too — § The pair as pieces.)
+- **Phone: the wall's tabs** (⚠ since 2026-12-24 the desktop's chain, turned — § The parked-window chain) — the desktop's three-row tab cut + coin edge
   apply at every width now; the row turned onto the wall turns the cut with
   it: flat top against the wall, square-wave sides along it, one cell of
   overlap per joint, 15px deep. Portrait spines keep 11px names, their length
@@ -1206,9 +1206,17 @@ puzzle left, flat right). One cell of overlap per joint.
   nothing.
 - **Cuts**: `--jig-shape-2`, `--jig-cap-l` / `--jig-cap-r` + their `-line` /
   `-lit` edges (`_tokens.scss` `jig-points-2`, `jig-cap-points`).
-- **A phone** keeps the turned wall and its pager; the end pieces are not drawn.
+- **A phone** (⭐ 2026-12-24, user ask: "the vertical version of this chain …
+  with the pagination pieces and the aesthetic of the chain items … slightly
+  bigger"): the same chain, whole, turned a quarter-turn (`rotate(90deg)`) down
+  the screen's right edge, `<<` under the header, the count + `>>` last, never
+  past the footer. Same steps, same colours. Two rows of 11px, 22px thick
+  (`--mtab-row-h`, `_components.scss` phone block), names 12px, kind glyph 14px,
+  count 11px, a tab at most 150px long. It hangs from `.media-tabs__wall`, the
+  header's bottom lip on end (4px). In the viewer pane it runs from the screen's
+  top to the bar. The pager key and the 7px grey strip are gone.
 
-Witness: `flow-tab-chain.mjs` (25 laws).
+Witness: `flow-tab-chain.mjs` (32 laws; 18–18g the phone).
 
 ## Bundles, seams and the header's fences (2026-12-09)
 
@@ -1260,7 +1268,7 @@ the logo as a transparent puzzle piece framed like the lips, "at least 2
 checker squares" clear on each side, draggable sideways, one border line.
 Witness: `flow-header-magnets.mjs` (`PART=a|b` for halves).
 
-- **The bar**: 31px, 6px cells (27 / 5 until then; a phone keeps those).
+- **The bar**: 31px, 6px cells (27 / 5 until then; a phone too since 2026-12-24).
   `--media-tabs-pair-w` 42 (7 cells); the hang `--media-tabs-park-h` is § The parked-window chain's.
 - **What settles the row now** — a drag never overlapped; everything else did:
   the feed dragged or resized under the bar (live while a rail is held,
@@ -1300,7 +1308,10 @@ plate". Witness: `flow-header-pieces.mjs` (24).
   6px cells each side, the arms' base and their teeth: seven cells in the four-row
   cut with the coin edge. The base is there so the rail's two cream lips run up
   whole beside the frieze (`--media-tabs-rail-gap` = that cell).
-  Still the feed's sideways handle. A phone's right rail climbs uncut.
+  Still the feed's sideways handle. ⭐ 2026-12-24 (user ask: the phone's bar
+  "consistent with the new layout of the header nav bar here in desktop"): a
+  phone's right rail climbs with the same arms, Forward locked into one side and
+  the pane arrow (five cells) into the other; the pair is 36px there.
 - **The feed is drawn on the board's columns** (`FeedPage` `boxStyle`): the
   stored fractions are unchanged, the drawn box is the nearest one (≤ 3px) whose
   rails stand on the 6px grid, so dragging or resizing the feed steps a cell.
