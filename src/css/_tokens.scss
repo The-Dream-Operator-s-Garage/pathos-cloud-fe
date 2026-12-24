@@ -66,6 +66,41 @@
   @return 'polygon(evenodd, #{jig-points-4($from, $from, $from)}, calc(var(--jig-d) + #{$from}) #{$from}, '
     + '#{jig-points-4($to, $to, $to)}, calc(var(--jig-d) + #{$to}) #{$to})';
 }
+// THE FOUR-ROW PIECE WITH ONE FLAT SIDE (2026-12-24, the phone's header: Back on
+// the screen's left edge, the pane arrow on its right). 'l' / 'r' names the flat
+// side; the other keeps `jig-points-4`'s teeth. The flat side's edge is drawn
+// 3px PAST the box, so the coin edge does not run along the screen's edge.
+@function jig-flat-points-4($flat, $i) {
+  $d: var(--jig-d);
+  $c: var(--media-tabs-check-cell);
+  @if $flat == 'l' {
+    @return 'calc(#{$i} - 3px) #{$i}, '
+      + 'calc(100% - #{$i}) #{$i}, '
+      + 'calc(100% - #{$i}) calc(#{$c} - #{$i}), '
+      + 'calc(100% - #{$d} - #{$i}) calc(#{$c} - #{$i}), '
+      + 'calc(100% - #{$d} - #{$i}) calc(2 * #{$c} + #{$i}), '
+      + 'calc(100% - #{$i}) calc(2 * #{$c} + #{$i}), '
+      + 'calc(100% - #{$i}) calc(3 * #{$c} - #{$i}), '
+      + 'calc(100% - #{$d} - #{$i}) calc(3 * #{$c} - #{$i}), '
+      + 'calc(100% - #{$d} - #{$i}) calc(100% - #{$i}), '
+      + 'calc(#{$i} - 3px) calc(100% - #{$i})';
+  }
+  @return 'calc(#{$d} + #{$i}) #{$i}, '
+    + 'calc(100% + 3px - #{$i}) #{$i}, '
+    + 'calc(100% + 3px - #{$i}) calc(100% - #{$i}), '
+    + '#{$i} calc(100% - #{$i}), '
+    + '#{$i} calc(3 * #{$c} + #{$i}), '
+    + 'calc(#{$d} + #{$i}) calc(3 * #{$c} + #{$i}), '
+    + 'calc(#{$d} + #{$i}) calc(2 * #{$c} - #{$i}), '
+    + '#{$i} calc(2 * #{$c} - #{$i}), '
+    + '#{$i} calc(#{$c} + #{$i}), '
+    + 'calc(#{$d} + #{$i}) calc(#{$c} + #{$i})';
+}
+@function jig-flat-ring-4($flat, $from, $to) {
+  $x: if($flat == 'l', '-3px', 'var(--jig-d)');
+  @return 'polygon(evenodd, #{jig-flat-points-4($flat, $from)}, calc(#{$x} + #{$from}) #{$from}, '
+    + '#{jig-flat-points-4($flat, $to)}, calc(#{$x} + #{$to}) #{$to})';
+}
 // The same band with the top and bottom edges left out (insets 0): the two
 // stepped sides alone.
 @function jig-sides-4($from, $to) {
@@ -3142,6 +3177,15 @@ $warning:   #F2C037;
   --jig-band-4-outer: #{string.unquote(jig-ring-4(0px, 1px))};
   --jig-band-4-mid: #{string.unquote(jig-ring-4(1px, 2px))};
   --jig-band-4-inner: #{string.unquote(jig-ring-4(2px, 3px))};
+  // ⭐ 2026-12-24: the same piece with one flat side (`jig-flat-points-4`).
+  --jig-flat-l: polygon(#{string.unquote(jig-flat-points-4('l', 0px))});
+  --jig-flat-l-outer: #{string.unquote(jig-flat-ring-4('l', 0px, 1px))};
+  --jig-flat-l-mid: #{string.unquote(jig-flat-ring-4('l', 1px, 2px))};
+  --jig-flat-l-inner: #{string.unquote(jig-flat-ring-4('l', 2px, 3px))};
+  --jig-flat-r: polygon(#{string.unquote(jig-flat-points-4('r', 0px))});
+  --jig-flat-r-outer: #{string.unquote(jig-flat-ring-4('r', 0px, 1px))};
+  --jig-flat-r-mid: #{string.unquote(jig-flat-ring-4('r', 1px, 2px))};
+  --jig-flat-r-inner: #{string.unquote(jig-flat-ring-4('r', 2px, 3px))};
   // ⭐ 2026-12-23: ONE 1px line down the two stepped SIDES only — the planet's
   // container, whose top and bottom edges are the rail's lips themselves.
   --jig-sides-4: #{string.unquote(jig-sides-4(0px, 1px))};

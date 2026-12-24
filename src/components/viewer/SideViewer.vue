@@ -252,6 +252,8 @@ export default defineComponent({
     // forward stay plain `push` / `go`: they move nothing the person asked to
     // see from the feed.
     const windows = useWindowsStore()
+    // the phone's pane arrow wears the shown element's ink (MediaTabsBar)
+    watch(() => current.value?.kind || '', (k) => { windows.viewerKind = k }, { immediate: true })
     const land = (stop) => {
       push(stop)
       windows.setMobilePane('viewer')

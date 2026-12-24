@@ -1722,20 +1722,20 @@ export default defineComponent({
   .stack-window,
   .stack-panel { --stack-frac: 1; translate: none; }
   .stack-window.is-parked {
-    width: calc(100vw - 2 * var(--media-tabs-back-w, 26px) - var(--phone-feed-reserve) + var(--jig-strip-dw, 0px));
+    left: var(--phone-strip-l);
+    width: calc(var(--phone-planet-l) + var(--media-tabs-check-cell) - var(--phone-strip-l));
     max-width: none;
   }
   // ── ⭐ THE PHONE'S STRIP IS A JIGSAW PIECE TOO (2026-12-08, mobile
   // redesign T5 — "EVERY tab and inner element of the header bar wears the
   // puzzle shape"): the desktop railed cut, at both phone seats — four rows,
-  // the coin edge, the pads clearing the notch — locked one cell into Back
-  // and one into Forward by MediaTabsBar's `snapCream` (`--jig-strip-dl` a
-  // margin, `--jig-strip-dw` a width delta), with no width transition (the
-  // width IS the snap's output: the desktop block's note).
+  // the coin edge, the pads clearing the notch — locked one cell into Forward and
+  // one into the planet (⭐ 2026-12-24: its seat is `--phone-strip-l` →
+  // `--phone-planet-l`, _components.scss; it does not slide), no width transition.
   .stack-window.is-parked,
   :root.is-feed-railed .stack-window.is-parked {
     transition: none;
-    margin-left: var(--jig-strip-dl, 0px);
+    margin-left: 0;
     padding-left: calc(var(--jig-d) + 4px);
     padding-right: calc(var(--jig-d) + 4px);
     border-left-width: 0;
@@ -1757,7 +1757,8 @@ export default defineComponent({
     .stack-jig-edge::before { background: rgba(255, 255, 255, 0.75); clip-path: var(--jig-band-4-inner); }
   }
   :root.is-feed-railed .stack-window.is-parked {
-    width: calc(var(--feed-rail-rl) - var(--feed-rail-lr) - 2 * (var(--media-tabs-rail-gap) + var(--media-tabs-sep) + var(--media-tabs-pair-w)) + var(--jig-strip-dw, 0px));
+    left: var(--phone-strip-l);
+    width: calc(var(--phone-planet-l) + var(--media-tabs-check-cell) - var(--phone-strip-l));
   }
   .stack-side-head,
   .stack-window.is-parked .stack-side-head { width: 15px; margin-right: 0; }

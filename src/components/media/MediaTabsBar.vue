@@ -354,6 +354,22 @@
       <span class="jig-edge" aria-hidden="true" />
       <span class="media-tabs__planet-mark" aria-hidden="true" />
     </div>
+    <!-- ⭐ THE PHONE'S PLANET (2026-12-24, user ask: "adapt a planet icon button,
+         just like the one on the header nav bar on the desktop layout"): the same
+         piece and mark between the stack strip and the feed's rail, but FIXED
+         ("must remain fixed given the constrained space") — a plain button that
+         goes home: the feed, at its top. -->
+    <button
+      v-if="phone"
+      type="button"
+      class="media-tabs__planet media-tabs__planet--home"
+      title="pathos.cloud — the feed"
+      aria-label="pathos.cloud — go to the feed"
+      @click="goHome"
+    >
+      <span class="jig-edge" aria-hidden="true" />
+      <span class="media-tabs__planet-mark" aria-hidden="true" />
+    </button>
     <!-- ── ⭐ THE PANE ARROW — A PHONE'S ONE SWITCH (2026-12-08, user ask,
          docs/plans/mobile-redesign.md T1: the planet, its turned seat and its
          drag are GONE on a phone; "a new arrow button on the header bar").
@@ -363,19 +379,23 @@
          stands under the side viewer's search head and the arrow points
          DOWN (open the viewer); in 'viewer' the rail sits on the footer and
          it points UP (back to the feed). Only on a sliding rail (MainLayout)
-         while the feed page holds a side viewer (`paneable`). -->
+         while the feed page holds a side viewer (`paneable`).
+         ⭐ 2026-12-24 (user ask): flat on the screen's edge, a bolder glyph, in
+         the ink of the kind the viewer is showing (`windows.viewerKind` →
+         kinds.js `ink`, the footer buttons' own tones). -->
     <button
-      v-else-if="slide && paneable"
+      v-if="phone && slide && paneable"
       type="button"
       class="media-tabs__pane"
       :class="'is-' + pane"
+      :style="{ '--pane-ink': paneInk }"
       :title="pane === 'viewer' ? 'Show the feed' : 'Open the side viewer'"
       :aria-label="pane === 'viewer' ? 'Show the feed' : 'Open the side viewer'"
       :aria-expanded="pane === 'viewer' ? 'true' : 'false'"
       @click="flipPane"
     >
       <span class="jig-edge" aria-hidden="true" />
-      <q-icon :name="pane === 'viewer' ? 'sym_o_keyboard_arrow_up' : 'sym_o_keyboard_arrow_down'" size="22px" class="media-tabs__glyph" />
+      <q-icon :name="pane === 'viewer' ? 'sym_o_keyboard_arrow_up' : 'sym_o_keyboard_arrow_down'" size="26px" class="media-tabs__glyph" />
     </button>
     <!-- ── ⭐ THE GRIPS — TWO PERFORATED GLASS PLATES (2026-10-08, user ask:
          "extend the nav stack glass section end-to-end so it covers the inner
@@ -533,7 +553,7 @@ import { chainStart, seamEdge, seamRails, shiftSeam } from 'src/composables/useS
 import { backDx, beginHeaderMove, fwdDx, planetDx, savePlanetDx, settleHeaderSoon } from 'src/utils/headerMagnets'
 import { headerY, slideTo, rememberSlide, maxSlide, engageHeaderSlide, releaseHeaderSlide } from 'src/composables/useHeaderSlide'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
-import { windowInk } from 'src/utils/kinds'
+import { kindFor, windowInk } from 'src/utils/kinds'
 import { useWindowsStore } from 'src/stores/windows'
 import FriezeBarVertical from 'src/components/layout/FriezeBarVertical.vue'
 import FriezeBarVerticalB from 'src/components/layout/FriezeBarVerticalB.vue'
@@ -575,6 +595,13 @@ export default defineComponent({
       } finally { flipping = false }
     }
     const router = useRouter()
+    const paneInk = computed(() => (windows.viewerKind ? kindFor(windows.viewerKind).ink : null))
+    const goHome = () => {
+      if (!paneable.value) { router.push('/feed'); return }
+      if (pane.value !== 'feed') { flipPane(); return }
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      document.querySelector('.feed-stream__well')?.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' })
+    }
 
     // ── THE AURORA (2026-09-26) — the sky painted into the rail's frieze
     // wave. The composable writes `--aurora-paint` inline on its host and
@@ -668,12 +695,12 @@ export default defineComponent({
     // shape" — on a phone the three pieces are cut at both seats (the feed's
     // rails and the free seat), so the snap runs there as well; the free
     // seat's strip meets Forward FLUSH (no `sep`), which also locks.
-    const applied = { back: 0, fwd: 0, planet: 0, dl: 0, dw: 0 }
+    const applied = { back: 0, fwd: 0, planet: 0, dl: 0, dw: 0, odd: 0 }
     const setJig = (k, v) => {
       const px = Math.round(v * 64) / 64 // the layout's own unit (1/64px): what is applied is exactly what is remembered
       if (px === applied[k]) return
       applied[k] = px
-      const name = { back: '--jig-back-dx', fwd: '--jig-fwd-dx', planet: '--jig-planet-dx', dl: '--jig-strip-dl', dw: '--jig-strip-dw' }[k]
+      const name = { back: '--jig-back-dx', fwd: '--jig-fwd-dx', planet: '--jig-planet-dx', dl: '--jig-strip-dl', dw: '--jig-strip-dw', odd: '--phone-odd' }[k]
       document.documentElement.style.setProperty(name, px + 'px')
     }
     const snapCream = () => {
@@ -685,6 +712,13 @@ export default defineComponent({
       const phone = window.innerWidth < 601
       const c = parseFloat(getComputedStyle(html).getPropertyValue('--media-tabs-check-cell')) || 5
       const R = board ? board.getBoundingClientRect().right : 0
+      // ⭐ 2026-12-24: a phone's row is fixed and laid out by CSS (_components.scss
+      // THE PHONE'S ROW); all it needs is the odd px left of the board's grid
+      if (phone) {
+        ['back', 'fwd', 'planet', 'dl', 'dw'].forEach((k) => setJig(k, 0))
+        if (board) setJig('odd', R % c)
+        return
+      }
       const snap = (x) => R - Math.round((R - x) / c) * c
       // ⭐ 2026-12-23: the planet's piece stands on the board at BOTH seats
       // (its outline is cut out of the board, so it must fall on the squares);
@@ -702,8 +736,8 @@ export default defineComponent({
       const f = fwd.getBoundingClientRect()
       // ⭐ 2026-12-23: the pair slides too — its HOME seats are what is snapped
       // (and what the strip's home locks onto), the slides ride on top
-      const bL0 = b.left - applied.back - (phone ? 0 : backDx.value)
-      const fL0 = f.left - applied.fwd - (phone ? 0 : fwdDx.value)
+      const bL0 = b.left - applied.back - backDx.value
+      const fL0 = f.left - applied.fwd - fwdDx.value
       const bL = snap(bL0) < 0 ? snap(bL0) + c : snap(bL0)
       const fL = snap(fL0)
       setJig('back', bL - bL0)
@@ -1102,6 +1136,8 @@ export default defineComponent({
       pane,
       paneable,
       flipPane,
+      paneInk,
+      goHome,
       tabs,
       snapW,
       rowEl,
@@ -2850,19 +2886,26 @@ export default defineComponent({
 .media-tabs__wall { display: none; } // phones only — the block below draws it; this rule must stay ABOVE it (equal specificity, source order decides)
 
 @media (max-width: 600px) {
-  // Off the feed, Forward closes the stack strip's run at the planet's
-  // column (2026-11-03 — the strip holds two stops and a lettered pill now,
-  // StackPanel's phone block; it was the 45px bubble before).
-  .media-tabs__forward { left: calc(100vw - var(--phone-feed-reserve) - var(--media-tabs-back-w, 26px)); }
+  // ⭐ THE FIXED ROW (2026-12-24, user ask: `<-` on the bar's left end, `->`
+  // beside it, the stack, the planet) — one row on every page, its seats in
+  // _components.scss's phone block (`--phone-*`). Pads centre each glyph in its
+  // face: `<-` has a tooth on its right side only.
+  .media-tabs__back,
+  :root.is-feed-railed .media-tabs__back { left: 0; width: var(--phone-back-w); margin: 0; padding: 0 5px 0 0; }
+  .media-tabs__forward,
+  :root.is-feed-railed .media-tabs__forward { left: var(--phone-fwd-l); width: var(--media-tabs-pair-w); margin: 0; padding: 0 3px; }
+  .media-tabs__planet--home {
+    left: var(--phone-planet-l);
+    margin: 0;
+    padding: 0;
+    border: none;
+    cursor: pointer;
+    &:active { cursor: pointer; background: var(--grey-3, #eeeeee); }
+  }
   // ⭐ 2026-10-08: the phone's row — 30px grips with a 16×8 hole (the 36px
   // planet that stood past Forward left on 2026-12-08 — the pane arrow). The
   // railed seats are the desktop's rules — they read the rails, not the width.
   // (the 30px pair slot is a `:root` token in _components.scss's phone block — the stack strip reads it too)
-  // ⭐ 2026-10-12: the grips are their rails' width at every size now (the
-  // 16×8 phone hole retired with the trade); the pair's 30px slot keeps 3px
-  // a side round the 22px glyph.
-  :root.is-feed-railed .media-tabs__back,
-  :root.is-feed-railed .media-tabs__forward { padding: 0 3px; }
   // (⭐ 2026-10-08 → 2026-12-08: THE TURNED PLANET stood here — "On mobile
   // only, take the planet icon container and rotate it 90° to the right.
   // Stick it to the very right edge of the header's nav bar" — a quarter-
@@ -2886,18 +2929,19 @@ export default defineComponent({
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0;
+    padding: 0 0 0 8px; // its tooth is on the left only: the glyph centred in the face
     border: none;
     border-left: 1px solid var(--grey-6, #9e9e9e);
     background: var(--plaque-flat, #f8f2e4);
-    color: var(--grey-8, #616161);
+    color: var(--pane-ink, var(--grey-8, #616161));
     line-height: 1;
     cursor: pointer;
     z-index: 2;
     transition: background 0.12s;
     &:hover { background: var(--light-cream, #fcf3e0); }
     &:active { background: var(--grey-3, #eeeeee); }
-    .media-tabs__glyph { font-variation-settings: 'wght' 700; }
+    // bolder than the font's heaviest weight (700): a hairline of its own ink
+    .media-tabs__glyph { font-variation-settings: 'wght' 700; -webkit-text-stroke: 0.8px currentColor; }
   }
   // ── ⭐ EVERY PIECE ON THE PHONE'S RAIL IS A JIGSAW PIECE (2026-12-08,
   // mobile redesign T5 — user ask: "Phone: EVERY tab and inner element of
@@ -2905,20 +2949,18 @@ export default defineComponent({
   // Include T1's up/down arrow button"). Back, Forward and the pane arrow
   // take the desktop's four-row cut (`--jig-shape-4`) and its coin edge in
   // place of their side rules, at BOTH seats (the feed's rails and the free
-  // seat); the script's `snapCream` moves Back and Forward onto the board's
-  // column lines (`--jig-back-dx` / `--jig-fwd-dx`) and locks the parked
-  // stack strip (StackPanel's phone block) one cell into each, so the row
-  // Back · strip · Forward interlocks tooth into notch. The arrow stands on
+  // seat), each locked one cell into the next. The arrow stands on
   // the screen's right edge, whole cells wide — on the grid by construction.
   // ⭐ 2026-12-24 (user ask: the bar "consistent with the new layout of the
   // header nav bar here in desktop"): the desktop's 31px bar on 6px squares,
   // and the feed's rail climbs through it with the desktop's puzzle arms —
-  // Forward locks into them on one side, the pane arrow on the other.
+  // the planet locks into them on one side, the pane arrow on the other.
   .media-tabs__back,
   .media-tabs__forward,
   :root.is-feed-railed .media-tabs__back,
   :root.is-feed-railed .media-tabs__forward,
   .media-tabs__pane,
+  .media-tabs__planet,
   .media-tabs__grip {
     border-left: none;
     border-right: none;
@@ -2937,10 +2979,19 @@ export default defineComponent({
     &::before { background: var(--grey-5, #bdbdbd); clip-path: var(--jig-band-4-mid); }
     .jig-edge::before { background: rgba(255, 255, 255, 0.75); clip-path: var(--jig-band-4-inner); }
   }
-  .media-tabs__back,
-  :root.is-feed-railed .media-tabs__back { margin-left: var(--jig-back-dx, 0px); }
-  .media-tabs__forward,
-  :root.is-feed-railed .media-tabs__forward { margin-left: var(--jig-fwd-dx, 0px); }
+  // the two pieces on the screen's edges are flat there (2026-12-24, user ask)
+  :root .media-tabs__back.media-tabs__back {
+    clip-path: var(--jig-flat-l);
+    &::after { clip-path: var(--jig-flat-l-outer); }
+    &::before { clip-path: var(--jig-flat-l-mid); }
+    .jig-edge::before { clip-path: var(--jig-flat-l-inner); }
+  }
+  .media-tabs__pane.media-tabs__pane {
+    clip-path: var(--jig-flat-r);
+    &::after { clip-path: var(--jig-flat-r-outer); }
+    &::before { clip-path: var(--jig-flat-r-mid); }
+    .jig-edge::before { clip-path: var(--jig-flat-r-inner); }
+  }
   // (the pair's phone rules — `gap: 0` and the words' `display: none` —
   // retired 2026-09-29 EVE: no words and one glyph at every width now)
 

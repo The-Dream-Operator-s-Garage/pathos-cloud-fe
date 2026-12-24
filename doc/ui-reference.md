@@ -894,7 +894,7 @@ rail no longer slides; ONE state — `stores/windows.js` `mobilePane`
 shows, and `composables/useHeaderSlide.js` turns it into `--header-y`.
 Witness: `flow-phone-panes.mjs` (24 laws).
 
-- **The planet is gone on a phone** (`media/MediaTabsBar.vue`): `v-if="!phone"`
+- **The planet is gone on a phone** (⚠ back since 2026-12-24 as a fixed home button — § The phone's fixed row) (`media/MediaTabsBar.vue`): `v-if="!phone"`
   on `.media-tabs__planet` — its turned seat, its vertical drag and its 36px
   clip paths left the phone block; the desktop keeps the planet and its slide.
 - **The pane arrow** (`.media-tabs__pane`, `/feed` only): the planet's old
@@ -1157,7 +1157,7 @@ pieces cut and locked at both seats, the arrow, the wall's tabs, the flip).
   Forward move onto the board's columns (`--jig-back-dx` / `--jig-fwd-dx`),
   the strip locks one cell into each (`--jig-strip-dl` / `-dw`; the free
   seat's strip meets Forward flush, which counts as meeting). The free seat's
-  pair is 36px on a phone (`--media-tabs-back-w`, six cells). The arrow is
+  pair is 36px on a phone (six cells; ⚠ the seats since 2026-12-24: § The phone's fixed row). The arrow is
   five cells on the screen's right edge. (⭐ 2026-12-24: 6px cells; the rail's
   extension is cut too — § The pair as pieces.)
 - **Phone: the wall's tabs** (⚠ since 2026-12-24 the desktop's chain, turned — § The parked-window chain) — the desktop's three-row tab cut + coin edge
@@ -1310,8 +1310,8 @@ plate". Witness: `flow-header-pieces.mjs` (24).
   whole beside the frieze (`--media-tabs-rail-gap` = that cell).
   Still the feed's sideways handle. ⭐ 2026-12-24 (user ask: the phone's bar
   "consistent with the new layout of the header nav bar here in desktop"): a
-  phone's right rail climbs with the same arms, Forward locked into one side and
-  the pane arrow (five cells) into the other; the pair is 36px there.
+  phone's right rail climbs with the same arms, the planet locked into one side
+  and the pane arrow into the other — § The phone's fixed row.
 - **The feed is drawn on the board's columns** (`FeedPage` `boxStyle`): the
   stored fractions are unchanged, the drawn box is the nearest one (≤ 3px) whose
   rails stand on the 6px grid, so dragging or resizing the feed steps a cell.
@@ -1324,6 +1324,31 @@ plate". Witness: `flow-header-pieces.mjs` (24).
 - **The planet**: `assets/logo/pathos-planet.svg` (traced from the PNG), a
   #212121 → #616161 grey, on the cream plate with the coin edge; the carve is the
   creation buttons' pair of shadows as `drop-shadow`s. The board's hole is gone.
+
+## The phone's fixed row (2026-12-24)
+
+User asks: `<-` "stick to the left end … remove its puzzle arms only on the left
+side", `->` beside it, the stack bar, then "a planet icon button, just like the
+one … on the desktop"; the viewer's button flat on its right, bolder, painted
+"according to the item that is being displayed on the main viewer"; and "those
+items … must remain fixed given the constrained space". Witness:
+`flow-header-puzzle.mjs` P1–P7.
+
+- **The row**, on every page: `<-` · `->` · stack strip · planet · (over the feed)
+  the rail's arms · pane arrow. One cell of overlap per joint. No drag, no saved
+  slide: a phone never reads `--*-dx`.
+- **Seats** are CSS alone, `_components.scss` phone block: `--phone-back-w`,
+  `--phone-fwd-l`, `--phone-strip-l`, `--phone-planet-l`. The strip takes what is
+  left (228px at 390, 156px at 320). The board counts from the right edge, so
+  `<-` is five cells plus the odd px, `--phone-odd` — all `snapCream` does there.
+- **One flat side**: `--jig-flat-l` / `--jig-flat-r` + `-outer` / `-mid` / `-inner`
+  (`_tokens.scss` `jig-flat-points-4`); no coin edge along the screen's edge.
+- **The planet** (`.media-tabs__planet--home`, 9 cells) is a plain button: to the
+  feed from another page or from the viewer pane; on the feed, to its top.
+- **The pane arrow**: five cells, the glyph 26px at weight 700 + a 0.8px stroke,
+  in the shown kind's `ink` (`kinds.js` — the footer buttons' tones: post
+  indigo-10, node teal-10, label red-10 …). `SideViewer` writes
+  `windows.viewerKind`; empty = grey-8.
 
 ## The trash key and the Trash section (2026-12-14)
 

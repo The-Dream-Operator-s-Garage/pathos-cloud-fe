@@ -256,7 +256,10 @@ export const useWindowsStore = defineStore('windows', {
       : false,
     // The phone's pane — 'feed' | 'viewer' (THE PHONE'S TWO PANES above).
     // Read it anywhere; write it only through `setMobilePane`.
-    mobilePane: loadPane()
+    mobilePane: loadPane(),
+    // The kind the side viewer is showing ('posts', 'nodes', …; '' = nothing):
+    // SideViewer writes it, the phone's pane arrow is inked by it (2026-12-24).
+    viewerKind: ''
   }),
 
   getters: {

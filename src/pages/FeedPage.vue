@@ -382,7 +382,7 @@ export default defineComponent({
       const b = document.querySelector('.media-tabs__planet')
       // ⭐ 2026-12-08: no planet on a phone (the pane arrow) — the phone's
       // column token less the GAP the clamps add on their own.
-      if (!b && phone.value) {
+      if (phone.value) { // (its planet is inside the feed's span, 2026-12-24)
         const col = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--phone-feed-reserve')) || 35
         return Math.max(0, col - GAP)
       }

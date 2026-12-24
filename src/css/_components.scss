@@ -2008,14 +2008,25 @@ $prose: ':where(:not(.pathos-ref-slot *))';
   // ⭐ 2026-12-24 (user ask: the bar "consistent with the new layout of the
   // header nav bar here in desktop"): the desktop's 31px rail and 6px cell, and
   // its one-cell gap past a feed rail (the 27 / 5 / `sep` of 12-23 are gone);
-  // the pair is six cells, one less than the desktop's. The parked windows'
+  // Forward is six cells, one less than the desktop's. The parked windows'
   // chain, turned down the right edge, has rows of 11px (8 on a desktop) — on
   // `:root`, where the puzzle cuts read them.
   :root {
-    --media-tabs-hex-w: 36px;
+    --media-tabs-hex-w: 54px;
     --media-tabs-pair-w: 36px;
-    --media-tabs-back-w: 36px;
     --mtab-row-h: 11px;
+    // ⭐ THE PHONE'S ROW (2026-12-24, user ask): `<-` flat on the screen's left
+    // edge, `->` beside it, the stack strip, the planet, the feed rail's arms,
+    // the pane arrow. FIXED: no piece slides ("must remain fixed given the
+    // constrained space"), each locks one cell into the next, and every seat is
+    // stated here — the strip (StackPanel) takes what is left between `->` and
+    // the planet. The board counts from the RIGHT edge, so `<-` is five cells
+    // plus the odd px (`--phone-odd`, MediaTabsBar `snapCream`).
+    --phone-back-w: calc(5 * var(--media-tabs-check-cell) + var(--phone-odd, 0px));
+    --media-tabs-back-w: var(--phone-back-w);
+    --phone-fwd-l: calc(var(--phone-back-w) - var(--media-tabs-check-cell));
+    --phone-strip-l: calc(var(--phone-fwd-l) + var(--media-tabs-pair-w) - var(--media-tabs-check-cell));
+    --phone-planet-l: calc(100vw - 6 * var(--media-tabs-check-cell) - var(--media-tabs-hex-w));
     --media-tabs-park-h: 19px;
   }
   // ⭐ THE TWO FOOTER STRIPS ARE BACK ON A PHONE (2026-09-23, user ask). They
@@ -2085,6 +2096,8 @@ $prose: ':where(:not(.pathos-ref-slot *))';
   // `--phone-run-top` is where that run starts (the maximized flyout reads it).
   // ⭐ 2026-12-24: `.is-feed-railed` too — the pane class outlives the feed page,
   // and on every other page the rail stands at the top whatever the pane says.
+  // (over the feed, the planet locks into the right rail's arms)
+  :root.is-feed-railed { --phone-planet-l: calc(var(--feed-rail-rl) - var(--media-tabs-rail-gap) - var(--media-tabs-hex-w)); }
   :root {
     --phone-win-floor: var(--nav-footer-h);
     --phone-run-top: var(--top-chrome-h, var(--media-tabs-h, 0px));
