@@ -1,0 +1,11 @@
+// The attribution tags' inks (docs/concepts/typing.md § 4.1, + `b` of
+// utils/typingReplay.js), one custom property per tag. Imported by the
+// verdict line (swatches, the bar) and the replay (runs, the legend), so a
+// "pasted" swatch and a pasted run are one colour.
+.typing-tag--t { --tag-ink: #00796b; }   // typed
+.typing-tag--c { --tag-ink: #26a69a; }   // composed (counted as typed)
+.typing-tag--p { --tag-ink: #b26a00; }   // pasted
+.typing-tag--d { --tag-ink: #e65100; }   // dropped
+.typing-tag--x { --tag-ink: #5e35b1; }   // inserted by the program
+.typing-tag--u { --tag-ink: #c62828; }   // unaccounted
+.typing-tag--b { --tag-ink: #8995a8; }   // text the version started from

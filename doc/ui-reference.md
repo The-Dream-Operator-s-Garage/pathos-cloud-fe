@@ -1380,3 +1380,19 @@ items … must remain fixed given the constrained space". Witness:
   key open a confirm that says the bytes cannot be brought back and that a
   signed record stays. A refusal (another person built on it) is shown in
   the section's error line. Each bin row shows the bytes it holds.
+
+## The typing trace — recorder and viewer (2026-12-26, keylogger wave 1)
+
+Attach, publish, `refs/typing` and verify are NOT built yet (wave 2). Contract: `docs/concepts/typing.md`.
+
+**the recorder**
+
+- The keyboard chip: `.typing-chip` in the footer's `.nav-center` after the bugs chip, 26×22, `data-typing-face="on|off|waiting"`. On is brown-10 filled with a red dot; off is cream with a strike; waiting has a dotted rim. `.typing-chip__drops` is the session's dropped-block count (a dropped stream counts every block it took with it). Not a slider body. Hidden on a phone with `.nav-center`.
+- The first-run notice: `.typing-notice`, a non-modal card teleported to the body, fixed 12px from the left above the footer, z 3200. Buttons `[data-typing-answer="off"]` Turn it off and `[data-typing-answer="on"]` Keep it on (primary); the close button answers nothing. Shown while `noticed` is false for the acting entity.
+
+**the viewer**
+
+- Typing trace section (`components/typing/TypingSection.vue`): title row `⌨ TYPING <blocks>` with, for the owner, what everybody holds (`private`, `public: verdict`, `public: replay`, `published in part`); the verdict line; the versions oldest first. States by reader: owner / replay (cards, verdict, scrubber), verdict (cards, verdict, no text), mixed (cards + locked chips, no verdict), locked (locked chips only; each opens the request-access panel), none (nothing drawn).
+- Scrubber marks: typed = plain ink; composed = dotted underline; pasted = amber wash + solid underline; dropped = orange wash + dashed underline; program = violet wash, italic; unaccounted = red hatch; earlier text of unknown attribution = grey. Controls: play / pause / replay, one event back / forward, to the end, a slider, `k/N`.
+- The verdict line always carries: "A typing trace, never a certificate: it shows what this browser recorded and the server received, not that a human hand typed it."
+- Not mounted on any surface yet (wave 2).

@@ -175,6 +175,12 @@
                one, but with the roach" — grip · hairline · roach, dense) -->
           <q-tooltip>Report a bug — or write the fix as an idea for the prompt layer (public, mailed to allegue@pathos.cloud)</q-tooltip>
         </q-btn>
+        <!-- THE TYPING RECORDER (2026-12-26, docs/concepts/typing.md § 9.7):
+             the keyboard chip that shows and toggles the recorder, and the
+             first-run notice it owns (a card teleported to the body). A
+             looker in this run, after the bugs chip: no grip, no offset,
+             not a slider body. Renders nothing with the build flag off. -->
+        <TypingRecorder />
       </div>
 
       <!-- ── ⭐ THE HUB (2026-10-11, user ask: "a big round button sticking
@@ -583,12 +589,13 @@ import IdentityChip from 'src/components/identity/IdentityChip.vue'
 import NavHub from './NavHub.vue'
 import ChatStrip from 'src/components/chat/ChatStrip.vue'
 import LabelQueueButton from 'src/components/labels/LabelQueueButton.vue'
+import TypingRecorder from 'src/components/typing/recorder/TypingRecorder.vue'
 import { installDockDrag } from 'src/utils/dockDrag'
 import { installPuzzleSeams } from 'src/utils/puzzleSeams'
 
 export default defineComponent({
   name: 'NavigationBar',
-  components: { IdentityChip, NavHub, ChatStrip, LabelQueueButton },
+  components: { IdentityChip, NavHub, ChatStrip, LabelQueueButton, TypingRecorder },
   emits: ['toggle-drawer', 'open-maker', 'open-uploader', 'open-capture', 'open-schema-builder', 'open-label-maker', 'open-bugs', 'pins-changed'],
   props: {
     // Increment to force a pin-state refresh from the parent (e.g. after the

@@ -1,5 +1,5 @@
 <template>
-  <q-page class="auth-page" :style-fn="() => ({})">
+  <q-page class="auth-page" data-typing="off" :style-fn="() => ({})">
     <!-- ── ⭐ NO FLOATING TEXT, ONE FACE (2026-09-26, user ask: "for the very
          landing page, please make sure we use nasalization on all fonts in
          there and also remove any help additional extra boxes with text. we

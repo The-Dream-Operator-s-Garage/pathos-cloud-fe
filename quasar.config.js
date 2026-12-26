@@ -6,7 +6,8 @@ module.exports = configure(function (ctx) {
     supportTS: false,
 
     boot: [
-      'axios'
+      'axios',
+      'typing'
     ],
 
     css: [
@@ -28,7 +29,14 @@ module.exports = configure(function (ctx) {
       env: {
         API_URL: (process.env.PATHOS_API_URL
           ? process.env.PATHOS_API_URL.replace(/\/+$/, '')
-          : (ctx.dev ? 'http://localhost:3000' : 'https://api.pathos.cloud')) + '/api'
+          : (ctx.dev ? 'http://localhost:3000' : 'https://api.pathos.cloud')) + '/api',
+        // The typing recorder's capture (docs/concepts/typing.md § 9.8):
+        // PATHOS_TYPING_RECORDER=on|off. Unset, it is on in dev and OFF in a
+        // production build — the rollout flips that default. It gates the
+        // recording only; the viewer and every endpoint work either way.
+        TYPING_RECORDER: ['on', 'off'].includes(process.env.PATHOS_TYPING_RECORDER)
+          ? process.env.PATHOS_TYPING_RECORDER
+          : (ctx.dev ? 'on' : 'off')
       }
     },
 

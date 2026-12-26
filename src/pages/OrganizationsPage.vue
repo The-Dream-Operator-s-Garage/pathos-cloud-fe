@@ -88,7 +88,7 @@
           <div class="org-panel__hint">
             Someone shared an organization join secret with you? Redeem it here — your mask is minted on the spot.
           </div>
-          <div class="org-join">
+          <div class="org-join" data-typing="off">
             <q-input v-model="joinSecret" dense outlined :dark="false" class="mono" label="Join secret (hash)" />
             <q-btn
               unelevated dense no-caps color="primary" icon="key" label="Join"

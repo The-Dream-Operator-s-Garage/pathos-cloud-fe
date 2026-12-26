@@ -16,6 +16,7 @@ const routes = [
 
       // Mercury playground — intentionally blank sandbox page, no drawer.
       { path: 'mercury-playground', component: () => import('src/pages/MercuryPlaygroundPage.vue'), meta: { hideDrawer: true } },
+      ...(process.env.DEV ? [{ path: 'dev/typing', component: () => import('src/pages/TypingFixturesPage.vue'), meta: { hideDrawer: true } }] : []), // typing trace fixtures, dev builds only
 
       // Explorers
       { path: 'nodes', component: () => import('src/pages/NodeExplorerPage.vue') },
