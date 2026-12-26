@@ -509,6 +509,7 @@
             <input
               v-model="newKeyLabel"
               class="identity-dock__key-label mono"
+              data-typing="off"
               data-testid="identity-key-label"
               placeholder="Chrome · this computer"
               maxlength="80"

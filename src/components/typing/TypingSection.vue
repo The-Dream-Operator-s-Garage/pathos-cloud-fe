@@ -162,7 +162,10 @@ export default defineComponent({
       }
     }
 
-    watch(() => [props.address, props.events, props.data], () => load(), { immediate: true })
+    watch(() => [props.address, props.data], () => load(), { immediate: true })
+    // the same trace asked again with (or without) its events: what is shown
+    // stays until the answer is in
+    watch(() => props.events, () => load({ quiet: true }))
     watch(() => props.data, (d) => { if (d) emit('loaded', d) }, { immediate: true })
     watch(state, (s) => emit('state', s), { immediate: true })
 

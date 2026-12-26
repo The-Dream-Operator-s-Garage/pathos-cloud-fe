@@ -8,6 +8,8 @@
          server named, and the replay scrubber when this reader can replay it.
        A version with no blocks is an UNACCOUNTED STEP, said with its reason
        (§ 4.5): the text changed here and no typing explains it.
+       A version marked `unchanged` (§ 14: a rename or a re-save minted it,
+       the text is the version before's) is neither: one quiet line.
        No frame of its own: the minis keep their corners, and the host's
        container is the only box around them. -->
   <section
@@ -42,6 +44,11 @@
     </header>
 
     <div class="typing-version__spine">
+      <!-- the same text as the version before: nothing was typed, nothing is missing -->
+      <div v-if="unchanged" class="typing-step is-quiet" data-testid="typing-unchanged" title="this version has the same text as the one before it: a rename or a re-save minted it">
+        <q-icon name="drag_handle" size="12px" />
+        <span class="typing-step__why">text unchanged (renamed or re-saved)</span>
+      </div>
       <!-- the unaccounted step -->
       <div v-if="untraced" class="typing-step is-gap" data-testid="typing-untraced" :title="untraced.title">
         <q-icon name="keyboard_hide" size="12px" />
@@ -88,7 +95,7 @@
         <span v-if="br.reason" class="typing-step__why">{{ br.reason }}</span>
       </div>
 
-      <TypingReplay v-if="entry && entry.replayable" :entry="entry" />
+      <TypingReplay v-if="entry && entry.replayable && !unchanged" :entry="entry" />
       <div v-else-if="noReplay" class="typing-step is-quiet" data-testid="typing-no-replay">
         <q-icon name="play_disabled" size="12px" />
         <span class="typing-step__why">{{ noReplay }}</span>
@@ -133,7 +140,9 @@ export default defineComponent({
 
     const breaks = computed(() => (Array.isArray(props.version.breaks) ? props.version.breaks : []))
     // The untraced break is the step itself; the others are listed.
+    const unchanged = computed(() => !props.version.locked && props.version.unchanged === true)
     const untraced = computed(() => {
+      if (unchanged.value) return null
       const br = breaks.value.find((b) => b.kind === 'untraced')
       const none = !props.version.locked && !(props.version.blocks || []).length
       if (!br && !(none && props.version.status === 'untraced')) return null
@@ -150,12 +159,12 @@ export default defineComponent({
     // Said only where the reader holds events and still gets no scrubber.
     const noReplay = computed(() => {
       const e = props.entry
-      if (!e || e.replayable) return ''
+      if (!e || e.replayable || unchanged.value) return ''
       const holdsEvents = (props.version.blocks || []).some((b) => !isStub(b) && Array.isArray(b.events))
       return holdsEvents ? (REPLAY_REASON[e.reason] || '') : ''
     })
 
-    return { created, status, blocks, untraced, breakLines, noReplay }
+    return { created, status, blocks, unchanged, untraced, breakLines, noReplay }
   }
 })
 </script>

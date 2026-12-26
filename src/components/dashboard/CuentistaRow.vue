@@ -68,6 +68,8 @@
           v-model="ask"
           type="text"
           class="cuentista-row__input"
+          data-typing-surface="CHAT"
+          data-typing-field="cuentista-ask"
           placeholder="Ask, or say what to change — drop elements here for context"
           :disabled="sending"
           @keydown.enter.prevent="send"
@@ -98,6 +100,7 @@ import { skeletonService } from 'src/services/skeleton.service'
 import api from 'src/services/api'
 import { useAuthStore } from 'src/stores/auth'
 import { useEventsStore } from 'src/stores/events'
+import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 
 export default defineComponent({
   name: 'CuentistaRow',
@@ -111,6 +114,7 @@ export default defineComponent({
   // applied: a transformation landed — the host reloads the grid.
   emits: ['applied'],
   setup (props, { emit }) {
+    const typing = useTypingRecorder()
     const auth = useAuthStore()
     const events = useEventsStore()
 
@@ -195,8 +199,16 @@ export default defineComponent({
       const chips = refs.map((r) => `-[[pathos:${r}]]`).join(' ')
       const body = chips ? `${text}\n\n${chips}` : text
       try {
-        const r = await chatService.send(chatId.value, body, refs)
+        // THE TYPING TRACE (docs/concepts/typing.md § 9.3): the ask is a chat
+        // line. Its stream is sealed on the exact body sent (the ref chips
+        // the row appends are the program's, an `x` splice), named in the
+        // send, and ended; chat typing stays in the log (§ 6.1).
+        const stream = typing.streamOf(inputEl.value)
+        if (stream) await typing.seal(stream, body)
+        const r = await chatService.send(chatId.value, body, refs, typing.saveFields(stream).typing || null)
         if (r.success) {
+          if (stream) typing.retire(stream, null, body)
+          typing.forget(inputEl.value)
           ask.value = ''
           nanoRefs.value = []
           busy.value = true

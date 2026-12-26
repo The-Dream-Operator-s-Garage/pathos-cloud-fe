@@ -418,14 +418,9 @@ Legacy purple-on-dark tokens (`#6C63FF`, `#00BCD4`, `#0D0D1A`) have been removed
 
 `src/services/api.js` reads `process.env.API_URL` (default: `http://localhost:3000/api`). Set via `quasar.config.js` `build.env.API_URL` for different environments.
 
-## Keylogger stub
+## Keylogger (was: the stub)
 
-⚠ Superseded 2026-12-26: the typing trace is built (recorder, viewer, save paths) — see § The typing trace — recorder and viewer. The `KEYSTROKES` kind below was never built; the trace uses `TYPING_BLOCK` / `TYPING_LOG`. What this section said before:
-
-The typing session keylogger for NOTE nodes is stubbed at the data model:
-- DB: `node` table has `content TEXT` and `ancestor_id` for versions.
-- A `KEYSTROKES` skeleton kind is *planned* but no service writes to it (see [docs/concepts/skeletons.md](../../docs/concepts/skeletons.md) and [docs/gaps/contradictions.md](../../docs/gaps/contradictions.md) #10).
-- UI: the makers' note editors (`MakerDock`, `UploaderDock`'s note section) do not yet track keystrokes.
+Built 2026-12-26 as the typing trace: recorder, viewer, save paths, the header's typing section. See § The typing trace — recorder and viewer. The skeleton-per-note kind this section once planned was never built; the trace uses `TYPING_BLOCK` / `TYPING_LOG` and a `TYPING` field on NODE and POST (`docs/concepts/typing.md`).
 
 ## Pinned and TODO surfaces
 
@@ -1385,7 +1380,7 @@ items … must remain fixed given the constrained space". Witness:
   signed record stays. A refusal (another person built on it) is shown in
   the section's error line. Each bin row shows the bytes it holds.
 
-## The typing trace — recorder and viewer (2026-12-26, keylogger waves 1 and 2)
+## The typing trace — recorder and viewer (2026-12-26, keylogger waves 1 to 3)
 
 Wave 2 (same day) moved the recorder's face to the top bar, mounted the viewer on its surfaces and wired the save paths. Local only until the rollout. Contract: `docs/concepts/typing.md`.
 
@@ -1436,3 +1431,15 @@ Each of these seals its stream on the exact text it sends, names the stream in t
 | Search boxes | SEARCH with a field name | recorded, never named in a save |
 
 A draft that moves to another field of the same page (a post-maker tab switch, the uploader's "to post") keeps its stream: the new field adopts it.
+
+**wave 3 (2026-12-26)**
+
+- The switch: pressing it off stops the recording at once, before the server answers, and in every tab of the browser; a tab that comes back to the front reads the state again. A failed off says so and the chip shows what the server holds.
+- Fields that are never recorded also include an input that was a password input before a "show" toggle (focused or not) and a text input masked with CSS `-webkit-text-security`. A field name with accents is judged without them.
+- A session that ends without a logout (a 401, a logout in another tab) empties the device's queue of unsent blocks.
+- The typing panel on the skeleton view: one per node bound in a field, each asked without events; "show the replay" (`[data-testid="typing-panel-open"]`, in the caption row, only for a reader who may replay) reads the events and draws the scrubber. `TypingPanel` prop `lazy` (default: lazy when captioned).
+- A version whose text did not change reads "text unchanged (renamed or re-saved)" (`[data-testid="typing-unchanged"]`), with no unaccounted step and no scrubber.
+- A panel that is already open does not refresh when a grant changes; it shows what it fetched.
+- Cuentista's ask input is recorded as a chat line (`CHAT` / `cuentista-ask`); the ref chips the row appends are the program's text.
+- The identity dock's key-label input (the NAME given to a save key) carries `data-typing="off"` since 2026-12-27: nothing in a key-minting form is recorded.
+- The privacy page (`/#/privacy`, `pages/LegalPage.vue`): under the note's text and its receipt, the page's own section "The typing recorder" / "El registro de escritura" (`[data-testid="legal-typing"]`, `.legal-addendum`), rendered by `MarkdownBody`, with a one-line receipt saying it is part of the app and not of the signed note. Privacy document only; shown also when the note cannot be read. The first-run notice's "What is recorded" link lands on this page.

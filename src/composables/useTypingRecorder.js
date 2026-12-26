@@ -15,7 +15,7 @@
 // Nothing is recorded unless `store.recording` is true: the build flag on,
 // the acting entity known, its first-run notice answered, its switch on.
 
-import { shallowRef } from 'vue'
+import { shallowRef, watch } from 'vue'
 import { useTypingStore, setTypingStoreHooks, TYPING_FLAG } from 'src/stores/typing'
 import { causeOf, diffSplice, splitSplice, applySplice } from 'src/utils/typingDiff'
 import {
@@ -33,6 +33,8 @@ const SEND_GAP_MS = 500 // no faster than two blocks per second (§ 9.6)
 const SEAL_WAIT_MS = 3000
 const STREAM_ROW_DAYS = 30
 const PURGE_MARK = 'pathos_typing_purge'
+const CHANNEL = 'pathos-typing' // the tabs of one browser, about the switch
+const SYNC_GAP_MS = 15000
 
 // ── the last event (the header's typing chip; plan § 4.2) ──────────────
 // What the recorder has just recorded, for the one surface that shows it
@@ -81,6 +83,18 @@ let adapterCount = 0
 // inputs seen as type=password once are never recorded, whatever their type
 // reads later (a "show password" toggle turns them into text inputs)
 const everPassword = new WeakSet()
+// A text input the page masks with CSS (`-webkit-text-security`) is a
+// password field by another road. Looked at once per focus, and only while
+// recording.
+const maskJudged = new WeakSet()
+const masked = (el) => {
+  try {
+    const v = getComputedStyle(el).webkitTextSecurity
+    return !!v && v !== 'none'
+  } catch (_) {
+    return false
+  }
+}
 // stream id → stream, while the stream is live (strong: a save names it)
 const streams = new Map()
 // stream id → { id, entity, seq, order, at, attach? }: the IndexedDB rows
@@ -108,6 +122,8 @@ let hiding = false // between pagehide and a pageshow: only keepalive posts leav
 let identityGen = 0
 let retryTimer = null
 let retryMs = 5000
+let channel = null
+let lastSyncAt = 0
 const pendingFields = new Set()
 
 const now = () => performance.now()
@@ -165,6 +181,10 @@ const recordable = (target) => {
   if (el && el.nodeType === 3) el = el.parentElement
   if (!el || el.nodeType !== 1) return null
   if (isPasswordInput(el)) { everPassword.add(el); return null }
+  if (!maskJudged.has(el)) {
+    maskJudged.add(el)
+    if (masked(el)) everPassword.add(el)
+  }
   if (everPassword.has(el)) return null
   const host = hostOf(el)
   if (!host) return null
@@ -347,6 +367,23 @@ const onInput = (e) => {
 // "show password" toggle (which turns it into a text input) changes nothing.
 const onFocusIn = (e) => {
   if (isPasswordInput(e.target)) everPassword.add(e.target)
+  else if (e.target && e.target.nodeType === 1) maskJudged.delete(e.target) // its masking is looked at again
+}
+
+// The same toggle pressed BEFORE the input was ever focused: the input is
+// already a text input at its first event. An observer on `type` alone
+// remembers every input that stops being a password input, focused or not.
+// It runs for a `type` attribute change and nothing else.
+let typeWatch = null
+const watchPasswordTypes = () => {
+  if (typeWatch || typeof MutationObserver === 'undefined') return
+  typeWatch = new MutationObserver((list) => {
+    for (const m of list) {
+      const el = m.target
+      if (el && el.tagName === 'INPUT' && String(m.oldValue || '').trim().toLowerCase() === 'password') everPassword.add(el)
+    }
+  })
+  typeWatch.observe(document, { subtree: true, attributes: true, attributeFilter: ['type'], attributeOldValue: true })
 }
 
 const onFocusOut = (e) => {
@@ -674,6 +711,14 @@ const loadState = async () => {
   for (const row of [...streamRows.values()]) if (row.attach) settleWaiters(row.id)
 }
 
+// The switch may have moved elsewhere: read it again. If it cannot be read,
+// nothing is recorded until it can, and it is asked again.
+const resync = async (on) => {
+  const gen = identityGen
+  const ok = await store.sync(on)
+  if (!ok && gen === identityGen && store.entity && !store.loaded && !store.busy) retryLater(loadState)
+}
+
 // The acting entity's hash as the stored user object carries it. Every
 // login and switch writes that object beside the token; a token put there
 // by other means (the dev driver) has none, and the server is asked.
@@ -709,12 +754,22 @@ const enterIdentity = async () => {
 // § 9.6 — a logout: the same wait, then the whole queue goes, every
 // entity's entries. The mark makes the next boot finish the job when the
 // page was reloaded before the deletion ran.
-const beforeLogout = async () => {
-  if (!installed) return
-  try { localStorage.setItem(PURGE_MARK, '1') } catch (_) { /* storage refused */ }
-  closeAll()
-  await drain(SEAL_WAIT_MS)
-  await purge()
+// It is called once, by the auth store's `logout` (stores/auth.js), which
+// waits for it before the token goes. From the end of the wait the recorder
+// records nothing: what is typed while the session is being revoked would
+// otherwise be queued on a device whose session has ended.
+let loggingOut = null
+const beforeLogout = () => {
+  if (!installed) return Promise.resolve()
+  if (loggingOut) return loggingOut
+  loggingOut = (async () => {
+    try { localStorage.setItem(PURGE_MARK, '1') } catch (_) { /* storage refused */ }
+    closeAll()
+    await drain(SEAL_WAIT_MS)
+    leaveIdentity()
+    await purge()
+  })().finally(() => { loggingOut = null })
+  return loggingOut
 }
 
 const purge = async () => {
@@ -738,8 +793,16 @@ export const installTypingRecorder = ({ router: r, pinia, authStore }) => {
     // § 9.5.6 — the recorder being switched off closes the open blocks
     beforeOff: closeAll,
     // § 9.7 — back on: every field starts from the text it then holds
-    afterOn: () => { epoch++; pump() }
+    afterOn: () => { epoch++; pump() },
+    // the switch moved here: the other tabs of this browser are told
+    tell: (on) => { try { channel?.postMessage({ entity: store.entity, on: !!on }) } catch (_) { /* a closed channel */ } }
   })
+
+  // § 9.7 — whenever recording starts again, by whatever road (the switch,
+  // another tab, a state that could not be read for a while), every field
+  // starts from the text it then holds: what changed meanwhile was not
+  // watched, and no catch-up splice may explain it.
+  watch(() => store.recording, (on, was) => { if (on && !was) { epoch++; pump() } }, { flush: 'sync' })
 
   document.addEventListener('beforeinput', onBeforeInput, true)
   document.addEventListener('input', onInput, true)
@@ -750,16 +813,19 @@ export const installTypingRecorder = ({ router: r, pinia, authStore }) => {
   window.addEventListener('online', () => { pauseUntil = 0; pump() })
 
   const start = async () => {
-    // a logout whose reload came before its deletion
-    if (localStorage.getItem(PURGE_MARK)) await purge()
+    // A logout whose reload came before its deletion, or a boot with no
+    // session at all (the token expired or was revoked and the page came
+    // back signed out): unsent keystrokes do not stay on a device after its
+    // session ended (§ 9.6).
+    if (localStorage.getItem(PURGE_MARK) || !token()) await purge()
     rowsLoaded = enterIdentity()
   }
 
   if (authStore) {
     authStore.$onAction(({ name, after }) => {
-      if (name === 'logout') {
-        beforeLogout()
-      } else if (name === 'switchIdentity') {
+      // `logout` is not handled here: the auth store calls `beforeLogout`
+      // itself and waits for it (one run, before the token goes).
+      if (name === 'switchIdentity') {
         // The switch is not ours to delay from here: the blocks close under
         // the entity that typed them and go out at once; what is still
         // queued when the token changes waits for that entity's next turn.
@@ -772,12 +838,37 @@ export const installTypingRecorder = ({ router: r, pinia, authStore }) => {
       }
     })
   }
-  // another tab ended or changed the session
+  // another tab ended or changed the session. Ended: the queue goes with it,
+  // as at a logout in this tab.
   window.addEventListener('storage', (e) => {
     if (e.key !== 'pathos_token') return
     leaveIdentity()
     if (e.newValue) enterIdentity()
+    else purge()
   })
+
+  // § 9.7 — the switch is one per entity, not one per tab. A tab that moved
+  // it tells the others, which stop at once and read the state again; a tab
+  // that comes back to the front reads it again too (another browser or
+  // device may have moved it), at most once in fifteen seconds.
+  if (typeof BroadcastChannel !== 'undefined') {
+    try {
+      channel = new BroadcastChannel(CHANNEL)
+      channel.onmessage = (e) => {
+        const m = e?.data
+        if (!m || m.entity !== store.entity) return
+        lastSyncAt = Date.now()
+        resync(m.on === false ? false : undefined)
+      }
+    } catch (_) { channel = null }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !store.entity || !token()) return
+    if (Date.now() - lastSyncAt < SYNC_GAP_MS) return
+    lastSyncAt = Date.now()
+    resync()
+  })
+  watchPasswordTypes()
 
   // dev builds only: the handle the witnesses drive (seal, retire, drop …)
   if (process.env.DEV) window.__typingRecorder = { ...recorder, debug: typingRecorderDebug }
@@ -863,6 +954,10 @@ const seal = async (stream, body) => {
     if (f.text != null && body !== f.text) emit(f, 'x', diffSplice(f.text, body))
   }
   closeBlock(s)
+  // The door asked the recorder to wait longer than a save may (a 429 with a
+  // long Retry-After: the daily limit): the save goes ahead at once, and its
+  // blocks are attached when they land (§ 9.3).
+  if (pendingOf(stream) && pauseUntil - Date.now() > SEAL_WAIT_MS) return { stream, flushed: false }
   let timer = null
   const flushed = await Promise.race([
     flush(stream).then(() => true),

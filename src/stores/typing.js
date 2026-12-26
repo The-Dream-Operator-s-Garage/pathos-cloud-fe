@@ -18,7 +18,8 @@ export const TYPING_FLAG = process.env.TYPING_RECORDER === 'on'
 
 // What the recorder has to do around a switch; set by the composable so
 // this store does not import it.
-const hooks = { beforeOff: null, afterOn: null }
+// `tell(on)` passes a switch to the other tabs of this browser.
+const hooks = { beforeOff: null, afterOn: null, tell: null }
 export const setTypingStoreHooks = (h) => Object.assign(hooks, h)
 
 export const useTypingStore = defineStore('typing', {
@@ -106,25 +107,58 @@ export const useTypingStore = defineStore('typing', {
     // record that the notice was answered. Switching off closes and posts
     // the open blocks first: they were typed while on, under the state_ref
     // they name.
+    // OFF IS IMMEDIATE (§ 9.7): the store stops recording at the press, not
+    // when the PUT answers, and the other tabs of this browser are told at
+    // once. If the PUT fails the server still holds `on`: the state is read
+    // again, and until it has been nothing is recorded.
     async set (on) {
       if (!this.flag || !this.entity || this.busy) return false
       const entity = this.entity
       this.busy = true
       try {
-        if (!on && this.recording && hooks.beforeOff) hooks.beforeOff()
+        if (!on) {
+          if (this.recording && hooks.beforeOff) hooks.beforeOff()
+          this.on = false
+          if (hooks.tell) hooks.tell(false)
+        }
+        const was = this.recording
         const { data } = await api.put('/typing/state', { on: !!on })
         if (this.entity !== entity) return false
         if (!data?.success) throw new Error('typing state not written')
-        const was = this.recording
         this._apply(data)
         if (!was && this.recording && hooks.afterOn) hooks.afterOn()
+        if (hooks.tell) hooks.tell(this.on)
         return true
       } catch (e) {
-        this.error = e?.response?.data?.error?.message || e?.message || 'typing state not written'
+        const message = e?.response?.data?.error?.message || e?.message || 'typing state not written'
+        if (!on && this.entity === entity) {
+          this.loaded = false
+          await this.load()
+          // back on by the server's word: what was typed meanwhile was not
+          // watched, and no catch-up splice may explain it (§ 9.7)
+          if (this.recording && hooks.afterOn) hooks.afterOn()
+        }
+        this.error = message
         return false
       } finally {
         this.busy = false
       }
+    },
+
+    // Another tab of this browser moved the switch (or answered the notice),
+    // or this tab came back to the front: the state is read again. `on` is
+    // what the other tab said; an off is taken at once, before the read.
+    async sync (on) {
+      if (!this.flag || !this.entity) return false
+      if (on === false) {
+        if (this.recording && hooks.beforeOff) hooks.beforeOff()
+        this.on = false
+      }
+      if (this.busy) return false
+      const was = this.recording
+      const ok = await this.load()
+      if (ok && !was && this.recording && hooks.afterOn) hooks.afterOn()
+      return ok
     },
 
     toggle () { return this.set(!this.on) },

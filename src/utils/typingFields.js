@@ -18,11 +18,106 @@ export const normalizeField = (raw) => {
 const DENY_PART = /password|passphrase|passcode|passkey|secret|token|credential|apikey|privatekey|accesskey|capabilitykey|cardnumber|onetime|mnemonic|seedphrase|recovery|verification|invitecode|loginticket/
 const DENY_WORD = new Set(['pass', 'pwd', 'pin', 'otp', 'totp', 'mfa', '2fa', 'cvv', 'cvc', 'ssn', 'key', 'keys', 'invite', 'ticket', 'seed'])
 
+// Wave 3: the same fold as the door (api/utils/typingFormat.js): the whole
+// name as sent, accents stripped, full-width and look-alike letters of other
+// scripts read as the letters they resemble. The stored name is still
+// normalizeField's; the fold only widens refusal.
+const _LOOKALIKE = {
+  а: 'a',
+  в: 'b',
+  с: 'c',
+  ԁ: 'd',
+  е: 'e',
+  һ: 'h',
+  і: 'i',
+  ј: 'j',
+  к: 'k',
+  ӏ: 'l',
+  м: 'm',
+  н: 'h',
+  о: 'o',
+  р: 'p',
+  ѕ: 's',
+  т: 't',
+  у: 'y',
+  х: 'x',
+  ԝ: 'w',
+  ѵ: 'v',
+  ց: 'g',
+  ո: 'n',
+  ս: 'u',
+  օ: 'o',
+  α: 'a',
+  β: 'b',
+  ε: 'e',
+  ι: 'i',
+  κ: 'k',
+  ν: 'v',
+  ο: 'o',
+  ρ: 'p',
+  τ: 't',
+  υ: 'u',
+  χ: 'x',
+  ω: 'w',
+  ı: 'i',
+  ł: 'l',
+  ø: 'o',
+  đ: 'd',
+  ß: 'ss',
+  æ: 'ae',
+  œ: 'oe'
+}
+const _LOOKALIKE_CAPS = {
+  А: 'a',
+  В: 'b',
+  Е: 'e',
+  К: 'k',
+  М: 'm',
+  Н: 'h',
+  О: 'o',
+  Р: 'p',
+  С: 'c',
+  Т: 't',
+  Х: 'x',
+  Ѕ: 's',
+  І: 'i',
+  Ј: 'j',
+  У: 'y',
+  Α: 'a',
+  Β: 'b',
+  Ε: 'e',
+  Ζ: 'z',
+  Η: 'h',
+  Ι: 'i',
+  Κ: 'k',
+  Μ: 'm',
+  Ν: 'n',
+  Ο: 'o',
+  Ρ: 'p',
+  Τ: 't',
+  Υ: 'y',
+  Χ: 'x'
+}
+const _foldName = (raw) => {
+  const split = String(raw)
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
+  // capitals first: a Greek capital nu reads N, the small one reads v
+  let s = split.normalize('NFKD').replace(/\p{M}+/gu, '')
+    .replace(/\P{ASCII}/gu, (ch) => _LOOKALIKE_CAPS[ch] ?? ch).toLowerCase()
+  s = s.replace(/\P{ASCII}/gu, (ch) => _LOOKALIKE[ch] ?? ch)
+  return s
+}
+
 export const denied = (field) => {
-  const s = normalizeField(field)
-  if (s == null) return false
-  if (DENY_PART.test(s.replace(/[^a-z0-9]/g, ''))) return true // anywhere in the name, separators removed
-  return s.split(/[^a-z0-9]+/).some((w) => DENY_WORD.has(w)) // as a whole word of the name
+  if (field == null) return false
+  const stored = normalizeField(field)
+  for (const s of [stored, _foldName(field)]) {
+    if (!s) continue
+    if (DENY_PART.test(s.replace(/[^a-z0-9]/g, ''))) return true // anywhere in the name, separators removed
+    if (s.split(/[^a-z0-9]+/).some((w) => DENY_WORD.has(w))) return true // as a whole word of the name
+  }
+  return false
 }
 
 // ── § 7 — what the client never records ───────────────────────────────

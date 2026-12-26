@@ -3,8 +3,8 @@
        that produced no node (a search box, a chat line, an abandoned draft),
        one row per surface and field:
          ▸ │ 🏷 SEARCH │ feed-head │ ⌨ 12 blocks │ 🕓 4m ago
-       The row unfolds its blocks (GET /api/typing/blocks?unbound=1&surface=),
-       newest first; a block opens that TYPING_BLOCK in the side viewer. -->
+       The row unfolds its blocks
+       (GET /api/typing/blocks?unbound=1&surface=&field=), newest first; a block opens that TYPING_BLOCK in the side viewer. -->
   <div class="typing-item typing-item--unbound" data-testid="typing-unbound" :data-surface="group.surface" :data-field="group.field || ''" :class="{ 'is-open': open }">
     <div class="typing-row">
       <button
@@ -33,7 +33,7 @@
       <div class="typing-ver__blocks">
         <TypingBlockRow v-for="b in blocks" :key="b.ref || b.id" :block="b" @opened="$emit('opened')" />
         <span v-if="state === 'ok' && !blocks.length" class="typing-pill is-quiet"><q-icon name="keyboard_hide" size="10px" />none in the newest {{ seen }}</span>
-        <span v-if="more" class="typing-pill is-quiet" :title="`${more} older blocks of this surface are not listed here`">{{ more }} older</span>
+        <span v-if="more" class="typing-pill is-quiet" :title="`${more} older blocks of this field are not listed here`">{{ more }} older</span>
       </div>
     </div>
   </div>
@@ -70,8 +70,10 @@ export default defineComponent({
     const load = async () => {
       state.value = 'loading'
       try {
-        // the door filters by surface; the field is told apart here
-        const r = await fetchBlocks({ unbound: 1, surface: props.group.surface, limit: PAGE, offset: 0 })
+        // the door filters by surface and by field (an empty `field=` asks
+        // for the blocks with no field, § 8.3); the filter below only matters
+        // against a door older than `field=`
+        const r = await fetchBlocks({ unbound: 1, surface: props.group.surface, field: props.group.field || '', limit: PAGE, offset: 0 })
         seen.value = r.items.length
         total.value = r.total
         blocks.value = r.items.filter((b) => (b.field || null) === (props.group.field || null))
