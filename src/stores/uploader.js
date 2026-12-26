@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { useWindowsStore } from './windows'
+import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 import { useNavStore } from './navigation'
 
 // The uploader's in-progress state — sibling of stores/maker.js. Every
@@ -40,6 +41,9 @@ const blankUpload = () => ({
   // Full leaf-label objects so the LabelBox can re-render them on restore
   labels: [],
   noteText: '',
+  // The note box's typing stream id (docs/concepts/typing.md § 9.3): a
+  // draft kept on the device keeps its stream beside it.
+  typingStream: null,
   // File objects staged for upload — in-memory only (see header comment)
   staged: [],
   // idle | busy | done — busy tabs keep uploading while another tab is
@@ -158,6 +162,11 @@ export const useUploaderStore = defineStore('uploader', {
     removeUpload (id) {
       const i = this.uploads.findIndex(u => u.id === id)
       if (i < 0) return
+      // A tab thrown away with a note in it drops that note's typing stream
+      // (§ 6.2 rule 5). After an upload, or a hand-off to the post maker,
+      // the tab no longer holds one and this is a no-op.
+      const stream = this.uploads[i].typingStream
+      if (stream) { try { useTypingRecorder().drop(stream) } catch (_) { /* never in the way */ } }
       this.uploads.splice(i, 1)
       if (this.activeId === id) {
         this.activeId = (this.uploads[i] || this.uploads[i - 1])?.id || null

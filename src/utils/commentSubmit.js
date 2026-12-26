@@ -25,8 +25,11 @@ export const parentAddress = (p) => {
   return p.hash ? `${prefix}/${p.hash}` : ''
 }
 
-export const submitComment = async (parent, { content, authorEntityId = null, labelIds = [] }) => {
-  const payload = { content, authorEntityId, labelIds }
+// `typing` is the save-call field of docs/concepts/typing.md § 6.1
+// (`{ stream }`, from the composer's recorder stream); absent when nothing
+// was recorded, and then the key is not sent at all.
+export const submitComment = async (parent, { content, authorEntityId = null, labelIds = [], typing = null }) => {
+  const payload = { content, authorEntityId, labelIds, ...(typing ? { typing } : {}) }
   const k = parent.kind
   const r = k === 'node' || k === 'nodes'
     ? await nodeService.commentOnNode(parent.id, payload)

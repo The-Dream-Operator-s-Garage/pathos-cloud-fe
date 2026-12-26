@@ -12,7 +12,7 @@
         <div class="row items-center q-mb-md">
           <div class="nasalization text-accent" style="font-size:1.1em;">Skeletons</div>
           <q-space />
-          <q-input v-model="searchQuery" placeholder="Filter skeletons..." dense outlined dark
+          <q-input v-model="searchQuery" data-typing-surface="SEARCH" data-typing-field="skeleton-filter" placeholder="Filter skeletons..." dense outlined dark
             style="width:220px;" clearable>
             <template #prepend><q-icon name="search" /></template>
           </q-input>
@@ -165,6 +165,18 @@
           :skeleton-id="skeletonId"
           :slots="slots"
           @changed="reloadSlots"
+        />
+
+        <!-- THE TYPING TRACE (keylogger wave 2): one panel per NODE bound
+             in a field — a NODE header's TARGET, a post's CONTENT, a note a
+             field's text minted — each asking that node's trace by its
+             ref. A node with no trace draws nothing. -->
+        <TypingPanel
+          v-for="t in typingRefs"
+          :key="t.ref"
+          :address="t.ref"
+          :caption="t.slotName"
+          class="q-mt-md"
         />
       </div>
 
@@ -354,6 +366,18 @@
             <div class="slot-list">
               <SlotRenderer v-for="slot in slots" :key="slot.slotName" :entry="slot" />
             </div>
+
+            <!-- THE TYPING TRACE (keylogger wave 2): one panel per NODE bound
+                 in a field — a NODE header's TARGET, a post's CONTENT, a note a
+                 field's text minted — each asking that node's trace by its
+                 ref. A node with no trace draws nothing. -->
+            <TypingPanel
+              v-for="t in typingRefs"
+              :key="t.ref"
+              :address="t.ref"
+              :caption="t.slotName"
+              class="q-ma-md"
+            />
           </div>
 
           <div v-else-if="dirItems.length" class="subject-panel__body subject-panel__body--list">
@@ -532,6 +556,7 @@ import AccessDeniedBanner from 'src/components/shared/AccessDeniedBanner.vue'
 import ClaimBand from 'src/components/claims/ClaimBand.vue'
 import GithubPrCard from 'src/components/dev/GithubPrCard.vue'
 import AccessContractPanel from 'src/components/shared/AccessContractPanel.vue'
+import TypingPanel from 'src/components/typing/TypingPanel.vue'
 import { lockedInfoFromError } from 'src/utils/access'
 
 // Per-schema icon — ELEMENT:<ref> names collapse to their ELEMENT base.
@@ -587,6 +612,7 @@ const labelChipClass = (l) => {
 export default defineComponent({
   name: 'SkeletonPage',
   components: {
+    TypingPanel,
     GithubPrCard,
     MicroChip,
     SlotRenderer,
@@ -742,6 +768,21 @@ export default defineComponent({
       return isInstance && s.name !== 'POST' &&
         auth.entityId != null && s.owner_id === auth.entityId &&
         slots.value.length > 0
+    })
+
+    // THE TYPING TRACE: the nodes this instance binds in its fields, each
+    // once, in field order (a NODE header's TARGET, a post's CONTENT, a
+    // text field's note). Capped: one trace read per node.
+    const typingRefs = computed(() => {
+      const seen = new Set()
+      const out = []
+      for (const s of slots.value) {
+        if (typeof s.ref !== 'string' || !/^nodes\/[0-9a-f]{64}$/.test(s.ref) || seen.has(s.ref)) continue
+        seen.add(s.ref)
+        out.push({ ref: s.ref, slotName: s.slotName })
+        if (out.length >= 8) break
+      }
+      return out
     })
 
     const instantiating = ref(false)
@@ -957,6 +998,7 @@ export default defineComponent({
     }
 
     return {
+      typingRefs,
       skeletonId,
       locked,
       isPostInstance,

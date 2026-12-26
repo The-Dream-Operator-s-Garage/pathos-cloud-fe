@@ -72,9 +72,20 @@
               </div>
 
               <!-- inline text editor -->
+              <!-- THE TYPING TRACE (docs/concepts/typing.md § 6.2 rule 10):
+                   a field's literal text is a node edit — a FIELD surface
+                   named by its slot: a slot called SECRET or API_KEY is then
+                   refused by the recorder's own rule, which is the point;
+                   one called plainly KEY is an ordinary field and gets the
+                   neutral name,
+                   editing the NOTE the slot binds when the writer owns it. -->
               <div v-else-if="editing === s.slotName" class="cell-edit" @click.stop>
                 <q-input
+                  ref="textInputRef"
                   v-model="editText" :dark="false" outlined dense autofocus
+                  data-typing-surface="FIELD"
+                  :data-typing-field="/^keys?$/i.test(s.slotName) ? 'slot-field' : 'slot-' + s.slotName"
+                  :data-typing-editing="editingNode || null"
                   type="textarea" autogrow
                   class="cell-edit__input"
                   @keydown.enter.exact.prevent="commitText(s)"
@@ -199,6 +210,9 @@ import ElementMini from 'src/components/shared/ElementMini.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import SlotRefPicker from 'src/components/maker/SlotRefPicker.vue'
 import { skeletonService } from 'src/services/skeleton.service'
+import { nodeService } from 'src/services/node.service'
+import { useAuthStore } from 'src/stores/auth'
+import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 import { momentService } from 'src/services/moment.service'
 import { useSchemaBuilderStore } from 'src/stores/schemaBuilder'
 import { useMakerStore } from 'src/stores/maker'
@@ -274,12 +288,45 @@ export default defineComponent({
       if (!canText(s)) return
       editing.value = s.slotName
       editText.value = s.textValue || ''
+      resolveEditingNode(s)
     }
-    const cancelEdit = () => { editing.value = null; editText.value = '' }
+
+    // ── THE TYPING TRACE ─────────────────────────────────────────
+    // The text cell mounts per edit, so each edit is a fresh field. Its
+    // `editing` ref is the NOTE the slot binds — only when the acting
+    // entity owns it (the ingest door refuses any other node), which the
+    // slot rows do not say: the node is asked once per edit.
+    const typing = useTypingRecorder()
+    const auth = useAuthStore()
+    const textInputRef = ref(null)
+    const editingNode = ref(null)
+    // a v-for ref is an array
+    const textField = () => { const r = textInputRef.value; return Array.isArray(r) ? r[0] : r }
+    const resolveEditingNode = async (s) => {
+      editingNode.value = null
+      const address = typeof s.ref === 'string' && /^nodes\/[0-9a-f]{64}$/.test(s.ref) ? s.ref : null
+      if (!address || s.textValue == null) return
+      try {
+        const r = await nodeService.getByPath(address)
+        if (editing.value === s.slotName && r?.success && r.node?.owner_id === auth.entityId) editingNode.value = address
+      } catch (_) { /* unreadable: the text goes in as new text */ }
+    }
+    const cancelEdit = () => {
+      // a cancelled edit names no save: its stream is dropped (§ 6.2 rule 5)
+      const stream = typing.streamOf(textField())
+      if (stream) typing.drop(stream)
+      editing.value = null
+      editText.value = ''
+    }
     const commitText = async (s) => {
       const text = editText.value
+      // the cell unmounts with the edit: its stream is read, and sealed on
+      // the exact text that is sent, while the field is still there
+      const stream = typing.streamOf(textField())
+      if (stream) await typing.seal(stream, text)
       editing.value = null
-      await bind(s.slotName, { text })
+      const r = await bind(s.slotName, { text, ...typing.saveFields(stream) })
+      if (stream && r?.success) typing.retire(stream, r.ref || r.slot?.ref || r.node?.path || null, text)
     }
 
     // ── inline date editing (moments fields) ──
@@ -312,8 +359,10 @@ export default defineComponent({
         const r = await skeletonService.setSlot(props.skeletonId, slotName, value)
         if (r.success) emit('changed')
         else flashErr(r.error?.message || 'Could not save')
+        return r
       } catch (e) {
         flashErr(e?.response?.data?.error?.message || 'Could not save')
+        return null
       } finally { saving.value = null }
     }
 
@@ -397,6 +446,8 @@ export default defineComponent({
       beginEdit,
       cancelEdit,
       commitText,
+      textInputRef,
+      editingNode,
       isDateSlot,
       editingDate,
       editDate,

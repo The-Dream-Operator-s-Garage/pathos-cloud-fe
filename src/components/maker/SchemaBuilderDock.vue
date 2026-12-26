@@ -123,7 +123,7 @@
         <div class="start-col">
           <div class="start-label">…or search existing schemas</div>
           <q-input
-            v-model="schemaQuery" :dark="false" outlined dense clearable
+            v-model="schemaQuery" data-typing-surface="SEARCH" data-typing-field="schema-search" :dark="false" outlined dense clearable
             placeholder="Search schemas by name"
             @update:model-value="onSchemaQueryInput"
           >

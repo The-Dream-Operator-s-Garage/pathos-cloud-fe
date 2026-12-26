@@ -140,7 +140,7 @@
             </div>
             <div class="org-form org-form--invite">
               <q-input
-                v-model="inviteQuery" dense outlined :dark="false" label="Find an entity…"
+                v-model="inviteQuery" data-typing-surface="SEARCH" data-typing-field="entity-search" dense outlined :dark="false" label="Find an entity…"
                 @update:model-value="searchInvitees"
               >
                 <template #prepend><q-icon name="search" size="14px" /></template>
@@ -161,7 +161,7 @@
                 :options="maskOptions" label="Reports to (mask)" clearable
               />
               <q-toggle v-model="inviteForm.admin" dense label="Admin seat" />
-              <q-input v-model="inviteForm.message" dense outlined :dark="false" label="Message (rides the invite chat)" />
+              <q-input v-model="inviteForm.message" data-typing-surface="CHAT" data-typing-field="org-welcome-message" dense outlined :dark="false" label="Message (rides the invite chat)" />
               <div class="org-panel__actions">
                 <q-btn
                   unelevated dense no-caps color="primary" icon="send" label="Send invitation"

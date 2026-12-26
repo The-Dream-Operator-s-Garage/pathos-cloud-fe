@@ -165,8 +165,10 @@ export const skeletonService = {
   // slotName is a label name (fields ARE labels) — encode it: user labels
   // aren't restricted to URL-safe tokens.
   async setSlot (id, slotName, value) {
+    // A literal text may name the typing stream it was typed in
+    // (`{ text, typing: { stream } }` — docs/concepts/typing.md § 6.1).
     const body = (value && typeof value === 'object' && typeof value.text === 'string')
-      ? { text: value.text }
+      ? { text: value.text, ...(value.typing?.stream ? { typing: { stream: value.typing.stream } } : {}) }
       : { ref: value }
     const { data } = await api.put(`/skeletons/${id}/slot/${encodeURIComponent(slotName)}`, body)
     return data

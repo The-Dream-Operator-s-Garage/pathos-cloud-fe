@@ -153,6 +153,15 @@
     <span v-if="!windows.isMobile" class="stack-grip" aria-hidden="true">
       <q-icon name="drag_indicator" size="13px" />
     </span>
+    <!-- ⭐ 2026-12-26 — THE TYPING CHIP (user ask: "add a new stack tiny
+         section with an icon and showing only one character at a time, at
+         the time it's been written … put the on/off button on that new
+         section instead of the button on the footer nav bar"): one more
+         cream chip in this run, after the head glyph (its own `order`), the
+         strip's width unchanged: the wide tile gives it its room. Its press
+         is its own (it stops here: no pin, no jump); a drag that starts on
+         it still slides the strip. components/typing/stack/. -->
+    <TypingStackChip />
   </section>
 
   <!-- ⭐ THE PANEL (2026-12-23) — hangs from the rail's bottom edge, as wide as
@@ -280,10 +289,11 @@ import { navService } from 'src/services/nav.service'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import SidePanelItem from './SidePanelItem.vue'
 import FriezeChecker from './FriezeChecker.vue'
+import TypingStackChip from 'src/components/typing/stack/TypingStackChip.vue'
 
 export default defineComponent({
   name: 'StackPanel',
-  components: { SidePanelItem, FriezeChecker, EntityAvatar },
+  components: { SidePanelItem, FriezeChecker, EntityAvatar, TypingStackChip },
 
   setup () {
     const router = useRouter()

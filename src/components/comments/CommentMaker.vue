@@ -55,7 +55,7 @@
         v-show="!preview"
         ref="fieldEl"
         v-model="text"
-        class="comment-maker__input"
+        class="comment-maker__input" data-typing-surface="COMMENT" data-typing-field="comment-body"
         rows="3"
         :placeholder="placeholder"
         :disabled="posting"
@@ -88,11 +88,20 @@ import { defineComponent, ref, computed, watch, nextTick, onMounted } from 'vue'
 import AuthorPicker from 'src/components/maker/AuthorPicker.vue'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 import { submitComment, parentAddress } from 'src/utils/commentSubmit'
+import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 
 const KEY = 'pathos.commentDraft.'
 const read = (k) => { try { return localStorage.getItem(KEY + k) || '' } catch (_) { return '' } }
 const write = (k, v) => {
   try { if (v) localStorage.setItem(KEY + k, v); else localStorage.removeItem(KEY + k) } catch (_) { /* private mode */ }
+}
+// The draft's typing stream id, kept beside it on the device
+// (docs/concepts/typing.md § 9.3): a comment written across two openings of
+// the composer, or two page loads, is one stream.
+const STREAM_KEY = 'pathos.commentStream.'
+const readStream = (k) => { try { return localStorage.getItem(STREAM_KEY + k) || null } catch (_) { return null } }
+const writeStream = (k, v) => {
+  try { if (v) localStorage.setItem(STREAM_KEY + k, v); else localStorage.removeItem(STREAM_KEY + k) } catch (_) { /* private mode */ }
 }
 const WORD = { node: 'node', post: 'post', comment: 'comment', skeleton: 'skeleton', path: 'path', label: 'label', link: 'link' }
 
@@ -120,8 +129,21 @@ export default defineComponent({
     const targetWord = computed(() => WORD[props.parent?.kind] || 'element')
     const placeholder = computed(() => 'Write a comment on this ' + targetWord.value + '…')
 
-    watch(text, (v) => write(draftKey.value, v))
-    watch(draftKey, (k) => { text.value = read(k); error.value = '' })
+    watch(text, (v) => {
+      write(draftKey.value, v)
+      const stream = typing.streamOf(typingEl())
+      if (stream && stream !== readStream(draftKey.value)) writeStream(draftKey.value, stream)
+    })
+    // Another parent is another comment in the same box: the field lets go
+    // of the stream typed so far (its blocks stay in the log, and the draft
+    // keeps the id) and asks for the other draft's.
+    watch(draftKey, (k) => {
+      const stream = typing.streamOf(typingEl())
+      if (stream) typing.drop(stream)
+      text.value = read(k)
+      error.value = ''
+      adoptKept()
+    })
 
     // `inline` / `attach` grow with the text up to ~12 lines; `fill` is
     // sized by its host (CSS) and scrolls inside.
@@ -132,14 +154,42 @@ export default defineComponent({
       el.style.height = Math.min(el.scrollHeight + 2, 240) + 'px'
     }
 
+    // THE TYPING TRACE (docs/concepts/typing.md § 9.3): the send seals the
+    // field's stream on the exact string it sends, names it, and after a
+    // success the composer goes back to new text. Closing the composer
+    // keeps the draft, so it keeps the stream too: the next opening takes
+    // it back (`adopt`), and the comment is still one stream.
+    const typing = useTypingRecorder()
+    let keptEl = null
+    const typingEl = () => { keptEl = fieldEl.value || keptEl; return keptEl }
+    const adoptKept = () => {
+      const kept = readStream(draftKey.value)
+      if (!kept) return
+      if (!text.value) { writeStream(draftKey.value, null); return }
+      const el = typingEl()
+      if (el && typing.streamOf(el) !== kept) typing.adopt(el, kept)
+    }
+
     const send = async () => {
       const body = text.value.trim()
       if (!body || posting.value) return
       posting.value = true
       error.value = ''
       try {
-        const r = await submitComment(props.parent, { content: text.value, authorEntityId: authorEntityId.value })
+        const content = text.value
+        const el = typingEl()
+        // the field's live stream, else the one the draft kept (a draft
+        // restored and sent without another keystroke: its blocks are in
+        // the log, and the save binds them by id)
+        const stream = typing.streamOf(el) || readStream(draftKey.value)
+        if (stream) await typing.seal(stream, content)
+        const r = await submitComment(props.parent, { content, authorEntityId: authorEntityId.value, ...typing.saveFields(stream) })
         if (!r?.success) throw new Error(r?.error?.message || 'The comment was refused')
+        if (stream) {
+          typing.retire(stream, r.contentNode?.path || (r.skeleton || r.post)?.path || null, content)
+          typing.forget(el)
+          writeStream(draftKey.value, null)
+        }
         text.value = ''
         write(draftKey.value, '')
         preview.value = false
@@ -158,6 +208,7 @@ export default defineComponent({
     onMounted(async () => {
       await nextTick()
       autosize()
+      adoptKept()
       if (props.autofocus && fieldEl.value) fieldEl.value.focus({ preventScroll: true })
     })
 

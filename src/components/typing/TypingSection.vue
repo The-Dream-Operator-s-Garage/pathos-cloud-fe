@@ -40,7 +40,18 @@
         data-testid="typing-public"
       >{{ publicWord }}</span>
       <span class="typing-section__space" />
-      <slot name="actions" :response="response" :state="state" :partly-published="partlyPublished" :reload="load" />
+      <!-- The owner's publish control (§ 8.6) stands here unless the host
+           fills the slot with its own. -->
+      <slot name="actions" :response="response" :state="state" :partly-published="partlyPublished" :reload="load">
+        <TypingPublish
+          v-if="publish && state === 'owner' && response"
+          :address="response.ref || address"
+          :held="response.public || 'none'"
+          :partial="partlyPublished"
+          :covered="coveredGrant"
+          @published="onPublished"
+        />
+      </slot>
     </div>
 
     <div v-if="state === 'error'" class="typing-section__error" data-testid="typing-error">
@@ -77,10 +88,11 @@ import { replayChain } from 'src/utils/typingReplay'
 import { sectionState, isStub } from 'src/utils/typingView'
 import TypingVerdictLine from './TypingVerdictLine.vue'
 import TypingVersion from './TypingVersion.vue'
+import TypingPublish from './TypingPublish.vue'
 
 export default defineComponent({
   name: 'TypingSection',
-  components: { TypingVerdictLine, TypingVersion },
+  components: { TypingVerdictLine, TypingVersion, TypingPublish },
   props: {
     // The element whose trace is shown: `nodes/<hash>`, `posts/<hash>` or a
     // POST instance's `skeletons/<hash>` (a post resolves to its CONTENT
@@ -100,9 +112,13 @@ export default defineComponent({
     // Through to the family chips: resolve chain verdicts, offer the
     // elements' own doors. Off where there is no chain behind the data.
     verify: { type: Boolean, default: true },
-    doors: { type: Boolean, default: true }
+    doors: { type: Boolean, default: true },
+    // The owner's publish control in the title row (§ 8.6). Off where the
+    // data has no chain behind it (the fixtures page) or the host draws
+    // its own in `#actions`.
+    publish: { type: Boolean, default: true }
   },
-  emits: ['loaded', 'state', 'error'],
+  emits: ['loaded', 'state', 'error', 'published'],
   setup (props, { emit, expose }) {
     const fetched = ref(null)
     const loading = ref(false)
@@ -119,13 +135,15 @@ export default defineComponent({
       return sectionState(response.value)
     })
 
-    const load = async () => {
+    // `quiet` re-reads behind what is shown (after a publish): the section
+    // keeps its rows instead of falling back to the loading line.
+    const load = async ({ quiet = false } = {}) => {
       if (props.data) return
       const mine = ++ticket
-      fetched.value = null
+      if (quiet !== true || !fetched.value) { quiet = false; fetched.value = null }
       failed.value = false
       if (!props.address) { loading.value = false; return }
-      loading.value = true
+      loading.value = !quiet
       try {
         const { data } = await api.get('/refs/typing', {
           params: { ref: props.address, ...(props.events ? { events: 1 } : {}) }
@@ -144,7 +162,7 @@ export default defineComponent({
       }
     }
 
-    watch(() => [props.address, props.events, props.data], load, { immediate: true })
+    watch(() => [props.address, props.events, props.data], () => load(), { immediate: true })
     watch(() => props.data, (d) => { if (d) emit('loaded', d) }, { immediate: true })
     watch(state, (s) => emit('state', s), { immediate: true })
 
@@ -181,8 +199,22 @@ export default defineComponent({
       return 'only you can read this trace'
     })
 
+    // What "publish again" repeats: the grant the already-published blocks
+    // hold (the weakest of them).
+    const coveredGrant = computed(() => {
+      const held = []
+      for (const v of response.value?.versions || []) {
+        for (const b of v.blocks || []) if (!isStub(b) && b.public && b.public !== 'none') held.push(b.public)
+      }
+      return held.length && held.every((g) => g === 'replay') ? 'replay' : 'verdict'
+    })
+    const onPublished = (answer) => {
+      emit('published', answer)
+      load({ quiet: true })
+    }
+
     expose({ reload: load })
-    return { response, state, replays, partlyPublished, publicWord, publicTitle, load }
+    return { response, state, replays, partlyPublished, publicWord, publicTitle, coveredGrant, onPublished, load }
   }
 })
 </script>

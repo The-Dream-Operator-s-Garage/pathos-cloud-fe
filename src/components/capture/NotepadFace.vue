@@ -31,6 +31,8 @@
       <input
         v-model="title"
         class="pad__title nasalization"
+        data-typing-surface="FIELD"
+        data-typing-field="note-title"
         placeholder="Title"
         maxlength="140"
         :readonly="!!viewing"
@@ -52,6 +54,9 @@
       ref="bodyEl"
       v-model="body"
       class="pad__body mono"
+      data-typing-surface="NOTE"
+      data-typing-field="note-body"
+      :data-typing-editing="store.note.nodePath || null"
       :placeholder="viewing ? '' : 'Write…'"
       :readonly="!!viewing"
       spellcheck="true"
@@ -130,6 +135,7 @@ import { nodeService } from 'src/services/node.service'
 import { uploadCapture } from './captureMedia'
 import { useLinkCatch } from 'src/composables/useLinkCatch'
 import LinkCatchList from 'src/components/shared/LinkCatchList.vue'
+import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 
 const AUTOSAVE_MS = 1200
 const PAGE = 24
@@ -158,6 +164,23 @@ export default defineComponent({
     const versions = ref([])
     const viewing = ref(null)
     const viewingIndex = ref(0)
+
+    // THE TYPING TRACE (docs/concepts/typing.md § 6.2, § 9.3). The body is
+    // one field: new text until the origin mints, then an edit of the head
+    // version (`store.note.nodePath`, bound as data-typing-editing). The
+    // origin upload and every version seal the stream on the exact body
+    // they send and name it; the autosaved draft mints nothing and binds
+    // nothing. The stream id is kept beside the device's copy of the note,
+    // so a note written across two page loads is one stream.
+    const typing = useTypingRecorder()
+    // The version minted on the way OUT of the face runs after the unmount,
+    // when the template ref is gone: the element itself is kept.
+    let keptBodyEl = null
+    const bodyField = () => bodyEl.value || keptBodyEl
+    const liveStream = () => typing.streamOf(bodyField())
+    // The field is handed another document (a new note, another note): its
+    // stream is dropped — never named by a save — and it starts over.
+    const forgetTyping = () => { typing.forget(bodyField()) }
 
     let timer = null
     let chain = Promise.resolve()
@@ -260,7 +283,7 @@ export default defineComponent({
     }
     const onEdit = () => {
       if (viewing.value) return
-      store.patchNote({ title: title.value, body: body.value })
+      store.patchNote({ title: title.value, body: body.value, stream: liveStream() })
       state.value = 'typing'
       schedule()
     }
@@ -299,15 +322,26 @@ export default defineComponent({
       const n = store.note
       if (!store.noteHasWork || n.nodeId) return null
       state.value = 'saving'
-      const r = await uploadCapture(new Blob([n.body || ''], { type: 'text/markdown' }), fileNameOf(n.title), 'notepad')
+      const sent = n.body || ''
+      const stream = liveStream()
+      if (stream) {
+        await typing.seal(stream, sent)
+        // typed on while the blocks went out: this pause was not the end,
+        // and the autosave its keystrokes re-armed takes the mint
+        if (store.note !== n || (n.body || '') !== sent) { state.value = 'typing'; return null }
+      }
+      const r = await uploadCapture(new Blob([sent], { type: 'text/markdown' }), fileNameOf(n.title), 'notepad', typing.saveFields(stream))
       const node = r.nodes?.[0]
       if (!r.success || !node) {
         state.value = 'error'
         errorText.value = r.error?.message || r.errors?.[0]?.message || 'Could not save the note'
         return null
       }
-      store.patchNote({ nodeId: node.id, savedTitle: n.title, savedBody: n.body })
-      lastDraftBody = n.body
+      if (stream) typing.retire(stream, node.path, sent)
+      // the body sent is what the version holds — text typed while the
+      // upload was in flight is still unsaved
+      store.patchNote({ nodeId: node.id, nodePath: node.path || null, savedTitle: n.title, savedBody: sent, stream: null })
+      lastDraftBody = sent
       state.value = 'saved'
       errorText.value = ''
       recordAct('CREATE_NOTE', node, fileNameOf(n.title))
@@ -341,10 +375,15 @@ export default defineComponent({
       if (!store.noteDirty) return
       state.value = 'saving'
       try {
-        const r = await nodeService.update(n.nodeId, { content: n.body, filename: fileNameOf(n.title) })
+        const sent = n.body
+        const sentTitle = n.title
+        const stream = liveStream()
+        if (stream) await typing.seal(stream, sent)
+        const r = await nodeService.update(n.nodeId, { content: sent, filename: fileNameOf(sentTitle), ...typing.saveFields(stream) })
         if (r.success && r.node) {
-          store.patchNote({ nodeId: r.node.id, savedTitle: n.title, savedBody: n.body })
-          lastDraftBody = n.body
+          if (stream) typing.retire(stream, r.node.path, sent)
+          store.patchNote({ nodeId: r.node.id, nodePath: r.node.path || null, savedTitle: sentTitle, savedBody: sent, stream: null })
+          lastDraftBody = sent
           state.value = 'saved'
           errorText.value = ''
           recordAct('VERSION_NOTE', r.node, fileNameOf(n.title))
@@ -365,6 +404,7 @@ export default defineComponent({
       await run(() => version('new'))
       leaveVersion()
       history.value = false
+      forgetTyping()
       store.resetNote()
       title.value = ''
       body.value = ''
@@ -395,8 +435,9 @@ export default defineComponent({
         const d = await nodeService.getDraft(node.id)
         if (d.success && d.draft && typeof d.draft.content === 'string') draftBody = d.draft.content
       } catch (_) { /* no draft */ }
+      forgetTyping()
       store.resetNote()
-      store.patchNote({ nodeId: node.id, title: t, body: draftBody ?? b, savedTitle: t, savedBody: b })
+      store.patchNote({ nodeId: node.id, nodePath: node.path || null, title: t, body: draftBody ?? b, savedTitle: t, savedBody: b })
       title.value = t
       body.value = draftBody ?? b
       sitting.value++
@@ -436,9 +477,22 @@ export default defineComponent({
     // Leaving the face (mode switch, minimize, close) ends the sitting —
     // the version mints on the way out. The store keeps the note, so the
     // face comes back on it.
-    onMounted(() => {
+    onMounted(async () => {
+      keptBodyEl = bodyEl.value
       loadNotes(true)
       if (!store.note.nodeId && store.noteHasWork) schedule()
+      // a note kept on this device from before its head's address was kept
+      // beside it: the edit needs the version it edits
+      if (store.note.nodeId && !store.note.nodePath) {
+        try {
+          const id = store.note.nodeId
+          const r = await nodeService.get(id)
+          if (r.success && r.node?.path && store.note.nodeId === id) store.patchNote({ nodePath: r.node.path })
+        } catch (_) { /* the edit goes untraced rather than misnamed */ }
+        await nextTick()
+      }
+      // the device's draft gets its stream back (§ 9.3)
+      if (store.note.stream && bodyEl.value) typing.adopt(bodyEl.value, store.note.stream)
     })
     onBeforeUnmount(() => {
       clearTimeout(timer)

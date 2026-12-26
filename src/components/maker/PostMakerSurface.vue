@@ -55,6 +55,8 @@
                  dense row cannot pay for. -->
             <q-input
               :model-value="draft.title" :dark="false" outlined dense
+              data-typing-surface="FIELD"
+              data-typing-field="post-title"
               placeholder="optional"
               @update:model-value="patch({ title: $event })"
             />
@@ -67,13 +69,21 @@
              source — the writer's standing choice (localStorage), so no
              `initial-mode` is stated here; embeds and phones no longer need
              the 'edit' fallback a split pane forced on them. -->
+        <!-- THE TYPING TRACE (docs/concepts/typing.md § 9.3): ONE editor
+             element per draft (`:key`), so each draft's body is its own
+             field and its own stream; the stream id is kept beside the
+             draft on the device and handed back to the field after a
+             reload (`adoptStream`). New text: no data-typing-editing. -->
         <NoteEditor
+          :key="draft.id"
           ref="editorRef"
           class="maker-surface__note"
+          :data-typing-surface="draft.parent ? 'COMMENT' : 'POST'"
+          :data-typing-field="draft.parent ? 'comment-body' : 'post-body'"
           :model-value="draft.content"
           :show-save="false"
           :height="embed ? '200px' : '100%'"
-          @update:model-value="patch({ content: $event })"
+          @update:model-value="onBody"
           @insert-skeleton="addDraftGrid"
           @paste.capture="onEditorPaste"
         />
@@ -192,7 +202,7 @@
 </template>
 
 <script>
-import { defineComponent, ref, computed, onMounted } from 'vue'
+import { defineComponent, ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import MakerHeader from './MakerHeader.vue'
 import RefBrowser from './RefBrowser.vue'
@@ -209,6 +219,7 @@ import { skeletonService } from 'src/services/skeleton.service'
 import { labelService } from 'src/services/label.service'
 import { refService } from 'src/services/ref.service'
 import { gotoCommentThread } from 'src/utils/threadNav'
+import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 
 const PARENT_ICONS = { post: 'article', comment: 'chat_bubble_outline', node: 'adjust', skeleton: 'sym_o_mitre', path: 'route', label: 'label', link: 'link' }
 
@@ -237,6 +248,33 @@ export default defineComponent({
     const patch = (p) => {
       if (draft.value) store.patchDraft(draft.value.id, p)
     }
+
+    // ── THE TYPING TRACE ─────────────────────────────────────────
+    // The body's stream id rides the draft (`typingStream`), written with
+    // every keystroke's patch; a remounted editor (a reload, a tab switch)
+    // asks the recorder for that stream back. A stream the recorder no
+    // longer knows simply opens anew at the next keystroke.
+    const typing = useTypingRecorder()
+    // the editor's own root (its `$el` is not it in a dev build)
+    const editorEl = () => editorRef.value?.typingField?.() || null
+    const onBody = (v) => {
+      const stream = typing.streamOf(editorEl())
+      patch(stream && stream !== draft.value?.typingStream ? { content: v, typingStream: stream } : { content: v })
+    }
+    watch(editorRef, () => {
+      const el = editorEl()
+      const kept = draft.value?.typingStream
+      if (el && kept && typing.streamOf(el) !== kept) typing.adopt(el, kept)
+    }, { flush: 'post' })
+    // The stream a save names: the editor's live one, else the id the draft
+    // kept (a body typed before a reload, or in the uploader's note box,
+    // and posted without another keystroke — its blocks are in the log and
+    // the save binds them by id; `seal` on a stream the recorder no longer
+    // holds is a no-op).
+    const streamToName = (d) => typing.streamOf(editorEl()) || d?.typingStream || null
+    // The node whose bytes the save's body became: a post's CONTENT node,
+    // else the post itself (the attach door resolves it).
+    const savedRefOf = (r) => r?.contentNode?.path || (r?.post || r?.skeleton)?.path || null
 
     // THE AUTHORING CATCH (2026-10-31) — per draft; a file's mark goes in
     // at the editor's caret (NoteEditor.insertText, the ⟪skeleton⟫ token's
@@ -423,7 +461,11 @@ export default defineComponent({
       }
       posting.value = true
       try {
-        const payload = { content: buildBody(d), labelIds: d.labelIds, authorEntityId: d.authorEntityId }
+        // sealed on the exact body that is sent, then named
+        const body = buildBody(d)
+        const stream = streamToName(d)
+        if (stream) await typing.seal(stream, body)
+        const payload = { content: body, labelIds: d.labelIds, authorEntityId: d.authorEntityId, ...typing.saveFields(stream) }
         // node → its route; the skeleton family → the skeleton route; any
         // other element (path / label / link, 2026-10-07) → /refs/comment
         // by address — every one lands on the chain through the server's
@@ -434,6 +476,7 @@ export default defineComponent({
           : (k === 'post' || k === 'comment' || k === 'skeleton')
               ? await skeletonService.commentOn(d.parent.id, payload)
               : await refService.commentOn(d.parent.address || `${k}s/${d.parent.hash}`, payload)
+        if (stream && r?.success) typing.retire(stream, savedRefOf(r), body)
         finish(r, d)
       } catch (e) {
         errorMsg.value = e?.response?.data?.error?.message || e?.message || 'Something went wrong'
@@ -446,13 +489,21 @@ export default defineComponent({
       const d = draft.value
       if (!d) { posting.value = false; return }
       try {
+        // `pendingBody` is the body as built when the access tree opened:
+        // the stream is sealed on THAT string (staged references appended
+        // by `buildBody` read as program-inserted text, which they are).
+        const body = pendingBody.value
+        const stream = streamToName(d)
+        if (stream) await typing.seal(stream, body)
         const r = await postService.create({
           title: d.title,
-          content: pendingBody.value,
+          content: body,
           labelIds: d.labelIds,
           authorEntityId: d.authorEntityId,
-          access
+          access,
+          ...typing.saveFields(stream)
         })
+        if (stream && r?.success) typing.retire(stream, savedRefOf(r), body)
         finish(r, d)
       } catch (e) {
         errorMsg.value = e?.response?.data?.error?.message || e?.message || 'Something went wrong'
@@ -499,6 +550,7 @@ export default defineComponent({
       store,
       draft,
       patch,
+      onBody,
       catcher,
       onEditorPaste,
       invokeRef,

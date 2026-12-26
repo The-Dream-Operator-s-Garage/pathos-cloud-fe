@@ -420,6 +420,8 @@ Legacy purple-on-dark tokens (`#6C63FF`, `#00BCD4`, `#0D0D1A`) have been removed
 
 ## Keylogger stub
 
+⚠ Superseded 2026-12-26: the typing trace is built (recorder, viewer, save paths) — see § The typing trace — recorder and viewer. The `KEYSTROKES` kind below was never built; the trace uses `TYPING_BLOCK` / `TYPING_LOG`. What this section said before:
+
 The typing session keylogger for NOTE nodes is stubbed at the data model:
 - DB: `node` table has `content TEXT` and `ancestor_id` for versions.
 - A `KEYSTROKES` skeleton kind is *planned* but no service writes to it (see [docs/concepts/skeletons.md](../../docs/concepts/skeletons.md) and [docs/gaps/contradictions.md](../../docs/gaps/contradictions.md) #10).
@@ -1337,6 +1339,8 @@ items … must remain fixed given the constrained space". Witness:
 - **The row**, on every page: `<-` · `->` · stack strip · planet · (over the feed)
   the rail's arms · pane arrow. One cell of overlap per joint. No drag, no saved
   slide: a phone never reads `--*-dx`.
+  The stack strip holds the typing chip too (2026-12-26), inside its own box:
+  no seat moved (§ The typing trace).
 - **Seats** are CSS alone, `_components.scss` phone block: `--phone-back-w`,
   `--phone-fwd-l`, `--phone-strip-l`, `--phone-planet-l`. The strip takes what is
   left (228px at 390, 156px at 320). The board counts from the right edge, so
@@ -1381,18 +1385,54 @@ items … must remain fixed given the constrained space". Witness:
   signed record stays. A refusal (another person built on it) is shown in
   the section's error line. Each bin row shows the bytes it holds.
 
-## The typing trace — recorder and viewer (2026-12-26, keylogger wave 1)
+## The typing trace — recorder and viewer (2026-12-26, keylogger waves 1 and 2)
 
-Attach, publish, `refs/typing` and verify are NOT built yet (wave 2). Contract: `docs/concepts/typing.md`.
+Wave 2 (same day) moved the recorder's face to the top bar, mounted the viewer on its surfaces and wired the save paths. Local only until the rollout. Contract: `docs/concepts/typing.md`.
 
 **the recorder**
 
-- The keyboard chip: `.typing-chip` in the footer's `.nav-center` after the bugs chip, 26×22, `data-typing-face="on|off|waiting"`. On is brown-10 filled with a red dot; off is cream with a strike; waiting has a dotted rim. `.typing-chip__drops` is the session's dropped-block count (a dropped stream counts every block it took with it). Not a slider body. Hidden on a phone with `.nav-center`.
-- The first-run notice: `.typing-notice`, a non-modal card teleported to the body, fixed 12px from the left above the footer, z 3200. Buttons `[data-typing-answer="off"]` Turn it off and `[data-typing-answer="on"]` Keep it on (primary); the close button answers nothing. Shown while `noticed` is false for the acting entity.
+- The typing chip (2026-12-26): `.typing-stack-chip` (`[data-testid="typing-stack-chip"]`) in the top bar's stack strip, after the layers glyph and before the trail tiles, about 33×15 (15px tall like the tiles), the tiles' own cream face and 6px corners. `data-typing-face="on|off|waiting"`: on has a red dot on the keyboard glyph; off is muted with a strike; waiting is muted with a dotted rim. Beside the glyph one fixed 11px cell (`[data-testid="typing-pulse"]`) shows the character just typed and empties after 1.4s. Whitespace shows ␣ ↵ ⇥; a deletion, a paste, a drop, a composition of more than one character and a change made by the page show a glyph, never their text; one composed character shows as itself with a dotted underline. Nothing typed in a field the recorder excludes reaches the cell. The session's dropped-block count is a red pill inside the chip (`[data-testid="typing-stack-drops"]`). With the `TYPING_RECORDER` build flag off the chip, the panel and the notice are not rendered. There is no typing chip in the footer: the wave 1 footer chip was removed.
+- The typing section, expanded (`[data-testid="typing-stack-panel"]`): a press on the chip hangs a panel under the top rail on the stack strip's seat (340px at the least; on a phone the phone window's footprint), z 3660. Head: `Typing`, the state pill (recording / off / waiting for your answer), the on/off switch (`[data-testid="typing-switch"]`, a `PUT /api/typing/state`), close. Then what waits to be sent and what the server refused. Then one row per written item, newest typed first, 20 a page with an "N more" pill: the item's pill with its title, its block and version count, when it was last typed, its status when the door states one (the panel does not ask for it, so today no status pill is drawn). The caret unfolds its versions and, under each, its blocks. "Bound to nothing" comes last, one row per surface and field. The list reads `GET /api/typing/items`; an item's `ref` is the chain's newest version and goes straight to `GET /api/refs/typing?ref=`.
+- Opening from the section: a press on an item or a version opens that text's typing trace in the side viewer, on that version (a stop with `section: 'typing'`, drawn by `TypingTraceView`; it is a separate stop from the text's own card); a block opens that typing block there. Nothing changes the route. On a page with no side viewer the text opens as a floating window instead, which carries the typing panel. On a desktop the panel stays until the chip, its close key or Escape; on a phone any press outside closes it, and so does opening a row.
+- On a phone the stack strip holds the typing chip too, inside its own box: no seat of the fixed row moved (§ The phone's fixed row). The panel takes the phone window's footprint and the switch works the same.
+- The first-run notice: `.typing-notice`, a non-modal card teleported to the body, fixed 12px from the left above the footer, z 3200. Buttons `[data-typing-answer="off"]` Turn it off and `[data-typing-answer="on"]` Keep it on (primary); the close button answers nothing. Shown while `noticed` is false for the acting entity. Its text ends "with the keyboard chip in the top bar". It is mounted by the typing chip.
 
 **the viewer**
 
 - Typing trace section (`components/typing/TypingSection.vue`): title row `⌨ TYPING <blocks>` with, for the owner, what everybody holds (`private`, `public: verdict`, `public: replay`, `published in part`); the verdict line; the versions oldest first. States by reader: owner / replay (cards, verdict, scrubber), verdict (cards, verdict, no text), mixed (cards + locked chips, no verdict), locked (locked chips only; each opens the request-access panel), none (nothing drawn).
 - Scrubber marks: typed = plain ink; composed = dotted underline; pasted = amber wash + solid underline; dropped = orange wash + dashed underline; program = violet wash, italic; unaccounted = red hatch; earlier text of unknown attribution = grey. Controls: play / pause / replay, one event back / forward, to the end, a slider, `k/N`.
 - The verdict line always carries: "A typing trace, never a certificate: it shows what this browser recorded and the server received, not that a human hand typed it."
-- Not mounted on any surface yet (wave 2).
+- A version may arrive with `unchanged: true`, no blocks and no breaks (a rename); its `status` repeats the version before it. A thrown or erased block arrives as `{ locked: true, trashed: true, erased }` to every reader including the owner. After a later edit the owner's top-level `public` reads `none` while covered cards keep their own `public`: that is the "publish again" signal.
+
+**where it is mounted (wave 2)**
+
+- The typing panel (`components/typing/TypingPanel.vue`, `[data-testid="typing-panel"]`): a white side panel titled `TYPING <blocks>` around one `TypingSection`. Absent while the element has no trace or the read is loading. Mounts:
+  - the node page (`/#/nodes/:id`): side column, above Related;
+  - the post page: side pane, above Versions, read by the post's `skeletons/<hash>`;
+  - the skeleton view (`/#/skeletons/:id`): under the fields, one panel per node bound in a field (8 at the most), captioned with the field's name;
+  - the element window (a node's or a post's floating window): a storey above the window's foot, at most 45% of its height;
+  - the side viewer: under the card of a node, a post or a skeleton (`SideElementView`);
+  - the side viewer's typing-trace stop (`TypingTraceView`), opened from the header's typing section.
+- An old version's page shows the history up to that version only, so after an edit the page of the old id does not show the new version's blocks.
+- The publish control (`TypingPublish.vue`, owner only), right end of the panel's title row: `publish` when private, `sharing` otherwise; a menu with Publish the verdict / Publish the full replay… / Unpublish. The replay choice opens a second step with the sentence "A full replay gives the reader the events files, so every abandoned draft and deleted word: text you typed and then deleted is shown." and the buttons Back / Publish the full replay. When partly published an amber `publish again` button stands beside it (it repeats the covered grant; a replay still goes through the warning step). The dev fixtures page (`/#/dev/typing`) draws its sections without the control.
+
+**the wired save paths (wave 2)**
+
+Each of these seals its stream on the exact text it sends, names the stream in the save (`typing: { stream }`) and retires it on the answer.
+
+| Surface | Recorded as (surface / field) | Save |
+|---|---|---|
+| Notepad body, title | NOTE / note-body, FIELD / note-title | `POST /nodes/upload` (mint), `PUT /nodes/:id` (version) |
+| Node editor (`/#/nodes/:id/edit`) | NOTE / note-body (also for a post's body) | `PUT /nodes/:id` |
+| The node page's Edit dialog (ElementMaker) | NOTE / note-body (POST / post-body and FIELD / post-title for a post) | draft, then `POST /nodes/:id/promote`. The body is read-only for the moment it takes to learn which version it edits |
+| Post maker body, title | POST / post-body (COMMENT / comment-body for a comment draft), FIELD / post-title | `POST /posts`, the comment doors |
+| Uploader note | NOTE / note-body | `POST /nodes/upload` |
+| Inline comment composer (every card, the node and post pages) | COMMENT / comment-body | the three comment doors. Cancel keeps the draft and its stream |
+| Skeleton text cells, in the instance editor and in the grid | FIELD / slot-<NAME> (slot-field for a slot named KEY or KEYS) | `PUT /skeletons/:id/slot/:slotName { text, typing }` |
+| Chat composer | CHAT / chat-message | `POST /chats/:id/messages` (binds nothing) |
+| Feed head box | SEARCH / feed-lens | the ask's chat message (binds nothing) |
+| Bug note, title | POST / bug-body, FIELD / bug-title | `POST /bugs` (binds nothing) |
+| Org invite message | CHAT / org-welcome-message | recorded, never named in a save |
+| Search boxes | SEARCH with a field name | recorded, never named in a save |
+
+A draft that moves to another field of the same page (a post-maker tab switch, the uploader's "to post") keeps its stream: the new field adopts it.

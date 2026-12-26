@@ -5,7 +5,7 @@
         <div class="row items-center q-mb-md">
           <div class="nasalization text-accent" style="font-size:1.1em;">Labels</div>
           <q-space />
-          <q-input v-model="searchQuery" placeholder="Search labels..." dense outlined dark
+          <q-input v-model="searchQuery" data-typing-surface="SEARCH" data-typing-field="label-filter" placeholder="Search labels..." dense outlined dark
             style="width:220px;" clearable @update:model-value="handleSearch">
             <template #prepend><q-icon name="search" /></template>
           </q-input>

@@ -88,7 +88,9 @@ export const UPLOAD_CAP = 25 * 1024 * 1024
 // a PATHCHAIN > CAPTURE leaf on the node). No labels, no author picker —
 // a quick capture is minted by the acting identity as it stands, private
 // by default (no ACCESS path = owner-only), onto the owner's UPLOADS_PATH.
-export const uploadCapture = async (blob, name, capture) => {
+// `typing` ({ stream }) names the typing stream the ONE text file was typed
+// in (docs/concepts/typing.md § 6.1 — the multipart save's form field).
+export const uploadCapture = async (blob, name, capture, { typing = null } = {}) => {
   if (blob.size > UPLOAD_CAP) {
     return { success: false, error: { message: `${fmtBytes(blob.size)} is over the ${fmtBytes(UPLOAD_CAP)} upload cap` } }
   }
@@ -96,6 +98,7 @@ export const uploadCapture = async (blob, name, capture) => {
   fd.append('files', blob, name)
   fd.append('labelIds', '[]')
   fd.append('capture', capture)
+  if (typing?.stream) fd.append('typing', JSON.stringify({ stream: typing.stream }))
   try {
     return await nodeService.upload(fd)
   } catch (e) {

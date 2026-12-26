@@ -205,6 +205,9 @@
                   v-model="editText"
                   type="text"
                   class="skel-table__input mono"
+                  data-typing-surface="FIELD"
+                  :data-typing-field="/^keys?$/i.test(c.row.slotName) ? 'slot-field' : 'slot-' + c.row.slotName"
+                  :data-typing-editing="editingNode || null"
                   placeholder="text, or paste a [[pathos:…]] reference"
                   @keydown.enter.prevent="commitEdit(c.row)"
                   @keydown.esc="cancelEdit"
@@ -389,6 +392,8 @@ import LabelPicker from 'src/components/maker/LabelPicker.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import { skeletonService } from 'src/services/skeleton.service'
 import { refService } from 'src/services/ref.service'
+import { nodeService } from 'src/services/node.service'
+import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 import { pathService, PATH_PREVIEW } from 'src/services/path.service'
 import { useAuthStore } from 'src/stores/auth'
 import { kindFor } from 'src/utils/kinds'
@@ -792,28 +797,66 @@ export default defineComponent({
     const editing = ref(null)
     const editText = ref('')
     const editInput = ref(null)
+    // THE TYPING TRACE (docs/concepts/typing.md § 6.2 rule 10): a cell's
+    // literal text is a node edit. The input mounts per edit, so each edit
+    // is a fresh field; its `editing` ref is the NOTE the slot binds, only
+    // when the acting entity owns it (asked once per edit, as in
+    // SkeletonInstanceEditor). The save seals the stream on the exact
+    // (trimmed) text it sends and names it; a cancel, and a text that turns
+    // out to be a reference, drop it.
+    const typing = useTypingRecorder()
+    const editingNode = ref(null)
+    const editField = () => (Array.isArray(editInput.value) ? editInput.value[0] : editInput.value)
+    const resolveEditingNode = async (row) => {
+      editingNode.value = null
+      const address = typeof row.ref === 'string' && /^nodes\/[0-9a-f]{64}$/.test(row.ref) ? row.ref : null
+      if (!address || !row.textValue) return
+      try {
+        const r = await nodeService.getByPath(address)
+        if (editing.value === row.slotName && r?.success && r.node?.owner_id === auth.entityId) editingNode.value = address
+      } catch (_) { /* unreadable: the text goes in as new text */ }
+    }
+    const dropTyping = () => {
+      const stream = typing.streamOf(editField())
+      if (stream) typing.drop(stream)
+    }
     const beginEdit = (row) => {
       editing.value = row.slotName
       editText.value = row.textValue || (row.ref ? `[[pathos:${row.ref}]]` : '')
       picker.value = null
+      resolveEditingNode(row)
       nextTick(() => {
-        const el = Array.isArray(editInput.value) ? editInput.value[0] : editInput.value
+        const el = editField()
         el?.focus?.()
       })
     }
-    const cancelEdit = () => { editing.value = null; editText.value = '' }
+    const cancelEdit = () => { dropTyping(); editing.value = null; editText.value = '' }
+    // true when the write landed
     const bind = async (row, value) => {
       try {
         const r = await skeletonService.setSlot(head.value.id, row.slotName, value)
-        if (!r.success) { flash(errOf(r, null, 'Could not save')); return }
+        if (!r.success) { flash(errOf(r, null, 'Could not save')); return null }
         await refresh()
-      } catch (e) { flash(errOf(null, e, 'Could not save')) }
+        return r
+      } catch (e) { flash(errOf(null, e, 'Could not save')); return null }
     }
     const commitEdit = async (row) => {
       const text = String(editText.value).trim()
-      editing.value = null
       const m = text.match(REF_IN_TEXT) || text.match(BARE_REF)
-      await bind(row, m ? m[1].toLowerCase() : { text })
+      if (m) {
+        // a reference, not a text: nothing typed becomes a node
+        dropTyping()
+        editing.value = null
+        await bind(row, m[1].toLowerCase())
+        return
+      }
+      // the input unmounts with the edit: its stream is read, and sealed on
+      // the exact text that is sent, while the field is still there
+      const stream = typing.streamOf(editField())
+      if (stream) await typing.seal(stream, text)
+      editing.value = null
+      const r = await bind(row, { text, ...typing.saveFields(stream) })
+      if (stream && r) typing.retire(stream, r.ref || r.slot?.ref || r.node?.path || null, text)
     }
     const onCellDrop = async (row, ev) => {
       if (!rowEditable(row)) return
@@ -938,6 +981,7 @@ export default defineComponent({
       editing,
       editText,
       editInput,
+      editingNode,
       beginEdit,
       cancelEdit,
       commitEdit,

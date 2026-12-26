@@ -15,6 +15,7 @@
 // Nothing is recorded unless `store.recording` is true: the build flag on,
 // the acting entity known, its first-run notice answered, its switch on.
 
+import { shallowRef } from 'vue'
 import { useTypingStore, setTypingStoreHooks, TYPING_FLAG } from 'src/stores/typing'
 import { causeOf, diffSplice, splitSplice, applySplice } from 'src/utils/typingDiff'
 import {
@@ -32,6 +33,39 @@ const SEND_GAP_MS = 500 // no faster than two blocks per second (§ 9.6)
 const SEAL_WAIT_MS = 3000
 const STREAM_ROW_DAYS = 30
 const PURGE_MARK = 'pathos_typing_purge'
+
+// ── the last event (the header's typing chip; plan § 4.2) ──────────────
+// What the recorder has just recorded, for the one surface that shows it
+// live: `{ n, kind, char, composed, at }`, replaced by every splice `emit`
+// takes and by nothing else. It is fed from the recorder's own event stream,
+// so what the recorder never records never reaches it. It carries ONE
+// character at most (a single typed or composed character); a paste, a drop,
+// a deletion, a longer composition and a change made by the page are a
+// `kind` with no text. Nothing reads it back into a block.
+//   kind: 'char' | 'delete' | 'paste' | 'drop' | 'compose' | 'program'
+export const typingPulse = shallowRef(null)
+let pulseN = 0
+const graphemes = (s) => {
+  try {
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) return [...new Intl.Segmenter().segment(s)].map((g) => g.segment)
+  } catch (_) { /* fall through */ }
+  return Array.from(s)
+}
+const pulse = (cause, part) => {
+  let kind = 'program'
+  let char = null
+  if (cause === 'p') kind = 'paste'
+  else if (cause === 'd') kind = 'drop'
+  else if (cause === 't' || cause === 'c') {
+    if (!part.ins) kind = 'delete'
+    else {
+      const g = graphemes(part.ins)
+      if (cause === 'c' && g.length !== 1) kind = 'compose'
+      else { kind = 'char'; char = g[g.length - 1] }
+    }
+  }
+  typingPulse.value = { n: ++pulseN, kind, char, composed: cause === 'c', at: Date.now() }
+}
 
 // ── state ─────────────────────────────────────────────────────────────
 let installed = false
@@ -220,6 +254,7 @@ const emit = (f, cause, splice, t = now()) => {
       bytes = eventBytes(event)
     }
     b.events.push(event)
+    pulse(cause, part)
     b.bytes += bytes
     b.sumDt += dt
     b.lastT = t
@@ -903,8 +938,29 @@ const adopt = async (el, stream) => {
   if (!installed || typeof stream !== 'string' || !STREAM_ID.test(stream)) return false
   if (rowsLoaded) await rowsLoaded
   const host = hostAt(el)
+  if (!host) return false
+  // The stream is still live on another field of this page (a draft that
+  // moved to another tab's box, a note handed to the post maker): the new
+  // field takes it over, so one draft stays one stream. The open block is
+  // closed on the text the old field held; the next one starts from what the
+  // new field holds, which links by hash when the draft came over whole.
+  const live = streams.get(stream)
+  if (live) {
+    if (live.entity !== store.entity) return false
+    const to = fieldOf(host)
+    if (live.field === to) return true
+    if (liveStream(to)) return false
+    if (live.field.deferred && live.field.el?.isConnected) commitDeferred(live.field)
+    closeBlock(live)
+    if (live.field.stream === live) live.field.stream = null
+    live.field = to
+    live.editing = editingOf(to)
+    to.stream = live
+    to.text = null
+    return true
+  }
   const row = streamRows.get(stream)
-  if (!host || !row || row.entity !== store.entity || row.attach || streams.has(stream)) return false
+  if (!row || row.entity !== store.entity || row.attach) return false
   const f = fieldOf(host)
   if (liveStream(f)) return false
   const s = { id: stream, seq: row.seq, field: f, open: null, entity: row.entity, editing: editingOf(f), order: row.order }

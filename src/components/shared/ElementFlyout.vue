@@ -284,6 +284,20 @@
          comment button opens the CommentMaker family's `inline` member
          HERE, the window's storey above its foot — it opened the maker
          dock over the page. -->
+    <!-- THE TYPING TRACE (keylogger wave 2, docs/concepts/typing.md § 8.5):
+         a node's or a post's window carries its typing section in a storey
+         of its own above the foot, the pages' own panel. The panel draws
+         NOTHING until the read says a trace is attached (a text with none,
+         a skeleton that is no post, a 403 leave no storey behind); a reader
+         without the grant sees the locked stubs, each one the door to ask. -->
+    <div v-if="typingAddress" v-show="typingShown" class="element-flyout__typing" @click.stop>
+      <TypingPanel
+        :key="typingAddress"
+        :address="typingAddress"
+        @loaded="typingShown = !!($event && $event.attached)"
+      />
+    </div>
+
     <div v-if="commenting && commentParent" class="element-flyout__comment">
       <CommentMaker
         variant="inline"
@@ -468,6 +482,7 @@ import { useTrash } from 'src/composables/useTrash'
 import { nodeInteractionService } from 'src/services/nodeInteraction.service'
 import { skeletonService } from 'src/services/skeleton.service'
 import CommentMaker from 'src/components/comments/CommentMaker.vue'
+import TypingPanel from 'src/components/typing/TypingPanel.vue'
 import { useAuthStore } from 'src/stores/auth'
 import ConversationPicker from 'src/components/chat/ConversationPicker.vue'
 import { postService } from 'src/services/post.service'
@@ -523,7 +538,7 @@ const ELEMENT_PREFIXES = new Set(['labels', 'moments', 'paths', 'links', 'secret
 
 export default defineComponent({
   name: 'ElementFlyout',
-  components: { CommentMaker, ConversationPicker, FriezeBar, FeedStream, SkeletonTable, InfoChip, ElementCard, DashboardCard },
+  components: { CommentMaker, TypingPanel, ConversationPicker, FriezeBar, FeedStream, SkeletonTable, InfoChip, ElementCard, DashboardCard },
   props: {
     viewerId: { type: String, required: true }
   },
@@ -1216,6 +1231,17 @@ export default defineComponent({
       if (targetElement.value) return targetElement.value.address || null
       return refString.value
     })
+    // THE TYPING TRACE: the address the window's typing storey reads — a
+    // node's own, a post's (the server resolves it to its CONTENT node), a
+    // ref window's when it names a node or a skeleton (one that is no post
+    // answers `supported: false` and the storey never shows).
+    const typingAddress = computed(() => {
+      const a = targetNode.value?.path || targetItem.value?.skeleton_path ||
+        (target.value?.kind === 'ref' ? refString.value : null)
+      return typeof a === 'string' && /^(nodes|skeletons|posts)\/[0-9a-f]{64}$/.test(a) ? a : null
+    })
+    const typingShown = ref(false)
+    watch(typingAddress, () => { typingShown.value = false })
     const pinTarget = computed(() => {
       if (targetNode.value) return { type: 'node', id: targetNode.value.id }
       if (targetItem.value) return { type: 'skeleton', id: targetItem.value.skeleton_id }
@@ -1545,6 +1571,8 @@ export default defineComponent({
       pageGlyph,
       pageRoute,
       elementPath,
+      typingAddress,
+      typingShown,
       pinTarget,
       votable,
       goToPage,
@@ -1982,6 +2010,15 @@ export default defineComponent({
 // The foot — the media window's ledge, whole: actions left, tally right,
 // chrome coat and display face, `FOOT_H` in utils/mediaFit is what keeps
 // the fit engine's arithmetic in step with this height.
+.element-flyout__typing {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 45%;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px 0;
+}
+
 .element-flyout__comment {
   flex: 0 0 auto;
   max-height: 45%;

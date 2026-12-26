@@ -16,7 +16,7 @@
       <q-icon :name="kindHint ? kindFor(kindHint).icon : 'add_box'" size="14px" class="slot-picker__glyph" />
       <input
         ref="fieldEl"
-        v-model="q"
+        v-model="q" data-typing-surface="SEARCH" data-typing-field="element-search"
         type="text"
         class="slot-picker__field"
         :placeholder="placeholder"

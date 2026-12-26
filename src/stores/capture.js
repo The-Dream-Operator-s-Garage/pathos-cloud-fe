@@ -43,6 +43,12 @@ const blankNote = () => ({
   // head node of the note's version chain — null until the first autosave
   // mints the origin
   nodeId: null,
+  // that head's address (`nodes/<hash>`): the version the body field edits
+  // (the typing trace's `editing` ref) — null for a note not minted yet
+  nodePath: null,
+  // the body field's typing stream id, kept beside the device's draft so a
+  // note written across two page loads is one stream (typing.md § 9.3)
+  stream: null,
   title: '',
   body: '',
   // what the last VERSION on the chain holds; dirty = the pair differs

@@ -49,8 +49,9 @@ export const postService = {
     const { data } = await api.delete(`/posts/${id}/draft`)
     return data
   },
-  async promote (id) {
-    const { data } = await api.post(`/posts/${id}/promote`)
+  // payload: { typing? } — the save-call field of docs/concepts/typing.md § 6.1
+  async promote (id, payload = {}) {
+    const { data } = await api.post(`/posts/${id}/promote`, payload)
     return data
   },
   async getForks (id) {

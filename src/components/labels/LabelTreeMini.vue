@@ -1,7 +1,7 @@
 <template>
   <div class="ltm">
     <q-input
-      v-model="query" :dark="false" outlined dense clearable
+      v-model="query" data-typing-surface="SEARCH" data-typing-field="label-filter" :dark="false" outlined dense clearable
       class="ltm__search"
       :placeholder="placeholder"
       @update:model-value="onQueryInput"

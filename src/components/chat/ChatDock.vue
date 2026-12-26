@@ -81,6 +81,8 @@
           <div v-if="composeOpen && !facesOnly" class="chat-dock__new">
             <q-input
               v-model="entityQuery"
+              data-typing-surface="SEARCH"
+              data-typing-field="entity-search"
               dense outlined :dark="false"
               placeholder="Find an entity…"
               @update:model-value="searchEntities"
@@ -244,8 +246,15 @@
             </div>
 
             <footer class="chat-dock__composer">
+              <!-- THE TYPING TRACE: the composer is a CHAT surface. Its
+                   name is stated (`chat-message`) because its hint can
+                   say "invite", which the recorder's label rule refuses
+                   (docs/concepts/typing.md § 7, § 13). -->
               <q-input
+                ref="composerRef"
                 v-model="draftText"
+                data-typing-surface="CHAT"
+                data-typing-field="chat-message"
                 type="textarea" outlined dense autogrow :dark="false"
                 :input-style="{ maxHeight: '110px' }"
                 :disable="composerLocked"
@@ -293,6 +302,7 @@ import { useChatStore } from 'src/stores/chat'
 import { useWindowsStore } from 'src/stores/windows'
 import { useAuthStore } from 'src/stores/auth'
 import { useEventsStore } from 'src/stores/events'
+import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 import { chatService } from 'src/services/chat.service'
 import { refService } from 'src/services/ref.service'
 import MessageBubble from './MessageBubble.vue'
@@ -402,6 +412,17 @@ export default defineComponent({
     }
 
     const isMine = (item) => myIds.value.includes(item.author?.id)
+
+    // ── THE TYPING TRACE (docs/concepts/typing.md § 9.3) ─────────
+    // One composer for every conversation: its stream belongs to the
+    // conversation it was typed in, so handing the field another
+    // conversation's draft drops it (a chat stream binds to nothing — the
+    // typing stays in the log). A send seals the stream on the exact text
+    // it sends (the trimmed one), names it, retires it, and the cleared
+    // composer starts over.
+    const typing = useTypingRecorder()
+    const composerRef = ref(null)
+    watch(() => store.activeChatId, () => { typing.forget(composerRef.value) }, { flush: 'sync' })
 
     const draftText = computed({
       get: () => store.activeChatId != null ? store.draftFor(store.activeChatId) : '',
@@ -585,8 +606,13 @@ export default defineComponent({
     const doSend = async (access) => {
       const chatId = store.activeChatId
       try {
-        const r = await chatService.send(chatId, pendingText.value, access?.publish || [])
+        const body = pendingText.value
+        const stream = typing.streamOf(composerRef.value)
+        if (stream) await typing.seal(stream, body)
+        const r = await chatService.send(chatId, body, access?.publish || [], typing.typingOf(composerRef.value))
         if (r.success) {
+          if (stream) typing.retire(stream, null, body)
+          typing.forget(composerRef.value)
           store.clearDraft(chatId)
           items.value.push(r.message)
           myStatus.value = 'ACCEPTED' // a reply is an acceptance
@@ -678,6 +704,7 @@ export default defineComponent({
       entityResults,
       shareOpen,
       pendingText,
+      composerRef,
       activeChat,
       othersOf,
       peerOf,

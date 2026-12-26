@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { useWindowsStore } from './windows'
 import { useNavStore } from './navigation'
+import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 
 // The post maker's in-progress state. Every unposted draft is a tab in the
 // MakerDock; the whole set survives reloads via localStorage so half-written
@@ -44,6 +45,10 @@ const blankDraft = () => ({
   // { kind: 'post'|'comment'|'node', id, hash, route, label } — null for
   // ordinary posts. Persisted so a parked comment tab survives reloads.
   parent: null,
+  // The body field's typing stream id (docs/concepts/typing.md § 9.3): a
+  // draft kept on the device keeps its stream beside it, so a post written
+  // across two page loads is one stream. Null until something is recorded.
+  typingStream: null,
   createdAt: Date.now(),
   updatedAt: Date.now()
 })
@@ -188,6 +193,11 @@ export const useMakerStore = defineStore('maker', {
     removeDraft (id) {
       const i = this.drafts.findIndex(d => d.id === id)
       if (i < 0) return
+      // A draft thrown away drops its typing stream (§ 6.2 rule 5): what
+      // was typed stays in the log, and no save will ever name it. After a
+      // post the stream is already retired and this is a no-op.
+      const stream = this.drafts[i].typingStream
+      if (stream) { try { useTypingRecorder().drop(stream) } catch (_) { /* never in the way */ } }
       this.drafts.splice(i, 1)
       if (this.activeId === id) {
         this.activeId = (this.drafts[i] || this.drafts[i - 1])?.id || null

@@ -300,6 +300,12 @@
                node, as recorded grants — hides itself for non-owners. -->
           <AccessContractPanel :address="node.path" />
 
+          <!-- THE TYPING TRACE (keylogger wave 2): how this node's text was
+               typed, across its versions — verdict, blocks, replay for a
+               reader who may; locked stubs otherwise. Draws nothing for a
+               node with no trace. -->
+          <TypingPanel :key="node.path" :address="node.path" class="side-panel--typing" />
+
           <section class="related-panel side-panel side-panel--related">
             <div class="related-panel__header">
               <q-icon name="dashboard" size="14px" class="q-mr-xs" />
@@ -363,6 +369,7 @@ import PostCommentItem from 'src/components/posts/PostCommentItem.vue'
 import ElementActions from 'src/components/maker/ElementActions.vue'
 import NodeContentViewer from 'src/components/nodes/NodeContentViewer.vue'
 import AccessContractPanel from 'src/components/shared/AccessContractPanel.vue'
+import TypingPanel from 'src/components/typing/TypingPanel.vue'
 import { bodyOf } from 'src/utils/nodeContent'
 import { hashOf } from 'src/utils/kinds'
 import { useStateHolder } from 'src/composables/useStateHolder'
@@ -382,7 +389,7 @@ const TYPE_COLORS = { NOTE: 'primary', FILE: 'teal', URL: 'secondary', REFERENCE
 
 export default defineComponent({
   name: 'NodeDetailPage',
-  components: { LabelSlider, MomentInfo, CommentItem, PostCommentItem, ElementActions, NodeContentViewer, CommentMaker, NodeForkItem, ForkConfirmPanel, BottomSplitter, FileContractBadge, ProvenanceBadge, AccessDeniedBanner, IntegrityBanner, AccessContractPanel },
+  components: { LabelSlider, MomentInfo, CommentItem, PostCommentItem, ElementActions, NodeContentViewer, CommentMaker, NodeForkItem, ForkConfirmPanel, BottomSplitter, FileContractBadge, ProvenanceBadge, AccessDeniedBanner, IntegrityBanner, AccessContractPanel, TypingPanel },
   setup () {
     const route = useRoute()
     const router = useRouter()
@@ -894,6 +901,8 @@ export default defineComponent({
 }
 .side-panel--related  { flex: 2 1 0; }
 .side-panel--versions { flex: 1 1 0; }
+// the typing trace takes what it needs, up to half the column
+.side-panel--typing { flex: 0 1 auto; max-height: 50%; box-shadow: var(--shadow-card); }
 
 @media (max-width: 1023px) {
   .node-grid { grid-template-columns: minmax(0, 1fr); }

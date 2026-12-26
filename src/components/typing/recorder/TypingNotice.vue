@@ -10,7 +10,11 @@
 
        A card above the footer's left end, not a modal: it blocks nothing,
        because nothing is at stake until it is answered. `data-typing="off"`
-       keeps the recorder out of it whatever it comes to hold. -->
+       keeps the recorder out of it whatever it comes to hold.
+
+       Mounted by the header's typing chip (components/typing/stack/
+       TypingStackChip.vue) since 2026-12-26, when the footer chip that
+       mounted it was removed; the chip it names is that one. -->
   <Teleport to="body">
     <div
       v-if="typing.showNotice"
@@ -29,7 +33,7 @@
         trace. Only you can read it, and nothing in it is ever published
         unless you publish it yourself. Passwords, keys, invites and sign-in
         fields are never recorded. You can switch it off or on at any time
-        with the keyboard chip in the footer.
+        with the keyboard chip in the top bar.
         <a class="typing-notice__link" href="/#/privacy" target="_blank" rel="noopener">What is recorded</a>
       </p>
       <p v-if="failed" class="typing-notice__error" role="alert">That did not go through ({{ typing.error }}). Nothing is recorded yet.</p>

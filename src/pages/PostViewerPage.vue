@@ -271,6 +271,12 @@
         ══════════════════════════════════════════════════════════ -->
         <aside class="side-pane">
 
+          <!-- THE TYPING TRACE (keylogger wave 2): the post's address
+               resolves to its CONTENT node on the server, so this is how
+               the body was typed across its versions. Draws nothing for a
+               post with no trace. -->
+          <TypingPanel v-if="skeleton?.path" :key="skeleton.path" :address="skeleton.path" class="side-panel--typing" />
+
           <!-- Versions (content history) — historical CONTENT nodes
                returned by listVersions (oldest-first, head excluded). -->
           <section class="versions-panel side-panel side-panel--versions">
@@ -326,6 +332,7 @@ import { useStateHolder } from 'src/composables/useStateHolder'
 import { hashOf } from 'src/utils/kinds'
 import { parseUnravel } from 'src/utils/threadNav'
 import AccessDeniedBanner from 'src/components/shared/AccessDeniedBanner.vue'
+import TypingPanel from 'src/components/typing/TypingPanel.vue'
 import { lockedInfoFromError } from 'src/utils/access'
 
 const resolveDocHref = (href, fromPath) => {
@@ -349,7 +356,7 @@ const NODE_TYPES_BY_ID = { 1: 'NOTE', 2: 'FILE', 3: 'URL', 4: 'REFERENCE' }
 
 export default defineComponent({
   name: 'PostViewerPage',
-  components: { PostCommentItem, LabelSlider, MomentInfo, CommentMaker, ForkConfirmPanel, BottomSplitter, AddressChain, MarkdownBody, AccessDeniedBanner },
+  components: { PostCommentItem, LabelSlider, MomentInfo, CommentMaker, ForkConfirmPanel, BottomSplitter, AddressChain, MarkdownBody, AccessDeniedBanner, TypingPanel },
   setup () {
     const route = useRoute()
     const router = useRouter()
@@ -1069,6 +1076,8 @@ export default defineComponent({
   overflow: hidden;
 }
 .side-panel--versions { flex: 1 1 0; }
+// the typing trace takes what it needs, up to half the column
+.side-panel--typing { flex: 0 1 auto; max-height: 50%; box-shadow: var(--shadow-card); }
 
 @media (max-width: 1023px) {
   .post-grid {

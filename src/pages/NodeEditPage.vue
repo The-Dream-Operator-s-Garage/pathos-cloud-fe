@@ -30,8 +30,15 @@
         <div v-else>
           <div class="text-hash mono q-mb-md" style="font-size:0.72em; opacity:.4;">{{ node.path }}</div>
 
+          <!-- THE TYPING TRACE (docs/concepts/typing.md § 6.2): this editor
+               edits `node.path`; the save seals its stream on the exact
+               body it sends and names it. -->
           <NoteEditor
+            ref="editorRef"
             v-model="editContent"
+            data-typing-surface="NOTE"
+            data-typing-field="note-body"
+            :data-typing-editing="node.path"
             :show-save="true"
             :saving="saving"
             initial-mode="live"
@@ -51,13 +58,14 @@
 </template>
 
 <script>
-import { defineComponent, ref, computed, onMounted, watch } from 'vue'
+import { defineComponent, ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from 'src/stores/auth'
 import { useNavStore } from 'src/stores/navigation'
 import { nodeService } from 'src/services/node.service'
 import NoteEditor from 'src/components/nodes/NoteEditor.vue'
 import { bodyOf } from 'src/utils/nodeContent'
+import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 
 export default defineComponent({
   name: 'NodeEditPage',
@@ -74,6 +82,12 @@ export default defineComponent({
     const saving = ref(false)
     const saveMsg = ref(null)
     const editContent = ref('')
+    const editorRef = ref(null)
+    const typing = useTypingRecorder()
+    let saved = false
+    // the editor's own root (its `$el` is not it in a dev build)
+    let keptEl = null
+    const editorEl = () => { keptEl = editorRef.value?.typingField?.() || keptEl; return keptEl }
 
     const isOwner = computed(() =>
       !!(node.value && authStore.entityId && node.value.owner_id === authStore.entityId)
@@ -83,8 +97,13 @@ export default defineComponent({
       saving.value = true
       saveMsg.value = null
       try {
-        const result = await nodeService.update(node.value.id, { content })
+        // seal on the exact body that is sent, then name the stream
+        const stream = typing.streamOf(editorEl())
+        if (stream) await typing.seal(stream, content)
+        const result = await nodeService.update(node.value.id, { content, ...typing.saveFields(stream) })
         if (result.success) {
+          if (stream) typing.retire(stream, result.node?.path, content)
+          saved = true
           saveMsg.value = { ok: true, text: 'Saved.' }
           navStore.recordAction('EDIT', {
             targetType: 'node',
@@ -118,10 +137,18 @@ export default defineComponent({
       loading.value = false
     }
 
+    // Leaving without a save is a cancelled edit: the stream is dropped
+    // (its typed block still goes to the log), never named by a save.
+    const dropTyping = () => {
+      const stream = saved ? null : typing.streamOf(editorEl())
+      if (stream) typing.drop(stream)
+    }
+    onBeforeUnmount(dropTyping)
+
     onMounted(loadFromRoute)
     watch(nodeId, loadFromRoute)
 
-    return { nodeId, node, loading, saving, saveMsg, editContent, isOwner, saveNote }
+    return { nodeId, node, loading, saving, saveMsg, editContent, editorRef, isOwner, saveNote }
   }
 })
 </script>

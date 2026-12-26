@@ -25,7 +25,7 @@
 
     <!-- Search box -->
     <q-input
-      v-model="query" :dark="false" outlined dense
+      v-model="query" data-typing-surface="SEARCH" data-typing-field="ref-search" :dark="false" outlined dense
       class="ref-search"
       :placeholder="searchPlaceholder"
       clearable

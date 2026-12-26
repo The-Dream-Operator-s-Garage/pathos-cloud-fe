@@ -115,6 +115,10 @@
           @pins-changed="$emit('pins-changed')"
           @resolved="onResolved"
         />
+        <!-- 2026-12-26: the text's typing trace under its card (keylogger
+             plan G6). Draws nothing when no trace is attached; a reader
+             without the grant gets the locked stubs. -->
+        <TypingPanel v-if="typingAddress" :key="'typ:' + typingAddress" :address="typingAddress" />
       </div>
       <!-- ⭐ 2026-11-06 — THE SKELETON FACE, IN PLACE (user ask: "make sure
            they're displayed inside the side viewer content viewer section. i
@@ -271,6 +275,7 @@ import ForkConfirmPanel from 'src/components/nodes/ForkConfirmPanel.vue'
 import SideReferences from 'src/components/viewer/SideReferences.vue'
 import SideMiniList from 'src/components/viewer/SideMiniList.vue'
 import SideSkeletonFace from 'src/components/viewer/SideSkeletonFace.vue'
+import TypingPanel from 'src/components/typing/TypingPanel.vue'
 import { refService } from 'src/services/ref.service'
 import { skeletonService } from 'src/services/skeleton.service'
 import { nodeService } from 'src/services/node.service'
@@ -316,7 +321,7 @@ const pct = (f) => (Math.round(f * 10000) / 100) + '%'
 
 export default defineComponent({
   name: 'SideElementView',
-  components: { FeedStream, ElementCard, CommentMaker, ForkConfirmPanel, SideReferences, SideMiniList, SideSkeletonFace },
+  components: { FeedStream, ElementCard, CommentMaker, ForkConfirmPanel, SideReferences, SideMiniList, SideSkeletonFace, TypingPanel },
   props: {
     // A feed item (`GET /feed` row) — the element is that POST, drawn as
     // its postcard. Either this or `address`.
@@ -335,6 +340,7 @@ export default defineComponent({
     // follow the chain as comments and forks land here.
     const card = ref(props.item ? { ...props.item } : null)
     const el = ref(null) // { kind, id, hash, address, primary }
+    const typingAddress = computed(() => (/^(nodes|skeletons|posts)\/[0-9a-f]{64}$/.test(el.value?.address || '') ? el.value.address : null))
 
     const resolve = async () => {
       if (props.item) {
@@ -676,6 +682,7 @@ export default defineComponent({
     }
 
     return {
+      typingAddress,
       layoutEl,
       sideEl,
       threadEl,

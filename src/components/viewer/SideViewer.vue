@@ -170,8 +170,19 @@
            the LEFT at full height, the THREAD (comments by default, forks on
            the fork door) over the REFERENCES on the right. Keyed per stop so
            back/forward lands on a fresh face. -->
+      <!-- ⭐ 2026-12-26 — A TYPING TRACE IS A STOP TOO (keylogger wave 2, the
+           header's typing section: an item or a version pressed there opens
+           here). Same address as the text's own card, `section: 'typing'`:
+           the viewer family's TypingSection instead of the card. -->
+      <TypingTraceView
+        v-if="current && current.section === 'typing'"
+        :key="current.key"
+        :address="current.address"
+        :version="current.version || null"
+        :label="current.label || ''"
+      />
       <SideElementView
-        v-if="current && !current.pending"
+        v-else-if="current && !current.pending"
         :key="current.key"
         :item="current.item"
         :address="current.item ? '' : current.address"
@@ -191,6 +202,7 @@ import { defineComponent, ref, computed, watch, onMounted, onBeforeUnmount, onUn
 import { useRouter } from 'vue-router'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import SideElementView from 'src/components/viewer/SideElementView.vue'
+import TypingTraceView from 'src/components/typing/stack/TypingTraceView.vue'
 import SideSearchBoard from 'src/components/viewer/SideSearchBoard.vue'
 import { feedService } from 'src/services/feed.service'
 import { refService } from 'src/services/ref.service'
@@ -211,7 +223,7 @@ let stopSeq = 0
 
 export default defineComponent({
   name: 'SideViewer',
-  components: { FriezeChecker, SideElementView, SideSearchBoard },
+  components: { FriezeChecker, SideElementView, SideSearchBoard, TypingTraceView },
   emits: ['pins-changed'],
   setup () {
     const rootEl = ref(null)
@@ -229,7 +241,18 @@ export default defineComponent({
 
     const push = (stop) => {
       const here = current.value
-      if (here && here.address && here.address === stop.address) {
+      // ⭐ 2026-12-26: a text's typing trace and the text's card share an
+      // address and are two stops (Back goes from one to the other); inside
+      // a trace only the version it lands on moves.
+      const typingHere = !!here && here.section === 'typing'
+      const typingNext = stop.section === 'typing'
+      if (here && here.address && here.address === stop.address && typingHere && typingNext) {
+        if ((stop.version || null) !== (here.version || null)) {
+          stops.value.splice(cursor.value, 1, { ...here, version: stop.version || null, key: 's' + (++stopSeq) })
+        }
+        return
+      }
+      if (here && here.address && here.address === stop.address && typingHere === typingNext) {
         // Same element: only the section moves (a second tally press).
         if (stop.section && stop.section !== here.section) {
           stops.value.splice(cursor.value, 1, { ...here, section: stop.section, key: 's' + (++stopSeq) })
@@ -306,6 +329,13 @@ export default defineComponent({
     const openTarget = async (t) => {
       if (!t) return
       let stop = null
+      // a typing trace (components/typing/stack/typingStack.js
+      // `openTypingTrace`): the text's address, shown as its trace
+      if (t.kind === 'typing' && t.ref) {
+        const address = String(t.ref).replace(/^posts\//, 'skeletons/')
+        land({ item: null, address, kind: address.split('/')[0], label: t.label || 'Typing trace', section: 'typing', version: t.version || null })
+        return
+      }
       if (t.kind === 'post' && t.item) stop = stopOfItem(t.item)
       else if (t.kind === 'node' && t.node) stop = t.node.path ? await stopOfAddress(t.node.path, t.node.title || '') : await stopOfKey('nodes', t.node.id)
       else if (t.kind === 'entity' && t.entity) {
@@ -410,7 +440,8 @@ export default defineComponent({
             address: s.address,
             kind: s.kind || s.address.split('/')[0],
             label: s.label || '',
-            section: s.section === 'forks' ? 'forks' : 'comments',
+            // ('typing' comes back once the nav door keeps it; today it saves it as 'comments' and a trace stop reopens as the text's card)
+            section: s.section === 'forks' || s.section === 'typing' ? s.section : 'comments',
             pending: s.kind === 'posts',
             key: 's' + (++stopSeq)
           }))

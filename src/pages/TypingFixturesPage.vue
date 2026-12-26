@@ -36,7 +36,7 @@
         <span class="typing-fixtures__file mono">{{ c.file }}</span>
       </header>
       <div class="typing-fixtures__well">
-        <TypingSection :data="c.response" :verify="false" :doors="false" @state="c.state = $event" />
+        <TypingSection :data="c.response" :publish="false" :verify="false" :doors="false" @state="c.state = $event" />
         <span v-if="c.state === 'none'" class="typing-fixtures__nothing" data-testid="typing-nothing">(the section draws nothing here)</span>
       </div>
       <!-- what the scrubber must end on, for the witness to read -->

@@ -8,8 +8,9 @@ import { ENTITY_REF } from 'src/utils/typingFields'
 // told (`noticed`), whether its recorder is on and the `state_ref` every
 // block is posted under all come from GET /typing/state at boot and after
 // every identity switch. The recorder itself (composables/
-// useTypingRecorder.js) reads `recording` and `stateRef`; the chip and the
-// notice (components/typing/recorder/) read the rest.
+// useTypingRecorder.js) reads `recording` and `stateRef`; the header's typing
+// chip and its panel (components/typing/stack/) and the first-run notice
+// (components/typing/recorder/) read the rest.
 
 // TYPING_RECORDER is build-time config (quasar.config.js): 'on' or 'off'.
 // A build that does not define it does not record.

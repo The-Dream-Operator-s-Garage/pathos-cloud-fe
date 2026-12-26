@@ -5,7 +5,7 @@
         <div class="row items-center q-mb-md">
           <div class="nasalization text-accent" style="font-size:1.1em;">Nodes</div>
           <q-space />
-          <q-input v-model="search" placeholder="Search content..." dense outlined dark
+          <q-input v-model="search" data-typing-surface="SEARCH" data-typing-field="node-search" placeholder="Search content..." dense outlined dark
             style="width:220px;" clearable>
             <template #prepend><q-icon name="search" /></template>
           </q-input>

@@ -1,5 +1,14 @@
 import { defineStore } from 'pinia'
 import { authService } from 'src/services/auth.service'
+import { useTypingRecorder } from 'src/composables/useTypingRecorder'
+
+// The typing recorder's two hooks (docs/concepts/typing.md § 9.5.7, § 9.6):
+// the open blocks close under the entity that typed them and its queue gets
+// up to three seconds BEFORE the session changes hands. Neither may stop a
+// switch or a logout.
+const typingHook = async (name) => {
+  try { await useTypingRecorder()[name]() } catch (_) { /* never in the way */ }
+}
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
@@ -64,6 +73,7 @@ export const useAuthStore = defineStore('auth', {
     // The API re-issues the JWT; everything downstream (makers, feeds,
     // profile links) reads the new acting identity from this store.
     async switchIdentity (entityId) {
+      await typingHook('beforeIdentityChange')
       const result = await authService.switchIdentity(entityId)
       if (result.success) {
         this.token = result.token
@@ -76,7 +86,10 @@ export const useAuthStore = defineStore('auth', {
     // in a reload, which discards it whole — nulling it first would only
     // re-render the still-mounted shell against a missing user for the
     // moment the revoke takes.
-    logout () {
+    // The recorder goes first: its wait, then the whole typing queue is
+    // deleted (unsent keystrokes do not outlive the session).
+    async logout () {
+      await typingHook('beforeLogout')
       return authService.logout()
     },
 

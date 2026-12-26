@@ -80,6 +80,8 @@
         <input
           :value="d.title"
           class="bug-title"
+          data-typing-surface="FIELD"
+          data-typing-field="bug-title"
           type="text"
           maxlength="140"
           :placeholder="store.kind === 'idea' ? 'Idea — a name for it (optional)' : 'Bug — a name for it (optional)'"
@@ -91,9 +93,11 @@
             ref="noteEl"
             :value="d.body"
             class="bug-note"
+            data-typing-surface="POST"
+            data-typing-field="bug-body"
             :placeholder="META[store.kind].placeholder"
             spellcheck="true"
-            @input="store.patch({ body: $event.target.value })"
+            @input="onNote"
             @keydown="onKeydown"
           />
           <button
@@ -218,6 +222,7 @@ import SlotRefPicker from 'src/components/maker/SlotRefPicker.vue'
 import { useBugsStore, BUG_KINDS, KIND_META } from 'src/stores/bugs'
 import { useWindowsStore } from 'src/stores/windows'
 import { useNavStore } from 'src/stores/navigation'
+import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 import { bugService } from 'src/services/bug.service'
 import { refService } from 'src/services/ref.service'
 import { uploadCapture, stamp, extForMime, stopStream } from 'src/components/capture/captureMedia'
@@ -240,6 +245,21 @@ export default defineComponent({
 
     const d = computed(() => store.draft)
     const noteEl = ref(null)
+    // ── THE TYPING TRACE (docs/concepts/typing.md § 9.3) ─────────
+    // The note is the report's body: its stream id rides the device's
+    // draft, the filing seals it on the exact body it sends and names it.
+    // POST /api/bugs is not one of the contract's attaching saves (§ 6.1 —
+    // the server composes the post around the note), so today the blocks
+    // stay in the writer's log; the field is sent for the day it is.
+    const typing = useTypingRecorder()
+    const onNote = (e) => {
+      const stream = typing.streamOf(e.target)
+      store.patch(stream && stream !== store.draft.typingStream ? { body: e.target.value, typingStream: stream } : { body: e.target.value })
+    }
+    watch(noteEl, (el) => {
+      const kept = store.draft.typingStream
+      if (el && kept && typing.streamOf(el) !== kept) typing.adopt(el, kept)
+    }, { flush: 'post' })
     const pickEl = ref(null)
     const finding = ref(false)
     const filing = ref(false)
@@ -399,10 +419,14 @@ export default defineComponent({
       status.value = null
       const kind = store.kind
       try {
+        const body = d.value.body
+        const stream = typing.streamOf(noteEl.value)
+        if (stream) await typing.seal(stream, body)
         const r = await bugService.file({
           kind,
           title: d.value.title,
-          body: d.value.body,
+          body,
+          ...typing.saveFields(stream),
           screenshots: d.value.shots.filter(s => s.id && !s.error).map(s => s.id),
           refs: d.value.refs.map(({ ref, label }) => ({ ref, label })),
           context: d.value.withContext ? context() : null,
@@ -419,6 +443,8 @@ export default defineComponent({
           })
         } catch (_) { /* a report must never fail because its log did */ }
         for (const s of d.value.shots) if (s.preview) URL.revokeObjectURL(s.preview)
+        if (stream) typing.retire(stream, r.skeleton?.path || null, body)
+        typing.forget(noteEl.value) // the cleared note is new text again
         store.resetDraft()
         finding.value = false
         status.value = r.mail?.ok
@@ -447,6 +473,7 @@ export default defineComponent({
       ROACH,
       isMac,
       noteEl,
+      onNote,
       pickEl,
       finding,
       filing,

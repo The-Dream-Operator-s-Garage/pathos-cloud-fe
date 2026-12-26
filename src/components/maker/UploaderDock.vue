@@ -148,14 +148,20 @@
                    outlined one). The box pads its foot so the last line is
                    never under them. -->
               <div class="note-well">
+              <!-- THE TYPING TRACE (docs/concepts/typing.md § 9.3): one box
+                   element per tab (`:key`), so each tab's note is its own
+                   field and stream; the id rides the tab's draft. -->
               <textarea
                 v-show="!notePreview"
+                :key="upload.id"
                 ref="noteBox"
                 class="note-box"
                 :class="{ 'is-over': noteDragOver }"
+                data-typing-surface="NOTE"
+                data-typing-field="note-body"
                 :value="upload.noteText"
                 placeholder="Write a note — it uploads as a markdown file. Paste a link or an image/file and it lands here as a pill."
-                @input="patch({ noteText: $event.target.value })"
+                @input="onNoteInput"
                 @paste="onNotePaste"
               ></textarea>
               <div v-show="notePreview" class="note-preview">
@@ -306,6 +312,7 @@ import { useWindowsStore } from 'src/stores/windows'
 import { useNavStore } from 'src/stores/navigation'
 import { uploadCodeFor } from 'src/utils/navActions'
 import { nodeService } from 'src/services/node.service'
+import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 import { labelService } from 'src/services/label.service'
 import { formatBytes } from 'src/utils/nodeContent'
 import { extractPathosRefs } from 'src/utils/pathosRefs'
@@ -510,6 +517,17 @@ export default defineComponent({
     const noteDragOver = ref(false)
     const noteUploading = ref(0)
     const noteBox = ref(null)
+    // ── THE TYPING TRACE ─────────────────────────────────────────
+    const typing = useTypingRecorder()
+    const onNoteInput = (e) => {
+      const stream = typing.streamOf(e.target)
+      patch(stream && stream !== upload.value?.typingStream ? { noteText: e.target.value, typingStream: stream } : { noteText: e.target.value })
+    }
+    // a remounted box (a reload, a tab switch) asks for its stream back
+    watch(noteBox, (el) => {
+      const kept = upload.value?.typingStream
+      if (el && kept && typing.streamOf(el) !== kept) typing.adopt(el, kept)
+    }, { flush: 'post' })
     let noteSeq = 0
 
     // A parked preview is per-look, not per-draft: switching tabs lands on
@@ -691,10 +709,21 @@ export default defineComponent({
           display: r.display === 'embed' ? 'mini' : r.display
         })
       }
+      // The note's typing goes WITH it: the draft takes the stream id (its
+      // editor asks the recorder for the stream; a save names it either
+      // way), the tab lets go of it WITHOUT dropping it, and the emptied
+      // box starts over once the editor has had its chance.
+      const boxEl = noteBox.value
+      const stream = typing.streamOf(boxEl) || u.typingStream || null
+      if (stream) {
+        store.patchUpload(u.id, { typingStream: null })
+        setTimeout(() => { if (typing.streamOf(boxEl) === stream) typing.forget(boxEl) }, 1500)
+      }
       const maker = useMakerStore()
       maker.load()
       const d = maker.addDraft()
       maker.patchDraft(d.id, {
+        typingStream: stream,
         content: body,
         authorEntityId: u.authorEntityId,
         labelIds: [...u.labelIds],
@@ -781,11 +810,24 @@ export default defineComponent({
         const files = kind === 'note'
           ? [new File([new Blob([u.noteText], { type: 'text/markdown' })], noteFilename(u.noteText), { type: 'text/markdown' })]
           : u.staged
+        // THE TYPING TRACE: the note is the ONE text file of its upload —
+        // its stream is sealed on the exact text the file holds and named
+        // in the multipart's `typing` field (§ 6.1).
+        const noteBody = kind === 'note' ? u.noteText : null
+        const stream = kind === 'note' ? (typing.streamOf(noteBox.value) || u.typingStream || null) : null
+        if (stream) await typing.seal(stream, noteBody)
         const fd = new FormData()
         for (const f of files) fd.append('files', f, f.name)
         if (u.authorEntityId) fd.append('authorEntityId', u.authorEntityId)
         fd.append('labelIds', JSON.stringify(u.labelIds))
+        if (stream) fd.append('typing', JSON.stringify({ stream }))
         const r = await nodeService.upload(fd)
+        if (stream && r.success && r.nodes?.length) {
+          typing.retire(stream, r.nodes[0].path, noteBody)
+          // the box is cleared below: new text again, not an edit of the upload
+          if (String(upload.value?.id) === String(id)) typing.forget(noteBox.value)
+          store.patchUpload(id, { typingStream: null })
+        }
         const errors = r.errors || []
         if (r.success && r.nodes?.length && r.labeling) trackSuggest(r.nodes, kind === 'note' ? 'notes' : 'upload_file')
         if (r.success && r.nodes?.length) {
@@ -857,6 +899,7 @@ export default defineComponent({
       noteDragOver,
       noteUploading,
       noteBox,
+      onNoteInput,
       onNotePaste,
       onNoteDrop,
       toPost,

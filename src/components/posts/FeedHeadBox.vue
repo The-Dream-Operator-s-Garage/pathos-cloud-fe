@@ -309,6 +309,8 @@
               ref="askInput"
               v-model="draft"
               class="feed-head__chat-input"
+              data-typing-surface="SEARCH"
+              data-typing-field="feed-lens"
               rows="1"
               :disabled="!enabled || thinking"
               :placeholder="thinking ? 'Talavero is thinking…' : 'Filter by…'"
@@ -418,6 +420,7 @@
 
 <script>
 import { defineComponent, ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import FriezeBarVertical from 'src/components/layout/FriezeBarVertical.vue'
@@ -779,7 +782,18 @@ export default defineComponent({
         if (showStanding.value) beginEdit()
         return
       }
-      emit('ask', text)
+      // THE TYPING TRACE (docs/concepts/typing.md § 9.3): the ask sends the
+      // TRIMMED text, so the field's stream is sealed on that exact string
+      // (the closing splice and the block's close are synchronous; the
+      // send does not wait for the door). A SEARCH stream binds to nothing:
+      // it is retired, and the cleared field is new text again. The stream
+      // id rides the event for the host's send call.
+      const typing = useTypingRecorder()
+      const stream = typing.streamOf(askInput.value)
+      if (stream) typing.seal(stream, text)
+      emit('ask', text, typing.saveFields(stream))
+      if (stream) typing.retire(stream, null, text)
+      typing.forget(askInput.value)
       draft.value = ''
     }
 

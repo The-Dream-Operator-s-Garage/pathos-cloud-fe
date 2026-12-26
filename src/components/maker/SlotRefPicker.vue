@@ -23,7 +23,7 @@
     </div>
 
     <q-input
-      v-model="query" :dark="false" outlined dense
+      v-model="query" data-typing-surface="SEARCH" data-typing-field="ref-search" :dark="false" outlined dense
       class="slot-picker__search"
       :placeholder="`Search ${kindLabel} by title or hash…`"
       clearable

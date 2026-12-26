@@ -83,7 +83,7 @@
               <input
                 :value="local.cells[c.i]"
                 type="text"
-                class="draft-grid__input mono"
+                class="draft-grid__input mono" data-typing-surface="FIELD" :data-typing-field="local.keys[c.i] && !/^keys?$/i.test(local.keys[c.i].name) ? 'slot-' + local.keys[c.i].name : 'slot-field'"
                 :placeholder="local.keys[c.i] ? local.keys[c.i].name.toLowerCase() : 'content'"
                 @input="setCell(c.i, $event.target.value)"
                 @click.stop

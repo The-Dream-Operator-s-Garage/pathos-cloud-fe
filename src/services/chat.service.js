@@ -30,8 +30,11 @@ export const chatService = {
   },
 
   // Send; `shareRefs` = refs the sender shares with the conversation.
-  async send (chatId, content, shareRefs = []) {
-    const { data } = await api.post(`/chats/${chatId}/messages`, { content, shareRefs })
+  // `typing` ({ stream }) names the composer's typing stream; the door takes
+  // the field and binds nothing — chat typing stays in the sender's log
+  // (docs/concepts/typing.md § 6.1).
+  async send (chatId, content, shareRefs = [], typing = null) {
+    const { data } = await api.post(`/chats/${chatId}/messages`, { content, shareRefs, ...(typing?.stream ? { typing: { stream: typing.stream } } : {}) })
     return data
   },
 

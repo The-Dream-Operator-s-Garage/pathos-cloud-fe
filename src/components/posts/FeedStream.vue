@@ -135,7 +135,7 @@
           <div class="feed-stream__label-row">
             <q-icon name="label" size="13px" class="feed-stream__label-row-mark" aria-hidden="true" />
             <input
-              v-model="labelQuery"
+              v-model="labelQuery" data-typing-surface="SEARCH" data-typing-field="label-filter"
               type="text"
               class="feed-stream__label-input"
               placeholder="Label…"
@@ -405,7 +405,7 @@
               <div class="feed-stream__who-menu">
                 <input
                   ref="whoInput"
-                  v-model="whoQuery"
+                  v-model="whoQuery" data-typing-surface="SEARCH" data-typing-field="entity-search"
                   type="text"
                   class="feed-stream__who-input"
                   placeholder="Search an identity…"
@@ -2620,14 +2620,14 @@ export default defineComponent({
     // The ask: find-or-create the pair chat, send, and wait for the event.
     // The consent-gate refusals are CAUGHT and read back as lines — 40311
     // is "your opener is still waiting", 40312 "you declined the chat".
-    const onAsk = async (text) => {
+    const onAsk = async (text, extra = {}) => {
       if (!seat.value?.id) return
       try {
         if (!lensChatId.value) {
           const r = await chatService.open([seat.value.id])
           lensChatId.value = r.chat.id
         }
-        await chatService.send(lensChatId.value, text)
+        await chatService.send(lensChatId.value, text, [], extra.typing)
         thinking.value = true
         clearTimeout(thinkTimer)
         thinkTimer = setTimeout(() => {

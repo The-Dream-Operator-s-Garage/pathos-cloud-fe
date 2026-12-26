@@ -153,8 +153,9 @@
 </template>
 
 <script>
-import { defineComponent, ref, computed, watch, nextTick, onMounted } from 'vue'
+import { defineComponent, ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
+import { registerTypingAdapter } from 'src/composables/useTypingRecorder'
 import { splitBlocks, joinBlocks, isHiddenBlock, defsOf, locateOffset, offsetOf } from 'src/utils/markdownBlocks'
 
 // The reader's standing layout — one key for every NoteEditor on the
@@ -226,7 +227,23 @@ export default defineComponent({
     // swallow the defs into the code.
     const renderText = (b) => (defsText.value && b.type !== 'code') ? b.text + '\n\n' + defsText.value : b.text
 
-    const emitUp = () => { dirty.value = true; emit('update:modelValue', localValue.value) }
+    // THE TYPING ADAPTER (docs/concepts/typing.md § 9.4): the editor is ONE
+    // field to the recorder, whichever layout is up, and its text is the
+    // source string — never the open block's own textarea. Registered on the
+    // root (every input of the editor happens inside it); `changed()` after
+    // each model change makes each splice exact, and files a format button's
+    // edit as a programmatic one at once. The host names the surface, the
+    // field and the version being edited with data-typing-* on this root
+    // (attrs fall through) and reads the stream with
+    // `streamOf(editorRef.value.typingField())`.
+    let typingAdapter = null
+    const emitUp = () => {
+      dirty.value = true
+      // the recorder first: the host's handler can then read the field's
+      // stream id from its very first keystroke
+      typingAdapter?.changed()
+      emit('update:modelValue', localValue.value)
+    }
     const syncFromBlocks = () => { localValue.value = joinBlocks(blocks.value) }
 
     // An external value — the host swapped a ⟪skeleton⟫ token for its chip,
@@ -321,6 +338,16 @@ export default defineComponent({
     const onFieldInput = (e) => {
       const b = blocks.value[active.value]
       if (!b) return
+      if (b.fresh && typingAdapter) {
+        // THE TYPING TRACE (docs/concepts/typing.md § 2.3): a fresh block's
+        // first keystroke also makes the editor write the blank line above
+        // it. The recorder is shown the keystroke ALONE first (it carries
+        // the keystroke's cause), then the separator, which it files as the
+        // program's (`x`) — never as typed. The host sees one update.
+        b.text = e.target.value
+        syncFromBlocks()
+        typingAdapter.changed()
+      }
       settle(active.value)
       b.text = e.target.value
       grow(e.target)
@@ -506,7 +533,11 @@ export default defineComponent({
     // An empty document opens its first block at once (unfocused — the
     // field must not take the focus from the title above it), so the live
     // layout's empty state is the same placeholder box the raw one shows.
-    onMounted(() => { if (layout.value === 'live' && !blocks.value.length) openTail(false) })
+    onMounted(() => {
+      typingAdapter = registerTypingAdapter(root.value, { read: () => localValue.value })
+      if (layout.value === 'live' && !blocks.value.length) openTail(false)
+    })
+    onBeforeUnmount(() => { typingAdapter?.unregister(); typingAdapter = null })
 
     // ── COUNTS + SAVE ─────────────────────────────────────────────────────
     const wordCount = computed(() => {
@@ -586,8 +617,15 @@ export default defineComponent({
       return { value: v.slice(0, s) + text + v.slice(e), start: c, end: c }
     })
 
+    // The element the recorder knows this editor by, for the host's save
+    // path: `typing.streamOf(editorRef.value.typingField())`. NOT `$el` —
+    // the template opens with a comment, which a dev build keeps, so the
+    // component's `$el` there is a fragment anchor, not this root.
+    const typingField = () => root.value
+
     return {
       root,
+      typingField,
       textareaRef,
       localValue,
       layout,

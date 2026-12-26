@@ -202,6 +202,11 @@ export function openInSideViewer (target) {
   // so spend the arm — a later, unrelated spawn must not be diverted.
   _sideArmedAt = 0
   if (_sideSink) { _sideSink.open(target); return }
+  // ⭐ 2026-12-26: a typing trace (`{ kind: 'typing', ref, version, label }`,
+  // the header's typing section) is a face of the SIDE viewer only. Where
+  // none is mounted it opens the text itself as a window, whose own TYPING
+  // section carries the trace.
+  if (target.kind === 'typing') target = { kind: 'ref', ref: String(target.ref).replace(/^posts\//, 'skeletons/') }
   useFlyoutViewersStore().spawn(target, { flyout: true })
 }
 

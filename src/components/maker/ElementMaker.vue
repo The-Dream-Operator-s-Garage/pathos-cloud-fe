@@ -36,7 +36,7 @@
             :readonly="mode === 'fork'"
             :rules="[v => !!v?.trim() || 'Required']" />
           <q-input v-if="mode === 'make'"
-            v-model="parentSearch" label="Parent label (optional)" :dark="false" outlined dense
+            v-model="parentSearch" data-typing-surface="SEARCH" data-typing-field="label-filter" label="Parent label (optional)" :dark="false" outlined dense
             placeholder="Search for parent…" @update:model-value="searchParents" clearable>
             <template #append><q-icon name="search" /></template>
           </q-input>
@@ -57,27 +57,41 @@
         <template v-else-if="targetType === 'node'">
           <q-select v-model="form.typeId" :options="nodeTypeOptions" label="Type"
             :dark="false" outlined dense emit-value map-options :disable="mode !== 'make'" />
+          <!-- THE TYPING TRACE (docs/concepts/typing.md § 6.2): the body is
+               the field of an edit of `editingRef`; it stays read-only until
+               that ref is known, so no keystroke is typed against nothing. -->
           <NoteEditor v-if="form.typeId === 1"
+            ref="bodyRef"
             v-model="form.content" :show-save="false" initial-mode="live" height="280px"
-            :readonly="mode === 'fork'" />
-          <q-input v-else v-model="form.content"
+            data-typing-surface="NOTE" data-typing-field="note-body"
+            :data-typing-editing="editingRef || null"
+            :readonly="mode === 'fork' || !typingReady" />
+          <q-input v-else ref="bodyRef" v-model="form.content"
+            data-typing-surface="NOTE" data-typing-field="note-body"
+            :data-typing-editing="editingRef || null"
             :label="nodeContentLabel" :dark="false" outlined dense autogrow
-            :readonly="mode === 'fork'" />
+            :readonly="mode === 'fork' || !typingReady" />
         </template>
 
         <!-- POST: title + typeId picker + content -->
         <template v-else-if="targetType === 'post'">
           <q-input v-model="form.title" label="Title (optional)" :dark="false" outlined dense
+            data-typing-surface="FIELD" data-typing-field="post-title"
             :readonly="mode === 'fork'" />
           <q-select v-if="mode === 'make'"
             v-model="form.typeId" :options="nodeTypeOptions" label="Type"
             :dark="false" outlined dense emit-value map-options />
           <NoteEditor v-if="form.typeId === 1"
+            ref="bodyRef"
             v-model="form.content" :show-save="false" initial-mode="live" height="320px"
-            :readonly="mode === 'fork'" />
-          <q-input v-else v-model="form.content"
+            data-typing-surface="POST" data-typing-field="post-body"
+            :data-typing-editing="editingRef || null"
+            :readonly="mode === 'fork' || !typingReady" />
+          <q-input v-else ref="bodyRef" v-model="form.content"
+            data-typing-surface="POST" data-typing-field="post-body"
+            :data-typing-editing="editingRef || null"
             :label="nodeContentLabel" :dark="false" outlined dense autogrow
-            :readonly="mode === 'fork'" />
+            :readonly="mode === 'fork' || !typingReady" />
         </template>
 
         <!-- SKELETON: name (v1 minimal) -->
@@ -135,12 +149,13 @@
 </template>
 
 <script>
-import { defineComponent, ref, reactive, computed, onMounted, watch } from 'vue'
+import { defineComponent, ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import MakerHeader from './MakerHeader.vue'
 import NoteEditor from 'src/components/nodes/NoteEditor.vue'
 import { labelService } from 'src/services/label.service'
 import { nodeService } from 'src/services/node.service'
 import { postService } from 'src/services/post.service'
+import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 
 const TYPE_TO_LABEL_NAME = { 1: 'NOTE', 2: 'FILE', 3: 'LINK', 4: 'LINK' }
 const NODE_TYPE_OPTIONS = [
@@ -276,7 +291,42 @@ export default defineComponent({
       parentSearch.value = l.name
     }
 
+    // ── THE TYPING TRACE (docs/concepts/typing.md § 6.2, § 9.3) ──
+    // Edit mode types against the version being edited: `editingRef` is the
+    // node's own address, or for a post its CONTENT node's. The drafts are
+    // auto-saved (they bind nothing); the PROMOTE is the save: it seals the
+    // body's stream on the draft it publishes and names it.
+    const typing = useTypingRecorder()
+    const isContentEdit = props.mode === 'edit' && (props.targetType === 'node' || props.targetType === 'post')
+    const bodyRef = ref(null)
+    const editingRef = ref(null)
+    const typingReady = ref(!isContentEdit)
+    let keptBodyEl = null
+    // the editor's own root (a NoteEditor's `$el` is not it in a dev build)
+    const bodyEl = () => {
+      const c = bodyRef.value
+      keptBodyEl = c?.typingField?.() || c?.nativeEl || c?.$el || keptBodyEl
+      return keptBodyEl
+    }
+    const loadEditingRef = async () => {
+      try {
+        if (props.targetType === 'node') {
+          const r = await nodeService.get(props.sourceId)
+          editingRef.value = r?.node?.path || null
+        } else {
+          const r = await postService.get(props.sourceId)
+          editingRef.value = r?.post?.node?.path || null
+        }
+      } catch (_) { /* unknown: the edit then reads untraced, never wrong */ }
+    }
+    // the draft the server holds is behind the field (a debounce is pending)
+    let draftDirty = false
+    const draftPayload = () => (props.targetType === 'node'
+      ? { content: form.content, typeId: form.typeId }
+      : { content: form.content })
+
     onMounted(async () => {
+      if (isContentEdit) await loadEditingRef()
       try {
         const r = await labelService.listLeaves()
         if (r.success) allLeaves.value = r.leaves
@@ -295,6 +345,22 @@ export default defineComponent({
           }
         } catch (_) { /* no draft */ }
       }
+      typingReady.value = true
+    })
+
+    // Closing the dialog without a promote: the open block is posted and the
+    // stream let go (the next sitting chains to it by hash, § 6.2 rule 3),
+    // and a draft still waiting on its debounce is saved so that sitting
+    // starts from the text this one ended on.
+    onBeforeUnmount(() => {
+      if (!isContentEdit) return
+      const stream = typing.streamOf(bodyEl())
+      if (stream) typing.drop(stream)
+      if (draftDirty && props.sourceId) {
+        draftDirty = false
+        const svc = props.targetType === 'node' ? nodeService : postService
+        svc.saveDraft(props.sourceId, draftPayload()).catch(() => {})
+      }
     })
 
     // ── Auto-save for edit mode (debounced) ──
@@ -306,10 +372,8 @@ export default defineComponent({
       errorMsg.value = ''
       try {
         const svc = props.targetType === 'node' ? nodeService : postService
-        const payload = props.targetType === 'node'
-          ? { content: form.content, typeId: form.typeId }
-          : { content: form.content }
-        const r = await svc.saveDraft(props.sourceId, payload)
+        draftDirty = false
+        const r = await svc.saveDraft(props.sourceId, draftPayload())
         if (r.success) {
           hasDraft.value = true
           lastSavedAt.value = new Date()
@@ -323,6 +387,8 @@ export default defineComponent({
 
     watch(() => form.content, () => {
       if (props.mode === 'edit' && (props.targetType === 'node' || props.targetType === 'post')) {
+        if (!typingReady.value) return // the stored draft being loaded, not an edit
+        draftDirty = true
         autoSave()
       }
     })
@@ -349,6 +415,10 @@ export default defineComponent({
       draftBusy.value = true
       try {
         const svc = props.targetType === 'node' ? nodeService : postService
+        // a discarded edit binds nothing: its stream is dropped (§ 6.2 rule 5)
+        const stream = typing.streamOf(bodyEl())
+        if (stream) typing.drop(stream)
+        draftDirty = false
         await svc.discardDraft(props.sourceId)
         hasDraft.value = false
         form.content = props.sourceContent || ''
@@ -367,9 +437,21 @@ export default defineComponent({
       errorMsg.value = ''
       try {
         const svc = props.targetType === 'node' ? nodeService : postService
-        const r = await svc.promote(props.sourceId)
+        // The promote publishes the server's draft: make that draft the text
+        // the field holds now (a debounced auto-save may still be waiting),
+        // then seal the stream on that exact string and name it.
+        const body = form.content
+        const stream = typing.streamOf(bodyEl())
+        if (draftDirty || stream) {
+          draftDirty = false
+          const d = await svc.saveDraft(props.sourceId, draftPayload())
+          if (!d.success) { errorMsg.value = d.error?.message || 'Auto-save failed'; return }
+        }
+        if (stream) await typing.seal(stream, body)
+        const r = await svc.promote(props.sourceId, typing.saveFields(stream))
         if (r.success) {
           const promoted = props.targetType === 'node' ? (r.promoted || r.node) : r.skeleton
+          if (stream) typing.retire(stream, (r.promoted || r.node || r.contentNode)?.path || null, body)
           successMsg.value = 'Promoted to current version'
           emit('updated', promoted)
           setTimeout(() => emit('close'), 900)
@@ -470,6 +552,9 @@ export default defineComponent({
 
     return {
       form,
+      bodyRef,
+      editingRef,
+      typingReady,
       loading,
       draftBusy,
       errorMsg,

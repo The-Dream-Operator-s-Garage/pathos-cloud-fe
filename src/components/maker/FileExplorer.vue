@@ -28,7 +28,7 @@
 
     <!-- ── Search by name ──────────────────────────────────── -->
     <q-input
-      v-model="query" :dark="false" outlined dense
+      v-model="query" data-typing-surface="SEARCH" data-typing-field="file-search" :dark="false" outlined dense
       class="file-explorer__search"
       placeholder="Search files by name…"
       clearable

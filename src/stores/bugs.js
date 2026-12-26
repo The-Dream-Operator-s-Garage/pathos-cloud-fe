@@ -55,6 +55,9 @@ export const bugLabel = (store) => {
 }
 
 const blankDraft = () => ({
+  // the note field's typing stream id, kept beside the device's draft
+  // (docs/concepts/typing.md § 9.3) — null until something is recorded
+  typingStream: null,
   title: '',
   body: '',
   // [{ ref: 'kind/hash', kind, label }]

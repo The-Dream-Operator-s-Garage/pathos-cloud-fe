@@ -1,0 +1,92 @@
+<template>
+  <!-- TYPING BOUND TO NOTHING (keylogger wave 2, F4; plan § 4.2): the blocks
+       that produced no node (a search box, a chat line, an abandoned draft),
+       one row per surface and field:
+         ▸ │ 🏷 SEARCH │ feed-head │ ⌨ 12 blocks │ 🕓 4m ago
+       The row unfolds its blocks (GET /api/typing/blocks?unbound=1&surface=),
+       newest first; a block opens that TYPING_BLOCK in the side viewer. -->
+  <div class="typing-item typing-item--unbound" data-testid="typing-unbound" :data-surface="group.surface" :data-field="group.field || ''" :class="{ 'is-open': open }">
+    <div class="typing-row">
+      <button
+        type="button"
+        class="typing-row__caret"
+        :aria-expanded="open ? 'true' : 'false'"
+        :aria-label="open ? 'Hide its blocks' : 'Show its blocks'"
+        @click="toggle"
+      >
+        <q-icon :name="open ? 'expand_more' : 'chevron_right'" size="14px" />
+      </button>
+      <button type="button" class="typing-row__body" :title="open ? 'Hide its blocks' : 'Show its blocks'" @click="toggle">
+        <MicroChip kind="labels" dense :display="group.surface" :full-address="`typed on the ${group.surface} surface`" :verify="false" :expand="false" />
+        <span v-if="group.field" class="typing-pill is-ord mono" :title="`field ${group.field}`">{{ group.field }}</span>
+        <MicroChip kind="skeletons" icon="keyboard" dense :display="countWords" :verify="false" :expand="false" />
+        <MicroChip v-if="ago" kind="moments" dense :display="ago" :full-address="`last typed ${group.last}`" :verify="false" :expand="false" />
+      </button>
+    </div>
+
+    <div v-if="open" class="typing-item__sub">
+      <span v-if="state === 'loading'" class="typing-pill is-quiet"><q-spinner-dots size="12px" /></span>
+      <span v-else-if="state === 'error'" class="typing-pill is-quiet">
+        <q-icon name="cloud_off" size="10px" />its blocks could not be read
+        <button type="button" class="typing-pill__act" @click="load">retry</button>
+      </span>
+      <div class="typing-ver__blocks">
+        <TypingBlockRow v-for="b in blocks" :key="b.ref || b.id" :block="b" @opened="$emit('opened')" />
+        <span v-if="state === 'ok' && !blocks.length" class="typing-pill is-quiet"><q-icon name="keyboard_hide" size="10px" />none in the newest {{ seen }}</span>
+        <span v-if="more" class="typing-pill is-quiet" :title="`${more} older blocks of this surface are not listed here`">{{ more }} older</span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import { defineComponent, ref, computed } from 'vue'
+import MicroChip from 'src/components/shared/MicroChip.vue'
+import TypingBlockRow from './TypingBlockRow.vue'
+import { timeAgo } from 'src/utils/time'
+import { plural } from 'src/utils/typingView'
+import { fetchBlocks } from './typingStack'
+
+const PAGE = 50
+
+export default defineComponent({
+  name: 'TypingUnboundRow',
+  components: { MicroChip, TypingBlockRow },
+  props: {
+    // `{ surface, field, blocks, last }` (typingStack.js `normalizeUnbound`).
+    group: { type: Object, required: true }
+  },
+  emits: ['opened'],
+  setup (props) {
+    const open = ref(false)
+    const state = ref('idle')
+    const blocks = ref([])
+    const seen = ref(0)
+    const total = ref(0)
+
+    const countWords = computed(() => plural(props.group.blocks, 'block'))
+    const ago = computed(() => (props.group.last ? timeAgo(props.group.last) : ''))
+
+    const load = async () => {
+      state.value = 'loading'
+      try {
+        // the door filters by surface; the field is told apart here
+        const r = await fetchBlocks({ unbound: 1, surface: props.group.surface, limit: PAGE, offset: 0 })
+        seen.value = r.items.length
+        total.value = r.total
+        blocks.value = r.items.filter((b) => (b.field || null) === (props.group.field || null))
+        state.value = 'ok'
+      } catch (_) {
+        state.value = 'error'
+      }
+    }
+    const toggle = () => {
+      open.value = !open.value
+      if (open.value && (state.value === 'idle' || state.value === 'error')) load()
+    }
+    const more = computed(() => (state.value === 'ok' && total.value > seen.value ? total.value - seen.value : 0))
+
+    return { open, state, blocks, seen, more, countWords, ago, load, toggle }
+  }
+})
+</script>
