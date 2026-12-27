@@ -1594,3 +1594,17 @@ C2 and C4.
 | Windows (`shared/ElementFlyout.vue`) | `window`, `window.bar`, `window.close`, `window.minimize`, `window.maximize`, `window.layout`, `window.swap`, `window.foot`, `window.page`, `window.share`, `window.copy-path`, `window.pin`, `window.trash`, `window.skeleton.comment`, `window.skeleton.fork`, `window.skeleton.share`, `window.skeleton.seal`, `window.versions`, `window.versions.open`, `window.vote.up`, `window.vote.down` |
 | Stack panel | `stack`, `stack.parked`, `stack.head`, `stack.open-skeleton`, `stack.maximize`, `stack.foot`, `stack.history` |
 | Auth form (T4) | `auth.form`, `auth.banner`, `auth.banner.invite`, `auth.banner.google`, `auth.notice`, `auth.error`, `auth.google`, `auth.enter.username`, `auth.enter.password`, `auth.enter.submit`, `auth.recover.open`, `auth.recover.secret`, `auth.recover.username`, `auth.recover.password`, `auth.recover.submit`, `auth.recover.back`, `auth.join.secret`, `auth.join.username`, `auth.join.password`, `auth.join.submit` |
+
+## The observability table cell (2026-12-27, free trial T7)
+
+`dashboard/ObsTableCard.vue`, mounted by `DashboardSlot.vue` for a virtual cell named `obs-table:skeletons/<64 hex>`. Contract: `docs/concepts/observability.md` § Tables. Brief (specs/styling.md): a tool, brown through SkeletonTable's `--skel-table-*` dials (the session card's skin), a board cell, flush and square in its slot, no frieze, no new token.
+
+- **Head:** the table's title, the days it reads, the table's own chip (only when `table.can_write`: it opens the OBS_TABLE skeleton, whose slots are the spec), and refresh.
+- **Body:** `markdown` through `MarkdownBody` with `ref-display="micro"`; `[[pathos:…]]` cells are chips held to 24ch, a locked ref is a locked chip. The header row is sticky.
+- **The screen heatmap** (`shape: grid`) is drawn from `grid.lines` as 14 rows of 24 fixed cells (17 × 14 px) in the mono face under a column ruler, with the scale and the total under it. It is not a `<pre>`: Space Mono has no shade glyphs, a fallback font draws them at another advance, and a text block lost its columns.
+- **Foot:** `table.note` and when the window was last rolled up.
+- **Calm answers:** `problem` (the reason, and "correct the slot" when the door is there); 403 / 40311 (switch into the Garage admin mask); any other 403 (not shared with this identity); 404 (observability off, or not a table); no answer. Refresh stays offered in each.
+- `services/obs.service.js` `table(address)` resolves the address to its id once (`GET /refs/summary`) and reads `GET /obs/table/:id`.
+- Ids: `obs.table`, `obs.table.refresh`, `obs.table.edit`. Test ids: `obs-table` (with `data-state`), `obs-table-title`, `-grid`, `-note`, `-problem`, `-refused`, `-refresh`, `-edit`.
+- Reaching the board: a mask's own board list does not hold a shared board, so open DOG · Observability by its address (the side viewer's search box, or a chip). allegue's root session cannot read it (seat-strict): he wears the Garage admin mask.
+- Witness: `flow-obs-table.mjs` (25 laws; GETs only).

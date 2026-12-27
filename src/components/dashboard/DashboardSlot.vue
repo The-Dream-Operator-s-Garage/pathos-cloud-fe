@@ -65,6 +65,12 @@
       <SessionActivityCard />
     </div>
 
+    <!-- A table of the observability board: `obs-table:<address>` (free
+         trial T7). The address after the colon is the OBS_TABLE instance. -->
+    <div v-else-if="obsTable" class="dash-slot__body">
+      <ObsTableCard :address="obsTable" />
+    </div>
+
     <div v-else-if="node.leaf && asPill" class="dash-slot__pill">
       <RefMicro :address="node.leaf" />
     </div>
@@ -89,6 +95,7 @@
 import { defineComponent, defineAsyncComponent, ref, computed, inject, onMounted, onBeforeUnmount } from 'vue'
 import RefMicro from 'src/components/shared/RefMicro.vue'
 import SessionActivityCard from './SessionActivityCard.vue'
+import ObsTableCard from './ObsTableCard.vue'
 import SlotPicker, { canonicalRef } from './SlotPicker.vue'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { useRenderBudget, budgetExhausted } from 'src/composables/useRenderDepth'
@@ -106,6 +113,7 @@ export default defineComponent({
     ElementMini: defineAsyncComponent(() => import('src/components/shared/ElementMini.vue')),
     RefMicro,
     SessionActivityCard,
+    ObsTableCard,
     SlotPicker
   },
   props: {
@@ -122,6 +130,11 @@ export default defineComponent({
     const host = inject(DASHBOARD_HOST, null)
 
     const isEmpty = computed(() => !props.node.leaf && !props.node.virtual)
+    // `obs-table:skeletons/<hash>` → the table's address (else '').
+    const obsTable = computed(() => {
+      const m = /^obs-table:(skeletons\/[0-9a-f]{64})$/.exec(String(props.node.virtual || ''))
+      return m ? m[1] : ''
+    })
     const slotKind = computed(() => (props.node.slot ? (host?.slotKinds?.value?.[props.node.slot] || '') : ''))
     const slotTitle = computed(() => (props.node.slot
       ? `template slot ${props.node.slot}${slotKind.value ? ' — takes ' + slotKind.value : ''}`
@@ -177,7 +190,7 @@ export default defineComponent({
     const flyouts = useFlyoutViewersStore()
     const openWindow = () => { if (props.node.leaf) flyouts.spawnRef(props.node.leaf) }
 
-    return { rootEl, dragOver, isEmpty, slotKind, slotTitle, exclude, asPill, slotStyle, onDragOver, onDrop, openWindow }
+    return { rootEl, dragOver, isEmpty, obsTable, slotKind, slotTitle, exclude, asPill, slotStyle, onDragOver, onDrop, openWindow }
   }
 })
 </script>
