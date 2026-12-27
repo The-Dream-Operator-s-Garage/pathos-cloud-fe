@@ -58,16 +58,25 @@ export default defineComponent({
     const route = useRoute()
     // `/#/auth?trial=full` (free trial T6): the visitor could not be seated
     // as a guest. The form says so, calmly, above its two doors.
-    const reason = computed(() => (route.query.trial === 'full' ? 'full' : ''))
+    // `?trial=google` (T12): a guest kept with Google whose session ran out.
+    const reason = computed(() => (route.query.trial === 'full' ? 'full' : route.query.trial === 'google' ? 'google' : ''))
     // A Google ticket REPLACES the entry (the ticket must not stay in the
     // history); the three forms push, as they always did.
+    let entered = false
     const onAuthenticated = ({ method } = {}) => {
+      entered = true
       if (method === 'google') router.replace('/feed')
       else router.push('/feed')
     }
     // The ticket (or the google_error) is spent either way — take it out of
     // the address bar. After a success the guard sends /auth on to the feed.
-    const onTicketSpent = () => { router.replace({ path: '/auth', query: reason.value ? { trial: 'full' } : {} }) }
+    // A GUEST KEPT WITH GOOGLE (free trial T12) is a ghost session, and the
+    // guard leaves a ghost on /auth (it is a guest's way in): after its
+    // sign-in this must not pull the page back from the feed.
+    const onTicketSpent = () => {
+      if (entered) return
+      router.replace({ path: '/auth', query: reason.value ? { trial: reason.value } : {} })
+    }
     return { reason, onAuthenticated, onTicketSpent }
   }
 })

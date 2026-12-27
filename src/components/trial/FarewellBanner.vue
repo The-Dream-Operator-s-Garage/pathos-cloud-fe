@@ -49,13 +49,17 @@
       <FriezeChecker :rows="2" class="farewell__frieze" />
 
       <div class="farewell__body">
-        <div class="farewell__art">
+        <!-- While the Google consent is open the art steps aside: the words need the room. -->
+        <div v-if="phase !== 'google'" class="farewell__art">
           <img :src="bag" width="1152" height="864" alt="Talavero, the porcelain octopus, holding a clear bag with your things in it" data-testid="farewell-art">
         </div>
         <div class="farewell__words">
           <p class="farewell__lead">Talavero packed what you made.</p>
-          <p class="farewell__note">
-            You are visiting as a guest, so your posts and files are erased after the visit. Take the bag with you and you can bring it back later.
+          <p v-if="kept" class="farewell__note" data-testid="farewell-kept">
+            This visit is kept with Google, so nothing is erased when you leave. The bag is still yours to take.
+          </p>
+          <p v-else class="farewell__note">
+            You are visiting as a guest, so your posts and files are erased after the visit. Take the bag with you, or keep the visit with Google.
           </p>
 
           <div class="farewell__acts">
@@ -72,11 +76,15 @@
               <q-icon v-else name="shopping_bag" size="14px" />
               <span>{{ phase === 'packing' ? 'Packing…' : phase === 'done' ? 'Download it again' : 'Download my bag' }}</span>
             </button>
-            <button type="button" class="farewell__act" data-obs="farewell.google" data-testid="farewell-google" @click="google">
+            <button v-if="!kept" type="button" class="farewell__act" :aria-expanded="phase === 'google'" data-obs="farewell.google" data-testid="farewell-google" @click="google">
               <span class="farewell__gmark" aria-hidden="true"><q-icon :name="BRANDS.google" size="12px" /></span>
               <span>Keep it with Google</span>
             </button>
           </div>
+
+          <!-- THE GOOGLE DOOR (free trial T12): the consent in plain
+               words, then the browser leaves for Google. -->
+          <GoogleKeep v-if="phase === 'google'" bare />
 
           <p v-if="status" class="farewell__status" :class="'is-' + phase" role="status" data-testid="farewell-status">{{ status }}</p>
         </div>
@@ -86,11 +94,12 @@
 </template>
 
 <script>
-import { defineComponent, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { defineComponent, ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import { farewell, closeFarewell, installFarewellSignals, sessionState } from 'src/utils/farewell'
 import { packageService, packageErrorText } from 'src/services/package.service'
-import { openAuthInSideViewer } from 'src/stores/flyoutViewers'
+import GoogleKeep from 'src/components/trial/GoogleKeep.vue'
+import { useAuthStore } from 'src/stores/auth'
 import { obs } from 'src/utils/obsClient'
 import { ghostUser as sessionUser } from 'src/utils/session'
 import { BRANDS } from 'src/utils/brandIcons'
@@ -100,8 +109,12 @@ const size = (bytes) => (bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB'
 
 export default defineComponent({
   name: 'FarewellBanner',
-  components: { FriezeChecker },
+  components: { FriezeChecker, GoogleKeep },
   setup () {
+    const auth = useAuthStore()
+    // A guest kept with Google (free trial T12): nothing is erased, so the
+    // banner offers the bag alone.
+    const kept = computed(() => !!auth.user?.google)
     const phase = ref('idle') // idle | packing | done | error | google
     const status = ref('')
     const firstAct = ref(null)
@@ -134,20 +147,18 @@ export default defineComponent({
       packageService.save(r.blob, r.filename)
       obs.door('package')
       phase.value = 'done'
-      status.value = `Saved ${r.filename} (${size(r.bytes)}). Keep the file: after you join with an invite, import it from your identity window to get your posts and windows back.`
+      status.value = `Saved ${r.filename} (${size(r.bytes)}). Keep the file: a guest kept with Google, or an invited account, imports it from the identity window to get the posts and windows back.`
     }
 
-    // Google for a trial visitor is a later thread (T12): today the Google
-    // door only signs in an account that is already linked. So this act
-    // says so, and opens the form on the door that does exist.
+    // THE GOOGLE DOOR (free trial T12): the act opens the consent
+    // (GoogleKeep), and its own act sends the browser to Google. The funnel's
+    // `door.google` is recorded when the link lands (MainLayout), not here.
     const google = () => {
-      obs.door('google')
-      phase.value = 'google'
-      status.value = 'Keeping a visit with Google is not open yet. Download your bag; the form beside this shows how to join with an invite, and the bag imports there.'
-      openAuthInSideViewer({ reason: 'keep' })
+      phase.value = phase.value === 'google' ? 'idle' : 'google'
+      status.value = ''
     }
 
-    return { state: farewell, phase, status, firstAct, close, download, google, bag, BRANDS }
+    return { state: farewell, phase, status, kept, firstAct, close, download, google, bag, BRANDS }
   }
 })
 </script>

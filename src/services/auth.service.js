@@ -1,6 +1,6 @@
 import api from './api'
 import { leaveToAuth } from 'src/utils/leaveToAuth'
-import { clearGhost, ghostUser, sessionToken, isGhostSession } from 'src/utils/session'
+import { clearGhost, storeGhost, ghostUser, sessionToken, isGhostSession } from 'src/utils/session'
 
 export const authService = {
   async login (username, password) {
@@ -193,8 +193,16 @@ export const authService = {
   },
 
   // Redeem the login ticket once → the /login shape { token, entity }.
+  // A GUEST KEPT WITH GOOGLE (free trial T12) answers `kind: 'ghost'` with a
+  // ghost token in the mint's shape: it is stored as the ghost it is, never
+  // as a login.
   async googleLogin (ticket) {
     const { data } = await api.post('/auth/google', { ticket })
+    if (data.success && data.kind === 'ghost') {
+      clearGhost() // the anonymous ghost this browser held gives way
+      storeGhost(data)
+      return data
+    }
     if (data.success) {
       localStorage.setItem('pathos_token', data.token)
       localStorage.setItem('pathos_user', JSON.stringify(data.entity))

@@ -15,7 +15,7 @@
 // Module state, not a Pinia store: the axios client calls `offerFarewell`
 // from its 507 handler, before any store is sure to exist.
 import { reactive } from 'vue'
-import { isGhostSession, ghostMade, GHOST_NAV_KEY, GHOST_TEMPLATE_KEY } from 'src/utils/session'
+import { isGhostSession, ghostMade, ghostIsGoogle, GHOST_NAV_KEY, GHOST_TEMPLATE_KEY } from 'src/utils/session'
 
 export const IDLE_MS = 10 * 60 * 1000
 const SHOWN_KEY = 'pathos_farewell_shown'
@@ -36,6 +36,9 @@ export function offerFarewell (signal) {
   if (farewell.open || !farewellApplies()) return false
   const always = signal === 'wall' || signal === 'chip'
   if (!always && shown()) return false
+  // A guest kept with Google loses nothing by leaving: it is asked only at
+  // the wall and from its own door (free trial T12).
+  if (!always && ghostIsGoogle()) return false
   markShown()
   farewell.signal = signal
   farewell.open = true

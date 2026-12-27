@@ -284,6 +284,8 @@ import { useIdentityStore } from 'src/stores/identity'
 import { useQuasar } from 'quasar'
 import { isGhostSession } from 'src/utils/session'
 import { joinDoor } from 'src/utils/joinDoor'
+import { useAuthStore } from 'src/stores/auth'
+import { obs } from 'src/utils/obsClient'
 
 export default defineComponent({
   name: 'MainLayout',
@@ -422,6 +424,39 @@ export default defineComponent({
       if (q.gticket || q.google_error) {
         const identity = useIdentityStore()
         const clean = { path: router.currentRoute.value.path }
+        if (isGhostSession()) {
+          // A GUEST KEEPS ITS VISIT (free trial T12): the ghost's own redeem
+          // door. The link lands here; a refusal rides in as google_error.
+          const { trialService } = await import('src/services/trial.service')
+          const { noteGhostGoogle } = await import('src/utils/session')
+          if (q.gticket) {
+            try {
+              const r = await trialService.googleRedeem(String(q.gticket))
+              noteGhostGoogle(r)
+              useAuthStore().adoptSession()
+              obs.door('google')
+              $q.notify({ type: 'positive', icon: 'add_to_drive', timeout: 9000, message: `Your visit is kept with Google (${r.google?.email || 'your account'}). A copy of what you make goes to the folder pathos.cloud in your Drive. Your trial limits stay for now.` })
+            } catch (e) {
+              $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'The Google link could not be completed' })
+            }
+          } else {
+            const code = String(q.google_error)
+            if (code === '40931') {
+              // bound to another identity: refused, never merged. The form says how to sign in to it.
+              const { openAuthInSideViewer } = await import('src/stores/flyoutViewers')
+              openAuthInSideViewer({ reason: 'bound' })
+            } else {
+              const why = code === '40109' ? 'Google did not grant the Drive permission. Try again and keep the box ticked.'
+                : code === '40108' ? 'That attempt expired or was already used. Try again.'
+                  : code === '50321' ? 'Google Drive refused to create the folder.'
+                    : `Keeping the visit with Google failed (code ${code}).`
+              $q.notify({ type: 'negative', message: why, timeout: 6000 })
+            }
+          }
+          await router.replace(clean)
+          if (q.gticket) identity.open()
+          return
+        }
         if (q.gticket) {
           try {
             const r = await identity.redeemGoogleLink(String(q.gticket))

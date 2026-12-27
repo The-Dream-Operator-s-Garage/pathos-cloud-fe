@@ -69,7 +69,8 @@ export const useAuthStore = defineStore('auth', {
     // this device in exactly like a password login (session method google).
     async googleLogin (ticket) {
       const result = await authService.googleLogin(ticket)
-      if (result.success) {
+      if (result.success && result.kind === 'ghost') this.adoptSession() // a guest kept with Google (free trial T12)
+      else if (result.success) {
         this.token = result.token
         this.user = result.entity
       }

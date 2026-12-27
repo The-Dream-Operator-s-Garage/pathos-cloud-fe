@@ -115,5 +115,32 @@ export const trialService = {
     return data
   },
 
+  // ── GOOGLE FOR A GUEST (thread T12). A ghost links Google and is kept:
+  // a copy of its tree goes to its own Drive, and Google sign-in brings it
+  // back from any browser. → { google: { configured, linked, login, email,
+  // state, last_sync_at, sync, mode, can_link }, limits: { storage }, grants }
+  async googleStatus () {
+    const { data } = await api.get('/trial/google')
+    return data
+  },
+  // { url }: Google's consent page for this ghost. The dance ends on
+  // /#/feed?gticket=… (or ?google_error=…), which MainLayout reads.
+  async googleStart () {
+    const { data } = await api.get('/trial/google/start')
+    return data
+  },
+  async googleRedeem (ticket) {
+    const { data } = await api.post('/trial/google/redeem', { ticket })
+    return data
+  },
+  async googleUnlink () {
+    const { data } = await api.delete('/trial/google')
+    return data
+  },
+  async googleSync () {
+    const { data } = await api.post('/trial/google/sync')
+    return data
+  },
+
   clearGhost
 }

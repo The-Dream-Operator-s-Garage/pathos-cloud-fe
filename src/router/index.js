@@ -3,7 +3,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import routes from './routes'
 import { useNavStore } from 'src/stores/navigation'
 import { useAuthStore } from 'src/stores/auth'
-import { realToken, sessionToken, isGhostSession } from 'src/utils/session'
+import { realToken, sessionToken, isGhostSession, lapsedGoogleGhost } from 'src/utils/session'
 import { trialService } from 'src/services/trial.service'
 
 export default route(function () {
@@ -22,6 +22,9 @@ export default route(function () {
     if (realToken()) return to.path === '/auth' ? '/feed' : true
     if (!to.meta.requiresAuth) return true
     if (isGhostSession()) return to.meta.person ? '/auth' : true
+    // A guest kept with Google whose session ran out signs in with Google
+    // again; a fresh anonymous ghost would look like lost work (T12).
+    if (lapsedGoogleGhost()) return { path: '/auth', query: { trial: 'google' } }
     const r = await trialService.ensureGhost()
     if (r.outcome === 'minted' || r.outcome === 'real') {
       // A store created before the mint still holds "nobody".

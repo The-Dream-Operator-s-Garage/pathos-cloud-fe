@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { leaveToAuth } from 'src/utils/leaveToAuth'
-import { TOKEN_KEY, USER_KEY, realToken, ghostToken, clearGhost, markGhostMade } from 'src/utils/session'
+import { TOKEN_KEY, USER_KEY, realToken, ghostToken, clearGhost, markGhostMade, ghostIsGoogle, lapsedGoogleGhost } from 'src/utils/session'
 
 const api = axios.create({
   baseURL: process.env.API_URL || 'http://localhost:3000/api',
@@ -26,7 +26,14 @@ function ghostRefused () {
     .then((alive) => {
       if (alive) return
       _leaving = true
+      // A guest kept with Google is not renewed as a new anonymous ghost:
+      // it signs in with Google again (free trial T12).
+      const kept = ghostIsGoogle()
       clearGhost()
+      if (kept) {
+        if (!window.location.hash.startsWith('#/auth')) leaveToAuth('trial=google')
+        return
+      }
       const last = Number(sessionStorage.getItem(RENEW_KEY) || 0)
       if (Date.now() - last < 60000) {
         if (!window.location.hash.startsWith('#/auth')) leaveToAuth('trial=full')
@@ -81,11 +88,14 @@ api.interceptors.response.use(
     if (err.response?.status === 401 && !credential) {
       if (err.config?._ghost) ghostRefused()
       else if (realToken() || !ghostToken()) {
+        // A guest kept with Google whose token ran out while the page was
+        // open (free trial T12): the form says to continue with Google.
+        const kept = lapsedGoogleGhost()
         localStorage.removeItem(TOKEN_KEY)
         localStorage.removeItem(USER_KEY)
         // A RELOAD onto /auth (2026-11-08), not a hash change: the session's
         // in-memory state (window tray, trail, docks) must not outlive it.
-        if (!window.location.hash.startsWith('#/auth')) leaveToAuth()
+        if (!window.location.hash.startsWith('#/auth')) leaveToAuth(kept ? 'trial=google' : '')
       }
     }
     // ⭐ THE WALL (2026-12-27, free trial T6): the trial's budget ran out

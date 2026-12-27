@@ -60,8 +60,23 @@
           <q-icon name="vpn_key" size="14px" />
           <span>I've got an invite secret</span>
         </button>
+        <!-- THE GOOGLE DOOR AT THE WALL (free trial T12). A guest keeps
+             the visit: the door opens the consent (GoogleKeep), whose act
+             goes to Google. Anyone else signs in with Google as before. -->
+        <button
+          v-if="googleReady && isGuest && !guestKept"
+          type="button"
+          class="auth-wall__door"
+          :aria-expanded="keeping"
+          data-testid="auth-banner-google"
+          data-obs="auth.banner.google"
+          @click="keeping = !keeping"
+        >
+          <span class="auth-google__mark" aria-hidden="true"><q-icon :name="BRANDS.google" size="12px" /></span>
+          <span>Keep it with Google</span>
+        </button>
         <a
-          v-if="googleReady"
+          v-else-if="googleReady && !isGuest"
           class="auth-wall__door"
           :href="googleUrl"
           data-testid="auth-banner-google"
@@ -71,9 +86,8 @@
           <span>Continue with Google</span>
         </a>
       </div>
-      <p class="auth-wall__note">
-        With Google, what you make is stored on your own Google Drive, with your permission.
-      </p>
+      <GoogleKeep v-if="keeping" bare class="auth-wall__keep" />
+      <p class="auth-wall__note" data-testid="auth-banner-note">{{ wallNote }}</p>
     </section>
 
     <!-- THE CALM NOTICES (2026-12-27, free trial T6). `full`: the trial
@@ -200,11 +214,13 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from 'src/stores/auth'
 import { authService } from 'src/services/auth.service'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
+import GoogleKeep from 'src/components/trial/GoogleKeep.vue'
 import { BRANDS } from 'src/utils/brandIcons'
 
 // The callback's refusals, by code (api/utils/googleOAuth.js + loginTicket.js).
 const GOOGLE_ERRORS = {
-  40107: 'No pathos account is linked to that Google account — enter with your password, then link it from the identity window.',
+  40107: 'No pathos identity is linked to that Google account. Enter with your password and link it from the identity window, or, as a guest, use "Keep it with Google".',
+  40931: 'That Google account already has a pathos identity. Continue with Google to sign in to it.',
   40108: 'That Google sign-in expired or was already used — try again.',
   40109: 'Google did not complete the sign-in — try again.',
   50320: 'Google sign-in is not configured on this server.'
@@ -240,7 +256,7 @@ const COUNTER_WORDS = {
 
 export default defineComponent({
   name: 'AuthForm',
-  components: { FriezeChecker },
+  components: { FriezeChecker, GoogleKeep },
   props: {
     // Why the form was opened. `quota` draws the wall banner; `full` and
     // `join` draw a calm notice; empty = a plain sign-in.
@@ -359,11 +375,17 @@ export default defineComponent({
         title: 'The free trial is full right now.',
         note: 'Guest seats open again later. You can still log in, or join with an invite secret.'
       },
-      // From the farewell's Google act (free trial T9): Google for a trial
-      // visitor is thread T12 and not built, so the form says what works.
-      keep: {
-        title: 'Keeping a visit with Google is not open yet.',
-        note: 'Download your bag first (the banner, or "Keep what I made" under your identity chip). Then join with an invite secret here and import the bag from your identity window.'
+      // A guest kept with Google whose session ran out (free trial T12):
+      // `/#/auth?trial=google`. Google brings it back.
+      google: {
+        title: 'Your visit is kept with Google.',
+        note: 'Your session here ended. Continue with Google to come back to what you made.'
+      },
+      // A guest tried to keep its visit with a Google account that already
+      // signs in another identity (409 / 40931). Nothing is merged.
+      bound: {
+        title: 'That Google account already has a pathos identity.',
+        note: 'Continue with Google to sign in to it. What you made as this guest stays with this guest: download your bag first if you want to take it along.'
       },
       join: {
         title: 'Join to use this.',
@@ -371,6 +393,15 @@ export default defineComponent({
       }
     }
     const notice = computed(() => NOTICES[props.reason] || null)
+    // The wall's Google door, for a guest (free trial T12).
+    const isGuest = computed(() => authStore.isGhost)
+    const guestKept = computed(() => !!authStore.user?.google)
+    const keeping = ref(false)
+    const wallNote = computed(() => {
+      if (!isGuest.value) return 'With Google, what you make is stored on your own Google Drive, with your permission.'
+      if (guestKept.value) return 'Your visit is kept with Google. It is a copy for now, so the trial limits stay. An invite secret opens a full account.'
+      return 'Keeping the visit with Google puts a copy of what you make on your own Google Drive, with your permission. The trial limits stay for now. An invite secret opens a full account.'
+    })
     const inviteField = ref(null)
     const focusInvite = () => { inviteField.value?.focus() }
 
@@ -387,6 +418,10 @@ export default defineComponent({
       handleRegister,
       handleRecover,
       wallTitle,
+      wallNote,
+      isGuest,
+      guestKept,
+      keeping,
       notice,
       inviteField,
       focusInvite,

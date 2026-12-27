@@ -67,11 +67,43 @@ export function storeGhost (mint) {
     organization: g.organization || null,
     grants: Array.isArray(mint?.grants) ? mint.grants : [],
     expires_at: mint?.expires_at || null,
+    // A Google sign-in's answer names the account (free trial T12): this
+    // ghost is kept with Google and comes back through it.
+    google: mint?.google ? { email: mint.google.email || null } : null,
     minted_at: new Date().toISOString()
   }
   localStorage.setItem(GHOST_USER_KEY, JSON.stringify(user))
   localStorage.setItem(GHOST_TOKEN_KEY, mint.token)
   return user
+}
+
+// ── A GHOST KEPT WITH GOOGLE (2026-12-27, free trial T12). The ghost linked
+// Google: it is still a ghost (the same token, the same grants plus the
+// import), but it is no longer erased after the visit and it signs back in
+// with Google. `GET /api/trial/google` is the truth; the stored user carries
+// a copy so the guard and the farewell can read it before any request.
+export const ghostIsGoogle = () => !!ghostUser()?.google
+
+// The link's result, or a later status read → the stored ghost. `status`
+// is the API's answer `{ google: { login, email }, grants, expires_at }`.
+export function noteGhostGoogle (status) {
+  const user = ghostUser()
+  if (!user) return null
+  const kept = !!status?.google?.login
+  user.google = kept ? { email: status.google.email || null } : null
+  if (Array.isArray(status?.grants)) user.grants = status.grants
+  if (status?.expires_at) user.expires_at = status.expires_at
+  try { localStorage.setItem(GHOST_USER_KEY, JSON.stringify(user)) } catch (_) { return null }
+  return user
+}
+
+// A Google ghost whose token ran out. It is NOT replaced by a fresh
+// anonymous ghost (that would look like its work was lost): the visitor is
+// sent to sign in with Google. True once; the stored ghost is dropped.
+export function lapsedGoogleGhost () {
+  if (realToken() || ghostToken() || !ghostIsGoogle()) return false
+  clearGhost()
+  return true
 }
 
 export function clearGhost () {

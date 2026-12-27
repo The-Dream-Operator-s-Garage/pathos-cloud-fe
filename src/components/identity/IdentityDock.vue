@@ -117,8 +117,11 @@
             <span class="identity-dock__handle mono">guest</span>
           </div>
         </div>
-        <p class="identity-dock__ghost-note">
-          You are visiting as a guest. What you make here is yours for this visit and is erased after it. Log in, or join with an invite secret, to keep it.
+        <p v-if="ghostKept" class="identity-dock__ghost-note" data-testid="identity-ghost-kept">
+          You are visiting as a guest, and this visit is kept with Google: what you make stays, within the trial's limits. Join with an invite secret for a full account.
+        </p>
+        <p v-else class="identity-dock__ghost-note">
+          You are visiting as a guest. What you make here is yours for this visit and is erased after it. Keep the visit with Google, log in, or join with an invite secret.
         </p>
         <!-- THE TRIAL'S BUDGET (free trial T5): what the visit gives and
              how much of it is used. It is read when the window opens. -->
@@ -137,6 +140,18 @@
           <q-icon name="shopping_bag" size="13px" />
           <span>Keep what I made</span>
         </button>
+        <!-- KEEP THE VISIT WITH GOOGLE (free trial T12): the consent and
+             its act, or the kept visit's account, copy and release. -->
+        <GoogleKeep v-if="identity.isOpen" />
+        <!-- A guest kept with Google brings a bag back too: it lasts, so
+             it can hold what the bag restores. -->
+        <div v-if="ghostKept" class="identity-dock__well" data-testid="identity-ghost-bag-well">
+          <div class="identity-dock__well-head nasalization">
+            <q-icon name="shopping_bag" size="13px" />
+            <span>Bring back a bag</span>
+          </div>
+          <PackageImport />
+        </div>
         <AuthForm :head="false" class="identity-dock__ghost-form" @authenticated="onGhostAuthenticated" />
       </div>
 
@@ -644,6 +659,7 @@ import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import PackageImport from 'src/components/trial/PackageImport.vue'
+import GoogleKeep from 'src/components/trial/GoogleKeep.vue'
 import BudgetMeter from 'src/components/trial/BudgetMeter.vue'
 import { offerFarewell } from 'src/utils/farewell'
 import { ghostMade } from 'src/utils/session'
@@ -654,7 +670,7 @@ import { BRANDS } from 'src/utils/brandIcons'
 
 export default defineComponent({
   name: 'IdentityDock',
-  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, PackageImport, BudgetMeter },
+  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, PackageImport, BudgetMeter, GoogleKeep },
   setup () {
     const $q = useQuasar()
     const router = useRouter()
@@ -675,6 +691,8 @@ export default defineComponent({
     const ghostHasWork = computed(() => identity.isOpen && auth.isGhost && ghostMade())
     // Import is a person's own login: not a ghost, not while a mask is on.
     const canImport = computed(() => !auth.isGhost && !auth.isActingAsAlterEgo)
+    // A guest kept with Google (free trial T12): it stays, and it imports.
+    const ghostKept = computed(() => auth.isGhost && !!auth.user?.google)
     const openFarewell = () => offerFarewell('chip')
     const onGhostAuthenticated = () => { window.location.reload() }
     // STORAGE (S4): the well reads the store's facts; the acts below move
@@ -954,6 +972,7 @@ export default defineComponent({
       isGhost,
       ghostHasWork,
       canImport,
+      ghostKept,
       openFarewell,
       onGhostAuthenticated,
       name,
