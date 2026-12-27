@@ -153,15 +153,6 @@
     <span v-if="!windows.isMobile" class="stack-grip" aria-hidden="true">
       <q-icon name="drag_indicator" size="13px" />
     </span>
-    <!-- ⭐ 2026-12-26 — THE TYPING CHIP (user ask: "add a new stack tiny
-         section with an icon and showing only one character at a time, at
-         the time it's been written … put the on/off button on that new
-         section instead of the button on the footer nav bar"): one more
-         cream chip in this run, after the head glyph (its own `order`), the
-         strip's width unchanged: the wide tile gives it its room. Its press
-         is its own (it stops here: no pin, no jump); a drag that starts on
-         it still slides the strip. components/typing/stack/. -->
-    <TypingStackChip />
   </section>
 
   <!-- ⭐ THE PANEL (2026-12-23) — hangs from the rail's bottom edge, as wide as
@@ -289,11 +280,10 @@ import { navService } from 'src/services/nav.service'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import SidePanelItem from './SidePanelItem.vue'
 import FriezeChecker from './FriezeChecker.vue'
-import TypingStackChip from 'src/components/typing/stack/TypingStackChip.vue'
 
 export default defineComponent({
   name: 'StackPanel',
-  components: { SidePanelItem, FriezeChecker, EntityAvatar, TypingStackChip },
+  components: { SidePanelItem, FriezeChecker, EntityAvatar },
 
   setup () {
     const router = useRouter()
@@ -892,7 +882,7 @@ export default defineComponent({
 }
 @mixin stack-seat-railed {
   margin-left: var(--jig-strip-dl, 0px);
-  width: calc(min(var(--stack-head-w) * var(--stack-frac), var(--feed-rail-rl) - var(--feed-rail-lr) - 2 * (var(--media-tabs-rail-gap) + var(--media-tabs-sep) + var(--media-tabs-pair-w))) + var(--jig-strip-dw, 0px));
+  width: calc(min(var(--stack-head-w) * var(--stack-frac), var(--feed-rail-rl) - var(--feed-rail-lr) - 2 * (var(--media-tabs-rail-gap) + var(--media-tabs-sep) + var(--media-tabs-pair-w)) - var(--typing-piece-join)) + var(--jig-strip-dw, 0px)); // the typing piece stands between the strip and Forward
 }
 .stack-window {
   @include stack-seat-free;
@@ -1733,7 +1723,7 @@ export default defineComponent({
   .stack-panel { --stack-frac: 1; translate: none; }
   .stack-window.is-parked {
     left: var(--phone-strip-l);
-    width: calc(var(--phone-planet-l) + var(--media-tabs-check-cell) - var(--phone-strip-l));
+    width: calc(var(--phone-planet-l) + var(--media-tabs-check-cell) - var(--phone-strip-l) - var(--typing-piece-join));
     max-width: none;
   }
   // ── ⭐ THE PHONE'S STRIP IS A JIGSAW PIECE TOO (2026-12-08, mobile
@@ -1768,7 +1758,7 @@ export default defineComponent({
   }
   :root.is-feed-railed .stack-window.is-parked {
     left: var(--phone-strip-l);
-    width: calc(var(--phone-planet-l) + var(--media-tabs-check-cell) - var(--phone-strip-l));
+    width: calc(var(--phone-planet-l) + var(--media-tabs-check-cell) - var(--phone-strip-l) - var(--typing-piece-join));
   }
   .stack-side-head,
   .stack-window.is-parked .stack-side-head { width: 15px; margin-right: 0; }

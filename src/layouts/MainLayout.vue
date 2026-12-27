@@ -216,6 +216,9 @@
          there too. -->
     <PinsDrawer :refresh-key="pinsRefreshKey" @changed="pinsRefreshKey++" />
     <StackPanel />
+    <!-- The typing piece (2026-12-26): the recorder's own puzzle block on the
+         header rail, beside the stack strip; its section unravels under it. -->
+    <TypingPiece />
     <MakerDock @created="onPostCreated" />
     <UploaderDock @created="onUploaded" />
     <!-- The capture window (2026-10-11) — camera · record · note, opened by
@@ -264,6 +267,7 @@ import FriezeBar from 'src/components/layout/FriezeBar.vue'
 import NavigationBar from 'src/components/layout/NavigationBar.vue'
 import PinsDrawer from 'src/components/layout/PinsDrawer.vue'
 import StackPanel from 'src/components/layout/StackPanel.vue'
+import TypingPiece from 'src/components/typing/stack/TypingPiece.vue'
 import { useMakerStore } from 'src/stores/maker'
 import { useUploaderStore } from 'src/stores/uploader'
 import { useCaptureStore } from 'src/stores/capture'
@@ -277,7 +281,7 @@ import { useQuasar } from 'quasar'
 
 export default defineComponent({
   name: 'MainLayout',
-  components: { MakerDock, UploaderDock, CaptureDock, BugDock, SchemaBuilderDock, LabelMakerDock, ChatDock, DashboardDock, IdentityDock, ElementFlyoutHost, FriezeBar, NavigationBar, PinsDrawer, StackPanel },
+  components: { MakerDock, UploaderDock, CaptureDock, BugDock, SchemaBuilderDock, LabelMakerDock, ChatDock, DashboardDock, IdentityDock, ElementFlyoutHost, FriezeBar, NavigationBar, PinsDrawer, StackPanel, TypingPiece },
   setup () {
     const router = useRouter()
     const $q = useQuasar()

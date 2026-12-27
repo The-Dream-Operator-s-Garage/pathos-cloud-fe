@@ -13,6 +13,8 @@
 //   · `planet` (⭐ 2026-12-23) — the logo's container, home seat + `planetDx`.
 //   · `back` / `fwd` (⭐ 2026-12-23, later) — the history pair, home seats
 //     locked onto the feed rails' extensions, plus `backDx` / `fwdDx`.
+//   · `typing` (⭐ 2026-12-26) — the typing piece (TypingPiece), its home
+//     locked into the strip's right end, plus `typingDx`.
 // Only the EXTENSIONS of the feed's two frieze rails (`.media-tabs__grip`) are
 // fixed: they are the feed's own edges, puzzle-cut on both sides, and every
 // piece attaches to them (the strip at `stackDx = 0` stands locked one cell
@@ -34,7 +36,7 @@ import { useWindowsStore } from 'src/stores/windows'
 import { beginMagnetDrag, isLegal, overlaps, settleRow, splitAt, jointsOf } from 'src/utils/puzzleMagnets'
 import { clampDockX, dockedRectOf } from 'src/composables/useTopDock'
 
-// ── THE SLIDES — the four chrome pieces (not windows): each stands at a home
+// ── THE SLIDES — the five chrome pieces (not windows): each stands at a home
 // seat of its own plus a slide, shared here because a drag of any one of them
 // may push the others. StackPanel binds the strip's (`--stack-dx`) and its own
 // fallback drag writes it; MediaTabsBar binds the rest (`--back-dx`,
@@ -43,18 +45,25 @@ import { clampDockX, dockedRectOf } from 'src/composables/useTopDock'
 // so one number cannot serve both: a Back dragged left of the feed would stand
 // off the screen on a page with no feed, be settled back, and lose its place.
 // The feed's slides keep the original keys; the other pages' end in `.free`.
-const KEYS = { stack: 'pathos.stackDx', planet: 'pathos.planetDx', back: 'pathos.backDx', fwd: 'pathos.fwdDx' }
+const KEYS = { stack: 'pathos.stackDx', planet: 'pathos.planetDx', back: 'pathos.backDx', fwd: 'pathos.fwdDx', typing: 'pathos.typingDx' }
 const seatKey = (key) => KEYS[key] + (seamRails.value ? '' : '.free')
 const readSlide = (key) => {
-  try { return Number(localStorage.getItem(seatKey(key))) || 0 } catch { return 0 }
+  try {
+    const saved = localStorage.getItem(seatKey(key))
+    // a browser that has never placed the typing piece finds it stuck to the
+    // strip, wherever the strip was left
+    if (saved === null && key === 'typing') return readSlide('stack')
+    return Number(saved) || 0
+  } catch { return 0 }
 }
 const saveSlide = (key) => {
   try { localStorage.setItem(seatKey(key), String(SLIDES[key].value)) } catch { /* private window */ }
 }
 const SLIDES = Object.fromEntries(Object.keys(KEYS).map((k) => [k, ref(readSlide(k))]))
-export const { stack: stackDx, planet: planetDx, back: backDx, fwd: fwdDx } = SLIDES
+export const { stack: stackDx, planet: planetDx, back: backDx, fwd: fwdDx, typing: typingDx } = SLIDES
 export const saveStackDx = () => saveSlide('stack')
 export const savePlanetDx = () => saveSlide('planet')
+export const saveTypingDx = () => saveSlide('typing')
 watch(() => !!seamRails.value, () => {
   for (const k in SLIDES) SLIDES[k].value = readSlide(k)
 }, { flush: 'sync' })
@@ -96,9 +105,16 @@ function fencesOf () {
 }
 
 // The chrome pieces' elements, by slide key.
-const CHROME = { back: '.media-tabs__back', fwd: '.media-tabs__forward', stack: '.stack-window.is-parked', planet: '.media-tabs__planet' }
+const CHROME = { back: '.media-tabs__back', fwd: '.media-tabs__forward', stack: '.stack-window.is-parked', planet: '.media-tabs__planet', typing: '.typing-piece' }
+
+// ⭐ 2026-12-26: the homes are laid by MediaTabsBar (`snapCream`), on events of
+// their own. A row measured between a seat moving and that snap would read an
+// old home and save the difference as a slide, so every measure snaps first.
+let snapHomes = null
+export const setHomeSnap = (fn) => { snapHomes = fn }
 
 function rowOf () {
+  if (snapHomes) snapHomes()
   const store = useFlyoutViewersStore()
   const bodies = []
   document.querySelectorAll('.flyout-top-dock__btn.is-snapped').forEach((el) => {
@@ -150,7 +166,7 @@ function apply (store, plan) {
   }
 }
 
-// Open a magnet drag of one header piece ('stack', 'back', 'fwd', 'planet' or 'dock:<id>'), or null
+// Open a magnet drag of one header piece ('stack', 'typing', 'back', 'fwd', 'planet' or 'dock:<id>'), or null
 // (a phone, a piece not on the grid yet). `moveBy(dx)` lays the row out from
 // the pointer-down snapshot and paints it; `end()` persists.
 // `magnet: 0` for the arrow keys: a one-cell step is inside the magnet's

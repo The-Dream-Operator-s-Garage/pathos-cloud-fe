@@ -1,7 +1,9 @@
 <template>
   <!-- THE TYPING SECTION, EXPANDED (keylogger wave 2, F4; plan § 4.2,
-       typing.md § 9.7). It hangs under the top rail from the stack strip's
-       own seat, as the stack's panel does, so nothing of the header is
+       typing.md § 9.7). It hangs under the top rail from the typing
+       piece's own left edge (⭐ 2026-12-26, later: the stack strip's until the
+       piece left it) and UNRAVELS downward from there (`typing-unravel`, the
+       transition TypingPiece wraps it in), so nothing of the header is
        covered and no row is added to it.
          HEAD   ⌨ Typing │ state │ THE SWITCH │ close
          FACTS  since when, what waits to be sent, what the door refused
@@ -12,98 +14,96 @@
        The switch is the recorder's only one (the footer chip is gone): it
        toggles through PUT /api/typing/state by way of the store.
        `data-typing="off"`: nothing typed in here is ever recorded. -->
-  <Teleport to="body">
-    <section
-      ref="rootEl"
-      class="typing-stack-panel"
-      :class="{ 'is-phone': windows.isMobile }"
-      :style="seat"
-      role="dialog"
-      aria-label="Typing trace"
-      data-testid="typing-stack-panel"
-      data-typing="off"
-      tabindex="-1"
-      @keydown.esc.stop="$emit('close')"
-    >
-      <header class="side-head typing-stack-panel__head">
-        <q-icon name="keyboard" size="13px" class="side-head__glyph" />
-        <span class="side-head__title nasalization"><span class="side-head__label">Typing</span></span>
-        <span class="typing-pill" :class="'is-face-' + face" data-testid="typing-state" :title="stateTitle">{{ stateWord }}</span>
-        <button
-          type="button"
-          class="typing-switch"
-          :class="{ 'is-on': face === 'on', 'is-waiting': face === 'waiting' }"
-          role="switch"
-          :aria-checked="face === 'on' ? 'true' : 'false'"
-          :aria-label="switchLabel"
-          :title="switchLabel"
-          :disabled="typing.busy"
-          data-testid="typing-switch"
-          @click="onSwitch"
-        >
-          <span class="typing-switch__knob" aria-hidden="true" />
-        </button>
-        <button type="button" class="side-head__open" title="Close" aria-label="Close the typing section" data-testid="typing-panel-close" @click="$emit('close')">
-          <q-icon name="close" size="13px" />
-        </button>
-      </header>
+  <section
+    ref="rootEl"
+    class="typing-stack-panel"
+    :class="{ 'is-phone': windows.isMobile }"
+    :style="seat"
+    role="dialog"
+    aria-label="Typing trace"
+    data-testid="typing-stack-panel"
+    data-typing="off"
+    tabindex="-1"
+    @keydown.esc.stop="$emit('close')"
+  >
+    <header class="side-head typing-stack-panel__head">
+      <q-icon name="keyboard" size="13px" class="side-head__glyph" />
+      <span class="side-head__title nasalization"><span class="side-head__label">Typing</span></span>
+      <span class="typing-pill" :class="'is-face-' + face" data-testid="typing-state" :title="stateTitle">{{ stateWord }}</span>
+      <button
+        type="button"
+        class="typing-switch"
+        :class="{ 'is-on': face === 'on', 'is-waiting': face === 'waiting' }"
+        role="switch"
+        :aria-checked="face === 'on' ? 'true' : 'false'"
+        :aria-label="switchLabel"
+        :title="switchLabel"
+        :disabled="typing.busy"
+        data-testid="typing-switch"
+        @click="onSwitch"
+      >
+        <span class="typing-switch__knob" aria-hidden="true" />
+      </button>
+      <button type="button" class="side-head__open" title="Close" aria-label="Close the typing section" data-testid="typing-panel-close" @click="$emit('close')">
+        <q-icon name="close" size="13px" />
+      </button>
+    </header>
 
-      <FriezeChecker :rows="2" class="typing-stack-panel__frieze" />
+    <FriezeChecker :rows="2" class="typing-stack-panel__frieze" />
 
-      <div v-if="facts.length || typing.error" class="typing-stack-panel__facts">
-        <MicroChip
-          v-if="since"
-          kind="moments"
-          dense
-          :display="since"
-          :full-address="`the recorder has been ${face === 'on' ? 'on' : 'off'} since ${typing.since}`"
-          :verify="false"
-          :expand="false"
-        />
-        <span v-for="f in facts" :key="f.key" class="typing-pill" :class="f.cls" :title="f.title" :data-testid="'typing-fact-' + f.key">
-          <q-icon :name="f.icon" size="10px" />{{ f.text }}
-        </span>
-      </div>
+    <div v-if="facts.length || typing.error" class="typing-stack-panel__facts">
+      <MicroChip
+        v-if="since"
+        kind="moments"
+        dense
+        :display="since"
+        :full-address="`the recorder has been ${face === 'on' ? 'on' : 'off'} since ${typing.since}`"
+        :verify="false"
+        :expand="false"
+      />
+      <span v-for="f in facts" :key="f.key" class="typing-pill" :class="f.cls" :title="f.title" :data-testid="'typing-fact-' + f.key">
+        <q-icon :name="f.icon" size="10px" />{{ f.text }}
+      </span>
+    </div>
 
-      <div ref="listEl" class="typing-stack-panel__list" data-testid="typing-items">
-        <span v-if="state === 'loading' && !items.length" class="typing-pill is-quiet"><q-spinner-dots size="12px" /></span>
-        <span v-else-if="state === 'error'" class="typing-pill is-quiet" data-testid="typing-items-error">
-          <q-icon name="cloud_off" size="10px" />your typing paths could not be read
-          <button type="button" class="typing-pill__act" @click="reload">retry</button>
-        </span>
-        <span v-else-if="state === 'ok' && !items.length && !unbound.length" class="typing-pill is-quiet" data-testid="typing-items-empty">
-          <q-icon name="keyboard_hide" size="10px" />nothing typed yet
-        </span>
-        <span v-if="partialNote" class="typing-pill is-quiet" data-testid="typing-items-partial" :title="partialNote.title">
-          <q-icon name="info" size="10px" />{{ partialNote.text }}
-        </span>
+    <div ref="listEl" class="typing-stack-panel__list" data-testid="typing-items">
+      <span v-if="state === 'loading' && !items.length" class="typing-pill is-quiet"><q-spinner-dots size="12px" /></span>
+      <span v-else-if="state === 'error'" class="typing-pill is-quiet" data-testid="typing-items-error">
+        <q-icon name="cloud_off" size="10px" />your typing paths could not be read
+        <button type="button" class="typing-pill__act" @click="reload">retry</button>
+      </span>
+      <span v-else-if="state === 'ok' && !items.length && !unbound.length" class="typing-pill is-quiet" data-testid="typing-items-empty">
+        <q-icon name="keyboard_hide" size="10px" />nothing typed yet
+      </span>
+      <span v-if="partialNote" class="typing-pill is-quiet" data-testid="typing-items-partial" :title="partialNote.title">
+        <q-icon name="info" size="10px" />{{ partialNote.text }}
+      </span>
 
-        <template v-for="it in items" :key="it.key">
-          <div v-if="it.locked" class="typing-row" data-testid="typing-item-locked"><LockedChip :address="it.address" /></div>
-          <TypingItemRow v-else :item="it" @opened="onOpened" />
-        </template>
+      <template v-for="it in items" :key="it.key">
+        <div v-if="it.locked" class="typing-row" data-testid="typing-item-locked"><LockedChip :address="it.address" /></div>
+        <TypingItemRow v-else :item="it" @opened="onOpened" />
+      </template>
 
-        <button v-if="remaining > 0" type="button" class="typing-pill is-more" :disabled="state === 'loading'" data-testid="typing-items-more" @click="more">
-          <q-icon name="expand_more" size="12px" />{{ remaining }} more
-        </button>
+      <button v-if="remaining > 0" type="button" class="typing-pill is-more" :disabled="state === 'loading'" data-testid="typing-items-more" @click="more">
+        <q-icon name="expand_more" size="12px" />{{ remaining }} more
+      </button>
 
-        <template v-if="unbound.length">
-          <div class="typing-stack-panel__group" data-testid="typing-unbound-head">
-            <span class="typing-pill is-ord" title="typing that produced no node: search boxes, chat lines, drafts never saved"><q-icon name="link_off" size="10px" />bound to nothing</span>
-          </div>
-          <TypingUnboundRow v-for="u in unbound" :key="u.key" :group="u" @opened="onOpened" />
-        </template>
-      </div>
+      <template v-if="unbound.length">
+        <div class="typing-stack-panel__group" data-testid="typing-unbound-head">
+          <span class="typing-pill is-ord" title="typing that produced no node: search boxes, chat lines, drafts never saved"><q-icon name="link_off" size="10px" />bound to nothing</span>
+        </div>
+        <TypingUnboundRow v-for="u in unbound" :key="u.key" :group="u" @opened="onOpened" />
+      </template>
+    </div>
 
-      <footer class="typing-stack-panel__foot">
-        <span class="typing-stack-panel__meta mono" data-testid="typing-items-count">{{ footWords }}</span>
-        <span class="typing-stack-panel__fill" />
-        <button type="button" class="side-head__open" title="Read again" aria-label="Read the typing paths again" :disabled="state === 'loading'" @click="reload">
-          <q-icon name="refresh" size="14px" />
-        </button>
-      </footer>
-    </section>
-  </Teleport>
+    <footer class="typing-stack-panel__foot">
+      <span class="typing-stack-panel__meta mono" data-testid="typing-items-count">{{ footWords }}</span>
+      <span class="typing-stack-panel__fill" />
+      <button type="button" class="side-head__open" title="Read again" aria-label="Read the typing paths again" :disabled="state === 'loading'" @click="reload">
+        <q-icon name="refresh" size="14px" />
+      </button>
+    </footer>
+  </section>
 </template>
 
 <script>
@@ -124,8 +124,8 @@ export default defineComponent({
   name: 'TypingStackPanel',
   components: { MicroChip, LockedChip, FriezeChecker, TypingItemRow, TypingUnboundRow },
   props: {
-    // The piece of the bar the panel hangs under (the stack strip): its left
-    // edge and width are the panel's, wherever the strip is dragged.
+    // The piece of the bar the panel hangs under (the typing piece): its left
+    // edge is the panel's, wherever the piece is dragged.
     anchor: { type: Object, default: null }
   },
   emits: ['close'],
@@ -151,17 +151,19 @@ export default defineComponent({
       window.addEventListener('resize', place)
       if (props.anchor) {
         if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(place); ro.observe(props.anchor) }
-        // the strip slides by an inline `--stack-dx`, and by classes on <html>
+        // the piece slides by an inline `--typing-dx`; its home is on <html>
         if (typeof MutationObserver === 'function') {
           mo = new MutationObserver(() => requestAnimationFrame(place))
           mo.observe(props.anchor, { attributes: true, attributeFilter: ['style'] })
           mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] })
         }
       }
+      props.anchor?.addEventListener('transitionend', place) // a split joint glides the piece
       nextTick(() => rootEl.value?.focus({ preventScroll: true }))
     })
     onBeforeUnmount(() => {
       window.removeEventListener('resize', place)
+      props.anchor?.removeEventListener('transitionend', place)
       if (ro) ro.disconnect()
       if (mo) mo.disconnect()
     })
@@ -292,8 +294,8 @@ export default defineComponent({
 // only ever stand inside this panel and wear its classes.
 
 // ── THE PANEL — the stack panel's own dress (the bar's coat, the lips' rule
-// ink, square corners: it hangs from the rail's square lip) on the stack
-// strip's seat. Above the stack's panel (3650), under the rail's lips (3700).
+// ink, square corners: it hangs from the rail's square lip) on the typing
+// piece's seat. Above the stack's panel (3650), under the rail's lips (3700).
 .typing-stack-panel {
   position: fixed;
   z-index: 3660;
@@ -326,6 +328,20 @@ export default defineComponent({
     height: var(--phone-win-h);
     max-height: none;
   }
+}
+
+// ── THE UNRAVEL (2026-12-26, user ask: "unravel it when clicking"): the sheet
+// is let down from the rail's lip and drawn back up. Its layout is whole from
+// the first frame, only the cut moves; the negative insets keep the cast.
+.typing-unravel-enter-active { transition: clip-path 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.typing-unravel-leave-active { transition: clip-path 0.13s ease-in; pointer-events: none; }
+.typing-unravel-enter-from,
+.typing-unravel-leave-to { clip-path: inset(0 -20px 100% -20px); }
+.typing-unravel-enter-to,
+.typing-unravel-leave-from { clip-path: inset(0 -20px -40px -20px); }
+@media (prefers-reduced-motion: reduce) {
+  .typing-unravel-enter-active,
+  .typing-unravel-leave-active { transition: none; }
 }
 
 .typing-stack-panel__head { gap: 6px; }

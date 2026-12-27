@@ -3142,7 +3142,13 @@ $warning:   #F2C037;
   // real right edge — Back's width + the strip's (`--stack-head-w` × its 1.2
   // `--stack-frac`, capped as StackPanel caps it) — plus two seps, enough
   // that the strip always has a whole-cell seat between Back and Forward.
-  --stack-free-r: calc(var(--media-tabs-back-w) + min(var(--stack-head-w) * 1.2, 50vw - var(--media-tabs-back-w)) + 2 * var(--media-tabs-sep));
+  --stack-free-r: calc(var(--media-tabs-back-w) + min(var(--stack-head-w) * 1.2, 50vw - var(--media-tabs-back-w)) + var(--typing-piece-join) + 2 * var(--media-tabs-sep));
+  // ⭐ 2026-12-26: THE TYPING PIECE between the strip and Forward (TypingPiece):
+  // its width in whole cells, and what it adds to the row once it is locked one
+  // cell into the strip. Both 0 while there is no piece (`has-typing-piece`,
+  // below: the recorder's build flag off, a page with no header).
+  --typing-piece-w: 0px;
+  --typing-piece-join: 0px;
   // ⭐ THE JIGSAW EDGE (2026-12-05, user asks: the parked tabs' sides as "a
   // horizontal tetris puzzle with the shape of the checkers behind, like a
   // square wave … when an item is next to the other, they fit each other's

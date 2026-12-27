@@ -550,7 +550,7 @@ import { defineComponent, computed, ref, watch, nextTick, onMounted, onBeforeUnm
 import { useRoute, useRouter } from 'vue-router'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { chainStart, seamEdge, seamRails, shiftSeam } from 'src/composables/useSeamAnchor'
-import { backDx, beginHeaderMove, fwdDx, planetDx, savePlanetDx, settleHeaderSoon } from 'src/utils/headerMagnets'
+import { backDx, beginHeaderMove, fwdDx, planetDx, savePlanetDx, setHomeSnap, settleHeaderSoon } from 'src/utils/headerMagnets'
 import { headerY, slideTo, rememberSlide, maxSlide, engageHeaderSlide, releaseHeaderSlide } from 'src/composables/useHeaderSlide'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
 import { kindFor, windowInk } from 'src/utils/kinds'
@@ -695,12 +695,12 @@ export default defineComponent({
     // shape" — on a phone the three pieces are cut at both seats (the feed's
     // rails and the free seat), so the snap runs there as well; the free
     // seat's strip meets Forward FLUSH (no `sep`), which also locks.
-    const applied = { back: 0, fwd: 0, planet: 0, dl: 0, dw: 0, odd: 0 }
+    const applied = { back: 0, fwd: 0, planet: 0, dl: 0, dw: 0, odd: 0, typing: null }
     const setJig = (k, v) => {
       const px = Math.round(v * 64) / 64 // the layout's own unit (1/64px): what is applied is exactly what is remembered
       if (px === applied[k]) return
       applied[k] = px
-      const name = { back: '--jig-back-dx', fwd: '--jig-fwd-dx', planet: '--jig-planet-dx', dl: '--jig-strip-dl', dw: '--jig-strip-dw', odd: '--phone-odd' }[k]
+      const name = { back: '--jig-back-dx', fwd: '--jig-fwd-dx', planet: '--jig-planet-dx', dl: '--jig-strip-dl', dw: '--jig-strip-dw', odd: '--phone-odd', typing: '--typing-l' }[k]
       document.documentElement.style.setProperty(name, px + 'px')
     }
     const snapCream = () => {
@@ -742,7 +742,11 @@ export default defineComponent({
       const fL = snap(fL0)
       setJig('back', bL - bL0)
       setJig('fwd', fL - fL0)
-      if (!strip) return
+      // ⭐ 2026-12-26: the typing piece's home — one cell into the strip's right
+      // end (Back's, with no strip); `join` is what it adds to the row
+      const piece = document.querySelector('.typing-piece')
+      const join = piece ? piece.offsetWidth - c : 0
+      if (!strip) { setJig('typing', bL + b.width - c); return }
       // a box mid-transition is not its natural box less the offset — wait
       // for `transitionend` (watchStrip) rather than walk on a frame
       if (strip.getAnimations().some((a) => a.playState === 'running')) return
@@ -752,10 +756,11 @@ export default defineComponent({
       const sR0 = sr.right - slid - applied.dl - applied.dw
       const sep = parseFloat(getComputedStyle(html).getPropertyValue('--media-tabs-sep')) || 4
       const sL = bL + b.width - c
-      const meets = Math.abs(sR0 - (fL0 - sep)) < 1 || Math.abs(sR0 - fL0) < 1 // railed: `sep` short of Forward; the phone's free seat: flush
-      const sR = meets ? fL + c : snap(sL + (sR0 - sL0)) // its own width, carried from the locked left end
+      const meets = Math.abs(sR0 + join - (fL0 - sep)) < 1 || Math.abs(sR0 + join - fL0) < 1 // railed: `sep` short of Forward; the phone's free seat: flush
+      const sR = meets ? fL + c - join : snap(sL + (sR0 - sL0)) // its own width, carried from the locked left end
       setJig('dl', sL - sL0)
       setJig('dw', (sR - sL) - (sR0 - sL0))
+      setJig('typing', sR - c)
     }
     let creamRO = null
     let creamMO = null
@@ -776,12 +781,14 @@ export default defineComponent({
     const resnapCream = () => { watchStrip(); snapCream() }
     watch([seamRails, seamEdge], () => { nextTick(resnapCream) })
     onMounted(() => {
+      setHomeSnap(resnapCream)
       window.addEventListener('resize', resnapCream)
       nextTick(resnapCream)
       setTimeout(resnapCream, 500) // the feed publishes its rails, and the strip mounts, after the first frame
       setTimeout(resnapCream, 1500)
     })
     onBeforeUnmount(() => {
+      setHomeSnap(null)
       window.removeEventListener('resize', resnapCream)
       creamRO?.disconnect()
       creamMO?.disconnect()

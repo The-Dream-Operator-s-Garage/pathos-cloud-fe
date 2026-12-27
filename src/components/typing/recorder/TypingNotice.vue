@@ -13,7 +13,7 @@
        keeps the recorder out of it whatever it comes to hold.
 
        Mounted by the header's typing chip (components/typing/stack/
-       TypingStackChip.vue) since 2026-12-26, when the footer chip that
+       TypingPiece.vue) since 2026-12-26, when the footer chip that
        mounted it was removed; the chip it names is that one. -->
   <Teleport to="body">
     <div

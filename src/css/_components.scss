@@ -1994,6 +1994,16 @@ $prose: ':where(:not(.pathos-ref-slot *))';
 //   · their headers re-lay out for touch: title centred, traffic lights on
 //     the left edge, dots grown 13px → 17px.
 // ═══════════════════════════════════════════════════════════════════
+// ⭐ THE TYPING PIECE'S ROOM (2026-12-26 — _tokens.scss `--typing-piece-w`):
+// eleven cells of the header's board, nine on a phone, where it has no dots.
+:root.has-typing-piece {
+  --typing-piece-w: calc(11 * var(--media-tabs-check-cell));
+  --typing-piece-join: calc(var(--typing-piece-w) - var(--media-tabs-check-cell));
+}
+@media (max-width: 600px) {
+  :root.has-typing-piece { --typing-piece-w: calc(9 * var(--media-tabs-check-cell)); }
+}
+
 @media (max-width: 600px) {
   // ⭐ 2026-10-08: the top rail's row on a phone — a 36px planet (turned, at
   // the screen's right edge — GONE from the phone 2026-12-08, the pane arrow
@@ -2242,6 +2252,7 @@ html.is-puzzle-gliding {
   .dock-window,
   .flyout-top-dock__btn,
   .stack-window.is-parked,
+  .typing-piece,
   .element-flyout.is-docked {
     transition: translate 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
   }
