@@ -118,6 +118,9 @@
         <!-- 2026-12-26: the text's typing trace under its card (keylogger
              plan G6). Draws nothing when no trace is attached; a reader
              without the grant gets the locked stubs. -->
+        <!-- 2026-12-26: a TYPING_BLOCK opened by its owner reads as what
+             was typed (draws nothing for any other skeleton). -->
+        <TypingReadable v-if="blockAddress" :key="'rdb:' + blockAddress" :address="blockAddress" />
         <TypingPanel v-if="typingAddress" :key="'typ:' + typingAddress" :address="typingAddress" />
       </div>
       <!-- ⭐ 2026-11-06 — THE SKELETON FACE, IN PLACE (user ask: "make sure
@@ -276,6 +279,7 @@ import SideReferences from 'src/components/viewer/SideReferences.vue'
 import SideMiniList from 'src/components/viewer/SideMiniList.vue'
 import SideSkeletonFace from 'src/components/viewer/SideSkeletonFace.vue'
 import TypingPanel from 'src/components/typing/TypingPanel.vue'
+import TypingReadable from 'src/components/typing/TypingReadable.vue'
 import { refService } from 'src/services/ref.service'
 import { skeletonService } from 'src/services/skeleton.service'
 import { nodeService } from 'src/services/node.service'
@@ -321,7 +325,7 @@ const pct = (f) => (Math.round(f * 10000) / 100) + '%'
 
 export default defineComponent({
   name: 'SideElementView',
-  components: { FeedStream, ElementCard, CommentMaker, ForkConfirmPanel, SideReferences, SideMiniList, SideSkeletonFace, TypingPanel },
+  components: { FeedStream, ElementCard, CommentMaker, ForkConfirmPanel, SideReferences, SideMiniList, SideSkeletonFace, TypingPanel, TypingReadable },
   props: {
     // A feed item (`GET /feed` row) — the element is that POST, drawn as
     // its postcard. Either this or `address`.
@@ -340,6 +344,7 @@ export default defineComponent({
     // follow the chain as comments and forks land here.
     const card = ref(props.item ? { ...props.item } : null)
     const el = ref(null) // { kind, id, hash, address, primary }
+    const blockAddress = computed(() => (/^skeletons\/[0-9a-f]{64}$/.test(el.value?.address || '') ? el.value.address : null))
     const typingAddress = computed(() => (/^(nodes|skeletons|posts)\/[0-9a-f]{64}$/.test(el.value?.address || '') ? el.value.address : null))
 
     const resolve = async () => {
@@ -683,6 +688,7 @@ export default defineComponent({
 
     return {
       typingAddress,
+      blockAddress,
       layoutEl,
       sideEl,
       threadEl,
@@ -733,6 +739,14 @@ export default defineComponent({
 </script>
 
 <style scoped lang="scss">
+// A typing block's readable face under its card (2026-12-26).
+.side-element :deep(.typing-readable) {
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--grey-5);
+  border-radius: 4px;
+  background: #fff;
+}
 // ── THE ROW (2026-11-02). `.side-element` fills the side viewer's well and
 // is a SIZE container; `__layout` inside it is the row — the face and the
 // side, both the well's full height — because a container query styles a

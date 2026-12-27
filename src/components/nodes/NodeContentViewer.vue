@@ -13,6 +13,17 @@
 
       <audio v-else-if="file.kind === 'audio'" :src="file.url" controls class="ncv-audio" />
 
+      <!-- 2026-12-26: a typing block's events file reads as what was typed,
+           for its owner; anyone else (and a file that is no block) gets the
+           plain file face in the slot. -->
+      <TypingReadable v-else-if="file.ext === 'keys' && keysAddress" :address="keysAddress">
+        <a :href="file.url" target="_blank" rel="noopener" class="ncv-download">
+          <q-icon name="attach_file" size="18px" />
+          <span class="mono">.{{ file.ext }} file · {{ prettySize }}</span>
+          <q-icon name="download" size="16px" />
+        </a>
+      </TypingReadable>
+
       <a v-else :href="file.url" target="_blank" rel="noopener" class="ncv-download">
         <q-icon name="attach_file" size="18px" />
         <span class="mono">.{{ file.ext }} file · {{ prettySize }}</span>
@@ -61,6 +72,7 @@
 import { defineComponent, computed, ref } from 'vue'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 import EmbedFrame from 'src/components/shared/EmbedFrame.vue'
+import TypingReadable from 'src/components/typing/TypingReadable.vue'
 import { bodyOf, formatBytes } from 'src/utils/nodeContent'
 
 const KIND_ICON = {
@@ -73,7 +85,7 @@ const KIND_ICON = {
 
 export default defineComponent({
   name: 'NodeContentViewer',
-  components: { MarkdownBody, EmbedFrame },
+  components: { MarkdownBody, EmbedFrame, TypingReadable },
 
   props: {
     // An API-enriched node row ({ content, type_id, file? })
@@ -110,7 +122,14 @@ export default defineComponent({
     const thumbIcon = computed(() => KIND_ICON[file.value?.kind] || 'notes')
     const prettySize = computed(() => formatBytes(file.value?.size))
 
-    return { file, body, isLink, embed, pageRefused, excerpt, thumbIcon, prettySize }
+    // `nodes/<hash>` of this node, for the typing block door.
+    const keysAddress = computed(() => {
+      const n = props.node || {}
+      const hit = [n.path, n.address, n.hash ? `nodes/${n.hash}` : ''].find((v) => /^nodes\/[0-9a-f]{64}$/.test(v || ''))
+      return hit || null
+    })
+
+    return { file, body, isLink, embed, pageRefused, excerpt, thumbIcon, prettySize, keysAddress }
   }
 })
 </script>

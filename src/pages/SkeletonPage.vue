@@ -167,6 +167,10 @@
           @changed="reloadSlots"
         />
 
+        <!-- 2026-12-26: a TYPING_BLOCK reads as what was typed, for its
+             owner (nothing for any other instance). -->
+        <TypingReadable v-if="skeleton.path && !isSchema" :key="'rdb:' + skeleton.path" :address="skeleton.path" />
+
         <!-- THE TYPING TRACE (keylogger wave 2): one panel per NODE bound
              in a field — a NODE header's TARGET, a post's CONTENT, a note a
              field's text minted — each asking that node's trace by its
@@ -557,6 +561,7 @@ import ClaimBand from 'src/components/claims/ClaimBand.vue'
 import GithubPrCard from 'src/components/dev/GithubPrCard.vue'
 import AccessContractPanel from 'src/components/shared/AccessContractPanel.vue'
 import TypingPanel from 'src/components/typing/TypingPanel.vue'
+import TypingReadable from 'src/components/typing/TypingReadable.vue'
 import { lockedInfoFromError } from 'src/utils/access'
 
 // Per-schema icon — ELEMENT:<ref> names collapse to their ELEMENT base.
@@ -613,6 +618,7 @@ export default defineComponent({
   name: 'SkeletonPage',
   components: {
     TypingPanel,
+    TypingReadable,
     GithubPrCard,
     MicroChip,
     SlotRenderer,

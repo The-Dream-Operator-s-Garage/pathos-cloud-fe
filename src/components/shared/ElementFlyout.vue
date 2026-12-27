@@ -290,6 +290,11 @@
          NOTHING until the read says a trace is attached (a text with none,
          a skeleton that is no post, a 403 leave no storey behind); a reader
          without the grant sees the locked stubs, each one the door to ask. -->
+    <!-- 2026-12-26: a TYPING_BLOCK its owner opened reads as what was
+         typed, in a storey of its own (nothing for any other skeleton). -->
+    <div v-if="blockAddress" v-show="blockShown" class="element-flyout__typing element-flyout__typing--readable" @click.stop>
+      <TypingReadable :key="blockAddress" :address="blockAddress" @state="blockShown = $event === 'ready'" />
+    </div>
     <div v-if="typingAddress" v-show="typingShown" class="element-flyout__typing" @click.stop>
       <TypingPanel
         :key="typingAddress"
@@ -482,6 +487,7 @@ import { useTrash } from 'src/composables/useTrash'
 import { nodeInteractionService } from 'src/services/nodeInteraction.service'
 import { skeletonService } from 'src/services/skeleton.service'
 import CommentMaker from 'src/components/comments/CommentMaker.vue'
+import TypingReadable from 'src/components/typing/TypingReadable.vue'
 import TypingPanel from 'src/components/typing/TypingPanel.vue'
 import { useAuthStore } from 'src/stores/auth'
 import ConversationPicker from 'src/components/chat/ConversationPicker.vue'
@@ -538,7 +544,7 @@ const ELEMENT_PREFIXES = new Set(['labels', 'moments', 'paths', 'links', 'secret
 
 export default defineComponent({
   name: 'ElementFlyout',
-  components: { CommentMaker, TypingPanel, ConversationPicker, FriezeBar, FeedStream, SkeletonTable, InfoChip, ElementCard, DashboardCard },
+  components: { CommentMaker, TypingPanel, TypingReadable, ConversationPicker, FriezeBar, FeedStream, SkeletonTable, InfoChip, ElementCard, DashboardCard },
   props: {
     viewerId: { type: String, required: true }
   },
@@ -1241,6 +1247,9 @@ export default defineComponent({
       return typeof a === 'string' && /^(nodes|skeletons|posts)\/[0-9a-f]{64}$/.test(a) ? a : null
     })
     const typingShown = ref(false)
+    const blockAddress = computed(() => (/^skeletons\/[0-9a-f]{64}$/.test(typingAddress.value || '') ? typingAddress.value : null))
+    const blockShown = ref(false)
+    watch(blockAddress, () => { blockShown.value = false })
     watch(typingAddress, () => { typingShown.value = false })
     const pinTarget = computed(() => {
       if (targetNode.value) return { type: 'node', id: targetNode.value.id }
@@ -1572,6 +1581,8 @@ export default defineComponent({
       pageRoute,
       elementPath,
       typingAddress,
+      blockAddress,
+      blockShown,
       typingShown,
       pinTarget,
       votable,
@@ -2010,6 +2021,7 @@ export default defineComponent({
 // The foot — the media window's ledge, whole: actions left, tally right,
 // chrome coat and display face, `FOOT_H` in utils/mediaFit is what keeps
 // the fit engine's arithmetic in step with this height.
+.element-flyout__typing--readable { overflow-y: auto; padding-bottom: 6px; }
 .element-flyout__typing {
   flex: 0 1 auto;
   min-height: 0;
