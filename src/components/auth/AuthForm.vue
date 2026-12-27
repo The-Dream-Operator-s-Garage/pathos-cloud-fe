@@ -225,7 +225,17 @@ const COUNTER_WORDS = {
   operation: 'operations',
   operations: 'operations',
   storage: 'storage',
-  elements: 'elements'
+  elements: 'elements',
+  // The trial plan's own counters (docs/concepts/trial.md § The wall).
+  comments: 'comments',
+  files: 'files',
+  'file-bytes': 'file size',
+  'upload-bytes': 'upload space',
+  records: 'storage',
+  'typing-blocks': "today's typing reports",
+  'lens-asks': 'questions to Talavero',
+  transcriptions: 'transcriptions',
+  'audio-seconds': 'recording length'
 }
 
 export default defineComponent({

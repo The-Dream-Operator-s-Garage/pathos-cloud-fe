@@ -67,6 +67,7 @@
       :lens-live="lensLive"
       :trial="trialHead"
       @join="openJoin"
+      @trial-lens="onTrialLens"
       @update:offset="setHeadY"
       @update:height="(h) => (headH = h)"
       @update:manual="manualMode = $event"
@@ -3176,7 +3177,21 @@ export default defineComponent({
     // the active set) simply moves the ghost to the one the server drew.
     const ghostFeed = isGhostSession()
     const trialHead = ref(ghostFeed ? { title: '', blurb: '' } : null)
+    // ⭐ A GUEST'S LENS (free trial T18): Talavero answered a question
+    // (`trial/TrialLensAsk.vue`), and the feed is read through that answer,
+    // `GET /feed?ask=<id>`, over the public posts instead of the curated
+    // template. `null` puts the curated list back.
+    const trialAsk = ref(null)
+    const onTrialLens = (a) => {
+      trialAsk.value = a && a.id ? a : null
+      load()
+    }
     const fetchTrialBlock = async (index) => {
+      if (trialAsk.value) {
+        const r = await feedService.getPublic({ ask: trialAsk.value.id, limit: FEED_BLOCK_SIZE, page: index + 1, body: 'full' })
+        if (!r?.success) return { items: [], total: 0 }
+        return { items: r.items || [], total: r.total, filtered: true }
+      }
       const params = { limit: FEED_BLOCK_SIZE, page: index + 1, full: 1 }
       const r = await trialService.getFeed(params)
       if (!r?.success) return { items: [], total: 0 }
@@ -3738,6 +3753,7 @@ export default defineComponent({
       LENS_OPTS,
       maxHops,
       setLens,
+      onTrialLens,
       madeBy,
       // the kinds lens (2026-11-02)
       KINDS_OPTS,

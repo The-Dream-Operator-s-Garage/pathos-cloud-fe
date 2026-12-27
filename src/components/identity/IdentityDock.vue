@@ -120,6 +120,9 @@
         <p class="identity-dock__ghost-note">
           You are visiting as a guest. What you make here is yours for this visit and is erased after it. Log in, or join with an invite secret, to keep it.
         </p>
+        <!-- THE TRIAL'S BUDGET (free trial T5): what the visit gives and
+             how much of it is used. It is read when the window opens. -->
+        <BudgetMeter v-if="identity.isOpen" />
         <!-- THE FAREWELL'S PERMANENT DOOR (free trial T9): once the guest
              has made something, the bag is one press away at any time. -->
         <button
@@ -641,6 +644,7 @@ import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import PackageImport from 'src/components/trial/PackageImport.vue'
+import BudgetMeter from 'src/components/trial/BudgetMeter.vue'
 import { offerFarewell } from 'src/utils/farewell'
 import { ghostMade } from 'src/utils/session'
 import MicroChip from 'src/components/shared/MicroChip.vue'
@@ -650,7 +654,7 @@ import { BRANDS } from 'src/utils/brandIcons'
 
 export default defineComponent({
   name: 'IdentityDock',
-  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, PackageImport },
+  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, PackageImport, BudgetMeter },
   setup () {
     const $q = useQuasar()
     const router = useRouter()

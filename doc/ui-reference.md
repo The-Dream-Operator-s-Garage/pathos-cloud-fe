@@ -1662,3 +1662,32 @@ Contract: `docs/plans/free-trial.md` § The farewell; `docs/concepts/packages.md
 - Refusals are worded per code (`services/package.service.js` `packageErrorText`): not a bag, damaged, the identity still exists here, already imported by someone, another install, too large, the importer's own budget.
 - Ids: `farewell`, `farewell.close`, `farewell.download`, `farewell.google`, `identity.ghost.keep`, `bag.import`, `bag.import.choose|check|go|restore`. Test ids: `farewell` (with `data-signal`), `farewell-art`, `farewell-download`, `farewell-google`, `farewell-status`, `farewell-close`, `identity-ghost-keep`, `auth-notice-keep`, `identity-bag-well`, `bag-import` (with `data-phase`), `bag-import-file|check|go|error|report|standing|done|restore`.
 - Witness: `flow-farewell.mjs` (31 laws, about 5 minutes: it erases a real ghost through the Garage's door, whose grace is 90 s, and imports its bag as claude).
+
+## The ghost's own doors: budget, question, typing report (2026-12-27, free trial T5 and T18)
+
+Contract: `docs/concepts/trial.md` § The wall and § The doors a ghost reaches; `docs/concepts/typing.md` § 17.
+
+**`trial/BudgetMeter.vue`**, at the top of the identity window's ghost face, read from `GET /api/trial/budget` each time the window opens. Brief: a section in the identity family's orange (-1 well, -3 hairline, -8 fill, -10 ink), `--radius-xs`, one row per counter with a 4px square bar, no token.
+
+- Rows, in the plan's order and in plain words: posts, comments, files, uploads (MB), questions to Talavero, typing reports today, transcriptions, DOG (`10 of 10 left`), room in your tree (the `records` ceiling, as a percentage). A row at 80% darkens; a full one is red.
+- The two per-item ceilings (`file-bytes`, `audio-seconds`) are STATED in one line, not metered. The server's own meters (`chain-bytes`, `inodes`) are not shown.
+- A line names the counters already at their limit (`walled`) and says that reading and the bag stay open.
+
+**`trial/TrialLensAsk.vue`**, a second row of the trial head box (`posts/FeedHeadBox.vue`). Brief: a bar piece on the box's indigo plate, the composer's pale field and cream writing, `--radius-xs`, no token.
+
+- A question (2 to 500 characters) goes to `POST /api/trial/lens`; the row is read every 2.5 s (`GET /api/trial/lens/:id`), for at most ten minutes.
+- `answered`: Talavero's sentence and a few chips cut from the spec; `FeedStream` (`onTrialLens`) then reads `GET /feed?ask=<id>` over the public posts instead of the curated template. **back** returns to the template.
+- `sung` and `failed`: the line is said and the feed stays as it is. After 15 s with the seat away the row says the question waits for him.
+- **Two refusals, told apart.** `507 / 50710` (`lens-asks`): "You have asked your five questions for this visit", and the axios client opens the auth stop: the wall. `429 / 42930`: "Talavero has answered all the trial questions he can today. Try again tomorrow", and nothing else opens: the pool every guest shares is not a wall.
+- The field is `data-typing="off"`: a question is not typing to report on.
+
+**A guest's typing, kept on the device** (`stores/typing.js` `device`, `composables/useTypingRecorder.js`, `typing/stack/TypingDeviceReport.vue`).
+
+- `GET /typing/state` answers `store: "device"`. The store then keeps the answer to the notice and the switch in `localStorage` (`pathos_typing_device:<entity>`) and sends no `PUT`. The notice says "kept on this device only… Nothing is stored on the server".
+- The recorder reads the session's credential (a ghost's included) and enters its identity once the ghost is minted. `pump()` returns at once for a device recorder: no block is ever posted. The queue is bounded at 300 blocks, oldest first out.
+- The typing piece's panel shows *Kept on this device only* in place of the stored paths: one row per STREAM (one sitting in one field; two posts typed in the maker are two rows), with **Report**. It sends that stream's blocks without `state`, oldest first, at most 30, and the field's text as the recorder itself reads it while the field is still on the page. The answer's `verdict` is drawn by `TypingVerdictLine`, the stored trace's own line; with no text (the field has left the page) only the blocks' counts are said.
+- The list follows `typing.queued`: the press that opens the panel also blurs the field, which closes its block a tick later.
+- `507 / 50710` (`typing-blocks`) is said as "today's typing reports" and is the wall.
+- `auth/AuthForm.vue` `COUNTER_WORDS` now names every counter of the plan.
+- Ids: `trial.budget`, `trial.budget.refresh`, `trial.ask`, `trial.ask.field|send|clear`, `typing.device`, `typing.device.report`. Test ids: `trial-budget` (with `data-state`), `trial-budget-row` (with `data-counter`, `data-used`, `data-limit`), `trial-budget-caps|walled`, `trial-ask` (with `data-state`), `trial-ask-field|send|clear|line`, `typing-notice-device`, `typing-device`, `typing-device-field|blocks|ask|verdict|counts|error|empty`.
+- Witness: `flow-ghost-doors.mjs` (24 laws). The Talavero seat does not run on a developer's machine, so its answers are simulated at the poll; the ask itself, the budget and the typing report are real.

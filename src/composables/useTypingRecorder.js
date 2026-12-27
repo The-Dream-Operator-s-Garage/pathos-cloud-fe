@@ -27,6 +27,7 @@ import {
   MAX_EVENTS, MAX_FILE_BYTES, MAX_DT, MAX_SEQ, FOOTER_MAX_BYTES, KEEPALIVE_MAX_BYTES, utf8Length
 } from 'src/utils/typingBlock'
 import { typingQueue } from 'src/utils/typingQueue'
+import { sessionToken } from 'src/utils/session'
 
 const API_URL = process.env.API_URL || 'http://localhost:3000/api'
 const SEND_GAP_MS = 500 // no faster than two blocks per second (§ 9.6)
@@ -127,7 +128,10 @@ let lastSyncAt = 0
 const pendingFields = new Set()
 
 const now = () => performance.now()
-const token = () => localStorage.getItem('pathos_token')
+// The session's credential: a real login, else the free trial's ghost token
+// (utils/session.js). A ghost's recorder keeps its blocks on the device
+// (§ 17.3); it still needs the credential to read its state and ask a report.
+const token = () => sessionToken()
 const routePath = () => router?.currentRoute?.value?.path || ''
 
 // ── fields ────────────────────────────────────────────────────────────
@@ -464,6 +468,7 @@ const saveRow = (row) => {
   typingQueue.putStream({ ...row })
 }
 
+const DEVICE_QUEUE_MAX = 300
 const enqueue = (s, body) => {
   const entry = {
     key: typingQueue.blockKey(body.stream, body.seq),
@@ -476,6 +481,12 @@ const enqueue = (s, body) => {
   }
   queue.push(entry)
   typingQueue.putBlock(entry)
+  // A device-kept queue is never emptied by the door, so it is bounded: past
+  // DEVICE_QUEUE_MAX the oldest blocks of the entity give way.
+  if (store.device) {
+    const mine = queue.filter((e) => e.entity === body.entity)
+    if (mine.length > DEVICE_QUEUE_MAX) remove(mine.sort((a, b) => a.at - b.at).slice(0, mine.length - DEVICE_QUEUE_MAX).map((e) => e.key))
+  }
   const row = streamRows.get(s.id)
   saveRow({ ...(row || {}), id: s.id, entity: body.entity, seq: s.seq, order: s.order, at: entry.at })
   countQueued()
@@ -507,7 +518,7 @@ const settleWaiters = (stream) => {
 // the ones the save did not bind are attached by hand.
 const attachLate = async (stream) => {
   const row = streamRows.get(stream)
-  if (!row || !row.attach || row.attaching || row.entity !== store.entity) return
+  if (!row || !row.attach || row.attaching || row.entity !== store.entity || store.device) return
   row.attaching = true
   try {
     const list = await call('GET', `/typing/blocks?stream=${encodeURIComponent(stream)}&unbound=1&limit=100`)
@@ -615,6 +626,10 @@ const send = async (e) => {
 
 const pump = async () => {
   if (!installed || sending || hiding || !store.entity || !token()) return
+  // § 17.3 — a device-kept recorder (a hosted ghost) never posts a block:
+  // the door would answer 403 40342. The blocks wait in the queue for the
+  // report (`typingDeviceBlocks`).
+  if (store.device) return
   const t = Date.now()
   const wait = Math.max(pauseUntil - t, lastSendAt + SEND_GAP_MS - t)
   if (wait > 0) return schedule(wait)
@@ -724,7 +739,7 @@ const resync = async (on) => {
 // by other means (the dev driver) has none, and the server is asked.
 const hintedEntity = () => {
   try {
-    const path = JSON.parse(localStorage.getItem('pathos_user') || 'null')?.path
+    const path = JSON.parse(localStorage.getItem('pathos_user') || localStorage.getItem('pathos_ghost_user') || 'null')?.path
     return typeof path === 'string' && ENTITY_REF.test(path) ? path : null
   } catch (_) {
     return null
@@ -820,6 +835,11 @@ export const installTypingRecorder = ({ router: r, pinia, authStore }) => {
     if (localStorage.getItem(PURGE_MARK) || !token()) await purge()
     rowsLoaded = enterIdentity()
   }
+
+  // A hosted ghost is minted by the router guard, after this install: its
+  // first page has no credential when the recorder starts. The identity is
+  // entered once the credential exists.
+  if (r?.afterEach) r.afterEach(() => { if (installed && !store.entity && token()) enterIdentity() })
 
   if (authStore) {
     authStore.$onAction(({ name, after }) => {
@@ -1085,6 +1105,23 @@ const recorder = {
   registerAdapter: registerTypingAdapter,
   beforeIdentityChange,
   beforeLogout
+}
+
+// § 17.3 — the acting entity's closed blocks kept on this device, oldest
+// first: what the typing piece sends to POST /typing/report.
+export const typingDeviceBlocks = () => queue
+  .filter((e) => e.entity === store.entity)
+  .slice()
+  .sort((a, b) => (a.at - b.at) || (a.seq - b.seq))
+  .map((e) => ({ key: e.key, at: e.at, body: e.body }))
+
+// § 17.3 — the text, as it stands now, of the field a stream was typed in,
+// read the way the recorder reads it (the adapter's save string, else the
+// value). null once that field has left the page.
+export const typingStreamText = (streamId) => {
+  const f = streams.get(streamId)?.field
+  if (!f || !f.el || !f.el.isConnected) return null
+  return readField(f)
 }
 
 export const useTypingRecorder = () => recorder

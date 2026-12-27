@@ -66,7 +66,10 @@
       </span>
     </div>
 
-    <div ref="listEl" class="typing-stack-panel__list" data-testid="typing-items">
+    <!-- A guest's recorder keeps its blocks on the device (typing § 17.3):
+         no stored trace to list, a report to ask for. -->
+    <TypingDeviceReport v-if="typing.device" class="typing-stack-panel__list" />
+    <div v-else ref="listEl" class="typing-stack-panel__list" data-testid="typing-items">
       <span v-if="state === 'loading' && !items.length" class="typing-pill is-quiet"><q-spinner-dots size="12px" /></span>
       <span v-else-if="state === 'error'" class="typing-pill is-quiet" data-testid="typing-items-error">
         <q-icon name="cloud_off" size="10px" />your typing paths could not be read
@@ -96,7 +99,7 @@
       </template>
     </div>
 
-    <footer class="typing-stack-panel__foot">
+    <footer v-if="!typing.device" class="typing-stack-panel__foot">
       <span class="typing-stack-panel__meta mono" data-testid="typing-items-count">{{ footWords }}</span>
       <span class="typing-stack-panel__fill" />
       <button type="button" class="side-head__open" title="Read again" aria-label="Read the typing paths again" :disabled="state === 'loading'" @click="reload">
@@ -114,6 +117,7 @@ import MicroChip from 'src/components/shared/MicroChip.vue'
 import LockedChip from 'src/components/shared/LockedChip.vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import TypingItemRow from './TypingItemRow.vue'
+import TypingDeviceReport from './TypingDeviceReport.vue'
 import TypingUnboundRow from './TypingUnboundRow.vue'
 import { fmtStamp, plural } from 'src/utils/typingView'
 import { fetchItems, ITEMS_PAGE } from './typingStack'
@@ -122,7 +126,7 @@ const MIN_W = 340
 
 export default defineComponent({
   name: 'TypingStackPanel',
-  components: { MicroChip, LockedChip, FriezeChecker, TypingItemRow, TypingUnboundRow },
+  components: { MicroChip, LockedChip, FriezeChecker, TypingItemRow, TypingUnboundRow, TypingDeviceReport },
   props: {
     // The piece of the bar the panel hangs under (the typing piece): its left
     // edge is the panel's, wherever the piece is dragged.
@@ -198,7 +202,9 @@ export default defineComponent({
     const since = computed(() => (typing.noticed && typing.since ? fmtStamp(typing.since) : ''))
     const facts = computed(() => {
       const out = []
-      if (typing.queued > 0) out.push({ key: 'queued', icon: 'schedule_send', cls: 'is-quiet', text: `${plural(typing.queued, 'block')} waiting to be sent`, title: 'closed blocks of typing on this device that the server has not taken yet' })
+      // A device-kept recorder never sends a block (§ 17.3): it keeps them.
+      if (typing.queued > 0 && typing.device) out.push({ key: 'queued', icon: 'smartphone', cls: 'is-quiet', text: `${plural(typing.queued, 'block')} kept on this device`, title: 'closed blocks kept in this browser for a report; nothing is sent to the server' })
+      else if (typing.queued > 0) out.push({ key: 'queued', icon: 'schedule_send', cls: 'is-quiet', text: `${plural(typing.queued, 'block')} waiting to be sent`, title: 'closed blocks of typing on this device that the server has not taken yet' })
       if (typing.dropped > 0) out.push({ key: 'dropped', icon: 'report', cls: 'is-bad', text: `${plural(typing.dropped, 'block')} refused`, title: 'blocks of typing the server refused for good this session: each is a recorder bug or a refused field' })
       if (typing.error) out.push({ key: 'error', icon: 'cloud_off', cls: 'is-bad', text: typing.error, title: 'the last call about the recorder\'s state failed' })
       if (!out.length && since.value) out.push({ key: 'private', icon: 'lock', cls: 'is-quiet', text: 'only you can read it', title: 'A typing trace is private until you publish it yourself' })
@@ -244,7 +250,8 @@ export default defineComponent({
     const reload = () => read(0)
     const more = () => read(fetched.value)
     const remaining = computed(() => (source.value === 'items' ? Math.max(0, total.value - fetched.value) : 0))
-    onMounted(reload)
+    // A device-kept recorder has no stored paths to read (§ 17.3).
+    onMounted(() => { if (!typing.device) reload() })
 
     const partialNote = computed(() => {
       if (source.value !== 'blocks' || state.value !== 'ok') return null

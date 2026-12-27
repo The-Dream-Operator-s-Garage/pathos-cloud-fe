@@ -87,6 +87,19 @@ export const trialService = {
     return data
   },
 
+  // ── A ghost's question to Talavero (thread T18). 202 { ask: { id,
+  // status: 'asked' }, seat: 'asked' | 'away', poll }. Then the row is read
+  // every few seconds until it is `answered` (spec, say), `sung` (say is the
+  // verse) or `failed`. The lens then runs as `GET /feed?ask=<id>`.
+  async askLens (prompt) {
+    const { data } = await api.post('/trial/lens', { prompt })
+    return data
+  },
+  async getLensAsk (id) {
+    const { data } = await api.get(`/trial/lens/${id}`)
+    return data
+  },
+
   // ── The Garage's review of ghost-made content (thread T11). ONE seat: a
   // Garage ADMIN switched into the Garage's own entity (403 / 40348 else).
   async review (params = {}) {

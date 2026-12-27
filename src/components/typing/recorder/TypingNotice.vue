@@ -28,7 +28,17 @@
         <q-icon name="close" size="14px" />
       </button>
       <p id="typing-notice-title" class="typing-notice__title">pathos records what you type here.</p>
-      <p id="typing-notice-text" class="typing-notice__text">
+      <!-- A guest's recorder keeps its blocks in this browser only (typing
+           § 17.3): a different promise, so a different sentence. -->
+      <p v-if="typing.device" id="typing-notice-text" class="typing-notice__text" data-testid="typing-notice-device">
+        As a guest, what you type in this dashboard is kept on this device
+        only, so you can ask for a typing report of your own text. Nothing
+        is stored on the server. Passwords, keys, invites and sign-in fields
+        are never recorded. You can switch it off or on at any time with the
+        keyboard chip in the top bar.
+        <a class="typing-notice__link" href="/#/privacy" target="_blank" rel="noopener">What is recorded</a>
+      </p>
+      <p v-else id="typing-notice-text" class="typing-notice__text">
         Everything you type in this dashboard is kept as a private typing
         trace. Only you can read it, and nothing in it is ever published
         unless you publish it yourself. Passwords, keys, invites and sign-in

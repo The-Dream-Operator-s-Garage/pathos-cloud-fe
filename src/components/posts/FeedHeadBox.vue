@@ -166,6 +166,11 @@
           @click="$emit('join')"
         >join</button>
       </div>
+      <!-- A guest's one question row (free trial T18): its lens runs over
+           the public posts, and "back" returns to the curated list. -->
+      <div v-if="trial" class="feed-head__trial feed-head__trial--ask">
+        <TrialLensAsk class="feed-head__trial-ask" @lens="$emit('trial-lens', $event)" />
+      </div>
 
       <div v-else class="feed-head__body">
         <!-- FIRST HALF — ONE LINE (user ask): the face, its org badge, the
@@ -444,6 +449,7 @@ import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import FriezeBarVertical from 'src/components/layout/FriezeBarVertical.vue'
 import FriezeBarVerticalB from 'src/components/layout/FriezeBarVerticalB.vue'
 import TalaveraToggle from 'src/components/shared/TalaveraToggle.vue'
+import TrialLensAsk from 'src/components/trial/TrialLensAsk.vue'
 
 // The phone breakpoint, stated ONCE and read by both the script and the
 // stylesheet's `@media` block at the foot of this file. Two places that must
@@ -490,7 +496,7 @@ const SEAT_STUB = { id: null, display_name: 'Talavero', username: null, photo: n
 
 export default defineComponent({
   name: 'FeedHeadBox',
-  components: { EntityAvatar, OrgLogoChip, FriezeBarVertical, FriezeBarVerticalB, TalaveraToggle },
+  components: { EntityAvatar, OrgLogoChip, FriezeBarVertical, FriezeBarVerticalB, TalaveraToggle, TrialLensAsk },
   props: {
     // Where the box stands, in px from the container's top edge. `null` is
     // "nobody has moved it" — the box resolves that to HOME itself, so the
@@ -524,7 +530,7 @@ export default defineComponent({
     // because only it knows all three regimes.
     lensLive: { type: Boolean, default: false }
   },
-  emits: ['update:offset', 'update:height', 'ask', 'open-chat', 'sweep', 'update:manual', 'join'],
+  emits: ['update:offset', 'update:height', 'ask', 'open-chat', 'sweep', 'update:manual', 'join', 'trial-lens'],
   setup (props, { emit }) {
     const rootEl = ref(null)
     // `y` is only meaningful once the box is PLACED — see `boxStyle`. Until
@@ -1905,6 +1911,9 @@ export default defineComponent({
   min-width: 0;
   min-height: 28px;
 }
+
+.feed-head__trial--ask { padding-top: 0; display: block; }
+.feed-head__trial-ask { width: 100%; }
 
 .feed-head__trial-blurb {
   flex: 1 1 0;

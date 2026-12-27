@@ -22,6 +22,14 @@ export const TYPING_FLAG = process.env.TYPING_RECORDER === 'on'
 const hooks = { beforeOff: null, afterOn: null, tell: null }
 export const setTypingStoreHooks = (h) => Object.assign(hooks, h)
 
+// § 17.3 — a device-kept recorder's own answer to the notice and the switch,
+// per entity (a ghost's entity ends with the ghost; the key is then stale
+// and harmless).
+const DEVICE_KEY = 'pathos_typing_device:'
+const deviceState = (entity) => {
+  try { return JSON.parse(localStorage.getItem(DEVICE_KEY + entity) || 'null') || {} } catch (_) { return {} }
+}
+
 export const useTypingStore = defineStore('typing', {
   state: () => ({
     flag: TYPING_FLAG,
@@ -31,6 +39,10 @@ export const useTypingStore = defineStore('typing', {
     // every identity of the signed-in account, as refs (the queue's boot rule)
     identities: [],
     loaded: false, // GET /typing/state has answered for `entity`
+    // § 17.3 — `store: "device"` (a hosted ghost): the notice and the switch
+    // are the browser's own, closed blocks stay in the queue and are never
+    // posted; the typing piece asks POST /typing/report for a verdict.
+    device: false,
     on: true,
     noticed: false,
     stateRef: null,
@@ -44,7 +56,7 @@ export const useTypingStore = defineStore('typing', {
 
   getters: {
     // Recording happens only with all of this true (§ 7 rule 6).
-    recording: (s) => s.flag && !!s.entity && s.loaded && s.noticed && s.on && !!s.stateRef,
+    recording: (s) => s.flag && !!s.entity && s.loaded && s.noticed && s.on && (!!s.stateRef || s.device),
     // The chip's three faces (§ 9.7).
     face: (s) => (!s.loaded || !s.noticed ? 'waiting' : s.on ? 'on' : 'off'),
     showNotice: (s) => s.flag && !!s.entity && s.loaded && !s.noticed && !s.noticeDismissed
@@ -52,6 +64,18 @@ export const useTypingStore = defineStore('typing', {
 
   actions: {
     _apply (data) {
+      this.device = data.store === 'device'
+      if (this.device) {
+        // The answer to the notice and the switch live in this browser.
+        const kept = deviceState(this.entity)
+        this.on = kept.on !== false
+        this.noticed = !!kept.noticed
+        this.stateRef = null
+        this.since = kept.since || null
+        this.loaded = true
+        this.error = null
+        return
+      }
       this.on = data.on !== false
       this.noticed = !!data.noticed
       this.stateRef = data.state_ref || null
@@ -111,8 +135,24 @@ export const useTypingStore = defineStore('typing', {
     // when the PUT answers, and the other tabs of this browser are told at
     // once. If the PUT fails the server still holds `on`: the state is read
     // again, and until it has been nothing is recorded.
+    // § 17.3 — the device's own switch: no request, nothing minted.
+    _setOnDevice (on) {
+      const was = this.recording
+      if (!on && was && hooks.beforeOff) hooks.beforeOff()
+      const kept = { on: !!on, noticed: true, since: new Date().toISOString() }
+      try { localStorage.setItem(DEVICE_KEY + this.entity, JSON.stringify(kept)) } catch (_) { /* refused: it holds for this page */ }
+      this.on = kept.on
+      this.noticed = true
+      this.since = kept.since
+      this.error = null
+      if (!was && this.recording && hooks.afterOn) hooks.afterOn()
+      if (hooks.tell) hooks.tell(this.on)
+      return true
+    },
+
     async set (on) {
       if (!this.flag || !this.entity || this.busy) return false
+      if (this.device) return this._setOnDevice(on)
       const entity = this.entity
       this.busy = true
       try {
