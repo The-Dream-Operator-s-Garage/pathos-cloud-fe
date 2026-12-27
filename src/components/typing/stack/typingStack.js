@@ -5,6 +5,7 @@
 // expanded panel.
 
 import api from 'src/services/api'
+import { isGhostSession } from 'src/utils/session'
 import { openInSideViewer } from 'src/stores/flyoutViewers'
 import { isStub } from 'src/utils/typingView'
 
@@ -124,6 +125,9 @@ export async function fetchBlocks (params) {
 //             statuses are not known that way, and older blocks are not
 //             counted; the panel says so.
 export async function fetchItems ({ offset = 0, limit = ITEMS_PAGE } = {}) {
+  // The trace belongs to a person: a hosted ghost has none and is refused
+  // (403), so its list is empty without asking (free trial T6).
+  if (isGhostSession()) return { source: 'items', total: 0, offset, limit, count: 0, items: [], unbound: [] }
   try {
     const { data } = await api.get('/typing/items', { params: { limit, offset } })
     if (!data || data.success === false) throw new Error('typing items unreadable')

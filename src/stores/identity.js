@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { isGhostSession } from 'src/utils/session'
 import { useWindowsStore } from './windows'
 import { useAuthStore } from './auth'
 import { orgService } from 'src/services/org.service'
@@ -162,6 +163,9 @@ export const useIdentityStore = defineStore('identity', {
     // simply shows the face and name it already has.
     async load (force = false) {
       if (this.loading || (this.loaded && !force)) return
+      // A hosted ghost has no organizations, keys, delegations or storage
+      // choices to read (its grants refuse all four): nothing to load.
+      if (isGhostSession()) { this.loaded = true; return }
       this.loading = true
       try {
         const r = await orgService.mine()
@@ -176,6 +180,7 @@ export const useIdentityStore = defineStore('identity', {
 
     // ── Keys (capability secrets, 2026-11-02) ──────────────────────────
     async loadKeys () {
+      if (isGhostSession()) return // refused to a hosted ghost; nothing to read
       try {
         const r = await authService.keys()
         if (r.success) { this.keys = r.keys || []; this.keysLoaded = true }
@@ -239,6 +244,7 @@ export const useIdentityStore = defineStore('identity', {
       return r
     },
     async loadStorage () {
+      if (isGhostSession()) return // refused to a hosted ghost; nothing to read
       try {
         const r = await authService.storage()
         if (r.success) { this.storage = r.storage; this.storageLoaded = true }
@@ -275,6 +281,7 @@ export const useIdentityStore = defineStore('identity', {
     // The delegations ride the same load (one open serves the window); a
     // failed read leaves the lists as they were — the well then says so.
     async loadDelegations () {
+      if (isGhostSession()) return // refused to a hosted ghost; nothing to read
       try {
         const r = await authService.delegations()
         if (r.success) {

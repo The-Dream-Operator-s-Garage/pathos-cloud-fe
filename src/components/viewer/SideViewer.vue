@@ -278,6 +278,8 @@ import AuthForm from 'src/components/auth/AuthForm.vue'
 import SideSearchBoard from 'src/components/viewer/SideSearchBoard.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import { feedService } from 'src/services/feed.service'
+import { trialService } from 'src/services/trial.service'
+import { isGhostSession } from 'src/utils/session'
 import { refService } from 'src/services/ref.service'
 import { navService } from 'src/services/nav.service'
 import { useFlyoutViewersStore, installSideViewerSink, consumeSideArm } from 'src/stores/flyoutViewers'
@@ -687,9 +689,14 @@ export default defineComponent({
 
     // A random post off the public feed — the FIRST visit's stop (an empty
     // history), its own GET /feed, seat-strict like every read on this surface.
+    // A hosted ghost opens on a post of ITS curated template (free trial
+    // T6), read through the same echo as its feed.
+    const readOne = (params) => (isGhostSession()
+      ? trialService.getFeed({ limit: 1, page: params.page || 1, full: 1 })
+      : feedService.getPublic(params))
     const pick = async () => {
       try {
-        const first = await feedService.getPublic({ limit: 1, body: 'full' })
+        const first = await readOne({ limit: 1, body: 'full' })
         if (!first?.success || !first.items?.length) {
           error.value = 'No posts to show yet.'
           return
@@ -698,7 +705,7 @@ export default defineComponent({
         const page = 1 + Math.floor(Math.random() * total)
         const r = page === 1
           ? first
-          : await feedService.getPublic({ limit: 1, page, body: 'full' })
+          : await readOne({ limit: 1, page, body: 'full' })
         const it = (r?.success && r.items?.[0]) || first.items[0]
         if (!stops.value.length) push(stopOfItem(it))
       } catch (_) {

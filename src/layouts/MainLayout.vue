@@ -197,9 +197,9 @@
       @open-maker="makerStore.open()"
       @open-uploader="uploaderStore.open()"
       @open-capture="captureStore.open($event)"
-      @open-schema-builder="schemaBuilderStore.open()"
-      @open-label-maker="labelMakerStore.open()"
-      @open-bugs="bugsStore.open()"
+      @open-schema-builder="joinDoor('skeleton.write') || schemaBuilderStore.open()"
+      @open-label-maker="joinDoor('label.write') || labelMakerStore.open()"
+      @open-bugs="joinDoor('bug.report') || bugsStore.open()"
       @pins-changed="pinsRefreshKey++"
     />
 
@@ -278,6 +278,8 @@ import { useGeoStore } from 'src/stores/geo'
 import { useEventsStore } from 'src/stores/events'
 import { useIdentityStore } from 'src/stores/identity'
 import { useQuasar } from 'quasar'
+import { isGhostSession } from 'src/utils/session'
+import { joinDoor } from 'src/utils/joinDoor'
 
 export default defineComponent({
   name: 'MainLayout',
@@ -401,7 +403,9 @@ export default defineComponent({
       useFlyoutViewersStore().hydrate()
       // Entering the platform: offer to anchor new moments to the user's
       // approximate city (one-time consent; see stores/geo.js).
-      useGeoStore().maybeAsk()
+      // A hosted ghost is never asked: it is a visitor, and the consent
+      // belongs to an account that lasts (free trial T6).
+      if (!isGhostSession()) useGeoStore().maybeAsk()
       // The push spine (Thread A): open the app's ONE SSE connection —
       // no-op when logged out; the store owns reconnection.
       useEventsStore().connect()
@@ -441,7 +445,7 @@ export default defineComponent({
       }
     })
 
-    return { drawerEnabled, drawer, mini, drawerRailW, hideDrawer, showBurger, makerStore, uploaderStore, captureStore, bugsStore, schemaBuilderStore, labelMakerStore, windows, pinsRefreshKey, onPostCreated, onUploaded, onCaptured }
+    return { joinDoor, drawerEnabled, drawer, mini, drawerRailW, hideDrawer, showBurger, makerStore, uploaderStore, captureStore, bugsStore, schemaBuilderStore, labelMakerStore, windows, pinsRefreshKey, onPostCreated, onUploaded, onCaptured }
   }
 })
 </script>

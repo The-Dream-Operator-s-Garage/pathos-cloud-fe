@@ -203,6 +203,7 @@
 
 <script>
 import { defineComponent, ref, computed, onMounted, watch } from 'vue'
+import { isGhostSession } from 'src/utils/session'
 import { useRouter } from 'vue-router'
 import MakerHeader from './MakerHeader.vue'
 import RefBrowser from './RefBrowser.vue'
@@ -455,6 +456,10 @@ export default defineComponent({
       errorMsg.value = ''
       if (!d.parent) {
         pendingBody.value = buildBody(d)
+        // A hosted ghost has no audience to choose (free trial T6): what it
+        // makes is read by the ghost and the Garage's admins (ruling R3), and
+        // the API refuses any grant on it (40335). It posts straight away.
+        if (isGhostSession()) { posting.value = true; return doPost({ public: false, publish: [] }) }
         posting.value = true // hold the button while the tree is open
         accessOpen.value = true
         return

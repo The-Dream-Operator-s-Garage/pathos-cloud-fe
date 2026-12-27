@@ -65,6 +65,8 @@
       :manual="manualMode"
       :spoken="standingSay"
       :lens-live="lensLive"
+      :trial="trialHead"
+      @join="openJoin"
       @update:offset="setHeadY"
       @update:height="(h) => (headH = h)"
       @update:manual="manualMode = $event"
@@ -468,6 +470,9 @@
            BAR. Without it a press here starts a drag, and the menu opens
            under a box that is following the pointer. -->
       <template #sort>
+        <!-- A ghost's curated feed keeps its template's order and kind
+             (free trial T6): neither lens is drawn. -->
+        <template v-if="!trialHead">
         <!-- THE KINDS LENS (2026-11-02) — WHAT this feed holds: posts (the
              default, the feed as it always was) or every element kind, or
              one. The sort's twin in look; the glyph is the kind's own
@@ -520,6 +525,7 @@
             </q-list>
           </q-menu>
         </button>
+        </template>
       </template>
 
       <!-- THE DEPTH DIAL, IN THE BOARD'S HEADER (2026-10-07, user ask: "the
@@ -1850,6 +1856,8 @@ import { useStateHolder } from 'src/composables/useStateHolder'
 // reader scrolls, a sliding window of them mounted; and THE DEPTH DIAL — how
 // many layers of minis the cards draw. docs/concepts/feed-windowing.md.
 import { useWindowedFeed, FEED_BLOCK_SIZE } from 'src/composables/useWindowedFeed'
+import { isGhostSession } from 'src/utils/session'
+import { trialService } from 'src/services/trial.service'
 import { provideRenderDepth, readStoredDepth, storeDepth, DEPTH_MIN, DEPTH_MAX, DEPTH_DEFAULT } from 'src/composables/useRenderDepth'
 import { absoluteTime } from 'src/utils/time'
 import { chainStart, seamRails } from 'src/composables/useSeamAnchor'
@@ -1861,7 +1869,7 @@ import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 // membership → ORG_MEMBER instance read, and the window it opens in.
 import { roleBadgeGlyph, roleBadgeTitle } from 'src/utils/roleBadges'
 import { orgService } from 'src/services/org.service'
-import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
+import { useFlyoutViewersStore, openAuthInSideViewer } from 'src/stores/flyoutViewers'
 // The cap's EDIT door (2026-09-23) asks who is acting — the grid's own gate.
 import { useAuthStore } from 'src/stores/auth'
 import CommentMaker from 'src/components/comments/CommentMaker.vue'
@@ -3099,7 +3107,28 @@ export default defineComponent({
       return params
     }
 
+    // ⭐ THE GHOST'S FEED (2026-12-27, docs/plans/free-trial.md § Feed
+    // templates, thread T6). A hosted ghost reads `GET /api/trial/feed`: one
+    // curated template, drawn at random by the first answer and kept for the
+    // session BY ECHO (`trialService.getFeed` stores the address the answer
+    // names and sends it back as `?template=`, so a reload stays on it). Rows and paging are `GET /feed`'s, so the ring
+    // and the cards do not know the difference. `redrawn` (the template left
+    // the active set) simply moves the ghost to the one the server drew.
+    const ghostFeed = isGhostSession()
+    const trialHead = ref(ghostFeed ? { title: '', blurb: '' } : null)
+    const fetchTrialBlock = async (index) => {
+      const params = { limit: FEED_BLOCK_SIZE, page: index + 1, full: 1 }
+      const r = await trialService.getFeed(params)
+      if (!r?.success) return { items: [], total: 0 }
+      if (r.template?.address) {
+        trialHead.value = { title: r.template.title || '', blurb: r.template.blurb || '', address: r.template.address }
+      }
+      return { items: r.items || [], total: r.total }
+    }
+    const openJoin = () => openAuthInSideViewer()
+
     const fetchFeedBlock = async (index) => {
+      if (ghostFeed) return fetchTrialBlock(index)
       if (kindsLens.value) {
         const r = await feedService.getElements(elementParams(index))
         if (!r?.success) return { items: [], total: 0 }
@@ -3145,6 +3174,7 @@ export default defineComponent({
       loadPinned()
       // The seat + the digest (lane chip names), one read. A failure just
       // leaves the box on its stub — the feed owes nothing to the lens.
+      if (ghostFeed) return // no seat and no lens over a curated template
       try {
         const ctx = await feedService.getLensContext()
         seat.value = ctx.seat || null
@@ -3578,6 +3608,8 @@ export default defineComponent({
     }
 
     return {
+      trialHead,
+      openJoin,
       items,
       total,
       loading,

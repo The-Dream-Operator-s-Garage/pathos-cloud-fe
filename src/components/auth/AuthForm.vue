@@ -76,6 +76,22 @@
       </p>
     </section>
 
+    <!-- THE CALM NOTICES (2026-12-27, free trial T6). `full`: the trial
+         could not seat this visitor (mint caps, the pool, a ghost that
+         ended and could not be renewed). `join`: a guest pressed a tool its
+         grants do not cover. One plain title and one sentence on the
+         identity family's orange; the doors are the form itself. -->
+    <section
+      v-else-if="notice"
+      class="auth-notice"
+      role="status"
+      :data-testid="'auth-notice-' + reason"
+      data-obs="auth.notice"
+    >
+      <div class="auth-notice__title">{{ notice.title }}</div>
+      <p class="auth-notice__note">{{ notice.note }}</p>
+    </section>
+
     <div class="auth-box__body">
       <section class="auth-half">
         <div class="auth-half__head">
@@ -216,8 +232,8 @@ export default defineComponent({
   name: 'AuthForm',
   components: { FriezeChecker },
   props: {
-    // Why the form was opened. `quota` draws the wall banner; empty = a plain
-    // sign-in.
+    // Why the form was opened. `quota` draws the wall banner; `full` and
+    // `join` draw a calm notice; empty = a plain sign-in.
     reason: { type: String, default: '' },
     // With `quota`: the name of the counter that was reached.
     counter: { type: String, default: '' },
@@ -328,6 +344,17 @@ export default defineComponent({
     const wallTitle = computed(() => (counterWord.value
       ? `Your free trial reached its limit of ${counterWord.value}.`
       : 'Your free trial reached its limit.'))
+    const NOTICES = {
+      full: {
+        title: 'The free trial is full right now.',
+        note: 'Guest seats open again later. You can still log in, or join with an invite secret.'
+      },
+      join: {
+        title: 'Join to use this.',
+        note: 'A guest can read, post and upload. This tool needs an account: log in, or join with an invite secret.'
+      }
+    }
+    const notice = computed(() => NOTICES[props.reason] || null)
     const inviteField = ref(null)
     const focusInvite = () => { inviteField.value?.focus() }
 
@@ -344,6 +371,7 @@ export default defineComponent({
       handleRegister,
       handleRecover,
       wallTitle,
+      notice,
       inviteField,
       focusInvite,
       BRANDS
@@ -553,6 +581,29 @@ export default defineComponent({
   .auth-wall { animation: none; background-position: 50% 50%; }
 }
 
+// The calm notice: no drift, no gradient. Identity's orange at rest.
+.auth-notice {
+  margin: 12px;
+  padding: 14px 16px 12px;
+  border-radius: var(--auth-r);
+  border: 1px solid var(--orange-4);
+  background: var(--orange-1);
+  color: var(--auth-ink);
+}
+
+.auth-notice__title {
+  font-size: clamp(1em, 2cqw + 0.6em, 1.3em);
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+}
+
+.auth-notice__note {
+  margin: 8px 0 0;
+  font-size: 0.78em;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+}
+
 .auth-wall__title {
   font-size: clamp(1.15em, 3.2cqw + 0.6em, 1.7em);
   line-height: 1.25;
@@ -598,5 +649,6 @@ export default defineComponent({
 @container (max-width: 600px) {
   .auth-half { padding: 16px 14px 18px; }
   .auth-wall { margin: 8px; padding: 14px 14px 12px; }
+  .auth-notice { margin: 8px; padding: 12px 12px 10px; }
 }
 </style>

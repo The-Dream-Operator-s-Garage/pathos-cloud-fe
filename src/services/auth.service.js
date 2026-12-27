@@ -1,5 +1,6 @@
 import api from './api'
 import { leaveToAuth } from 'src/utils/leaveToAuth'
+import { clearGhost, ghostUser, sessionToken, isGhostSession } from 'src/utils/session'
 
 export const authService = {
   async login (username, password) {
@@ -7,6 +8,7 @@ export const authService = {
     if (data.success) {
       localStorage.setItem('pathos_token', data.token)
       localStorage.setItem('pathos_user', JSON.stringify(data.entity))
+      clearGhost() // a sign-in takes over from the trial's ghost (utils/session.js)
     }
     return data
   },
@@ -16,6 +18,7 @@ export const authService = {
     if (data.success) {
       localStorage.setItem('pathos_token', data.token)
       localStorage.setItem('pathos_user', JSON.stringify(data.entity))
+      clearGhost() // a sign-in takes over from the trial's ghost (utils/session.js)
     }
     return data
   },
@@ -63,6 +66,7 @@ export const authService = {
     if (data.success) {
       localStorage.setItem('pathos_token', data.token)
       localStorage.setItem('pathos_user', JSON.stringify(data.entity))
+      clearGhost() // a sign-in takes over from the trial's ghost (utils/session.js)
     }
     return data
   },
@@ -88,6 +92,7 @@ export const authService = {
     if (data.success) {
       localStorage.setItem('pathos_token', data.token)
       localStorage.setItem('pathos_user', JSON.stringify(data.entity))
+      clearGhost() // a sign-in takes over from the trial's ghost (utils/session.js)
     }
     return data
   },
@@ -193,12 +198,16 @@ export const authService = {
     if (data.success) {
       localStorage.setItem('pathos_token', data.token)
       localStorage.setItem('pathos_user', JSON.stringify(data.entity))
+      clearGhost() // a sign-in takes over from the trial's ghost (utils/session.js)
     }
     return data
   },
 
   // ── Device sessions (Thread H) ───────────────────────────────────────
   async sessions () {
+    // Device sessions belong to a login; a hosted ghost has none (the API
+    // answers 403), so the list is empty without asking.
+    if (isGhostSession()) return { success: true, sessions: [] }
     const { data } = await api.get('/identity/sessions')
     return data
   },
@@ -230,11 +239,12 @@ export const authService = {
   },
 
   getUser () {
+    // A real login's entity, else the trial's ghost (utils/session.js).
     const user = localStorage.getItem('pathos_user')
-    return user ? JSON.parse(user) : null
+    return user ? JSON.parse(user) : (sessionToken() ? ghostUser() : null)
   },
 
   isAuthenticated () {
-    return !!localStorage.getItem('pathos_token')
+    return !!sessionToken()
   }
 }

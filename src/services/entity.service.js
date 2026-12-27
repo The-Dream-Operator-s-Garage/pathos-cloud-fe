@@ -1,4 +1,5 @@
 import api from './api'
+import { isGhostSession, ghostUser } from 'src/utils/session'
 
 export const entityService = {
   async get (id) {
@@ -9,6 +10,9 @@ export const entityService = {
   // Identity subtree of :id (nested alter-ego tree) + whether it belongs
   // to the caller's own identity tree.
   async alterEgos (id) {
+    // A hosted ghost has no identity tree, and the API refuses the read of
+    // its own (free trial T6): answered here as "not yours", unasked.
+    if (isGhostSession() && Number(id) === Number(ghostUser()?.id)) return { success: false }
     const { data } = await api.get(`/entities/${id}/alter-egos`)
     return data
   },

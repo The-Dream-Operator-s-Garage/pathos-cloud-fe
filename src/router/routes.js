@@ -52,10 +52,12 @@ const routes = [
       // Identity — "Profile" now resolves to the logged-in user's
       // /entities/:id view; no separate ProfilePage.
       { path: 'entities/:id', component: () => import('src/pages/EntityProfilePage.vue') },
-      { path: 'organizations', component: () => import('src/pages/OrganizationsPage.vue') },
+      // `person` (2026-12-27, free trial T6): a hosted ghost has no
+      // organizations; the guard sends it to the auth page instead.
+      { path: 'organizations', component: () => import('src/pages/OrganizationsPage.vue'), meta: { person: true } },
       // Org detail — `:id` is the organization ROW id (the entity behind
       // it renders through /entities/:entity_id).
-      { path: 'organizations/:id', component: () => import('src/pages/OrgDetailPage.vue') }
+      { path: 'organizations/:id', component: () => import('src/pages/OrgDetailPage.vue'), meta: { person: true } }
     ]
   },
   // Squish the tomato — a standalone static toy at public/tomato/ (served as

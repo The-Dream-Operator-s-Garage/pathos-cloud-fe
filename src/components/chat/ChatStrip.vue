@@ -159,7 +159,7 @@ export default defineComponent({
     // window refreshes it itself while up), when the window goes down (the
     // server's watermark has landed by then), and when the acting seat
     // changes (seat-strict — another identity, other chats).
-    const refresh = () => { if (auth.entityId) chat.loadChats() }
+    const refresh = () => { if (auth.entityId && !auth.isGhost) chat.loadChats() } // a guest has no chats (free trial T6)
     onMounted(refresh)
     watch(() => events.lastEvent, (e) => {
       if (e && CHAT_KINDS.includes(e.kind) && !props.active) refresh()

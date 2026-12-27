@@ -1,0 +1,89 @@
+import axios from 'axios'
+import api from './api'
+import { storeGhost, clearGhost, realToken, ghostToken, GHOST_TOKEN_KEY, GHOST_TEMPLATE_KEY } from 'src/utils/session'
+
+// ── THE FREE TRIAL'S DOORS (2026-12-27, docs/plans/free-trial.md, thread T6).
+// `ensureGhost` is the boot's one call: a visitor with no credential asks for
+// a hosted ghost. Its four outcomes are the router guard's four branches:
+//   minted  a `pgh_` token is stored; the shell boots as a ghost
+//   off     the API has no trial (404): today's landing, `/#/auth`
+//   full    the mint was refused (caps, pool): the turned-away notice
+//   error   the API did not answer: `/#/auth`, nothing claimed
+let _firstDraw = null
+let _minting = null
+let _off = false // a 404 holds for this page load: one probe, not one per route
+
+async function mint () {
+  if (_off) return { outcome: 'off' }
+  try {
+    // Bare axios: no Authorization (there is none to send) and no 401 handling.
+    const { data } = await axios.post(`${api.defaults.baseURL}/trial/ghost`, {}, { timeout: 20000 })
+    if (data?.success && data.token) {
+      storeGhost(data)
+      return { outcome: 'minted' }
+    }
+    return { outcome: 'error' }
+  } catch (e) {
+    const status = e?.response?.status
+    if (status === 404) { _off = true; return { outcome: 'off' } }
+    if (status) return { outcome: 'full', error: e.response.data?.error || null }
+    return { outcome: 'error' }
+  }
+}
+
+export const trialService = {
+  // Single flight: the guard can run twice before the first mint answers.
+  ensureGhost () {
+    if (realToken()) return Promise.resolve({ outcome: 'real' })
+    if (ghostToken()) return Promise.resolve({ outcome: 'minted' })
+    if (!_minting) _minting = mint().finally(() => { _minting = null })
+    return _minting
+  },
+
+  // Is the stored ghost token still accepted? Asked only after a 401, to tell
+  // an ended ghost from a route that answers 401 to every ghost (the event
+  // stream does). Bare axios again: this must not re-enter the interceptor.
+  async ghostAlive () {
+    const token = localStorage.getItem(GHOST_TOKEN_KEY)
+    if (!token) return false
+    try {
+      const { data } = await axios.get(`${api.defaults.baseURL}/identity/verify`, {
+        headers: { Authorization: `Bearer ${token}` }, timeout: 10000
+      })
+      return !!data?.success
+    } catch (e) {
+      // Only a 401 says the ghost ended. A network failure says nothing.
+      return e?.response?.status !== 401
+    }
+  },
+
+  // The curated feed, STICKY BY ECHO: the server keeps nothing per visitor.
+  // The first answer names the template it drew (`template.address`); it is
+  // stored with the ghost and sent back as `?template=` on every later call,
+  // so the feed's pages, the side viewer's opening post and a reload all
+  // read one template. Two callers can ask before the first answer lands
+  // (the stream and the side viewer mount together): the second waits for
+  // the first draw instead of drawing its own.
+  async getFeed (params = {}) {
+    let kept = localStorage.getItem(GHOST_TEMPLATE_KEY)
+    if (!kept && _firstDraw) {
+      await _firstDraw.catch(() => {})
+      kept = localStorage.getItem(GHOST_TEMPLATE_KEY)
+    }
+    const call = api.get('/trial/feed', { params: kept ? { ...params, template: kept } : params })
+      .then(({ data }) => {
+        if (data?.template?.address) localStorage.setItem(GHOST_TEMPLATE_KEY, data.template.address)
+        return data
+      })
+    if (!kept) _firstDraw = call
+    return call
+  },
+
+  // Every counter with its limit (thread T5). Not drawn yet.
+  async getBudget () {
+    const { data } = await api.get('/trial/budget')
+    return data
+  },
+
+  clearGhost
+}

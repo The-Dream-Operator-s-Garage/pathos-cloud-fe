@@ -563,6 +563,7 @@
 
 <script>
 import { defineComponent, ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { joinDoor } from 'src/utils/joinDoor'
 import { useRoute } from 'vue-router'
 import { useWindowsStore, TRAIL_CHIPS } from 'src/stores/windows'
 import { trailGrabbed, trailEl, setTrailChip, startTrailDrag, startTrailDragLazy, initWallStretch, reconcileTrail as reconcileSlider, footerGrid, FOOTER_ROWS } from 'src/utils/trailSlider'
@@ -631,6 +632,7 @@ export default defineComponent({
     // ── Chat window toggle (footer-button semantics) ─────────
     const chatExpanded = computed(() => chatStore.isOpen && !chatStore.isMinimized)
     const toggleChat = () => {
+      if (joinDoor('chat.write')) return // a guest has no chat with people (free trial T6)
       if (!chatStore.isOpen) chatStore.open()
       else if (chatStore.isMinimized) chatStore.restore()
       else chatStore.close()
@@ -647,6 +649,7 @@ export default defineComponent({
     // the head's toggle read per face. ChatDock loads whichever chat the
     // store names, so setting it is the whole pick.
     const openChatAt = (id) => {
+      if (joinDoor('chat.write')) return
       if (chatExpanded.value && chatStore.activeChatId === id) { chatStore.close(); return }
       chatStore.setActive(id)
       if (!chatStore.isOpen) chatStore.open()

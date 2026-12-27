@@ -26,7 +26,7 @@
          navigates; this page does, on its two events. -->
     <div class="auth-plaque">
       <FriezeBar />
-      <AuthForm redeem-ticket @authenticated="onAuthenticated" @ticket-spent="onTicketSpent" />
+      <AuthForm redeem-ticket :reason="reason" @authenticated="onAuthenticated" @ticket-spent="onTicketSpent" />
       <FriezeBar slim />
     </div>
 
@@ -45,8 +45,8 @@
 </template>
 
 <script>
-import { defineComponent } from 'vue'
-import { useRouter } from 'vue-router'
+import { defineComponent, computed } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import FriezeBar from 'src/components/layout/FriezeBar.vue'
 import AuthForm from 'src/components/auth/AuthForm.vue'
 
@@ -55,6 +55,10 @@ export default defineComponent({
   components: { FriezeBar, AuthForm },
   setup () {
     const router = useRouter()
+    const route = useRoute()
+    // `/#/auth?trial=full` (free trial T6): the visitor could not be seated
+    // as a guest. The form says so, calmly, above its two doors.
+    const reason = computed(() => (route.query.trial === 'full' ? 'full' : ''))
     // A Google ticket REPLACES the entry (the ticket must not stay in the
     // history); the three forms push, as they always did.
     const onAuthenticated = ({ method } = {}) => {
@@ -63,8 +67,8 @@ export default defineComponent({
     }
     // The ticket (or the google_error) is spent either way — take it out of
     // the address bar. After a success the guard sends /auth on to the feed.
-    const onTicketSpent = () => { router.replace('/auth') }
-    return { onAuthenticated, onTicketSpent }
+    const onTicketSpent = () => { router.replace({ path: '/auth', query: reason.value ? { trial: 'full' } : {} }) }
+    return { reason, onAuthenticated, onTicketSpent }
   }
 })
 </script>

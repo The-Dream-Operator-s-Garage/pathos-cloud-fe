@@ -103,7 +103,27 @@
            bar now. -->
       <FriezeChecker :rows="2" class="flyout-window__frieze" />
 
-      <div class="identity-dock__body">
+      <!-- A GUEST'S IDENTITY (2026-12-27, docs/plans/free-trial.md, thread
+           T6). A hosted ghost has no profile to edit, no organizations, no
+           keys and nothing to log out of: its window is who it is for now,
+           one sentence on what that means, and THE AUTH FORM, the way out of
+           the trial. A sign-in replaces the ghost and reloads, as it does in
+           the side viewer. -->
+      <div v-if="isGhost" class="identity-dock__body identity-dock__body--ghost" data-testid="identity-ghost" data-obs="identity.ghost">
+        <div class="identity-dock__card">
+          <EntityAvatar :entity="user" :size="40" />
+          <div class="identity-dock__who">
+            <span class="identity-dock__name">{{ name }}</span>
+            <span class="identity-dock__handle mono">guest</span>
+          </div>
+        </div>
+        <p class="identity-dock__ghost-note">
+          You are visiting as a guest. What you make here is yours for this visit and is erased after it. Log in, or join with an invite secret, to keep it.
+        </p>
+        <AuthForm :head="false" class="identity-dock__ghost-form" @authenticated="onGhostAuthenticated" />
+      </div>
+
+      <div v-else class="identity-dock__body">
         <!-- ── The profile card ─────────────────────────────── -->
         <div class="identity-dock__card">
           <EntityAvatar :entity="user" :size="40" />
@@ -598,11 +618,12 @@ import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import TrashPanel from 'src/components/trash/TrashPanel.vue'
+import AuthForm from 'src/components/auth/AuthForm.vue'
 import { BRANDS } from 'src/utils/brandIcons'
 
 export default defineComponent({
   name: 'IdentityDock',
-  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel },
+  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm },
   setup () {
     const $q = useQuasar()
     const router = useRouter()
@@ -617,6 +638,9 @@ export default defineComponent({
 
     const user = computed(() => auth.user)
     const isAlterEgo = computed(() => auth.isActingAsAlterEgo)
+    // The free trial's hosted ghost: the window is the way in (see template).
+    const isGhost = computed(() => auth.isGhost)
+    const onGhostAuthenticated = () => { window.location.reload() }
     // STORAGE (S4): the well reads the store's facts; the acts below move
     // them on the server's word.
     const storage = computed(() => identity.storage)
@@ -681,9 +705,9 @@ export default defineComponent({
       return Math.round(h / 24) + ' d ago'
     }
     const name = computed(() =>
-      auth.user?.display_name || auth.user?.username || `entity #${auth.user?.id}`)
+      auth.user?.display_name || auth.user?.username || (auth.isGhost ? 'guest' : `entity #${auth.user?.id}`))
     const handle = computed(() =>
-      auth.user?.username ? `@${auth.user.username}` : `entity #${auth.user?.id}`)
+      auth.user?.username ? `@${auth.user.username}` : (auth.isGhost ? 'guest' : `entity #${auth.user?.id}`))
 
     // Navigations close the window first so the destination lands in full
     // view — the same row-activate-parks bargain the side widgets strike.
@@ -891,6 +915,8 @@ export default defineComponent({
       revokeDelegation,
       user,
       isAlterEgo,
+      isGhost,
+      onGhostAuthenticated,
       name,
       handle,
       goToProfile,
@@ -1049,6 +1075,21 @@ export default defineComponent({
   background: var(--paper-card, #fff);
   border: 1px solid var(--dock-rule);
   border-radius: var(--radius-md);
+}
+
+// The guest's window (free trial T6): the card, one sentence, the form.
+.identity-dock__ghost-note {
+  margin: 0;
+  padding: 0 2px;
+  color: var(--dock-ink);
+  font-size: 0.8em;
+  line-height: 1.45;
+}
+
+.identity-dock__ghost-form {
+  border: 1px solid var(--dock-rule);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .identity-dock__who {

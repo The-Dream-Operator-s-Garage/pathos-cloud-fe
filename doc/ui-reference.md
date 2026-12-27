@@ -412,7 +412,8 @@ Legacy purple-on-dark tokens (`#6C63FF`, `#00BCD4`, `#0D0D1A`) have been removed
 `router/routes.js` plus `router/index.js` (the guard). The guard:
 - Allows unauthenticated visits to `/auth/*`.
 - Allows unauthenticated visits to `/privacy` + `/terms` + `/assistance` (the legal pages, 2026-10-31 / 11-02); `afterEach` skips `meta.legal` routes so they never enter the nav trail.
-- All other routes require `auth.store.token`. On entry it triggers `/api/identity/verify` (single check on app boot via `App.vue`). On 401 the api.js interceptor clears localStorage and routes to `/#/auth`.
+- All other routes require a credential. On entry it triggers `/api/identity/verify` (single check on app boot via `App.vue`). On 401 the api.js interceptor clears localStorage and routes to `/#/auth`.
+- Since 2026-12-27 (free trial T6) a visitor with no credential is first offered a hosted ghost (`trialService.ensureGhost()`); only when the API's trial is off (404), or the mint is refused, does the guard send them to `/auth`. A ghost's 401 is verified and renewed once before anything is dropped. See § The landing is the platform.
 
 ## API connection
 
@@ -1514,3 +1515,57 @@ A draft that moves to another field of the same page (a post-maker tab switch, t
 - `data-obs` ids are listed in `specs/codemap.md` § Free trial T4.
 - Brief (specs/styling.md): tool, orange family, window-body tier, hosted by the side viewer's well / `ElementFlyout` / the page plaque, nests nothing, `FriezeChecker` rows 2, corners `--radius-sm` outside and `--radius-xs` inside, stacks under 600px, new tokens `--orange-12` and `--deep-orange-12`, plates A4, A2 and A1.
 - Witness: `node driver.mjs run flow-auth-stop.mjs`.
+
+## The landing is the platform — a ghost's shell (2026-12-27, free trial T6)
+
+Plan: `docs/plans/free-trial.md` § Thread T6 as built. All of it depends on
+the API's `FREE_TRIAL=1`; with the flag off the mint answers 404 and the
+dashboard behaves as it did (no credential → `/#/auth`).
+
+**Boot.** `router/index.js` asks `trialService.ensureGhost()` for a visitor
+with no credential before the shell mounts. The `pgh_` token is stored as
+`pathos_ghost_token`, the ghost as `pathos_ghost_user`, both apart from
+`pathos_token` / `pathos_user`. A real login always wins
+(`utils/session.js` `sessionToken()`), and every sign-in drops the ghost's
+four keys. `/#/auth` stays open to a ghost.
+
+**Turned away.** A refused mint, or a ghost that ended and could not be
+renewed, lands on `/#/auth?trial=full`: the auth page with a calm notice
+above the form (`AuthForm` reason `full`, `.auth-notice`, identity's
+orange-1 / orange-4, no drift). Nothing is read without a credential.
+
+**The feed.** `FeedStream` reads `GET /api/trial/feed` through
+`trialService.getFeed`, which stores the drawn template's address and echoes
+it as `?template=`. `FeedHeadBox` takes `trial { title, blurb }`: the bar
+letters the template's title where "Public Feed" stands, and the body is one
+line on the box's indigo-8 floor: the blurb and a cream `join` button
+(`data-obs="trial.head.join"`) that opens the auth stop. Talavero's seat,
+the bubble, the manual band, the sort and the kinds lens are not drawn. The
+depth dial and the count stay. The side viewer opens on a post of the same
+template.
+
+**The shell.** No event stream (the events store only reads a real token).
+No geo-consent dialog. Navigation, StateHolders, the window tray and the
+side viewer's history are kept in `localStorage` (`pathos_ghost_nav`) by
+`services/nav.service.js`; nothing is written to `/api/nav/*`.
+
+**Tools.** Post, upload, capture, pins and boards work as they do for anyone.
+SCHEMAS, LABELS, the bug dock and chat stay on the footer and open the auth
+stop with the `join` notice (`utils/joinDoor.js`). A ghost's post skips the
+access tree: its audience is fixed (ruling R3).
+
+**Identity.** The chip letters the ghost's own name (`data-ghost`). Its
+window (`[data-testid="identity-ghost"]`) is the card, one sentence saying
+the visit is temporary, and the auth form; a sign-in there reloads. The
+organizations pages send a ghost to `/#/auth`.
+
+**The wall.** Any request answered 507 with code 50710 opens the auth stop
+with the quota banner and the counter (`services/api.js`). The page and the
+ghost stay as they are.
+
+`data-obs` ids added: `trial.head`, `trial.head.join`, `auth.notice`,
+`identity.chip`, `identity.ghost`.
+
+Witness: `flow-trial-landing.mjs` (49 laws). Screenshot:
+`docs/plans/assets/free-trial-t6-ghost-landing.png`, checked against plates
+C2 and C4.

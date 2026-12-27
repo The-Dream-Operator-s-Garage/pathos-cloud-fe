@@ -106,7 +106,7 @@
         @keydown="onBarKeydown"
       >
         <q-icon name="drag_indicator" size="14px" class="feed-head__grip" />
-        <span class="feed-head__title nasalization">Public Feed</span>
+        <span class="feed-head__title nasalization" :data-testid="trial ? 'trial-feed-title' : null">{{ trial ? (trial.title || 'Feed') : 'Public Feed' }}</span>
         <!-- THE COUNT SLOT (2026-08-07, user ask) — the right end of the
              header line. The stream hands in the number of posts it is
              currently under; the box only says where it goes. It is the third
@@ -149,7 +149,25 @@
         </span>
       </header>
 
-      <div class="feed-head__body">
+      <!-- THE TRIAL HEAD (2026-12-27, docs/plans/free-trial.md § Feed
+           templates, thread T6). A ghost reads ONE curated template, so
+           the box is the bar (the template's title where "Public Feed"
+           stands) and this one line: the template's blurb, and the door
+           out of the trial. Talavero's seat, the bubble and the manual
+           band are not drawn: no lens runs over a curated list. -->
+      <div v-if="trial" class="feed-head__trial" data-testid="trial-feed-head" data-obs="trial.head">
+        <span class="feed-head__trial-blurb">{{ trial.blurb }}</span>
+        <button
+          type="button"
+          class="feed-head__trial-join nasalization"
+          data-testid="trial-feed-join"
+          data-obs="trial.head.join"
+          title="Log in, or join with an invite secret"
+          @click="$emit('join')"
+        >join</button>
+      </div>
+
+      <div v-else class="feed-head__body">
         <!-- FIRST HALF — ONE LINE (user ask): the face, its org badge, the
              input and its button, all in a row. The seat was a row of its own
              over a second row holding the input; stacking them was the last
@@ -373,7 +391,7 @@
            ⚠ The `labels` slot renders HERE or in the bubble's standing line,
            never both: this band is `v-if="manual"` and the standing line is
            gated on `!manual`. -->
-      <div v-if="manual" class="feed-head__manual">
+      <div v-if="manual && !trial" class="feed-head__manual">
         <div class="feed-head__manual-controls">
           <slot name="controls" />
         </div>
@@ -480,6 +498,9 @@ export default defineComponent({
     // to the FLOOR (2026-09-05) `null` is not merely an unset number: it is
     // the state in which the box is placed by CSS from the OTHER edge, which
     // is why `placed` exists below rather than a `y ?? home` default.
+    // The free trial's curated template, `{ title, blurb }`, or null for the
+    // open feed (see THE TRIAL HEAD in the template).
+    trial: { type: Object, default: null },
     offset: { type: Number, default: null },
     // The seat's identity card (`GET /feed/lens-context` → `seat`): id,
     // display_name, photo, org. Null = stub install — field stays disabled.
@@ -503,7 +524,7 @@ export default defineComponent({
     // because only it knows all three regimes.
     lensLive: { type: Boolean, default: false }
   },
-  emits: ['update:offset', 'update:height', 'ask', 'open-chat', 'sweep', 'update:manual'],
+  emits: ['update:offset', 'update:height', 'ask', 'open-chat', 'sweep', 'update:manual', 'join'],
   setup (props, { emit }) {
     const rootEl = ref(null)
     // `y` is only meaningful once the box is PLACED — see `boxStyle`. Until
@@ -1873,6 +1894,41 @@ export default defineComponent({
 // TWO LINES TALL, since the composer became a textarea: the half's height is
 // its content's now, not a stated row, so the band grows with the field and
 // the box's measured height carries that up to the stream on its own.
+// THE TRIAL HEAD's one line (2026-12-27): the blurb on the body's own
+// indigo floor, the join door at its right end in the bar's cream.
+.feed-head__trial {
+  background: var(--indigo-8);
+  padding: var(--fhead-gutter) calc(var(--fhead-gutter) + 6px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 28px;
+}
+
+.feed-head__trial-blurb {
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--light-cream);
+  font-size: 0.8em;
+  line-height: 1.35;
+}
+
+.feed-head__trial-join {
+  flex: none;
+  height: 20px;
+  padding: 0 10px;
+  border: 1px solid var(--indigo-3);
+  border-radius: var(--radius-xs);
+  background: var(--light-cream);
+  color: var(--indigo-10);
+  font-size: 0.68em;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+
+  &:hover, &:focus-visible { background: var(--indigo-1); }
+}
+
 .feed-head__half {
   min-width: 0;
   display: flex;

@@ -144,7 +144,10 @@ export default defineComponent({
     const originOpen = ref(false)
 
     const id = computed(() => parseInt(route.params.id))
-    const isSelf = computed(() => entity.value && authStore.user && authStore.user.id === entity.value.id)
+    // A hosted ghost looking at itself is a reader, not an owner (free trial
+    // T6): it has no alter-egos, organizations or polls to manage, and the
+    // API refuses all three.
+    const isSelf = computed(() => entity.value && authStore.user && authStore.user.id === entity.value.id && !authStore.isGhost)
 
     const load = async () => {
       loading.value = true

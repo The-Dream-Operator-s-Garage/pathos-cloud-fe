@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { authService } from 'src/services/auth.service'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
+import { sessionToken } from 'src/utils/session'
 
 // The typing recorder's two hooks (docs/concepts/typing.md § 9.5.7, § 9.6):
 // the open blocks close under the entity that typed them and its queue gets
@@ -13,13 +14,19 @@ const typingHook = async (name) => {
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: authService.getUser(),
-    token: localStorage.getItem('pathos_token') || null,
+    token: sessionToken(),
     systemStatus: null
   }),
 
   getters: {
     isAuthenticated: (state) => !!state.token,
     entityId: (state) => state.user?.id || null,
+    // The free trial's hosted ghost (2026-12-27, utils/session.js): a
+    // temporary visitor with a closed grant set and no login.
+    isGhost: (state) => !!state.user?.ghost,
+    // Does the session hold a grant word? A real login answers true (its
+    // limits are the API's to state); a ghost answers from its mint.
+    may: (state) => (word) => !state.user?.ghost || (state.user.grants || []).includes(word),
     // The login identity — never changes across identity switches.
     rootEntityId: (state) => state.user?.root_entity_id || state.user?.id || null,
     // True while acting as an alter-ego rather than the root identity.
@@ -91,6 +98,13 @@ export const useAuthStore = defineStore('auth', {
     async logout () {
       await typingHook('beforeLogout')
       return authService.logout()
+    },
+
+    // The router guard minted a hosted ghost AFTER this store was created
+    // (a boot file reads it first): take the session it stored.
+    adoptSession () {
+      this.token = sessionToken()
+      this.user = authService.getUser()
     },
 
     async fetchStatus () {

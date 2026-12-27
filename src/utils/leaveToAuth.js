@@ -13,11 +13,13 @@
 // miss one. Every way a session ends lands here: the Log out buttons
 // (authService.logout), a 401 (the interceptor in services/api.js), and a
 // logout in ANOTHER tab (`watchSessionEnd`, mounted by App.vue).
-export function leaveToAuth () {
+// `query` (2026-12-27, free trial T6): `'trial=full'` lands on the
+// turned-away notice.
+export function leaveToAuth (query = '') {
   // A bare hash change is not a navigation — it never reloads (the old
   // `location.href = origin + '/#/auth'` was exactly that). So park the URL
   // on the landing route without telling the router, then boot afresh on it.
-  window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/auth')
+  window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/auth' + (query ? '?' + query : ''))
   window.location.reload()
 }
 

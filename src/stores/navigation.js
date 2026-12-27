@@ -92,6 +92,8 @@ function stopFromEntry (entry, surface = 'page') {
 const _stateTimers = new Map()
 const STATE_DEBOUNCE_MS = 900
 
+let _keepUnsub = null // the ghost's browser-kept trail (see `restore`)
+
 export const useNavStore = defineStore('navigation', {
   state: () => ({
     // ── THE CURSOR STACK — Back / Forward, browser semantics ────
@@ -466,6 +468,20 @@ export const useNavStore = defineStore('navigation', {
         this.trailTotal = result.trailTotal || this.trail.length
 
         this.restored = true
+        // A ghost's trail lives in the browser (services/nav.service.js):
+        // every later move is written back, a beat after it settles.
+        if (navService.keepsInBrowser() && !_keepUnsub) {
+          let t = null
+          _keepUnsub = this.$subscribe(() => {
+            clearTimeout(t)
+            t = setTimeout(() => navService.keepTrail({
+              history: this.history,
+              historyIndex: this.historyIndex,
+              checkpointIndices: this.checkpointIndices,
+              trail: this.trail
+            }), 400)
+          })
+        }
         _devLog('restore:', this.history.length, 'cursor entries (idx',
           this.historyIndex + ') |', this.trail.length, 'trail stops of',
           this.trailTotal, '|', this.actionCount, 'actions')

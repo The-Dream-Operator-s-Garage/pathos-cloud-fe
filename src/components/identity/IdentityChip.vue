@@ -30,6 +30,8 @@
   <button
     type="button"
     class="identity-chip"
+    :data-ghost="isGhost ? '' : null"
+    data-obs="identity.chip"
     :class="{ 'is-active': identity.isOpen && !identity.isMinimized }"
     :title="tooltip"
     @click="identity.toggle()"
@@ -95,8 +97,11 @@ export default defineComponent({
 
     const user = computed(() => auth.user)
     const isAlterEgo = computed(() => auth.isActingAsAlterEgo)
-    const name = computed(() =>
-      auth.user?.display_name || auth.user?.username || `entity #${auth.user?.id}`)
+    const isGhost = computed(() => auth.isGhost)
+    // A hosted ghost (free trial T6) wears its own name, or "guest".
+    const name = computed(() => (auth.isGhost
+      ? (auth.user?.display_name || 'guest')
+      : (auth.user?.display_name || auth.user?.username || `entity #${auth.user?.id}`)))
 
     // THE TOOLTIP CARRIES WHAT THE CHIP NO LONGER PRINTS (2026-09-11): the
     // display name, and — when masked — the org and role title the old
@@ -104,6 +109,7 @@ export default defineComponent({
     // surface now; the window is the full one.
     const tooltip = computed(() => {
       const o = identity.actingOrg
+      if (auth.isGhost) return `${name.value}: a guest of the free trial. Log in or join`
       return o
         ? `${name.value} — acting in ${o.name}${o.role_title ? ' as ' + o.role_title : ''}`
         : `${name.value} — profile & organizations`
@@ -126,7 +132,7 @@ export default defineComponent({
     onBeforeUnmount(() => { if (mq) mq.removeEventListener('change', onMq) })
     const faceSize = computed(() => (wide.value ? 30 : 26))
 
-    return { identity, user, isAlterEgo, name, tooltip, roleBadgeGlyph, roleBadgeTitle, faceSize }
+    return { identity, user, isAlterEgo, isGhost, name, tooltip, roleBadgeGlyph, roleBadgeTitle, faceSize }
   }
 })
 </script>

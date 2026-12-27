@@ -259,7 +259,8 @@ export default defineComponent({
     const loadingSessions = ref(false)
     const revokingId = ref(null)
 
-    const isSelf = computed(() => !!props.entity && !!authStore.user && authStore.user.id === props.entity.id)
+    // (never a hosted ghost: no sessions, invites or wallet acts to offer)
+    const isSelf = computed(() => !!props.entity && !!authStore.user && authStore.user.id === props.entity.id && !authStore.isGhost)
 
     // True when the viewed entity is a person THIS login invited — the
     // client-side gate for the recovery-mint block (the server re-checks:

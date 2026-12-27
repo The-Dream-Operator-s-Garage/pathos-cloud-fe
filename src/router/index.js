@@ -2,6 +2,9 @@ import { route } from 'quasar/wrappers'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import routes from './routes'
 import { useNavStore } from 'src/stores/navigation'
+import { useAuthStore } from 'src/stores/auth'
+import { realToken, sessionToken, isGhostSession } from 'src/utils/session'
+import { trialService } from 'src/services/trial.service'
 
 export default route(function () {
   const router = createRouter({
@@ -9,15 +12,24 @@ export default route(function () {
     routes
   })
 
-  router.beforeEach((to, from, next) => {
-    const isAuthenticated = !!localStorage.getItem('pathos_token')
-    if (to.meta.requiresAuth && !isAuthenticated) {
-      next('/auth')
-    } else if (to.path === '/auth' && isAuthenticated) {
-      next('/feed')
-    } else {
-      next()
+  // ⭐ THE LANDING IS THE PLATFORM (2026-12-27, docs/plans/free-trial.md,
+  // thread T6). A visitor with no credential asks for a hosted ghost before
+  // the shell mounts (`trialService.ensureGhost`), and lands where they were
+  // going. With the trial off the mint answers 404 and this is the guard it
+  // always was: everyone without a token goes to /auth. A real login is
+  // never replaced, and /auth stays open to a ghost (it is their way in).
+  router.beforeEach(async (to) => {
+    if (realToken()) return to.path === '/auth' ? '/feed' : true
+    if (!to.meta.requiresAuth) return true
+    if (isGhostSession()) return to.meta.person ? '/auth' : true
+    const r = await trialService.ensureGhost()
+    if (r.outcome === 'minted' || r.outcome === 'real') {
+      // A store created before the mint still holds "nobody".
+      try { useAuthStore().adoptSession() } catch (_) { /* Pinia not up yet: the store reads storage itself */ }
+      return to.meta.person && r.outcome === 'minted' ? '/auth' : true
     }
+    if (r.outcome === 'full') return { path: '/auth', query: { trial: 'full' } }
+    return '/auth'
   })
 
   // Sync push into nav store on every authenticated navigation.
@@ -26,7 +38,7 @@ export default route(function () {
   router.afterEach((to) => {
     if (to.path === '/auth') return
     if (to.meta.legal) return // the public legal pages sit outside the trail
-    if (!localStorage.getItem('pathos_token')) return
+    if (!sessionToken()) return
 
     try {
       const navStore = useNavStore()

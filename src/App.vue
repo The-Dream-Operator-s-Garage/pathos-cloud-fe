@@ -6,6 +6,7 @@
 import { defineComponent, onMounted, onBeforeUnmount } from 'vue'
 import { authService } from 'src/services/auth.service'
 import { watchSessionEnd } from 'src/utils/leaveToAuth'
+import { sessionToken } from 'src/utils/session'
 
 export default defineComponent({
   name: 'App',
@@ -14,7 +15,7 @@ export default defineComponent({
     // If the entity no longer exists (e.g. after a DB wipe), the 401
     // interceptor in api.js clears the cache and redirects to /auth.
     onMounted(() => {
-      if (localStorage.getItem('pathos_token')) {
+      if (sessionToken()) {
         authService.verify().catch(() => { /* interceptor handles 401 */ })
       }
     })

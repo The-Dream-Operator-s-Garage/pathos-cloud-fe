@@ -61,6 +61,7 @@
 import { defineComponent, ref, computed, watch } from 'vue'
 import { copyToClipboard } from 'quasar'
 import api from 'src/services/api'
+import { isGhostSession } from 'src/utils/session'
 import { readableBlock, fmtOffset, showText, stepsMarkdown } from 'src/utils/typingReadable'
 import { TYPING_TAGS, fmtDuration, fmtStamp } from 'src/utils/typingView'
 
@@ -90,6 +91,9 @@ export default defineComponent({
       set('loading')
       limit.value = PAGE
       if (!/^(skeletons|nodes)\/[0-9a-f]{64}$/.test(address || '')) return set('none')
+      // The trace belongs to a person: a hosted ghost is refused (40342), so
+      // it is not asked (free trial T6).
+      if (isGhostSession()) return set('none')
       try {
         const { data } = await api.get('/typing/blocks/read', { params: { ref: address } })
         if (props.address !== address) return
