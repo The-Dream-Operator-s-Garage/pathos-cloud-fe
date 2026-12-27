@@ -18,7 +18,7 @@
        the one button. A report is a POST in the DEVELOPMENT family
        (api/services/bugReportService.js), so the receipts row draws posts. ── -->
   <transition name="dock-slide">
-    <section
+    <section data-obs="dock.bugs"
       v-if="store.isOpen && !store.isMinimized"
       class="bug-dock dock-window dock-window--creation"
       :class="{ 'is-max': store.isMaximized, 'is-split-right': windows.splitSideOf('bugs') === 'right', 'is-snapping': snapping, 'is-dropping': dropping }"
@@ -37,15 +37,15 @@
         <span class="dock-bar__meta mono">{{ meta }}</span>
         <q-space />
         <div class="traffic">
-          <button type="button" class="traffic__dot traffic__dot--red"
+          <button data-obs="dock.bugs.close" type="button" class="traffic__dot traffic__dot--red"
             title="Close (the draft is kept on this device)" @click="store.close()">
             <q-icon name="close" />
           </button>
-          <button type="button" class="traffic__dot traffic__dot--yellow"
+          <button data-obs="dock.bugs.minimize" type="button" class="traffic__dot traffic__dot--yellow"
             title="Minimize" @click="store.minimize()">
             <q-icon name="remove" />
           </button>
-          <button type="button" class="traffic__dot traffic__dot--green"
+          <button data-obs="dock.bugs.maximize" type="button" class="traffic__dot traffic__dot--green"
             :title="store.isMaximized ? 'Restore size' : 'Maximize'"
             @click="store.toggleMaximize()">
             <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />

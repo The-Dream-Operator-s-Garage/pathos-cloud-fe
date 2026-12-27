@@ -94,7 +94,7 @@
        magnets and MediaTabsBar's snap read it by — and the PANEL
        (`.stack-panel`, below) hangs under the rail at the strip's own left
        and width. `win.minimized` = "the panel is closed". -->
-  <section
+  <section data-obs="stack.parked"
     v-if="win.open"
     ref="rootEl"
     class="stack-window dock-window is-parked"
@@ -137,7 +137,7 @@
          buttons obey. -->
     <!-- ⭐ 12-23: its click is the strip's (`onStripClick`) — the button is
          what a keyboard reaches. -->
-    <button type="button" class="dock-side-head stack-side-head"
+    <button data-obs="stack.head" type="button" class="dock-side-head stack-side-head"
       aria-label="Navigation stack" :aria-expanded="!win.minimized">
       <q-icon name="layers" :size="windows.isMobile ? '15px' : '13px'" />
     </button>
@@ -161,7 +161,7 @@
        foot was dragged to another height. Opened by a hover it leaves with
        the pointer; opened (or caught open) by a click on the strip it stays
        until the next one. -->
-  <section
+  <section data-obs="stack"
     v-if="win.open && !win.minimized"
     ref="panelEl"
     class="stack-panel dock-window"
@@ -181,13 +181,13 @@
       <span class="side-head__title stack-head__title nasalization">
         <span class="side-head__label">Navigation stack</span>
       </span>
-      <button type="button" class="side-head__open" :disabled="skeletonOpening"
+      <button data-obs="stack.open-skeleton" type="button" class="side-head__open" :disabled="skeletonOpening"
         title="Open the stack as a skeleton — every stop and its sub-stack, in the flyout viewer"
         @click.stop="openSkeleton">
         <q-icon name="sym_o_mitre" size="13px" />
       </button>
       <div class="traffic">
-        <button type="button" class="traffic__dot traffic__dot--green"
+        <button data-obs="stack.maximize" type="button" class="traffic__dot traffic__dot--green"
           :title="isMax ? 'Restore height' : 'Full height'" @click.stop="toggleMax">
           <q-icon :name="isMax ? 'close_fullscreen' : 'open_in_full'" />
         </button>
@@ -235,7 +235,7 @@
          of the component"); a double-click gives the full height back; the
          arrow keys step it. On a phone the footprint is fixed and a tap parks
          the panel, as before. -->
-    <footer
+    <footer data-obs="stack.foot"
       class="dock-bar stack-foot"
       :class="{ 'dock-bar--park': windows.isMobile, 'is-handle': !windows.isMobile }"
       :title="windows.isMobile ? 'Close the stack' : 'Drag to resize — double-click for full height'"
@@ -257,7 +257,7 @@
         @keydown.down.prevent="stepHeight(24)"
       />
       <q-space v-else />
-      <button type="button" class="dock-bar__action" @click.stop="onHistory" @dblclick.stop>
+      <button data-obs="stack.history" type="button" class="dock-bar__action" @click.stop="onHistory" @dblclick.stop>
         <q-icon name="history" size="15px" />
         <q-tooltip anchor="top middle" self="bottom middle">Navigation stack history</q-tooltip>
       </button>

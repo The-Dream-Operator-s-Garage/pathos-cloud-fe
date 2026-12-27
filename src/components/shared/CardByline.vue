@@ -35,10 +35,10 @@
        row − 2, its org mark and badges row − 6, the label plates the row
        and their members row − 4; the author pill TRANSPARENT onto the
        card's coat, its name 1.2em. -->
-  <div class="element-card__byline" :class="{ 'has-who': hasWho }">
+  <div data-obs="card.byline" class="element-card__byline" :class="{ 'has-who': hasWho }">
     <slot name="who">
       <div v-if="author" class="element-card__pill element-card__identity" :class="{ 'pioneer-gold': !!author.pioneer }">
-        <router-link
+        <router-link data-obs="card.byline.author"
           :to="'/entities/' + author.id"
           class="element-card__identity-door"
           :title="authorName + ' — open profile'"
@@ -60,7 +60,7 @@
             class="element-card__seat"
             :class="{ 'is-active': aff.active }"
           >
-            <a
+            <a data-obs="card.byline.org"
               :href="'#/entities/' + aff.org.entity_id"
               class="element-card__seat-face"
               :title="aff.org.name + (aff.active ? ' — published under this seat' : '') + ' — open organization'"
@@ -68,7 +68,7 @@
             >
               <OrgLogoChip :org="aff.org" :size="14" :link="false" />
             </a>
-            <button
+            <button data-obs="card.byline.badge"
               v-for="b in (aff.badges || [])"
               :key="b.member_id"
               type="button"
@@ -91,7 +91,7 @@
                2026-10-16 rule): no plate, no globe head, no pills. The time
                holds the left end, the place the right. -->
           <div v-if="when" class="element-card__moment" :style="momentStyle">
-            <component
+            <component data-obs="card.byline.when"
               :is="when.id ? 'router-link' : 'span'"
               :to="when.id ? '/moments/' + when.id : undefined"
               class="element-card__when is-time"
@@ -101,7 +101,7 @@
               <q-icon name="schedule" size="12px" class="element-card__pill-icon" />
               <span class="element-card__when-text">{{ when.datetime }}</span>
             </component>
-            <component
+            <component data-obs="card.byline.where"
               v-if="when.place"
               :is="when.id ? 'router-link' : 'span'"
               :to="when.id ? '/moments/' + when.id : undefined"

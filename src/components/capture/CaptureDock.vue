@@ -9,7 +9,7 @@
        a receipts row draws every node this sitting minted as its chip, so
        "where did that go" is answered without leaving the window. ── -->
   <transition name="dock-slide">
-    <section
+    <section data-obs="dock.capture"
       v-if="store.isOpen && !store.isMinimized"
       class="capture-dock dock-window dock-window--creation dock-window--hub"
       :class="{ 'is-max': store.isMaximized, 'is-split-right': windows.splitSideOf('capture') === 'right' }"
@@ -24,15 +24,15 @@
         <span class="dock-bar__meta mono">{{ meta }}</span>
         <q-space />
         <div class="traffic">
-          <button type="button" class="traffic__dot traffic__dot--red"
+          <button data-obs="dock.capture.close" type="button" class="traffic__dot traffic__dot--red"
             title="Close (a note in course is versioned and kept)" @click="store.close()">
             <q-icon name="close" />
           </button>
-          <button type="button" class="traffic__dot traffic__dot--yellow"
+          <button data-obs="dock.capture.minimize" type="button" class="traffic__dot traffic__dot--yellow"
             title="Minimize" @click="store.minimize()">
             <q-icon name="remove" />
           </button>
-          <button type="button" class="traffic__dot traffic__dot--green"
+          <button data-obs="dock.capture.maximize" type="button" class="traffic__dot traffic__dot--green"
             :title="store.isMaximized ? 'Restore size' : 'Maximize'"
             @click="store.toggleMaximize()">
             <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />

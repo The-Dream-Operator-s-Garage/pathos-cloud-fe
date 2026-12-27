@@ -1,5 +1,5 @@
 <template>
-  <div
+  <div data-obs="footer.chat"
     class="chat-strip"
     :class="{ 'is-active': active }"
     @dragstart.prevent

@@ -2,7 +2,7 @@
   <!-- Minimized state renders as a minitab inside NavigationBar's footer
        strip — the dock itself only exists while expanded. -->
   <transition name="dock-slide">
-    <section
+    <section data-obs="dock.uploader"
       v-if="store.isOpen && !store.isMinimized"
       class="uploader-dock dock-window dock-window--creation dock-window--hub"
       :class="{ 'is-max': store.isMaximized, 'is-split-right': windows.splitSideOf('uploader') === 'right' }"
@@ -24,15 +24,15 @@
         </span>
         <q-space />
         <div class="traffic">
-          <button type="button" class="traffic__dot traffic__dot--red"
+          <button data-obs="dock.uploader.close" type="button" class="traffic__dot traffic__dot--red"
             title="Close (uploads in course are kept)" @click="store.close()">
             <q-icon name="close" />
           </button>
-          <button type="button" class="traffic__dot traffic__dot--yellow"
+          <button data-obs="dock.uploader.minimize" type="button" class="traffic__dot traffic__dot--yellow"
             title="Minimize" @click="store.minimize()">
             <q-icon name="remove" />
           </button>
-          <button type="button" class="traffic__dot traffic__dot--green"
+          <button data-obs="dock.uploader.maximize" type="button" class="traffic__dot traffic__dot--green"
             :title="store.isMaximized ? 'Restore size' : 'Maximize'"
             @click="store.toggleMaximize()">
             <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
@@ -66,7 +66,7 @@
             <q-icon name="close" size="11px" />
           </span>
         </button>
-        <button type="button" class="dock-tab dock-tab--new" title="New upload"
+        <button data-obs="dock.uploader.new" type="button" class="dock-tab dock-tab--new" title="New upload"
           @click="store.addUpload()">
           <q-icon name="add" size="14px" />
         </button>
@@ -173,14 +173,14 @@
                 <div v-else class="note-preview__empty">Nothing to preview yet…</div>
               </div>
               <div class="method__plates">
-                <q-btn
+                <q-btn data-obs="dock.uploader.to-post"
                   unelevated dense no-caps size="sm" icon="post_add"
                   class="method__submit method__submit--inverted" label="Post"
                   title="Turn this note into a post draft and open it in the post window"
                   :disable="!canSubmit('note') || noteUploading > 0"
                   @click="toPost"
                 />
-                <q-btn
+                <q-btn data-obs="dock.uploader.save-note"
                   unelevated dense no-caps size="sm" icon="note_add"
                   class="method__submit method__submit--inverted" label="Save note"
                   title="Save this note as a markdown file"
@@ -235,7 +235,7 @@
                      (2026-10-12, same ask as the note's well); `.stop` so
                      a click on it never opens the file browser too. -->
                 <div class="method__plates" @click.stop>
-                  <q-btn
+                  <q-btn data-obs="dock.uploader.submit"
                     unelevated dense no-caps size="sm" icon="upload"
                     class="method__submit" :label="filesLabel" :title="filesLabel"
                     :loading="isBusy('files')" :disable="!canSubmit('files')"

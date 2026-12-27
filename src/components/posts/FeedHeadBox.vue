@@ -47,7 +47,7 @@
   which is what makes the box a framed span rather than a slab between bars.
 -->
 <template>
-  <section
+  <section data-obs="feed.head"
     ref="rootEl"
     class="feed-head"
     :class="{ 'is-grabbed': dragging }"
@@ -96,7 +96,7 @@
            decoration: a box that can only be placed by dragging it cannot be
            placed without a pointer, and the whole affordance would be missing
            on a keyboard. -->
-      <header
+      <header data-obs="feed.head.bar"
         class="feed-head__bar"
         tabindex="0"
         role="toolbar"
@@ -277,7 +277,7 @@
                  where the same words persist with the labels embedded. Songs
                  and failures still pass through here for their ~6s — they
                  change no lens, so they have nothing to stand on. -->
-            <button
+            <button data-obs="feed.head.chat"
               v-if="line && (manual || line.kind !== 'say')"
               type="button"
               class="feed-head__chat-line"
@@ -299,7 +299,7 @@
                  talkative lens must cost the board a scrollbar, not the
                  stream its space. `@click.stop` on the chip span is what
                  keeps a chip's close from also opening the editor. -->
-            <div
+            <div data-obs="feed.head.lens"
               v-else-if="showStanding"
               class="feed-head__chat-standing"
               role="button"
@@ -338,7 +338,7 @@
               @keydown.esc="onChatEsc"
               @blur="onChatBlur"
             />
-            <button
+            <button data-obs="feed.head.ask"
               type="button"
               class="feed-head__chat-send"
               :disabled="!enabled || thinking"
@@ -398,7 +398,7 @@
         <div class="feed-head__lane-active">
           <slot name="labels" />
         </div>
-        <button
+        <button data-obs="feed.head.sweep"
           type="button"
           class="feed-head__lane-broom"
           title="Sweep both trays — clear the active labels and empty the trash"

@@ -1,5 +1,5 @@
 /* eslint-env node */
-const { configure } = require('quasar/wrappers');
+const { configure } = require('quasar/wrappers')
 
 module.exports = configure(function (ctx) {
   return {
@@ -7,7 +7,8 @@ module.exports = configure(function (ctx) {
 
     boot: [
       'axios',
-      'typing'
+      'typing',
+      'obs'
     ],
 
     css: [
@@ -57,14 +58,14 @@ module.exports = configure(function (ctx) {
       config: {
         dark: true,
         brand: {
-          primary:   '#6C63FF',
+          primary: '#6C63FF',
           secondary: '#00BCD4',
-          accent:    '#FF4081',
-          dark:      '#0D0D1A',
-          positive:  '#21BA45',
-          negative:  '#C10015',
-          info:      '#31CCEC',
-          warning:   '#F2C037'
+          accent: '#FF4081',
+          dark: '#0D0D1A',
+          positive: '#21BA45',
+          negative: '#C10015',
+          info: '#31CCEC',
+          warning: '#F2C037'
         }
       },
       plugins: [
@@ -81,5 +82,5 @@ module.exports = configure(function (ctx) {
     cordova: {},
     capacitor: { hideSplashscreen: true },
     electron: { bundler: 'packager' }
-  };
-});
+  }
+})

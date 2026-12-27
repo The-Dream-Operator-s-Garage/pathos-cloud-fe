@@ -26,7 +26,7 @@
          OPEN door last at the card's right edge by the post card's law. -->
   <!-- ⭐ The kind's palette (2026-10-18): the nano pill's pair from
        kinds.js — `--kind-ink` letters every word, `--kind-accent` the mark. -->
-  <div class="element-card__cap" :class="{ 'is-on': titleOn }" :style="palette">
+  <div data-obs="card.cap" class="element-card__cap" :class="{ 'is-on': titleOn }" :style="palette">
     <div class="element-card__cap-main">
       <span
         v-for="(o, i) in origins"
@@ -46,7 +46,7 @@
       </span>
 
       <span class="element-card__cap-title">
-        <button
+        <button data-obs="card.cap.title"
           type="button"
           class="element-card__cap-title-chip"
           :class="[{ 'is-on': titleOn }, titleClass]"
@@ -70,7 +70,7 @@
     <template v-for="a in shownActs" :key="a.key">
       <span class="element-card__cap-rule" aria-hidden="true" />
       <div class="element-card__cap-cell">
-        <button
+        <button :data-obs="'card.cap.' + a.key"
           type="button"
           class="element-card__cap-act"
           :class="[{ 'is-on': !!a.on, 'is-busy': !!a.disabled }, 'element-card__cap-act--' + a.key, a.cls]"

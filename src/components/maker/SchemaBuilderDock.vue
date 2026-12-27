@@ -2,7 +2,7 @@
   <!-- Minimized state renders as a minitab inside NavigationBar's footer
        strip — the dock itself only exists while expanded. -->
   <transition name="dock-slide">
-    <section
+    <section data-obs="dock.schema-builder"
       v-if="store.isOpen && !store.isMinimized"
       class="schema-dock dock-window dock-window--creation"
       :class="{ 'is-max': store.isMaximized }"
@@ -27,15 +27,15 @@
         </span>
         <q-space />
         <div class="traffic">
-          <button type="button" class="traffic__dot traffic__dot--red"
+          <button data-obs="dock.schema-builder.close" type="button" class="traffic__dot traffic__dot--red"
             title="Close (work in progress is kept)" @click="store.close()">
             <q-icon name="close" />
           </button>
-          <button type="button" class="traffic__dot traffic__dot--yellow"
+          <button data-obs="dock.schema-builder.minimize" type="button" class="traffic__dot traffic__dot--yellow"
             title="Minimize" @click="store.minimize()">
             <q-icon name="remove" />
           </button>
-          <button type="button" class="traffic__dot traffic__dot--green"
+          <button data-obs="dock.schema-builder.maximize" type="button" class="traffic__dot traffic__dot--green"
             :title="store.isMaximized ? 'Restore size' : 'Maximize'"
             @click="store.toggleMaximize()">
             <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
@@ -262,7 +262,7 @@
             <q-space />
             <span v-if="errorMsg" class="dock-msg text-negative">{{ errorMsg }}</span>
             <span v-if="successMsg" class="dock-msg text-positive">{{ successMsg }}</span>
-            <q-btn
+            <q-btn data-obs="dock.schema-builder.submit"
               unelevated dense no-caps size="sm" color="primary" icon="architecture"
               :label="draft.templateId ? 'Add fields' : 'Create schema'"
               :loading="busy"

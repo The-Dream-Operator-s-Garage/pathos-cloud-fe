@@ -22,7 +22,7 @@
        through the access tree in SHARE mode (grant to the conversation,
        never publish). -->
   <transition name="dock-slide">
-    <section
+    <section data-obs="dock.chat"
       v-if="store.isOpen && !store.isMinimized"
       class="chat-dock dock-window dock-window--creation dock-window--chat"
       :class="{ 'is-max': store.isMaximized, 'is-faces': facesOnly, 'is-list-open': listOverlay }"
@@ -36,9 +36,9 @@
           <span v-if="chats.length" class="dock-bar__meta">{{ chats.length }} conversation{{ chats.length === 1 ? '' : 's' }}</span>
         </div>
         <div class="traffic">
-          <button class="traffic__dot traffic__dot--red" title="Close" @click="store.close()" />
-          <button class="traffic__dot traffic__dot--yellow" title="Minimize to the bar" @click="store.minimize()" />
-          <button class="traffic__dot traffic__dot--green" title="Maximize" @click="store.toggleMaximize()" />
+          <button data-obs="dock.chat.close" class="traffic__dot traffic__dot--red" title="Close" @click="store.close()" />
+          <button data-obs="dock.chat.minimize" class="traffic__dot traffic__dot--yellow" title="Minimize to the bar" @click="store.minimize()" />
+          <button data-obs="dock.chat.maximize" class="traffic__dot traffic__dot--green" title="Maximize" @click="store.toggleMaximize()" />
         </div>
       </header>
 

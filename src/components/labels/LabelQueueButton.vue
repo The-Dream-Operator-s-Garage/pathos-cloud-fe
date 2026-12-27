@@ -1,5 +1,5 @@
 <template>
-  <button
+  <button data-obs="footer.label-queue"
     type="button"
     class="label-queue-btn"
     :class="{ 'is-open': open }"

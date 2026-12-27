@@ -1,5 +1,6 @@
 import axios from 'axios'
 import api from './api'
+import { obs } from 'src/utils/obsClient'
 import { storeGhost, clearGhost, realToken, ghostToken, GHOST_TOKEN_KEY, GHOST_TEMPLATE_KEY } from 'src/utils/session'
 
 // ── THE FREE TRIAL'S DOORS (2026-12-27, docs/plans/free-trial.md, thread T6).
@@ -20,6 +21,7 @@ async function mint () {
     const { data } = await axios.post(`${api.defaults.baseURL}/trial/ghost`, {}, { timeout: 20000 })
     if (data?.success && data.token) {
       storeGhost(data)
+      obs.door('mint')
       return { outcome: 'minted' }
     }
     return { outcome: 'error' }

@@ -262,7 +262,7 @@
          desktop: a press that travels drags them along the bar, a press that
          does not goes back / forward. So "nothing to go back to" is
          `aria-disabled`, not `disabled` — a disabled button takes no press. -->
-    <button
+    <button data-obs="header.back"
       type="button"
       class="media-tabs__back nasalization"
       :class="{ 'is-disabled': !canGoBack }"
@@ -287,7 +287,7 @@
          since the bar's console was emptied on 2026-08-02 — enablement is
          the pair's OWN traversal ledger (`forwardDepth`; the script's note
          walks the three ready-made truths that each failed first). -->
-    <button
+    <button data-obs="header.forward"
       type="button"
       class="media-tabs__forward nasalization"
       :class="{ 'is-disabled': !canGoForward }"
@@ -359,7 +359,7 @@
          piece and mark between the stack strip and the feed's rail, but FIXED
          ("must remain fixed given the constrained space") — a plain button that
          goes home: the feed, at its top. -->
-    <button
+    <button data-obs="header.home"
       v-if="phone"
       type="button"
       class="media-tabs__planet media-tabs__planet--home"
@@ -383,7 +383,7 @@
          ⭐ 2026-12-24 (user ask): flat on the screen's edge, a bolder glyph, in
          the ink of the kind the viewer is showing (`windows.viewerKind` →
          kinds.js `ink`, the footer buttons' own tones). -->
-    <button
+    <button data-obs="header.pane"
       v-if="phone && slide && paneable"
       type="button"
       class="media-tabs__pane"
@@ -486,7 +486,7 @@
          elsewhere, at x 0. Same ask: the tabs are the windows' own grey, the
          two end pieces stay cream, and every piece is two checkers tall. -->
     <div class="media-tabs__chain nasalization" :style="{ '--chain-left': chainLeft + 'px' }">
-      <button
+      <button data-obs="chain.newer"
         v-if="tabs.length"
         type="button"
         class="media-tabs__cap media-tabs__cap--l"
@@ -499,7 +499,7 @@
         <q-icon name="sym_o_keyboard_double_arrow_left" size="14px" class="media-tabs__glyph" />
       </button>
       <TransitionGroup ref="rowEl" tag="div" name="mtab" class="media-tabs__row" :class="{ 'has-membrane': tabs.length > 0 }" appear @scroll.passive="measureRow">
-        <button
+        <button data-obs="chain.tab"
           v-for="t in tabs"
           :key="t.key"
           type="button"
@@ -514,7 +514,7 @@
           <span class="media-tabs__name">{{ t.name }}</span>
         </button>
       </TransitionGroup>
-      <button
+      <button data-obs="chain.older"
         v-if="tabs.length"
         type="button"
         class="media-tabs__cap media-tabs__cap--r"

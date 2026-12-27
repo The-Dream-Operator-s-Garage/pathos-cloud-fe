@@ -60,7 +60,7 @@
 -->
 <template>
   <transition name="dock-slide">
-    <section
+    <section data-obs="dock.dashboard"
       v-if="store.isOpen && !store.isMinimized"
       class="dashboard-dock dock-window dock-window--creation dock-window--dashboard"
       :class="{ 'is-max': store.isMaximized, 'is-edit': store.isEditing }"
@@ -69,15 +69,15 @@
     >
       <header class="dock-bar">
         <div class="traffic">
-          <button type="button" class="traffic__dot traffic__dot--red"
+          <button data-obs="dock.dashboard.close" type="button" class="traffic__dot traffic__dot--red"
             title="Close" @click="store.close()">
             <q-icon name="close" />
           </button>
-          <button type="button" class="traffic__dot traffic__dot--yellow"
+          <button data-obs="dock.dashboard.minimize" type="button" class="traffic__dot traffic__dot--yellow"
             title="Minimize to the nav bar" @click="store.minimize()">
             <q-icon name="remove" />
           </button>
-          <button type="button" class="traffic__dot traffic__dot--green"
+          <button data-obs="dock.dashboard.maximize" type="button" class="traffic__dot traffic__dot--green"
             :title="store.isMaximized ? 'Restore size' : 'Maximize'"
             @click="store.toggleMaximize()">
             <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />

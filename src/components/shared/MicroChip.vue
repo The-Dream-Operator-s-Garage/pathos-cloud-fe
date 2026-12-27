@@ -43,7 +43,7 @@
        the kind's ink. No host restyles it — a chip in a post body, on a
        card's cap or foot, in a mini's header, on the stack strip or in the
        file tree is the same object. -->
-  <span
+  <span data-obs="chip"
     class="micro-chip"
     :class="['kind-' + meta.kind, { 'is-open': opensOnClick, 'is-collapsed': collapsed, 'is-extended': !collapsed, 'is-dense': dense, 'no-type': !typeShown, 'pioneer-gold': pioneer }]"
     :style="accentStyle"

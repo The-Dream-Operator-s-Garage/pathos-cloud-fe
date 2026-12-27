@@ -53,7 +53,7 @@
        open door) spawns the post's flyout — the viewer is a showcase, the
        flyout is where the post is worked on. `pins-changed` rides up to
        MainLayout through FeedPage, the same route the stream's takes. -->
-  <section
+  <section data-obs="side.viewer"
     ref="rootEl"
     class="side-viewer"
     aria-label="Viewer"
@@ -92,7 +92,7 @@
            `aria-disabled`, never `disabled`: a disabled button takes no
            press, so it could not be dragged. On a phone nothing drags. -->
       <nav ref="navEl" class="side-viewer__nav" aria-label="Viewer history">
-        <button
+        <button data-obs="side.back"
           type="button"
           class="side-viewer__step side-viewer__step--back"
           :class="{ 'is-disabled': cursor <= 0 }"
@@ -110,7 +110,7 @@
         >
           <q-icon name="sym_o_arrow_back" size="12px" class="side-viewer__glyph" />
         </button>
-        <button
+        <button data-obs="side.forward"
           type="button"
           class="side-viewer__step side-viewer__step--fwd"
           :class="{ 'is-disabled': cursor >= stops.length - 1 }"
@@ -138,7 +138,7 @@
              anywhere on the piece opens the sheet. With nothing behind
              (the first stop, or an empty history) the slot is an empty
              well. -->
-        <button
+        <button data-obs="side.history"
           ref="historyBtn"
           type="button"
           class="side-viewer__step side-viewer__step--history"
@@ -195,7 +195,7 @@
         <span>History</span>
         <span class="side-viewer__history-n">{{ stops.length }}</span>
         <span class="side-viewer__history-fill" />
-        <button
+        <button data-obs="side.history.clear"
           v-if="stops.length > 1"
           type="button"
           class="side-viewer__history-clear"
@@ -207,7 +207,7 @@
       </header>
       <ol class="side-viewer__history-list">
         <li v-for="row in historyRows" :key="row.key">
-          <button
+          <button data-obs="side.history.row"
             type="button"
             class="side-viewer__history-row"
             :class="{ 'is-here': row.here }"

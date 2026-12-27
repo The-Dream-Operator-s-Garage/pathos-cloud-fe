@@ -57,7 +57,7 @@
          gesture to the footer slider (`grip-down` → NavigationBar →
          utils/trailSlider.js, key `hub`) and closes the petals; hovering
          it never unravels them. Desktop bar seat only (`draggableBase`). -->
-    <span
+    <span data-obs="hub.grip"
       v-if="draggableBase"
       class="nav-hub__grip"
       title="Drag along the bar"
@@ -67,7 +67,7 @@
       <q-icon name="drag_handle" size="12px" />
     </span>
     <div class="nav-hub__petals" aria-hidden="false">
-      <button
+      <button :data-obs="'hub.petal.' + p.key"
         v-for="(p, i) in petals"
         :key="p.key"
         type="button"
@@ -81,7 +81,7 @@
         <q-icon :name="p.icon" size="17px" />
       </button>
     </div>
-    <button
+    <button data-obs="hub.core"
       type="button"
       class="nav-hub__core"
       :title="open ? 'Close' : 'Capture — camera · record · note · upload'"

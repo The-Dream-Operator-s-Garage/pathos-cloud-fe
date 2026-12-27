@@ -28,7 +28,7 @@
          mounts a dialog of its own.
        The zones are SLOTS: `CardCap`, `CardByline`, `CardFoot` fill them
        (shared, one grammar); the pit is the kind's own. -->
-  <article
+  <article data-obs="card"
     class="element-card"
     :class="panelClass"
     :style="kindStyle"
@@ -36,7 +36,7 @@
   >
     <slot name="cap" />
     <slot name="byline" />
-    <div
+    <div data-obs="card.pit"
       v-if="$slots.pit"
       class="element-card__pit"
       :class="{ 'element-card__pit--fit': pitFit }"

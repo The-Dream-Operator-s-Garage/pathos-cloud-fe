@@ -2,7 +2,7 @@
   <!-- Minimized state renders as a minitab inside NavigationBar's footer
        strip — the dock itself only exists while expanded. -->
   <transition name="dock-slide">
-    <section
+    <section data-obs="dock.label-maker"
       v-if="store.isOpen && !store.isMinimized"
       class="label-dock dock-window dock-window--creation"
       :class="{ 'is-max': store.isMaximized }"
@@ -23,15 +23,15 @@
         </span>
         <q-space />
         <div class="traffic">
-          <button type="button" class="traffic__dot traffic__dot--red"
+          <button data-obs="dock.label-maker.close" type="button" class="traffic__dot traffic__dot--red"
             title="Close" @click="store.close()">
             <q-icon name="close" />
           </button>
-          <button type="button" class="traffic__dot traffic__dot--yellow"
+          <button data-obs="dock.label-maker.minimize" type="button" class="traffic__dot traffic__dot--yellow"
             title="Minimize" @click="store.minimize()">
             <q-icon name="remove" />
           </button>
-          <button type="button" class="traffic__dot traffic__dot--green"
+          <button data-obs="dock.label-maker.maximize" type="button" class="traffic__dot traffic__dot--green"
             :title="store.isMaximized ? 'Restore size' : 'Maximize'"
             @click="store.toggleMaximize()">
             <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
@@ -174,7 +174,7 @@
                 <q-btn flat dense no-caps size="sm" icon="call_split" label="Fork instead"
                   :loading="forking" @click="forkTree" />
                 <q-space />
-                <q-btn unelevated dense no-caps size="sm" color="primary" icon="how_to_vote"
+                <q-btn data-obs="dock.label-maker.suggest" unelevated dense no-caps size="sm" color="primary" icon="how_to_vote"
                   label="Send suggestion" :loading="busy" :disable="!suggestName.trim()"
                   @click="sendSuggestion" />
               </div>

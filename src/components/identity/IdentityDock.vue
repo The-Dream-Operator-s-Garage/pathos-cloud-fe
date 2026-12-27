@@ -60,7 +60,7 @@
 -->
 <template>
   <transition name="dock-slide">
-    <section
+    <section data-obs="dock.identity"
       v-if="identity.isOpen && !identity.isMinimized"
       class="identity-dock dock-window"
       :class="{ 'is-max': identity.isMaximized }"
@@ -75,15 +75,15 @@
            the run between the rail and the footer. -->
       <header class="dock-bar">
         <div class="traffic">
-          <button type="button" class="traffic__dot traffic__dot--red"
+          <button data-obs="dock.identity.close" type="button" class="traffic__dot traffic__dot--red"
             title="Close" @click="identity.close()">
             <q-icon name="close" />
           </button>
-          <button type="button" class="traffic__dot traffic__dot--yellow"
+          <button data-obs="dock.identity.minimize" type="button" class="traffic__dot traffic__dot--yellow"
             title="Minimize to the identity section" @click="identity.minimize()">
             <q-icon name="remove" />
           </button>
-          <button type="button" class="traffic__dot traffic__dot--green"
+          <button data-obs="dock.identity.maximize" type="button" class="traffic__dot traffic__dot--green"
             :title="identity.isMaximized ? 'Restore size' : 'Maximize'" @click="identity.toggleMaximize()">
             <q-icon :name="identity.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
           </button>

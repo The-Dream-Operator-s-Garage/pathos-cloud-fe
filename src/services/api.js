@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { leaveToAuth } from 'src/utils/leaveToAuth'
-import { TOKEN_KEY, USER_KEY, realToken, ghostToken, clearGhost } from 'src/utils/session'
+import { TOKEN_KEY, USER_KEY, realToken, ghostToken, clearGhost, markGhostMade } from 'src/utils/session'
 
 const api = axios.create({
   baseURL: process.env.API_URL || 'http://localhost:3000/api',
@@ -59,8 +59,18 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+// ⭐ A GHOST MADE SOMETHING (2026-12-27, free trial T7 / T9): the writes
+// that leave content in a ghost's tree. The first one is the funnel's
+// `door.first-post`, and from it on the farewell may be offered.
+const GHOST_MAKES = /^\/(?:posts(?:\/\d+\/(?:comment|fork))?|nodes(?:\/upload)?)$/
+function ghostMade (config) {
+  if (!config?._ghost || String(config.method).toLowerCase() !== 'post') return
+  if (!GHOST_MAKES.test(String(config.url || '').split('?')[0])) return
+  if (markGhostMade()) import('src/utils/obsClient').then((m) => m.obs.door('first-post')).catch(() => {})
+}
+
 api.interceptors.response.use(
-  (res) => res,
+  (res) => { ghostMade(res.config); return res },
   (err) => {
     // ⭐ 2026-12-27 — A REFUSED CREDENTIAL IS NOT AN ENDED SESSION. The auth
     // form also opens inside the side viewer (components/auth/AuthForm.vue),

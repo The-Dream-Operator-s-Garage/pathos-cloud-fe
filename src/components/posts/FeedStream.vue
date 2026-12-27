@@ -170,7 +170,7 @@
               </q-list>
               <div v-else class="feed-stream__label-hit-empty">no label by that name</div>
             </q-menu>
-            <button
+            <button data-obs="feed.lens.label"
               type="button"
               class="feed-stream__label-go"
               :class="{ 'is-on': !!labelFilter }"
@@ -214,7 +214,7 @@
                because "no limit" is a radius too and the button should never
                go blank. The four options moved into the menu, where they read
                as words ("≤2 hops") instead of as symbols in a strip. -->
-          <q-btn
+          <q-btn data-obs="feed.lens.trust"
             flat
             dense
             no-caps
@@ -261,7 +261,7 @@
                its lane chip), and an arriving spoken `when` clears this — two
                controls fighting over one pair of parameters would leave the
                box stating a filter the stream is not under. -->
-          <q-btn
+          <q-btn data-obs="feed.lens.date"
             flat
             dense
             no-caps
@@ -332,7 +332,7 @@
                A WRAPPING range is normal here and not an error: 22:00 → 06:00
                is "nights", and the server writes it as two ranges because a
                single BETWEEN would match nothing. -->
-          <q-btn
+          <q-btn data-obs="feed.lens.time"
             flat
             dense
             no-caps
@@ -392,7 +392,7 @@
                by an identity nobody chose. (The SPOKEN lens does expand
                footprints — it resolves a NAME, which is a different question
                from a seat.) -->
-          <q-btn
+          <q-btn data-obs="feed.lens.who"
             flat
             dense
             no-caps
@@ -477,7 +477,7 @@
              default, the feed as it always was) or every element kind, or
              one. The sort's twin in look; the glyph is the kind's own
              (kinds.js), `apps` for everything. A press here starts no drag. -->
-        <button
+        <button data-obs="feed.kinds"
           type="button"
           class="feed-stream__sort feed-stream__kinds"
           :class="{ 'is-on': !!kindsLens }"
@@ -502,7 +502,7 @@
             </q-list>
           </q-menu>
         </button>
-        <button
+        <button data-obs="feed.sort"
           type="button"
           class="feed-stream__sort"
           :class="{ 'is-on': !!sortOrder }"
@@ -539,7 +539,7 @@
            ⚠ `@pointerdown.stop` for the same reason the sort states it:
            this button sits on the box's drag bar. -->
       <template #depth>
-        <button
+        <button data-obs="feed.depth"
           type="button"
           class="feed-stream__sort feed-stream__depth"
           :class="{ 'is-on': depth !== DEPTH_DEFAULT }"
@@ -597,7 +597,7 @@
              SPOKEN lens's own control (clearLens does not reach the local
              expand; its chip and the lit lead are its two doors out). -->
         <template v-if="lensSpec || hashFilter">
-          <button
+          <button data-obs="feed.lens.chip"
             v-for="chip in lensChips" :key="chip.key"
             type="button"
             class="feed-stream__label-chip nasalization"
@@ -608,7 +608,7 @@
             <span class="feed-stream__label-chip-name">{{ chip.text }}</span>
             <q-icon name="close" size="11px" />
           </button>
-          <button
+          <button data-obs="feed.lens.clear"
             v-if="lensSpec"
             type="button"
             class="feed-stream__label-chip feed-stream__label-chip--clear nasalization"
@@ -705,7 +705,7 @@
                square rule forbids. Everything the panel showed now lives on
                the card itself (whole body, author, label paths, tallies); the
                rest is one click away in the post viewer, via the title. -->
-          <article v-else class="post-square" :class="{ 'is-open': isOpen(item), 'is-expanded': isExpanded(item) }" :data-post="item.skeleton_id">
+          <article v-else class="post-square" :class="{ 'is-open': isOpen(item), 'is-expanded': isExpanded(item) }" :data-post="item.skeleton_id" :data-element="item.skeleton_path || null" data-obs="feed.card">
             <!-- THE CAP (2026-08-07, user ask) — a thin header ABOVE the
                  byline band, and now the card's first strip. It answers the
                  one question the card could not: WHAT IS THIS POST, and
@@ -816,7 +816,7 @@
                  the post cards, the text should be dark indigos"): the
                  strip publishes the pill's own pair from kinds.js —
                  `--kind-ink` for its words, `--kind-accent` for its mark. -->
-            <div class="post-square__cap" :style="capPalette">
+            <div class="post-square__cap" :style="capPalette" data-obs="feed.card.cap">
               <!-- THE EXPAND LEAD stood here from 2026-08-09 until 2026-09-23
                    (user ask) — an `expand` glyph in its own cell at the card's
                    left edge, the HASH LENS's door. The lens is unchanged; its
@@ -896,7 +896,7 @@
                        not-allowed cursor, both `!important` — a name that is
                        merely not a door in that window must not look broken.
                        `toggleExpand` refuses the press itself. -->
-                  <button
+                  <button data-obs="feed.card.title"
                     type="button"
                     class="post-square__cap-title-chip"
                     :class="{ 'is-on': isExpanded(item) }"
@@ -951,7 +951,7 @@
                    button's `openIds`, one face deeper. -->
               <template v-if="canEdit(item)">
                 <div class="post-square__cap-cell">
-                  <button
+                  <button data-obs="feed.card.edit"
                     type="button"
                     class="post-square__cap-act post-square__cap-edit"
                     :class="{ 'is-on': isEditing(item) }"
@@ -1000,7 +1000,7 @@
                    chip; ChatDock's send flow grants through the share
                    tree. Grants, never publishes. -->
               <div class="post-square__cap-cell">
-                <button
+                <button data-obs="feed.card.share"
                   type="button"
                   class="post-square__cap-act"
                   title="Share this post to a conversation"
@@ -1011,7 +1011,7 @@
               </div>
               <span class="post-square__cap-rule" aria-hidden="true" />
               <div class="post-square__cap-cell">
-                <button
+                <button data-obs="feed.card.pin"
                   type="button"
                   class="post-square__cap-act"
                   :class="{ 'is-on': pinnedIds.has(item.skeleton_id) }"
@@ -1026,7 +1026,7 @@
               <template v-if="canEdit(item)">
                 <span class="post-square__cap-rule" aria-hidden="true" />
                 <div class="post-square__cap-cell">
-                  <button
+                  <button data-obs="feed.card.trash"
                     type="button"
                     class="post-square__cap-act"
                     :class="{ 'is-on': isThrown('skeleton', item.skeleton_id) }"
@@ -1058,7 +1058,7 @@
                    above retired was a route into /skeletons/:id — this is a
                    window face.) -->
               <div class="post-square__cap-cell">
-                <button
+                <button data-obs="feed.card.skeleton"
                   type="button"
                   class="post-square__cap-act post-square__cap-skeleton"
                   :class="{ 'is-on': skeletonDoorOn(item) }"
@@ -1070,7 +1070,7 @@
               </div>
               <span class="post-square__cap-rule" aria-hidden="true" />
               <div class="post-square__cap-cell">
-                <button
+                <button data-obs="feed.card.open"
                   type="button"
                   class="post-square__cap-act"
                   :class="{ 'is-on': isOpen(item) }"
@@ -1130,7 +1130,7 @@
                  ⭐ PM6 — all three elements (author pill, moment pill, rail
                  row) are painted flat LIGHT-CREAM off one dial on the band,
                  `--byline-coat`. -->
-            <div class="post-square__byline">
+            <div data-obs="feed.card.byline" class="post-square__byline">
               <!-- THE AUTHOR PILL — TWO ROWS TALL (2026-09-22, user ask: "make
                    the author chip twice as tall and keep the layout and
                    paddings very dense so we can fit some badges under the
@@ -1165,7 +1165,7 @@
                 v-if="item.author"
                 class="post-square__pill post-square__identity"
               >
-                <router-link
+                <router-link data-obs="feed.card.author"
                   :to="'/entities/' + item.author.id"
                   class="post-square__identity-door"
                   :title="authorName(item.author) + ' — open profile'"
@@ -1187,7 +1187,7 @@
                     class="post-square__seat"
                     :class="{ 'is-active': aff.active }"
                   >
-                    <a
+                    <a data-obs="feed.card.org"
                       :href="'#/entities/' + aff.org.entity_id"
                       class="post-square__seat-face"
                       :title="aff.org.name + (aff.active ? ' — published under this seat' : '') + ' — open organization'"
@@ -1195,7 +1195,7 @@
                     >
                       <OrgLogoChip :org="aff.org" :size="14" :link="false" />
                     </a>
-                    <button
+                    <button data-obs="feed.card.badge"
                       v-for="b in aff.badges"
                       :key="b.member_id"
                       type="button"
@@ -1262,7 +1262,7 @@
                          chip already wear) then the when. It never yields
                          (`.is-time` — grow, no shrink): a trimmed place is
                          better than a trimmed date, the 2026-08-10 argument. -->
-                    <component
+                    <component data-obs="feed.card.when"
                       :is="item.moment?.id ? 'router-link' : 'span'"
                       :to="item.moment?.id ? '/moments/' + item.moment.id : undefined"
                       class="post-square__when is-time"
@@ -1277,7 +1277,7 @@
                          available" ask, kept): `location_on` (user ask — was
                          `sym_o_globe_location_pin`) then the place, the run
                          that ellipsizes. -->
-                    <component
+                    <component data-obs="feed.card.where"
                       v-if="item.moment?.place"
                       :is="item.moment?.id ? 'router-link' : 'span'"
                       :to="item.moment?.id ? '/moments/' + item.moment.id : undefined"
@@ -1369,7 +1369,7 @@
                         :aria-label="b.platform ? bundleOrigin(b) : undefined"
                       >
                         <q-icon v-if="b.platform" name="verified" size="12px" class="post-square__bundle-verified" />
-                        <a
+                        <a data-obs="feed.card.bundle"
                           v-else-if="b.owner"
                           :href="'#/entities/' + b.owner.id"
                           class="post-square__bundle-face"
@@ -1400,7 +1400,7 @@
                                everywhere else; the label rail is the one
                                deliberate exception, and the reason is in the
                                rule. -->
-                          <router-link
+                          <router-link data-obs="feed.card.label"
                             :to="'/labels/' + lp.id"
                             class="post-square__label mono"
                             :title="lp.path"
@@ -1428,7 +1428,7 @@
                               :class="{ 'is-leaf': i === lp.names.length - 1 }"
                             >{{ name }}</span>
                           </router-link>
-                          <button
+                          <button data-obs="feed.card.label-filter"
                             type="button"
                             class="post-square__label-filter"
                             :title="'Filter the feed by ' + lp.names[lp.names.length - 1]"
@@ -1467,7 +1467,7 @@
                        403s on most of them. So the cell is placed and dressed and
                        the handler is the one thing left; `stop.prevent` is on it
                        already so it never falls through to the card. -->
-                  <button
+                  <button data-obs="feed.card.label-add"
                     type="button"
                     class="post-square__cap-act post-square__rail-add"
                     title="Add a label"
@@ -1558,7 +1558,7 @@
                  file blooms into its teal NodeMini panel right on the card;
                  every other ref stays the micro chip. Authors overrule per
                  ref: ![[…]] forces the panel, -[[…]] forces the chip. -->
-            <div v-if="postBody(item)" class="post-square__pit" @click.stop>
+            <div data-obs="feed.card.pit" v-if="postBody(item)" class="post-square__pit" @click.stop>
               <MarkdownBody
                 class="post-square__md"
                 :text="postBody(item)"
@@ -1712,9 +1712,9 @@
                  tooltip and one press away). Foot 28.22 → 20px measured,
                  carried into both `--media-max-h` constants (the pit's
                  note). -->
-            <div class="post-square__foot">
+            <div data-obs="feed.card.foot" class="post-square__foot">
               <div class="post-square__foot-lead">
-                <button
+                <button data-obs="feed.card.refs"
                   type="button"
                   class="post-square__foot-act"
                   :class="{ 'is-on': isOpen(item) }"
@@ -1749,7 +1749,7 @@
                   :id="item.skeleton_id"
                   :path="item.skeleton_path"
                 />
-                <button
+                <button data-obs="feed.card.copy"
                   type="button"
                   class="post-square__foot-act"
                   :class="{ 'is-on': copiedId === item.skeleton_id }"
@@ -1771,7 +1771,7 @@
                    counts are the CHAIN's (feedService via threadService).
                    `is-on` marks the section the side viewer is showing. -->
               <div class="post-square__foot-side">
-                <button
+                <button data-obs="feed.card.comments"
                   type="button"
                   class="post-square__stat post-square__stat--door"
                   :class="{ 'is-on': threadOn === 'comments' }"
@@ -1780,7 +1780,7 @@
                 >
                   <q-icon name="chat_bubble_outline" size="11px" />{{ item.comment_count || 0 }}
                 </button>
-                <button
+                <button data-obs="feed.card.forks"
                   type="button"
                   class="post-square__stat post-square__stat--door"
                   :class="{ 'is-on': threadOn === 'forks' }"
@@ -1792,7 +1792,7 @@
               </div>
               <span class="post-square__foot-rule" aria-hidden="true" />
 
-              <div class="post-square__votes">
+              <div data-obs="feed.card.votes" class="post-square__votes">
                 <span class="post-square__stat" title="up-votes">
                   <q-icon name="keyboard_arrow_up" size="11px" />{{ item.votes?.up || 0 }}
                 </span>

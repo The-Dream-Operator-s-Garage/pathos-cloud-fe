@@ -1569,3 +1569,28 @@ ghost stay as they are.
 Witness: `flow-trial-landing.mjs` (49 laws). Screenshot:
 `docs/plans/assets/free-trial-t6-ghost-landing.png`, checked against plates
 C2 and C4.
+
+## The observability client and the `data-obs` ids (2026-12-27, free trial T7)
+
+`utils/obsClient.js`, installed once by `boot/obs.js`. It has no face. Contract: `docs/concepts/observability.md` § The client.
+
+- **What it sends:** `visit` (once per browser session, first in the first call, with the drawn template on the envelope), `beat` (every 30 s while the tab is visible, and when the tab is hidden: cumulative visible milliseconds), `click` (the nearest `data-obs` id, the element's address when the target sits in a card, mini or chip, the viewport cell on a 24 × 14 grid), `view` (a feed row at least half visible for one second, sent when it leaves with the time it stayed; a row taller than two viewports counts when it fills half the viewport), `door` (`door.mint`, `door.first-post`).
+- **What it never reads:** key presses, typed text, the URL, any text of the page, a pointer position finer than the cell.
+- **When it sends:** every 20 s, when the tab is hidden, and on `pagehide` by `sendBeacon` with the credential inside the JSON body.
+- **Who is recorded:** a ghost. An invited session buffers nothing and sends nothing. The reason it does not simply ask: with the trial off the question is a 404 in every invited user's console. It asks only in a browser that has seen the trial on (`localStorage.pathos_trial_seen`) or where `localStorage.pathos_obs = 'on'`, and goes quiet for the session when the API answers `recorded: false`.
+- **Listening in the capture phase.** `MicroChip` and other family members stop their click from bubbling; a bubble-phase listener would miss them.
+- **Marking a component.** Put `data-obs="<area>.<part>"` on the element. The full list of ids is in `specs/codemap.md` § Free trial T7. `window.__pathosObs` (dev builds) shows the buffer.
+
+| Surface | Ids |
+|---|---|
+| Feed head and lenses | `feed.head`, `feed.head.bar`, `feed.head.chat`, `feed.head.lens`, `feed.head.ask`, `feed.head.sweep`, `feed.kinds`, `feed.sort`, `feed.depth`, `feed.lens.label`, `feed.lens.trust`, `feed.lens.date`, `feed.lens.time`, `feed.lens.who`, `feed.lens.chip`, `feed.lens.clear`, `trial.head`, `trial.head.join` |
+| Feed post card (`posts/FeedStream.vue`) | `feed.card`, `feed.card.cap`, `feed.card.title`, `feed.card.edit`, `feed.card.share`, `feed.card.pin`, `feed.card.trash`, `feed.card.skeleton`, `feed.card.open`, `feed.card.byline`, `feed.card.author`, `feed.card.org`, `feed.card.badge`, `feed.card.when`, `feed.card.where`, `feed.card.bundle`, `feed.card.label`, `feed.card.label-filter`, `feed.card.label-add`, `feed.card.pit`, `feed.card.foot`, `feed.card.refs`, `feed.card.copy`, `feed.card.comments`, `feed.card.forks`, `feed.card.votes` |
+| Card family (`shared/Card*.vue`) | `card`, `card.cap`, `card.cap.title`, `card.cap.<act>` (`skeleton`, `pin`, `trash`, `share`, `open`), `card.byline`, `card.byline.author`, `card.byline.org`, `card.byline.badge`, `card.byline.when`, `card.byline.where`, `card.pit`, `card.foot`, `card.foot.<act>`, `card.foot.copy`, `card.stat.<key>` (`comments`, `forks`) |
+| Chips and minis | `chip` (`MicroChip`), `mini` (`MiniPanel`) |
+| Side viewer | `side.viewer`, `side.back`, `side.forward`, `side.history`, `side.history.row`, `side.history.clear` |
+| Header and chain (`media/MediaTabsBar.vue`, `TypingPiece`) | `header.back`, `header.forward`, `header.home`, `header.pane`, `header.typing`, `chain.newer`, `chain.tab`, `chain.older` |
+| Footer (`layout/NavigationBar.vue` and its chips) | `footer`, `footer.burger`, `footer.maker`, `footer.schema-builder`, `footer.label-maker`, `footer.bugs`, `footer.pins`, `footer.dashboard`, `footer.minitab`, `footer.chat`, `footer.label-queue`, `hub.core`, `hub.grip`, `hub.petal.<key>` (`camera`, `recorder`, `notepad`, `upload`), `identity.chip` |
+| Docks | `dock.<name>`, `dock.<name>.close`, `.minimize`, `.maximize` for `maker`, `uploader`, `capture`, `bugs`, `schema-builder`, `label-maker`, `chat`, `dashboard`, `identity`, `pins`; also `dock.maker.tab`, `dock.maker.new`, `dock.uploader.new`, `dock.uploader.to-post`, `dock.uploader.save-note`, `dock.uploader.submit`, `dock.schema-builder.submit`, `dock.label-maker.suggest`, `identity.ghost` |
+| Windows (`shared/ElementFlyout.vue`) | `window`, `window.bar`, `window.close`, `window.minimize`, `window.maximize`, `window.layout`, `window.swap`, `window.foot`, `window.page`, `window.share`, `window.copy-path`, `window.pin`, `window.trash`, `window.skeleton.comment`, `window.skeleton.fork`, `window.skeleton.share`, `window.skeleton.seal`, `window.versions`, `window.versions.open`, `window.vote.up`, `window.vote.down` |
+| Stack panel | `stack`, `stack.parked`, `stack.head`, `stack.open-skeleton`, `stack.maximize`, `stack.foot`, `stack.history` |
+| Auth form (T4) | `auth.form`, `auth.banner`, `auth.banner.invite`, `auth.banner.google`, `auth.notice`, `auth.error`, `auth.google`, `auth.enter.username`, `auth.enter.password`, `auth.enter.submit`, `auth.recover.open`, `auth.recover.secret`, `auth.recover.username`, `auth.recover.password`, `auth.recover.submit`, `auth.recover.back`, `auth.join.secret`, `auth.join.username`, `auth.join.password`, `auth.join.submit` |

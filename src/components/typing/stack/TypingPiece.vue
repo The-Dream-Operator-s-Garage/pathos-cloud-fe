@@ -29,7 +29,7 @@
        it does, and the bubble's width is fixed. `data-typing="off"` keeps the
        recorder out of everything in here. -->
   <template v-if="typing.flag">
-    <button
+    <button data-obs="header.typing"
       ref="pieceEl"
       type="button"
       class="typing-piece"

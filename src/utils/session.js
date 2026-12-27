@@ -24,6 +24,11 @@ export const GHOST_TEMPLATE_KEY = 'pathos_ghost_template'
 // history), kept in the browser only (services/nav.service.js).
 export const GHOST_NAV_KEY = 'pathos_ghost_nav'
 
+// Set once this ghost has made something (a post, a comment, a fork, an
+// upload). The farewell is offered only to a ghost that holds it, and its
+// first writing is the funnel's `door.first-post`. Dropped with the ghost.
+export const GHOST_MADE_KEY = 'pathos_ghost_made'
+
 const read = (k) => { try { return localStorage.getItem(k) } catch (_) { return null } }
 const parse = (s) => { try { return s ? JSON.parse(s) : null } catch (_) { return null } }
 
@@ -75,6 +80,7 @@ export function clearGhost () {
     localStorage.removeItem(GHOST_USER_KEY)
     localStorage.removeItem(GHOST_TEMPLATE_KEY)
     localStorage.removeItem(GHOST_NAV_KEY)
+    localStorage.removeItem(GHOST_MADE_KEY)
   } catch (_) { /* storage refused: nothing to drop */ }
 }
 
@@ -83,4 +89,13 @@ export function clearGhost () {
 export function ghostMay (word) {
   if (!isGhostSession()) return true
   return (ghostUser()?.grants || []).includes(word)
+}
+
+// Has this ghost made anything yet? `markGhostMade` answers true the FIRST
+// time only, so its caller can record the step once.
+export const ghostMade = () => isGhostSession() && read(GHOST_MADE_KEY) === '1'
+export function markGhostMade () {
+  if (!isGhostSession() || read(GHOST_MADE_KEY) === '1') return false
+  try { localStorage.setItem(GHOST_MADE_KEY, '1') } catch (_) { return false }
+  return true
 }

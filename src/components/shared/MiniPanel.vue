@@ -34,7 +34,7 @@
        on something that is its own door — a chip, a button, a link, a
        nested Mini — is left to it. Being no anchor, the panel may now hold
        anchors (the label strip's). -->
-  <div
+  <div data-obs="mini"
     class="mini-panel-link"
     :class="{ 'is-door': !!to }"
     :role="to ? 'link' : null"

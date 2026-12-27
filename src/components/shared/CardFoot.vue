@@ -19,10 +19,10 @@
          steps, a skeleton's keys, a moment's age).
        The three dials are the post foot's: `--foot-ctl` 16 / `--foot-pad`
        2px 8px / `--foot-gap` 6px — one 20px row. -->
-  <div class="element-card__foot">
+  <div data-obs="card.foot" class="element-card__foot">
     <template v-if="shownLead.length">
       <div class="element-card__foot-lead">
-        <button
+        <button :data-obs="'card.foot.' + a.key"
           v-for="a in shownLead"
           :key="a.key"
           type="button"
@@ -42,7 +42,7 @@
       <slot name="chip">
         <MicroChip class="element-card__chip" :kind="kind" :id="id" :path="path" />
       </slot>
-      <button
+      <button data-obs="card.foot.copy"
         v-if="copyValue"
         type="button"
         class="element-card__foot-act element-card__foot-act--copy"
@@ -57,7 +57,7 @@
     <template v-if="shownStats.length">
       <span class="element-card__foot-rule" aria-hidden="true" />
       <div class="element-card__foot-side">
-        <component
+        <component :data-obs="'card.stat.' + s.key"
           :is="s.door ? 'button' : 'span'"
           v-for="s in shownStats"
           :key="s.key"

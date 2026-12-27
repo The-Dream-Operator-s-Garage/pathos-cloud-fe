@@ -1,5 +1,5 @@
 <template>
-  <q-footer class="nav-footer">
+  <q-footer data-obs="footer" class="nav-footer">
 
     <div class="nav-bar" :class="{ 'nav-bar--painted': !!bandPaint }">
 
@@ -62,7 +62,7 @@
              never renders; it stays in the template because the drawer's
              resurrection is one flag away and the button belongs with it. -->
         <div v-if="showBurger" class="burger-slot">
-          <q-btn
+          <q-btn data-obs="footer.burger"
             round unelevated no-caps
             class="burger-btn"
             @click="$emit('toggle-drawer')"
@@ -165,7 +165,7 @@
              cell is hidden and the chip stands beside the chat head (see
              `.nav-looks`). The window is the bug dock
              (components/bugs/BugDock.vue). -->
-        <q-btn v-if="!windows.isMobile" unelevated class="nav-btn create-btn create-btn--bugs" :class="{ 'is-active': creationExpanded.bugs }" :ref="setChip('bugs')" :style="chipStyle('bugs')" @pointerdown="startBugsDrag" @click="$emit('open-bugs')">
+        <q-btn data-obs="footer.bugs" v-if="!windows.isMobile" unelevated class="nav-btn create-btn create-btn--bugs" :class="{ 'is-active': creationExpanded.bugs }" :ref="setChip('bugs')" :style="chipStyle('bugs')" @pointerdown="startBugsDrag" @click="$emit('open-bugs')">
           <!-- grip + hairline gone 2026-12-11 (same ask as the queue piece):
                the roach centred, the whole face drags past 4px like the
                queue's (`startTrailDragLazy`), a press under that is the click -->
@@ -285,11 +285,11 @@
              read as a chip missing its lower edge; it is an ordinary creation
              chip in the row now). No ref (`setChip`): the desktop chip holds
              `bugs`, and `measureChips` finds this one by its class. -->
-        <q-btn v-if="windows.isMobile" unelevated class="nav-btn create-btn create-btn--bugs create-btn--bugs-phone" :class="{ 'is-active': creationExpanded.bugs }" :style="chipStyle('bugs')" @click="$emit('open-bugs')">
+        <q-btn data-obs="footer.bugs" v-if="windows.isMobile" unelevated class="nav-btn create-btn create-btn--bugs create-btn--bugs-phone" :class="{ 'is-active': creationExpanded.bugs }" :style="chipStyle('bugs')" @click="$emit('open-bugs')">
           <q-icon :name="ROACH" size="17px" class="create-btn__roach" />
           <q-tooltip>Report a bug</q-tooltip>
         </q-btn>
-        <q-btn unelevated class="nav-btn create-btn create-btn--maker" :class="{ 'is-active': creationExpanded.maker }" :ref="setChip('maker')" :style="chipStyle('maker')" @click="$emit('open-maker')">
+        <q-btn data-obs="footer.maker" unelevated class="nav-btn create-btn create-btn--maker" :class="{ 'is-active': creationExpanded.maker }" :ref="setChip('maker')" :style="chipStyle('maker')" @click="$emit('open-maker')">
           <span class="nav-btn__grip" @pointerdown="startChipDrag('maker', $event)" @click.stop>
             <q-icon name="drag_indicator" size="15px" />
           </span>
@@ -327,7 +327,7 @@
              skeleton — brown-7 + `sym_o_mitre` in kinds.js, the same sitting.
              The chain codes did not move: OPEN_BUILDER / CLOSE_BUILDER and the
              SKELETON_BUILDER leaf name stops already written on every trail. -->
-        <q-btn unelevated class="nav-btn create-btn create-btn--schemaBuilder" :class="{ 'is-active': creationExpanded.schemaBuilder }" :ref="setChip('schemaBuilder')" :style="chipStyle('schemaBuilder')" @click="$emit('open-schema-builder')">
+        <q-btn data-obs="footer.schema-builder" unelevated class="nav-btn create-btn create-btn--schemaBuilder" :class="{ 'is-active': creationExpanded.schemaBuilder }" :ref="setChip('schemaBuilder')" :style="chipStyle('schemaBuilder')" @click="$emit('open-schema-builder')">
           <span class="nav-btn__grip" @pointerdown="startChipDrag('schemaBuilder', $event)" @click.stop>
             <q-icon name="drag_indicator" size="15px" />
           </span>
@@ -336,7 +336,7 @@
           <span class="nav-btn__label">SCHEMAS</span>
           <q-tooltip>Build schemas — define and fork templates; instances are populated on their own viewer</q-tooltip>
         </q-btn>
-        <q-btn unelevated class="nav-btn create-btn create-btn--labelMaker" :class="{ 'is-active': creationExpanded.labelMaker }" :ref="setChip('labelMaker')" :style="chipStyle('labelMaker')" @click="$emit('open-label-maker')">
+        <q-btn data-obs="footer.label-maker" unelevated class="nav-btn create-btn create-btn--labelMaker" :class="{ 'is-active': creationExpanded.labelMaker }" :ref="setChip('labelMaker')" :style="chipStyle('labelMaker')" @click="$emit('open-label-maker')">
           <span class="nav-btn__grip" @pointerdown="startChipDrag('labelMaker', $event)" @click.stop>
             <q-icon name="drag_indicator" size="15px" />
           </span>
@@ -462,7 +462,7 @@
              Quasar's push preset); its floating count badge shows how many
              pins you have. -->
         <div v-if="showTack" class="tack-slot">
-          <q-btn
+          <q-btn data-obs="footer.pins"
             round unelevated no-caps
             class="tack-btn"
             :class="{ 'is-pinned': isCurrentPinned }"
@@ -492,7 +492,7 @@
            ink — the board's lines-and-well family). `sym_o_` = Material
            SYMBOLS (see the gotchas note on missing ligatures). ── -->
       <div class="nav-end">
-        <q-btn
+        <q-btn data-obs="footer.dashboard"
           unelevated no-caps
           class="dashboard-btn"
           :class="{ 'is-active': dashboardExpanded }"
@@ -542,7 +542,7 @@
        left run since 2026-08-30 (StackPanel/PinsDrawer `is-parked`). ── -->
   <div class="minitab-strip">
     <TransitionGroup name="minitab-pop">
-      <button
+      <button data-obs="footer.minitab"
         v-for="t in parkedTabs"
         :key="t.key"
         type="button"

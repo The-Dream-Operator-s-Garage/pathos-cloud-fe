@@ -58,7 +58,7 @@
        reflects it to the strip's RIGHT end — beside the dashboard block, the
        wall this strip was born against, as the stack's stands beside the
        identity section. -->
-  <aside
+  <aside data-obs="dock.pins"
     v-if="win.open"
     ref="rootEl"
     class="pins-window dock-window"
@@ -94,15 +94,15 @@
          _components.scss carries the arguments. -->
     <header v-if="!win.minimized" class="side-head pins-head">
       <div class="traffic">
-        <button type="button" class="traffic__dot traffic__dot--red"
+        <button data-obs="dock.pins.close" type="button" class="traffic__dot traffic__dot--red"
           title="Close — the pins park to their strip" @click.stop="windows.minimizePanel('pins')">
           <q-icon name="close" />
         </button>
-        <button type="button" class="traffic__dot traffic__dot--yellow"
+        <button data-obs="dock.pins.minimize" type="button" class="traffic__dot traffic__dot--yellow"
           title="Park to the strip" @click.stop="windows.minimizePanel('pins')">
           <q-icon name="remove" />
         </button>
-        <button type="button" class="traffic__dot traffic__dot--green"
+        <button data-obs="dock.pins.maximize" type="button" class="traffic__dot traffic__dot--green"
           :title="win.maximized ? 'Restore height' : 'Full height'" @click.stop="toggleMax">
           <q-icon :name="win.maximized ? 'close_fullscreen' : 'open_in_full'" />
         </button>

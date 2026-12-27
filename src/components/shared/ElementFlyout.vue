@@ -80,7 +80,7 @@
   utils/mediaFit and useMediaWindowGestures run here unchanged.
 -->
 <template>
-  <section
+  <section data-obs="window"
     v-if="viewer"
     ref="rootEl"
     class="element-flyout"
@@ -100,25 +100,25 @@
     :aria-label="title"
     @pointerdown="store.focus(viewer.id)"
   >
-    <header
+    <header data-obs="window.bar"
       ref="barEl"
       class="dock-bar element-flyout__bar"
       @pointerdown="onBarPointerDown"
     >
       <div class="traffic">
-        <button
+        <button data-obs="window.close"
           type="button" class="traffic__dot traffic__dot--red"
           title="Close" @click.stop="store.close(viewer.id)"
         >
           <q-icon name="close" />
         </button>
-        <button
+        <button data-obs="window.minimize"
           type="button" class="traffic__dot traffic__dot--yellow"
           title="Minimize to the top strip" @click.stop="store.minimize(viewer.id)"
         >
           <q-icon name="remove" />
         </button>
-        <button
+        <button data-obs="window.maximize"
           type="button" class="traffic__dot traffic__dot--green"
           :title="viewer.maximized ? 'Restore size' : 'Full screen'"
           @click.stop="store.toggleMaximize(viewer.id)"
@@ -157,7 +157,7 @@
              the skeleton is; lit while the skeleton face is out. Only when
              the target has two faces. -->
       <span class="element-flyout__controls" @pointerdown.stop>
-        <button
+        <button data-obs="window.layout"
           v-if="showing === 'skeleton'"
           type="button"
           class="element-flyout__layout"
@@ -167,7 +167,7 @@
         >
           <q-icon :name="layout === 'horizontal' ? 'swap_vert' : 'swap_horiz'" size="13px" />
         </button>
-        <button
+        <button data-obs="window.swap"
           v-if="hasElementFace"
           type="button"
           class="element-flyout__swap"
@@ -326,9 +326,9 @@
          solid grey. (A mirrored slim frieze stood between them for an hour —
          removed the same day, user ask.) -->
     <div class="element-flyout__base">
-    <footer class="element-flyout__foot">
+    <footer data-obs="window.foot" class="element-flyout__foot">
       <div class="element-flyout__actions">
-        <button
+        <button data-obs="window.page"
           v-if="pageRoute"
           type="button" class="dock-bar__action element-flyout__act"
           :title="'Open this ' + kindWord + '\'s page'" @click.stop="goToPage"
@@ -338,21 +338,21 @@
 
         <span v-if="pageRoute" class="element-flyout__act-rule" aria-hidden="true" />
 
-        <button
+        <button data-obs="window.share"
           v-if="pageRoute"
           type="button" class="dock-bar__action element-flyout__act"
           :title="shared ? 'Link copied' : 'Copy link'" @click.stop="share"
         >
           <q-icon :name="shared ? 'check' : 'ios_share'" size="13px" />
         </button>
-        <button
+        <button data-obs="window.copy-path"
           v-if="elementPath"
           type="button" class="dock-bar__action element-flyout__act"
           :title="copied ? 'Path copied' : 'Copy the pathchain path'" @click.stop="copyPath"
         >
           <q-icon :name="copied ? 'check' : 'content_copy'" size="13px" />
         </button>
-        <button
+        <button data-obs="window.pin"
           v-if="pinTarget"
           type="button" class="dock-bar__action element-flyout__act"
           :class="{ 'is-on': pinned }"
@@ -361,7 +361,7 @@
           <q-icon name="push_pin" size="13px" />
         </button>
         <!-- THE TRASH KEY (2026-12-14) — `useTrash`, the faces' one key. -->
-        <button
+        <button data-obs="window.trash"
           v-if="throwable"
           type="button" class="dock-bar__action element-flyout__act"
           :class="{ 'is-on': thrown }" :disabled="trashBusy" data-testid="trash-key"
@@ -381,27 +381,27 @@
              every sealed snapshot, each openable in its own window). -->
         <template v-if="isSkeletonTarget">
           <span class="element-flyout__act-rule" aria-hidden="true" />
-          <button
+          <button data-obs="window.skeleton.comment"
             type="button" class="dock-bar__action element-flyout__act"
             title="Comment on this skeleton" @click.stop="commentOnSkeleton"
           >
             <q-icon name="chat_bubble_outline" size="13px" />
           </button>
-          <button
+          <button data-obs="window.skeleton.fork"
             type="button" class="dock-bar__action element-flyout__act"
             :title="skelBusy === 'fork' ? 'Forking…' : 'Fork — a working copy with your own keys'"
             :disabled="!!skelBusy" @click.stop="forkSkeleton"
           >
             <q-icon name="call_split" size="13px" />
           </button>
-          <button
+          <button data-obs="window.skeleton.share"
             type="button" class="dock-bar__action element-flyout__act"
             :title="skelBusy === 'share' ? 'Sealing…' : (canSeal ? 'Share to a conversation — seals a snapshot first' : 'Share to a conversation')"
             :disabled="!!skelBusy" @click.stop="shareSkeleton"
           >
             <q-icon name="forum" size="13px" />
           </button>
-          <button
+          <button data-obs="window.skeleton.seal"
             v-if="canSeal"
             type="button" class="dock-bar__action element-flyout__act"
             :title="skelBusy === 'seal' ? 'Sealing…' : 'Seal a version — a frozen snapshot listed under versions'"
@@ -410,7 +410,7 @@
             <q-icon name="verified" size="13px" />
           </button>
           <span class="element-flyout__versions-host">
-            <button
+            <button data-obs="window.versions"
               type="button" class="dock-bar__action element-flyout__act"
               :class="{ 'is-on': versionsOpen }"
               title="Versions — sealed snapshots of this skeleton" @click.stop="toggleVersions"
@@ -421,7 +421,7 @@
               <div class="element-flyout__versions-title">sealed versions</div>
               <div v-if="versionsLoading" class="element-flyout__versions-line"><q-spinner size="10px" /></div>
               <div v-else-if="!versions.length" class="element-flyout__versions-line">(none sealed yet)</div>
-              <button
+              <button data-obs="window.versions.open"
                 v-for="v in versions" :key="v.ref || v.address || v.id"
                 type="button" class="element-flyout__versions-line element-flyout__versions-item"
                 :title="'open ' + (v.ref || v.address)"
@@ -437,7 +437,7 @@
       </div>
 
       <div v-if="votable" class="element-flyout__votes">
-        <button
+        <button data-obs="window.vote.up"
           type="button" class="element-flyout__vote"
           :class="{ 'is-up': viewerVote === 'UP' }"
           :title="viewerVote === 'UP' ? 'Take back your up vote' : 'Vote up'"
@@ -445,7 +445,7 @@
         >
           <q-icon name="thumb_up" size="10px" />{{ votes.up || 0 }}
         </button>
-        <button
+        <button data-obs="window.vote.down"
           type="button" class="element-flyout__vote"
           :class="{ 'is-down': viewerVote === 'DOWN' }"
           :title="viewerVote === 'DOWN' ? 'Take back your down vote' : 'Vote down'"
