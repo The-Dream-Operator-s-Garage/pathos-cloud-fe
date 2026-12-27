@@ -21,6 +21,7 @@
         class="slot-picker__field"
         :placeholder="placeholder"
         @focus="open = true"
+        @input="open = true"
         @keydown.esc="open = false"
         @keydown.enter.prevent="pickFirst"
       >

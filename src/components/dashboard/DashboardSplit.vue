@@ -71,6 +71,7 @@
     @split="onSplit"
     @clear="onClear"
     @pick="onPick"
+    @pick-virtual="onPickVirtual"
   />
 </template>
 
@@ -79,7 +80,7 @@ import { defineComponent, ref, computed } from 'vue'
 import DashboardSlot from './DashboardSlot.vue'
 import {
   isSplit as isSplitNode, isEmptyLeaf, clampRatio, setRatio,
-  splitLeaf, clearLeaf, setLeaf, joinSplit
+  splitLeaf, clearLeaf, setLeaf, setVirtual, joinSplit
 } from 'src/utils/dashboardTree'
 
 export default defineComponent({
@@ -172,8 +173,9 @@ export default defineComponent({
     const onSplit = (dir) => { splitLeaf(props.node, dir); emit('changed') }
     const onClear = () => { clearLeaf(props.node); emit('changed') }
     const onPick = (ref) => { setLeaf(props.node, ref); emit('changed') }
+    const onPickVirtual = (name) => { setVirtual(props.node, name); emit('changed') }
 
-    return { boxEl, dragging, isSplit, childCorners, paneStyle, startDrag, resetRatio, joinable, joinTitle, join, onSplit, onClear, onPick }
+    return { boxEl, dragging, isSplit, childCorners, paneStyle, startDrag, resetRatio, joinable, joinTitle, join, onSplit, onPickVirtual, onClear, onPick }
   }
 })
 </script>

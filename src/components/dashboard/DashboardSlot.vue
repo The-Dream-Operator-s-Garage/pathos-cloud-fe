@@ -71,6 +71,11 @@
       <ObsTableCard :address="obsTable" />
     </div>
 
+    <!-- The trial feeds control (free trial wave 2b): a tool cell. -->
+    <div v-else-if="node.virtual === 'feed-templates'" class="dash-slot__body">
+      <FeedTemplatesPanel />
+    </div>
+
     <div v-else-if="node.leaf && asPill" class="dash-slot__pill">
       <RefMicro :address="node.leaf" />
     </div>
@@ -82,6 +87,19 @@
     <div v-else-if="editing" class="dash-slot__picker">
       <SlotPicker :exclude="exclude" :kind-hint="slotKind" @pick="(ref) => $emit('pick', ref)" />
       <span class="dash-slot__hint">or drop an element here</span>
+      <!-- TOOL CELLS: a cell that is a tool, not an element, is placed by
+           name. One today: the trial feeds control. -->
+      <button
+        type="button"
+        class="dash-slot__virtual"
+        title="Place the trial feeds control in this slot"
+        data-obs="dashboard.slot.feed-templates"
+        data-testid="slot-place-feed-templates"
+        @click.stop="$emit('pick-virtual', 'feed-templates')"
+      >
+        <q-icon name="dynamic_feed" size="12px" />
+        <span>trial feeds control</span>
+      </button>
     </div>
 
     <div v-else class="dash-slot__blank">
@@ -96,6 +114,7 @@ import { defineComponent, defineAsyncComponent, ref, computed, inject, onMounted
 import RefMicro from 'src/components/shared/RefMicro.vue'
 import SessionActivityCard from './SessionActivityCard.vue'
 import ObsTableCard from './ObsTableCard.vue'
+import FeedTemplatesPanel from 'src/components/trial/FeedTemplatesPanel.vue'
 import SlotPicker, { canonicalRef } from './SlotPicker.vue'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { useRenderBudget, budgetExhausted } from 'src/composables/useRenderDepth'
@@ -114,6 +133,7 @@ export default defineComponent({
     RefMicro,
     SessionActivityCard,
     ObsTableCard,
+    FeedTemplatesPanel,
     SlotPicker
   },
   props: {
@@ -123,7 +143,7 @@ export default defineComponent({
     // The host container's rounded corners this leaf touches (DashboardSplit).
     corners: { type: Array, default: () => ['tl', 'tr', 'br', 'bl'] }
   },
-  emits: ['split', 'clear', 'pick'],
+  emits: ['split', 'clear', 'pick', 'pick-virtual'],
   setup (props, { emit }) {
     const rootEl = ref(null)
     const dragOver = ref(false)
@@ -348,5 +368,25 @@ export default defineComponent({
 
   &:hover { color: var(--brown-8, #4e342e); border-color: var(--brown-6, #795548); background: var(--brown-1, #efebe9); }
   &--clear:hover { color: var(--coral-deep); border-color: var(--coral-deep); background: #fff; }
+}
+
+// A tool cell's placement door, under the picker: a quiet pill in the
+// board's brown.
+.dash-slot__virtual {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--brown-3);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--brown-8);
+  font-family: var(--font-display);
+  font-size: 0.62em;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible { border-color: var(--brown-6); background: var(--brown-1); outline: none; }
 }
 </style>

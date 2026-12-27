@@ -1608,3 +1608,21 @@ C2 and C4.
 - Ids: `obs.table`, `obs.table.refresh`, `obs.table.edit`. Test ids: `obs-table` (with `data-state`), `obs-table-title`, `-grid`, `-note`, `-problem`, `-refused`, `-refresh`, `-edit`.
 - Reaching the board: a mask's own board list does not hold a shared board, so open DOG · Observability by its address (the side viewer's search box, or a chip). allegue's root session cannot read it (seat-strict): he wears the Garage admin mask.
 - Witness: `flow-obs-table.mjs` (25 laws; GETs only).
+
+## The trial feeds control (2026-12-27, free trial wave 2b)
+
+`trial/FeedTemplatesPanel.vue`, a TOOL CELL of the board: `{ virtual: 'feed-templates' }`, mounted by `DashboardSlot.vue`. allegue's ask: "control the trial feeds from a dashboard component". Contract: `docs/plans/free-trial.md` § Feed templates.
+
+Brief (specs/styling.md): a tool; indigo, the feed's family (-1 wells, -3 hairlines, -8 contrast, -10 ink); a board cell, flush and square in its slot; it wraps the board's cell skin and nests `ElementMini` (one per post), `MicroChip` (the set and each template) and `SlotPicker`; no frieze; no new token; at 600 px a row's tools move above its mini.
+
+**Why a board cell and not a window.** The plan names a cell, and a board is where the owner already arranges what he watches (the observability tables sit on one). A window would need a door of its own on the footer, whose puzzle is cut to the creation tools.
+
+- **Placing it:** arrange a board, and in an empty slot press *trial feeds control* under the picker (`DashboardSlot` emits `pick-virtual`, `utils/dashboardTree.js` `setVirtual`). The API's layout rule already keeps a bare virtual name.
+- **The set** is the oldest `TRIAL_FEEDS` instance the ACTING entity owns, the rule the server draws by. Another identity (a mask included) reads "owns no trial feed set".
+- **A template's row:** fold door with the title, the post count, a warning count, the template's chip (its skeleton, where title and blurb are edited), and the ACTIVE switch (`role="switch"`): on = the template is on the set's `ACTIVE` list. The head counts "2 of 3 drawn".
+- **A member's row:** drag grip, position, up, down, remove, then the post as a mini. Reordering by arrows or by drag sends ONE `PUT …/slot/ITEMS/members/order` with every link id; a `409 40908` reads the list again and says so.
+- **Add:** `SlotPicker` narrowed to posts (search by title, or paste an address and press Enter). `SlotPicker` now reopens its list on typing, since the field keeps the focus after a pick.
+- **Warnings**, on the row and counted on the head: not public (`GET /access/status`, asked once per address), not a post, gone, listed twice. A warned member is one a visitor will not be shown.
+- Nothing here is behind the trial flag: the feeds are arranged before the trial is on.
+- Ids: `trial.feeds`, `trial.feeds.refresh`, `.fold`, `.active`, `.drag`, `.up`, `.down`, `.remove`, `.add`, `dashboard.slot.feed-templates`. Test ids: `feed-templates` (with `data-state`), `feed-template` (with `data-template`), `feed-template-title|blurb|active|fold|warned`, `feed-member` (with `data-link`), `feed-member-up|down|remove|add|warning`, `slot-place-feed-templates`.
+- Witness: `flow-feed-templates.mjs` (25 laws).

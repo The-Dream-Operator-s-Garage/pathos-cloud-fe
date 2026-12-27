@@ -155,6 +155,12 @@ export const skeletonService = {
     const { data } = await api.post(`/skeletons/${id}/slot/${encodeURIComponent(slotName)}/members`, { ref })
     return data
   },
+  // The ORDER of a list's members (free trial T1): every live link id,
+  // once, in the order wanted. 409 40908 = the list changed; read it again.
+  async orderSlotMembers (id, slotName, linkIds) {
+    const { data } = await api.put(`/skeletons/${id}/slot/${encodeURIComponent(slotName)}/members/order`, { linkIds })
+    return data
+  },
   async removeSlotMember (id, slotName, linkId) {
     const { data } = await api.delete(`/skeletons/${id}/slot/${encodeURIComponent(slotName)}/members/${linkId}`)
     return data

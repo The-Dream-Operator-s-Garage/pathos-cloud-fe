@@ -67,6 +67,12 @@ export const setLeaf = (node, ref) => {
   node.leaf = ref
 }
 
+// A VIRTUAL cell by name (`feed-templates`): a tool, not an element.
+export const setVirtual = (node, name) => {
+  node.leaf = null
+  node.virtual = name
+}
+
 // JOIN — collapse a split into ONE of its panes (the one kept). The
 // parent is what the divider's join button hands here; the kept child's
 // content becomes the node's.
