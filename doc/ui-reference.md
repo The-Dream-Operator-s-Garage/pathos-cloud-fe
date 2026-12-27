@@ -1363,13 +1363,12 @@ element." Witness: `flow-side-pieces.mjs` (40).
 - **The cut** is the header's three-row outline (`_tokens.scss` `jig-points`,
   the parked tabs' `--jig-shape`) on THIS bar's board: three rows of
   `--side-viewer-cell` (4px), so a piece is 12px tall and every tooth is one
-  checker square. It is restated in the component as `side-jig()`: `--jig-shape`
-  is resolved at `:root` with the header's 6px cell and cannot be redialled
-  lower down. Widths are whole cells: 7 · 7 · 27 (28 / 28 / 108px).
+  checker square. `--jig-shape` is resolved where it is declared, so
+  `_tokens.scss` declares it again on `.side-viewer__nav` with this bar's cell. Widths are whole cells: 7 · 7 · 27 (28 / 28 / 108px).
 - **The face** is the header pair's: `--plaque-flat`, glyphs `--grey-8`,
   `sym_o_arrow_back` / `sym_o_arrow_forward` at weight 700 (12px here).
   Muted = `aria-disabled` + `.is-disabled`, the glyph at 40%; never `disabled`.
-- **Thinner borders**: one 1px `--grey-7` line round the cut (`--side-jig-line`
+- **Thinner borders**: one 1px `--grey-7` line round the cut (`--jig-band-outer`
   on `::after`). The header's coin edge is three bands; a 4px tooth has no room.
 - **Home seats**: Back two cells in from the wall, each next piece locked one
   cell into the one before (x 8 · 32 · 56).
@@ -1391,9 +1390,13 @@ element." Witness: `flow-side-pieces.mjs` (40).
   is muted and opens nothing.
 - **Phone** (≤ 600px): the three stand at their home seats; no slide is read and
   nothing drags, as on the header's fixed row.
-- **Not done here**: MediaTabsBar's own pair, `TypingPiece` and `StackPanel`
-  still carry their copies of the gesture, and `side-jig()` is not yet a
-  `_tokens.scss` function. Those files had another session's open edits.
+- **One gesture, one cut** (later the same day): MediaTabsBar's Back / Forward
+  and `TypingPiece` run on `usePieceDrag` too (`onDrag` feeds the typing
+  piece's `dragging` class, `cancel` ends a drag on unmount). The outline is no
+  longer restated: `_tokens.scss` declares `--jig-shape` and `--jig-band-outer`
+  again on `.side-viewer__nav` with the cells redialled, and the pieces read
+  those. The parked stack strip (`StackPanel`) keeps its own gesture: it holds
+  buttons, so it listens on the window and captures only once a press is a drag.
 
 ## The trash key and the Trash section (2026-12-14)
 

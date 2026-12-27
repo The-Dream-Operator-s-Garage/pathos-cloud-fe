@@ -551,6 +551,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { chainStart, seamEdge, seamRails, shiftSeam } from 'src/composables/useSeamAnchor'
 import { backDx, beginHeaderMove, fwdDx, planetDx, savePlanetDx, setHomeSnap, settleHeaderSoon } from 'src/utils/headerMagnets'
+import { usePieceDrag } from 'src/composables/usePieceDrag'
 import { headerY, slideTo, rememberSlide, maxSlide, engageHeaderSlide, releaseHeaderSlide } from 'src/composables/useHeaderSlide'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
 import { kindFor, windowInk } from 'src/utils/kinds'
@@ -869,38 +870,14 @@ export default defineComponent({
     // travel makes the press a drag, run by the header's magnets; the click
     // that ends a drag is not a navigation. ← / → walk a focused one a cell
     // (eight with Shift), as they do every piece. On a phone nothing drags.
-    let piece = null
-    let dragged = false
-    const pieceDown = (key, e) => {
-      dragged = false
-      if (phone.value || (e.pointerType === 'mouse' && e.button !== 0)) return
-      piece = { id: e.pointerId, key, x0: e.clientX, magnet: null }
-      e.currentTarget.setPointerCapture(e.pointerId)
-    }
-    const pieceMove = (e) => {
-      if (!piece || e.pointerId !== piece.id) return
-      const dx = e.clientX - piece.x0
-      if (!dragged) {
-        if (Math.abs(dx) < 4) return
-        dragged = true
-        piece.magnet = beginHeaderMove(piece.key)
-      }
-      if (piece.magnet) piece.magnet.moveBy(dx)
-    }
-    const pieceUp = (e) => {
-      if (!piece || e.pointerId !== piece.id) return
-      if (piece.magnet) piece.magnet.end()
-      piece = null
-    }
-    const pieceKey = (key, e) => {
-      dragged = false // a key's click is always a navigation
-      if (phone.value || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
-      e.preventDefault()
-      const cell = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--media-tabs-check-cell')) || 5
-      const m = beginHeaderMove(key, { magnet: 0 })
-      if (m) { m.moveBy((e.shiftKey ? 8 : 1) * cell * (e.key === 'ArrowLeft' ? -1 : 1)); m.end() }
-    }
-    const pieceClick = (go) => { if (!dragged) go() }
+    // ⭐ 2026-12-26: the gesture is `composables/usePieceDrag.js` (shared with
+    // the typing piece and the side viewer's three).
+    const pieceDrag = usePieceDrag({
+      begin: (key, opts) => beginHeaderMove(key, opts),
+      cell: () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--media-tabs-check-cell')) || 5,
+      off: () => phone.value
+    })
+    const { down: pieceDown, move: pieceMove, up: pieceUp, key: pieceKey, click: pieceClick } = pieceDrag
 
     onMounted(() => {
       if (props.slide) engageHeaderSlide()

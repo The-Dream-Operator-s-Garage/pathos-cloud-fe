@@ -3455,6 +3455,22 @@ $warning:   #F2C037;
 // (.nav-left, the chip, the stack strip's `left` and its 48vw cap) follows.
 // On `:root`, because that is where the dial lives — a component-level
 // override would not reach the strip.
+// ── ⭐ THE SAME CUT ON ANOTHER BOARD (2026-12-26, the side viewer's Back /
+// Forward / History pieces — SideViewer.vue `.side-viewer__nav`) ────────────
+// `--jig-shape` and its bands hold `var()`s, and a custom property is resolved
+// on the element that DECLARES it: read from `:root` they carry the header's
+// 6px cell for good. A host with its own board redials the two cells and
+// declares the same tokens again, so the three-row outline (`jig-points`) is
+// cut on its grid. The side viewer's board is `--side-viewer-cell` (4px), and
+// it wears `--jig-band-outer` alone: one 1px line where the header's coin edge
+// is three.
+.side-viewer__nav {
+  --jig-d: var(--side-viewer-cell);
+  --media-tabs-check-cell: var(--side-viewer-cell);
+  --jig-shape: polygon(#{string.unquote(jig-points(0px, 0px, 0px))});
+  --jig-band-outer: #{string.unquote(jig-ring(0px, 1px))};
+}
+
 @media (min-width: 1024px) {
   // 156px since 2026-12-10 (the denser chip: 3 pad + 30 face + 4 gap + the
   // column + the 6px puzzle column + 5 air; its 12px name and 16px seats)

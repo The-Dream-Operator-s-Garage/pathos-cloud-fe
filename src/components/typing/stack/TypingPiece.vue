@@ -73,6 +73,7 @@ import { defineComponent, ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useTypingStore } from 'src/stores/typing'
 import { useWindowsStore } from 'src/stores/windows'
 import { typingDx, saveTypingDx, beginHeaderMove, settleHeaderSoon } from 'src/utils/headerMagnets'
+import { usePieceDrag } from 'src/composables/usePieceDrag'
 import TypingPulseCell from './TypingPulseCell.vue'
 import TypingStackPanel from './TypingStackPanel.vue'
 import TypingNotice from 'src/components/typing/recorder/TypingNotice.vue'
@@ -99,41 +100,19 @@ export default defineComponent({
 
     // ── a piece of the row (the pair's own gesture, MediaTabsBar): 4px of
     // travel makes the press a drag, and the click that ends one is no press
+    // (⭐ `composables/usePieceDrag.js` since 2026-12-26)
     const dragging = ref(false)
-    let drag = null
-    let travelled = false
-    const onDown = (e) => {
-      travelled = false
-      if (windows.isMobile || (e.pointerType === 'mouse' && e.button !== 0)) return
-      drag = { id: e.pointerId, x0: e.clientX, magnet: null }
-      e.currentTarget.setPointerCapture(e.pointerId)
-    }
-    const onMove = (e) => {
-      if (!drag || e.pointerId !== drag.id) return
-      const dx = e.clientX - drag.x0
-      if (!travelled) {
-        if (Math.abs(dx) < 4) return
-        travelled = true
-        dragging.value = true
-        drag.magnet = beginHeaderMove('typing')
-      }
-      if (drag.magnet) drag.magnet.moveBy(dx)
-    }
-    const endDrag = () => {
-      if (drag?.magnet) drag.magnet.end()
-      drag = null
-      dragging.value = false
-    }
-    const onUp = (e) => { if (drag && e.pointerId === drag.id) endDrag() }
-    const onClick = () => { if (!travelled) open.value = !open.value }
-    const onPieceKey = (e) => {
-      travelled = false // a key's click is always a press
-      if (windows.isMobile || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
-      e.preventDefault()
-      const cell = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--media-tabs-check-cell')) || 6
-      const m = beginHeaderMove('typing', { magnet: 0 })
-      if (m) { m.moveBy((e.shiftKey ? 8 : 1) * cell * (e.key === 'ArrowLeft' ? -1 : 1)); m.end() }
-    }
+    const piece = usePieceDrag({
+      begin: (key, opts) => beginHeaderMove(key, opts),
+      cell: () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--media-tabs-check-cell')) || 6,
+      off: () => windows.isMobile,
+      onDrag: (on) => { dragging.value = on }
+    })
+    const onDown = (e) => piece.down('typing', e)
+    const onMove = piece.move
+    const onUp = piece.up
+    const onClick = () => piece.click(() => { open.value = !open.value })
+    const onPieceKey = (e) => piece.key('typing', e)
     // a double-click puts it back beside the strip, as the other pieces do
     const goHome = () => {
       if (windows.isMobile || !typingDx.value) return
@@ -161,7 +140,7 @@ export default defineComponent({
     })
     onBeforeUnmount(() => {
       document.documentElement.classList.remove('has-typing-piece')
-      endDrag()
+      piece.cancel()
       document.removeEventListener('pointerdown', onDocDown, true)
       document.removeEventListener('keydown', onKey)
     })

@@ -727,7 +727,6 @@ export default defineComponent({
 </script>
 
 <style scoped lang="scss">
-@use 'sass:string';
 // ── THE WINDOW: the flyout family's coat (`.element-flyout`), standing in
 // the track instead of floating over it. `--side-viewer-gap` is the
 // daylight between the box and everything around it — the container's
@@ -861,29 +860,10 @@ export default defineComponent({
 // 2026-10-13 until 2026-12-26; PUZZLE PIECES since (template note): the header
 // pair's cut on this bar's own grid.
 //
-// THE CUT is `_tokens.scss`'s three-row `jig-points` (the parked tabs'
-// `--jig-shape`: right teeth on rows 0 and 2, a left tooth on row 1) with the
-// cell read from `--side-viewer-cell`. It is restated here, not read from
-// `--jig-shape`: a custom property is resolved where it is DECLARED, so the
-// header's token is frozen at `:root` with the header's 6px cell and cannot
-// be redialled from inside this box. (It moves into `_tokens.scss` as a
-// function call once that file is free of the typing wave's open edits.)
-// `$i` insets every edge: 0 = the cut, 1px = the inside of its one line.
-@function side-jig($i) {
-  $c: var(--side-viewer-cell);
-  @return 'calc(#{$c} + #{$i}) #{$i}, '
-    + 'calc(100% - #{$i}) #{$i}, '
-    + 'calc(100% - #{$i}) calc(#{$c} - #{$i}), '
-    + 'calc(100% - #{$c} - #{$i}) calc(#{$c} - #{$i}), '
-    + 'calc(100% - #{$c} - #{$i}) calc(2 * #{$c} + #{$i}), '
-    + 'calc(100% - #{$i}) calc(2 * #{$c} + #{$i}), '
-    + 'calc(100% - #{$i}) calc(100% - #{$i}), '
-    + 'calc(#{$c} + #{$i}) calc(100% - #{$i}), '
-    + 'calc(#{$c} + #{$i}) calc(2 * #{$c} - #{$i}), '
-    + '#{$i} calc(2 * #{$c} - #{$i}), '
-    + '#{$i} calc(#{$c} + #{$i}), '
-    + 'calc(#{$c} + #{$i}) calc(#{$c} + #{$i})';
-}
+// THE CUT is the header's own: `--jig-shape` and `--jig-band-outer`, declared
+// again on `.side-viewer__nav` in `_tokens.scss` so they are cut on this
+// bar's `--side-viewer-cell` (right teeth on rows 0 and 2, a left tooth on
+// row 1; the block there says why a token must be redeclared per board).
 // The nav IS the board's box: under the top coat and the bar's top rule, three
 // cells tall, wall to wall. It takes no presses; the pieces do.
 .side-viewer__nav {
@@ -892,10 +872,6 @@ export default defineComponent({
   --side-history-w: calc(27 * var(--side-viewer-cell));
   // one cell of overlap per joint: teeth in notches
   --side-piece-pitch: calc(var(--side-piece-w) - var(--side-viewer-cell));
-  --side-jig-shape: polygon(#{string.unquote(side-jig(0px))});
-  // THINNER THAN THE HEADER'S: one 1px line round the cut (the header's coin
-  // edge is three). A 4px tooth has no room for more.
-  --side-jig-line: polygon(evenodd, #{string.unquote(side-jig(0px))}, var(--side-viewer-cell) 0px, #{string.unquote(side-jig(1px))}, calc(var(--side-viewer-cell) + 1px) 1px);
   position: absolute;
   top: calc(var(--side-viewer-coat) + var(--side-viewer-rule));
   left: 0;
@@ -919,7 +895,7 @@ export default defineComponent({
   // the header pair's face and ink
   background: var(--plaque-flat, #f8f2e4);
   color: var(--grey-8, #616161);
-  clip-path: var(--side-jig-shape);
+  clip-path: var(--jig-shape);
   pointer-events: auto;
   cursor: pointer;
   touch-action: none;
@@ -931,7 +907,9 @@ export default defineComponent({
     inset: 0;
     pointer-events: none;
     background: var(--grey-7, #757575);
-    clip-path: var(--side-jig-line);
+    // THINNER THAN THE HEADER'S: the outer band alone (the coin edge is three).
+    // A 4px tooth has no room for more.
+    clip-path: var(--jig-band-outer);
   }
   &:hover { background: var(--light-cream, #fcf3e0); }
   &:active { background: var(--grey-3, #eeeeee); cursor: grabbing; }

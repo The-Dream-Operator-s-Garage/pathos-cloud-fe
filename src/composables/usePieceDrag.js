@@ -11,10 +11,14 @@
 //                       `utils/sideMagnets.beginSideMove`)
 //   cell()            → the board's cell, px
 //   off()             → true where nothing drags (a phone)
+//   onDrag(bool)      → optional: a drag began / ended (a `dragging` class)
 //
-// The header's own pair, the typing piece and the stack strip still carry
-// their copies of this; they move here once their files are free.
-export function usePieceDrag ({ begin, cell, off = () => false }) {
+// Wearers: MediaTabsBar's Back / Forward, TypingPiece, SideViewer's three.
+// NOT the parked stack strip (StackPanel): it holds buttons of its own, so it
+// listens on the window, captures only once the press is a drag, and keeps a
+// free slide for a row the magnets refuse. Capturing at the press, as here,
+// would take its tiles' clicks.
+export function usePieceDrag ({ begin, cell, off = () => false, onDrag = null }) {
   let piece = null
   let dragged = false
 
@@ -30,6 +34,7 @@ export function usePieceDrag ({ begin, cell, off = () => false }) {
     if (!dragged) {
       if (Math.abs(dx) < 4) return
       dragged = true
+      if (onDrag) onDrag(true)
       piece.magnet = begin(piece.key, {})
     }
     if (piece.magnet) piece.magnet.moveBy(dx)
@@ -37,6 +42,7 @@ export function usePieceDrag ({ begin, cell, off = () => false }) {
   const up = (e) => {
     if (!piece || e.pointerId !== piece.id) return
     if (piece.magnet) piece.magnet.end()
+    if (dragged && onDrag) onDrag(false)
     piece = null
   }
   const key = (k, e) => {
@@ -47,6 +53,8 @@ export function usePieceDrag ({ begin, cell, off = () => false }) {
     if (m) { m.moveBy((e.shiftKey ? 8 : 1) * cell() * (e.key === 'ArrowLeft' ? -1 : 1)); m.end() }
   }
   const click = (go) => { if (!dragged) go() }
+  // the piece is going away mid-drag (unmount)
+  const cancel = () => { if (piece) up({ pointerId: piece.id }) }
 
-  return { down, move, up, key, click }
+  return { down, move, up, key, click, cancel }
 }
