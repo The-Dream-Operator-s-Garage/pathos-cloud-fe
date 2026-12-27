@@ -6,6 +6,9 @@ const api = axios.create({
   timeout: 10000
 })
 
+// The four doors that take a credential and answer with a session.
+const CREDENTIAL_DOORS = ['/identity/login', '/identity/register', '/identity/recovery/reset', '/auth/google']
+
 api.interceptors.request.use((config) => {
   // An EXPLICIT Authorization on the request wins (2026-11-02): the Keys
   // well mints a key AS the Chrome alter-ego with that seat's switch token
@@ -22,7 +25,13 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    // ⭐ 2026-12-27 — A REFUSED CREDENTIAL IS NOT AN ENDED SESSION. The auth
+    // form also opens inside the side viewer (components/auth/AuthForm.vue),
+    // where someone is already signed in: a wrong password answered 401 must
+    // draw its message there, not sign out whoever was looking.
+    const url = String(err.config?.url || '')
+    const credential = CREDENTIAL_DOORS.some((d) => url.endsWith(d))
+    if (err.response?.status === 401 && !credential) {
       localStorage.removeItem('pathos_token')
       localStorage.removeItem('pathos_user')
       // A RELOAD onto /auth (2026-11-08), not a hash change: the session's

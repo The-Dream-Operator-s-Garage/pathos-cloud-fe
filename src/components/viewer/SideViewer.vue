@@ -233,8 +233,20 @@
            header's typing section: an item or a version pressed there opens
            here). Same address as the text's own card, `section: 'typing'`:
            the viewer family's TypingSection instead of the card. -->
+      <!-- ⭐ 2026-12-27 — THE AUTH FORM IS A STOP (free-trial T4): the second
+           component face. No address: it is never saved with the history,
+           and the bar wears identity's orange while it shows. -->
+      <AuthForm
+        v-if="current && current.section === 'auth'"
+        :key="current.key"
+        :reason="current.reason || ''"
+        :counter="current.counter || ''"
+        :head="false"
+        data-testid="side-auth"
+        @authenticated="onAuthenticated"
+      />
       <TypingTraceView
-        v-if="current && current.section === 'typing'"
+        v-else-if="current && current.section === 'typing'"
         :key="current.key"
         :address="current.address"
         :version="current.version || null"
@@ -262,6 +274,7 @@ import { useRouter } from 'vue-router'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import SideElementView from 'src/components/viewer/SideElementView.vue'
 import TypingTraceView from 'src/components/typing/stack/TypingTraceView.vue'
+import AuthForm from 'src/components/auth/AuthForm.vue'
 import SideSearchBoard from 'src/components/viewer/SideSearchBoard.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import { feedService } from 'src/services/feed.service'
@@ -270,6 +283,7 @@ import { navService } from 'src/services/nav.service'
 import { useFlyoutViewersStore, installSideViewerSink, consumeSideArm } from 'src/stores/flyoutViewers'
 import { kindFor, isHash } from 'src/utils/kinds'
 import { useWindowsStore } from 'src/stores/windows'
+import { useAuthStore } from 'src/stores/auth'
 import { settleHeaderSlide } from 'src/composables/useHeaderSlide'
 import { usePieceDrag } from 'src/composables/usePieceDrag'
 import { sideSlides, sideCell, beginSideMove, settleSide } from 'src/utils/sideMagnets'
@@ -285,7 +299,7 @@ let stopSeq = 0
 
 export default defineComponent({
   name: 'SideViewer',
-  components: { FriezeChecker, SideElementView, SideSearchBoard, TypingTraceView, MicroChip },
+  components: { AuthForm, FriezeChecker, SideElementView, SideSearchBoard, TypingTraceView, MicroChip },
   emits: ['pins-changed'],
   setup () {
     const rootEl = ref(null)
@@ -303,6 +317,14 @@ export default defineComponent({
 
     const push = (stop) => {
       const here = current.value
+      // ⭐ 2026-12-27: ONE auth stop. Opened again while it shows, it only
+      // takes the new reason (a plain sign-in becoming the wall).
+      if (here && here.section === 'auth' && stop.section === 'auth') {
+        if (here.reason !== stop.reason || here.counter !== stop.counter) {
+          stops.value.splice(cursor.value, 1, { ...here, reason: stop.reason, counter: stop.counter, label: stop.label, key: 's' + (++stopSeq) })
+        }
+        return
+      }
       // ⭐ 2026-12-26: a text's typing trace and the text's card share an
       // address and are two stops (Back goes from one to the other); inside
       // a trace only the version it lands on moves.
@@ -346,6 +368,32 @@ export default defineComponent({
     const go = (d) => {
       const n = cursor.value + d
       if (n >= 0 && n < stops.value.length) cursor.value = n
+    }
+
+    // ⭐ 2026-12-27 — THE AUTH STOP: a face with no element behind it.
+    const authStop = (t) => ({
+      item: null,
+      address: '',
+      kind: 'auth',
+      label: t.reason === 'quota' ? 'Keep going' : 'Sign in',
+      section: 'auth',
+      reason: t.reason || '',
+      counter: t.counter || ''
+    })
+    // A session stands: the form's stop leaves the history (Back must not
+    // return to a spent form). A changed identity takes a fresh boot — every
+    // store on the page was read as the entity that came in.
+    const authStore = useAuthStore()
+    const entityAtMount = authStore.entityId
+    const onAuthenticated = () => {
+      const kept = stops.value.filter((s) => s.section !== 'auth')
+      const before = stops.value.slice(0, cursor.value + 1).filter((s) => s.section !== 'auth').length
+      stops.value = kept
+      cursor.value = Math.min(Math.max(before - 1, kept.length ? 0 : -1), kept.length - 1)
+      if (authStore.entityId !== entityAtMount) {
+        saveNow()
+        window.location.reload()
+      }
     }
 
     const stopOfItem = (it, section = 'comments') => ({
@@ -393,6 +441,11 @@ export default defineComponent({
       let stop = null
       // a typing trace (components/typing/stack/typingStack.js
       // `openTypingTrace`): the text's address, shown as its trace
+      // the auth form (stores/flyoutViewers.js `openAuthInSideViewer`)
+      if (t.kind === 'auth') {
+        land(authStop(t))
+        return
+      }
       if (t.kind === 'typing' && t.ref) {
         const address = String(t.ref).replace(/^posts\//, 'skeletons/')
         land({ item: null, address, kind: address.split('/')[0], label: t.label || 'Typing trace', section: 'typing', version: t.version || null })
@@ -459,6 +512,8 @@ export default defineComponent({
     // view's two draggable dividers (SideElementView `__split`) draw their
     // one line in it too, lit in the lip tone on hover.
     const toneStyle = computed(() => {
+      // the auth stop is no element kind: identity's orange (ink -10, lip -8)
+      if (current.value?.section === 'auth') return { '--side-viewer-plate': 'var(--orange-10)', '--side-viewer-lip': 'var(--orange-8)' }
       const k = kindFor(current.value?.kind || 'posts')
       return { '--side-viewer-plate': k.ink, '--side-viewer-lip': k.color }
     })
@@ -477,9 +532,13 @@ export default defineComponent({
     const saveNow = () => {
       if (saveTimer) { clearTimeout(saveTimer); saveTimer = null }
       if (!hydrated.value) return
+      // Only stops with an address are kept (the auth form has none); the
+      // cursor is counted among those, on the last one at or behind it.
+      const kept = stops.value.filter((s) => s.address)
+      const at = stops.value.slice(0, cursor.value + 1).filter((s) => s.address).length - 1
       navService.saveSideViewer({
-        stops: stops.value.map((s) => ({ address: s.address, kind: s.kind, label: s.label || '', section: s.section || 'comments' })),
-        cursor: cursor.value
+        stops: kept.map((s) => ({ address: s.address, kind: s.kind, label: s.label || '', section: s.section || 'comments' })),
+        cursor: Math.max(at, kept.length ? 0 : -1)
       })
     }
     // What a save would write — read per stop, so a splice (a pending stop
@@ -549,6 +608,10 @@ export default defineComponent({
       const out = []
       for (let i = stops.value.length - 1; i >= 0; i--) {
         const s = stops.value[i]
+        if (s.section === 'auth') {
+          out.push({ key: s.key, i, here: i === cursor.value, address: '', icon: 'person', color: 'var(--orange-8)', label: s.label, hash: '' })
+          continue
+        }
         const k = kindFor(s.kind || 'posts')
         const hash = String(s.address || '').split('/').pop() || ''
         out.push({
@@ -568,7 +631,8 @@ export default defineComponent({
     // goes. Named as the sheet's rows are (the stop's label, else kind + hash).
     const prev = computed(() => {
       const s = cursor.value > 0 ? stops.value[cursor.value - 1] : null
-      if (!s) return null
+      // (an auth stop has no address to draw a pill from: an empty well)
+      if (!s || !s.address) return null
       const k = kindFor(s.kind || 'posts')
       const hash = String(s.address || '').split('/').pop() || ''
       return { key: s.key, kind: s.kind || 'posts', address: s.address, label: s.label || (k.kind + ' ' + hash.slice(0, 6)) }
@@ -690,6 +754,7 @@ export default defineComponent({
 
     const emptyNote = computed(() => {
       if (error.value) return error.value
+      if (current.value?.section === 'auth') return ''
       if (current.value?.pending) return 'Opening ' + (current.value.label || 'the last item') + '…'
       return hydrated.value ? 'Looking for a post…' : 'Opening your last item…'
     })
@@ -720,6 +785,7 @@ export default defineComponent({
       onSelect,
       onSearchOpen,
       onSearchWindow,
+      onAuthenticated,
       show
     }
   }

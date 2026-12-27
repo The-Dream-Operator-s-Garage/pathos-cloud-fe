@@ -847,6 +847,7 @@ $orange-4: #ffb74d;
 $orange-8: #f57c00;
 $orange-10: #e65100;
 $orange-11: #ffd180;  // ⭐ 2026-09-26: a seat on the AURORA'S WHEEL (see `$red-11`) — the A100, back after its 08-17 → 08-21 tenure as the side-chrome weave's warm half (tombstone under `$cyan-11`).
+$orange-12: #ffab40;  // 2026-12-27: Quasar orange-12 (A200), the middle of the EMBER action colour (components/auth/AuthForm.vue: the join door and the quota banner). A literal on the landing page until then.
 
 // (DEEP-ORANGE, THE SCHEMA BUILDER'S FAMILY — `$deep-orange-1/-8/-10/-3` —
 // stood here 2026-09-05 → 2026-09-07, the first colorway that window ever
@@ -859,6 +860,7 @@ $orange-11: #ffd180;  // ⭐ 2026-09-26: a seat on the AURORA'S WHEEL (see `$red
 // rim of its own, and did before the window ever borrowed the family.
 $deep-orange-4:  #ff8a65;   // the post card's rim (FeedStream.vue); the schema builder's MUTE for two days, 2026-09-05 → 07.
 $deep-orange-11: #ff9e80;   // ⭐ 2026-09-26: a seat on the AURORA'S WHEEL (see `$red-11`) — the family's A100, its first accent here.
+$deep-orange-12: #ff6e40;   // 2026-12-27: Quasar deep-orange-12 (A200), the hot end of the EMBER action colour (components/auth/AuthForm.vue). A literal on the landing page until then.
 
 // ── YELLOW, THE SCHEMA BUILDER'S FAMILY (2026-09-07, user ask: "skeletons ->
 // yellow") — ⚠ A FAMILY THAT CANNOT CARRY INK, the palest Quasar has: its 900
@@ -2002,12 +2004,14 @@ $warning:   #F2C037;
   --orange-8: #{$orange-8};
   --orange-10: #{$orange-10}; // (⚠ the `kinds.js` moment mirror ended 2026-09-21 — moments keep the chips' gold `#c79a00`, "as they are".)
   --orange-11: #{$orange-11};        // ⭐ 2026-09-26: THE AURORA'S WHEEL, seat 3 — Quasar orange-11 (A100); see `--red-11`.
+  --orange-12: #{$orange-12};        // 2026-12-27: EMBER's middle, worn by AuthForm's join door and quota banner only.
 
   // (THE SCHEMA BUILDER'S DEEP-ORANGE MAP — `--deep-orange-1/-8/-10/-8-rgb`
   // — stood here 2026-09-05 → 2026-09-07; the builder is YELLOW now, see its
   // map below. Retired under the no-consumer rule with their `$` levels.)
   --deep-orange-4: #{$deep-orange-4};   // the feed post card's rim (FeedStream.vue); it was the builder's mute for two days.
   --deep-orange-11: #{$deep-orange-11}; // ⭐ 2026-09-26: THE AURORA'S WHEEL, seat 2 — Quasar deep-orange-11 (A100); see `--red-11`.
+  --deep-orange-12: #{$deep-orange-12}; // 2026-12-27: EMBER's hot end, worn by AuthForm's join door and quota banner only.
 
   // ── THE SCHEMA BUILDER'S YELLOW MAP (2026-09-07, user ask: "skeletons ->
   // yellow") — ⚠ ON THE FAMILY'S CEILING: yellow has no rung that clears the

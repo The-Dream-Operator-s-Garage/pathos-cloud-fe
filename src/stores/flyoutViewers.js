@@ -210,6 +210,19 @@ export function openInSideViewer (target) {
   useFlyoutViewersStore().spawn(target, { flyout: true })
 }
 
+// ── THE AUTH DOOR (2026-12-27, docs/plans/free-trial.md § Login form, T4):
+// the login / signup form (components/auth/AuthForm.vue) as a stop of the
+// side viewer — `{ kind: 'auth', reason, counter }`, a component face like
+// the typing trace. `reason: 'quota'` draws the wall banner and `counter`
+// names the budget counter that ran out (the 507 / 50710 answer's). Where no
+// side viewer is mounted it opens as a floating window with the same form.
+// One auth stop and one auth window at most: a second call re-reasons the
+// one that stands. Never persisted (it has no address) and never on the
+// navigation trail.
+export function openAuthInSideViewer ({ reason = '', counter = '' } = {}) {
+  openInSideViewer({ kind: 'auth', reason: String(reason || ''), counter: String(counter || '') })
+}
+
 let _saveTimer = null
 const SAVE_DEBOUNCE_MS = 600
 // How long a phone window takes to shrink back into the rail before it parks
@@ -227,6 +240,8 @@ const identityOf = (target) => {
   if (target.kind === 'ref') return 'ref:' + String(target.ref)
   if (target.kind === 'entity') return 'entity:' + target.entity?.id
   if (target.kind === 'element') return 'element:' + target.address
+  // the auth form (2026-12-27): one window, whatever the reason
+  if (target.kind === 'auth') return 'auth'
   return null
 }
 
@@ -301,6 +316,10 @@ export const useFlyoutViewersStore = defineStore('flyoutViewers', {
   },
 
   actions: {
+    // The auth door as an action (`openAuthInSideViewer` below the sink):
+    // for callers that hold the store and not the module.
+    openAuth (opts = {}) { openAuthInSideViewer(opts) },
+
     spawn (target, opts = {}) {
       const identity = identityOf(target)
       if (!identity) return null
@@ -337,6 +356,9 @@ export const useFlyoutViewersStore = defineStore('flyoutViewers', {
         // postcard): fronting it on whatever face it happened to show would
         // answer a different press than the one made.
         if (opts.view) existing.view = opts.view
+        // The auth window takes the newest reason (the wall, after a plain
+        // sign-in door opened it).
+        if (target.kind === 'auth') existing.target = target
         this.focus(existing.id)
         if (wasParked) this._record('RESTORE_WINDOW', existing)
         this._persist()

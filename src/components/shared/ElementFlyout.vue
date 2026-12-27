@@ -200,8 +200,18 @@
            box) and the element's Mini. The window still READS the entity /
            moment / link once (`faceRead`) to title itself. -->
       <div v-if="showing !== 'skeleton' && showing !== 'lane'" class="element-flyout__card">
+        <!-- THE AUTH FORM (2026-12-27, free-trial T4): the side viewer's
+             `auth` stop where no side viewer is mounted. The bar and the
+             frieze are this window's, so the form comes without its head. -->
+        <AuthForm
+          v-if="showing === 'auth'"
+          :reason="target.reason || ''"
+          :counter="target.counter || ''"
+          :head="false"
+          @authenticated="onAuthWindowDone"
+        />
         <FeedStream
-          v-if="showing === 'post'"
+          v-else-if="showing === 'post'"
           :key="'embed:' + targetItem.skeleton_id"
           :embed-item="targetItem"
           @select="store.close(viewer.id)"
@@ -505,6 +515,7 @@ import { entityService } from 'src/services/entity.service'
 import { momentService } from 'src/services/moment.service'
 import { linkService } from 'src/services/link.service'
 import ElementCard from 'src/components/shared/ElementCard.vue'
+import AuthForm from 'src/components/auth/AuthForm.vue'
 import { entityGlyph, entityHandle } from 'src/utils/entityKind'
 import { BRANDS } from 'src/utils/brandIcons'
 import { entitySummary } from 'src/utils/entityDisplay'
@@ -544,7 +555,7 @@ const ELEMENT_PREFIXES = new Set(['labels', 'moments', 'paths', 'links', 'secret
 
 export default defineComponent({
   name: 'ElementFlyout',
-  components: { CommentMaker, TypingPanel, TypingReadable, ConversationPicker, FriezeBar, FeedStream, SkeletonTable, InfoChip, ElementCard, DashboardCard },
+  components: { AuthForm, CommentMaker, TypingPanel, TypingReadable, ConversationPicker, FriezeBar, FeedStream, SkeletonTable, InfoChip, ElementCard, DashboardCard },
   props: {
     viewerId: { type: String, required: true }
   },
@@ -965,6 +976,8 @@ export default defineComponent({
     }
 
     const showing = computed(() => {
+      // the auth form (2026-12-27): one face, no skeleton behind it
+      if (target.value?.kind === 'auth') return 'auth'
       if (view.value === 'element' && targetNode.value) return 'node'
       if (view.value === 'element' && targetItem.value) return 'post'
       if (view.value === 'element' && targetEntity.value) return 'entity'
@@ -977,6 +990,15 @@ export default defineComponent({
     const hasElementFace = computed(() =>
       !!targetNode.value || !!targetItem.value || !!targetElement.value || isLaneTarget.value ||
       (!!targetEntity.value && entitySkeletonId.value != null))
+    // The auth window's work is done once a session stands: it closes, and
+    // a changed identity takes a fresh boot (every store was read as the
+    // entity that came in).
+    const onAuthWindowDone = () => {
+      const before = authAtOpen
+      if (viewer.value) store.close(viewer.value.id)
+      if (useAuthStore().entityId !== before) window.location.reload()
+    }
+    const authAtOpen = useAuthStore().entityId
     const swapView = () => {
       view.value = view.value === 'element' ? 'skeleton' : 'element'
     }
@@ -1004,6 +1026,7 @@ export default defineComponent({
     // read off the ref-door walk's `is_schema` (SkeletonTable's `resolved`).
     const skeletonGlyph = computed(() => (resolvedInfo.value?.is_schema ? 'schema' : skeletonKind.icon))
     const elementGlyph = computed(() => {
+      if (target.value?.kind === 'auth') return 'person'
       if (targetNode.value) return iconFor(targetNode.value)
       if (targetItem.value) return 'sym_o_post'
       if (targetEntity.value) return entityGlyph(entityInfo.value?.entity || targetEntity.value)
@@ -1015,6 +1038,7 @@ export default defineComponent({
       showing.value === 'skeleton' ? skeletonGlyph.value : elementGlyph.value
     )
     const title = computed(() => {
+      if (target.value?.kind === 'auth') return target.value.reason === 'quota' ? 'Keep going' : 'Sign in'
       if (targetNode.value) return titleOf(targetNode.value)
       if (targetItem.value) return targetItem.value.title || ('post #' + targetItem.value.skeleton_id)
       // An entity window is named by its HANDLE (user ask: the parked tab
@@ -1060,6 +1084,7 @@ export default defineComponent({
     const naturalFor = async () => {
       if (targetNode.value) return probeNaturalSize(targetNode.value)
       if (targetItem.value) return { ...POST_BOX }
+      if (target.value?.kind === 'auth') return { ...POST_BOX }
       if (targetEntity.value) return { ...ENTITY_BOX }
       if (targetElement.value) {
         if (isDashboardTarget.value) return { ...DASHBOARD_BOX }
@@ -1550,6 +1575,8 @@ export default defineComponent({
       view,
       showing,
       hasElementFace,
+      target,
+      onAuthWindowDone,
       isLaneTarget,
       swapView,
       swapIcon,
