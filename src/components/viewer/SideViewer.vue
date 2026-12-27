@@ -75,45 +75,103 @@
         <FriezeChecker :rows="3" class="side-viewer__bar" />
       </div>
       <!-- BACK / FORWARD RIDE THE BAR (2026-10-07 eve, user ask: "back and
-           forward buttons inside the friezebar, using the lip color of the
-           frieze bar") — two lip-tone studs at the bar's left end, walking
-           the viewer's OWN history (never the router's). -->
-      <nav class="side-viewer__nav" aria-label="Viewer history">
+           forward buttons inside the friezebar") — walking the viewer's OWN
+           history (never the router's).
+           ⭐ 2026-12-26 — THEY ARE PUZZLE PIECES (user ask: "restyle those
+           back and forward nav buttons so they look like the ones on the nav
+           header bar (with the same icons and coloring and draggable/magnetic
+           puzzle-piece styling except with thinner borders). Adapt the
+           history one to contain a small dense pill-like bubble preview of
+           the previously visited element"). The header pair's cream face,
+           grey-8 arrows (`sym_o_arrow_back` / `_forward`, weight 700) and
+           square-wave cut, on THIS bar's board: three rows of 4px cells, so
+           every tooth is one of the checker's squares. One 1px grey-7 line
+           where the header wears the 3px coin edge. All three drag along the
+           bar and settle through `utils/sideMagnets.js` (the shared
+           `puzzleMagnets.js` engine); the gesture is `usePieceDrag`. Muted =
+           `aria-disabled`, never `disabled`: a disabled button takes no
+           press, so it could not be dragged. On a phone nothing drags. -->
+      <nav ref="navEl" class="side-viewer__nav" aria-label="Viewer history">
         <button
           type="button"
-          class="side-viewer__step"
-          :disabled="cursor <= 0"
+          class="side-viewer__step side-viewer__step--back"
+          :class="{ 'is-disabled': cursor <= 0 }"
+          :style="{ '--piece-dx': slides.back.value + 'px' }"
+          data-piece="back"
+          :aria-disabled="cursor <= 0"
           :title="cursor > 0 ? 'Back to ' + (stops[cursor - 1].label || 'the previous item') : 'Nothing behind'"
           aria-label="Back"
-          @click="go(-1)"
+          @pointerdown="drag.down('back', $event)"
+          @pointermove="drag.move"
+          @pointerup="drag.up"
+          @pointercancel="drag.up"
+          @keydown="drag.key('back', $event)"
+          @click="drag.click(() => go(-1))"
         >
-          <q-icon name="arrow_back_ios_new" size="9px" />
+          <q-icon name="sym_o_arrow_back" size="12px" class="side-viewer__glyph" />
         </button>
         <button
           type="button"
-          class="side-viewer__step"
-          :disabled="cursor >= stops.length - 1"
+          class="side-viewer__step side-viewer__step--fwd"
+          :class="{ 'is-disabled': cursor >= stops.length - 1 }"
+          :style="{ '--piece-dx': slides.fwd.value + 'px' }"
+          data-piece="fwd"
+          :aria-disabled="cursor >= stops.length - 1"
           :title="cursor < stops.length - 1 ? 'Forward to ' + (stops[cursor + 1].label || 'the next item') : 'Nothing ahead'"
           aria-label="Forward"
-          @click="go(1)"
+          @pointerdown="drag.down('fwd', $event)"
+          @pointermove="drag.move"
+          @pointerup="drag.up"
+          @pointercancel="drag.up"
+          @keydown="drag.key('fwd', $event)"
+          @click="drag.click(() => go(1))"
         >
-          <q-icon name="arrow_forward_ios" size="9px" />
+          <q-icon name="sym_o_arrow_forward" size="12px" class="side-viewer__glyph" />
         </button>
         <!-- ⭐ 2026-11-06 — THE HISTORY STUD (user ask: "make the side viewer
              history be preserved. Add a button on the frieze bar to access
-             it"): the third stud opens the whole stack below the bar. -->
+             it"): the third opens the whole stack below the bar.
+             ⭐ 2026-12-26 — a piece too, and it holds THE PREVIOUS STOP as a
+             dense nano pill (MicroChip: the kind's glyph and ink from
+             kinds.js, the stop's name in the hash slot): the element Back
+             would go to. The pill is a picture here, not a door — a press
+             anywhere on the piece opens the sheet. With nothing behind
+             (the first stop, or an empty history) the slot is an empty
+             well. -->
         <button
           ref="historyBtn"
           type="button"
           class="side-viewer__step side-viewer__step--history"
-          :class="{ 'is-on': historyOpen }"
-          :disabled="!stops.length"
+          :class="{ 'is-on': historyOpen, 'is-disabled': !stops.length }"
+          :style="{ '--piece-dx': slides.history.value + 'px' }"
+          data-piece="history"
+          :aria-disabled="!stops.length"
           :aria-expanded="historyOpen ? 'true' : 'false'"
-          :title="stops.length ? 'History · ' + stops.length + (stops.length === 1 ? ' item' : ' items') : 'Nothing viewed yet'"
+          :title="historyTitle"
           aria-label="History"
-          @click="historyOpen = !historyOpen"
+          @pointerdown="drag.down('history', $event)"
+          @pointermove="drag.move"
+          @pointerup="drag.up"
+          @pointercancel="drag.up"
+          @keydown="drag.key('history', $event)"
+          @click="drag.click(toggleHistory)"
         >
-          <q-icon name="history" size="11px" />
+          <q-icon name="history" size="10px" class="side-viewer__glyph" />
+          <span class="side-viewer__prev" :class="{ 'is-empty': !prev }">
+            <MicroChip
+              v-if="prev"
+              :key="prev.key"
+              :kind="prev.kind"
+              :path="prev.address"
+              :display="prev.label"
+              icon-size="8px"
+              :show-type="false"
+              dense
+              :verify="false"
+              :expand="false"
+              :open-on-click="false"
+            />
+          </span>
         </button>
       </nav>
     </div>
@@ -129,6 +187,7 @@
       class="side-viewer__history"
       role="dialog"
       aria-label="Viewer history"
+      :style="{ left: sheetLeft + 'px' }"
       @keydown.esc="historyOpen = false"
     >
       <header class="side-viewer__history-head">
@@ -204,6 +263,7 @@ import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import SideElementView from 'src/components/viewer/SideElementView.vue'
 import TypingTraceView from 'src/components/typing/stack/TypingTraceView.vue'
 import SideSearchBoard from 'src/components/viewer/SideSearchBoard.vue'
+import MicroChip from 'src/components/shared/MicroChip.vue'
 import { feedService } from 'src/services/feed.service'
 import { refService } from 'src/services/ref.service'
 import { navService } from 'src/services/nav.service'
@@ -211,6 +271,8 @@ import { useFlyoutViewersStore, installSideViewerSink, consumeSideArm } from 'sr
 import { kindFor, isHash } from 'src/utils/kinds'
 import { useWindowsStore } from 'src/stores/windows'
 import { settleHeaderSlide } from 'src/composables/useHeaderSlide'
+import { usePieceDrag } from 'src/composables/usePieceDrag'
+import { sideSlides, sideCell, beginSideMove, settleSide } from 'src/utils/sideMagnets'
 
 const MAX_STOPS = 60
 // The history's write is debounced so a burst of steps lands as ONE PUT, in
@@ -223,7 +285,7 @@ let stopSeq = 0
 
 export default defineComponent({
   name: 'SideViewer',
-  components: { FriezeChecker, SideElementView, SideSearchBoard, TypingTraceView },
+  components: { FriezeChecker, SideElementView, SideSearchBoard, TypingTraceView, MicroChip },
   emits: ['pins-changed'],
   setup () {
     const rootEl = ref(null)
@@ -502,6 +564,46 @@ export default defineComponent({
       }
       return out
     })
+    // ⭐ 2026-12-26 — THE PREVIOUS STOP, the history piece's pill: where Back
+    // goes. Named as the sheet's rows are (the stop's label, else kind + hash).
+    const prev = computed(() => {
+      const s = cursor.value > 0 ? stops.value[cursor.value - 1] : null
+      if (!s) return null
+      const k = kindFor(s.kind || 'posts')
+      const hash = String(s.address || '').split('/').pop() || ''
+      return { key: s.key, kind: s.kind || 'posts', address: s.address, label: s.label || (k.kind + ' ' + hash.slice(0, 6)) }
+    })
+    const historyTitle = computed(() => {
+      const n = stops.value.length
+      if (!n) return 'Nothing viewed yet'
+      return 'History · ' + n + (n === 1 ? ' item' : ' items') + (prev.value ? ' · last: ' + prev.value.label : ' · nothing behind')
+    })
+    // The sheet hangs under its piece, wherever the piece was dragged to,
+    // held inside the box.
+    const sheetLeft = ref(8)
+    const toggleHistory = () => {
+      if (!stops.value.length) return
+      const root = rootEl.value
+      const btn = historyBtn.value
+      if (!historyOpen.value && root && btn) {
+        const w = root.clientWidth
+        const at = btn.getBoundingClientRect().left - root.getBoundingClientRect().left
+        sheetLeft.value = Math.round(Math.max(8, Math.min(at, w - Math.min(360, w - 16) - 8)))
+      }
+      historyOpen.value = !historyOpen.value
+    }
+
+    // ── ⭐ 2026-12-26 — THE THREE PIECES DRAG (template note). The slides are
+    // `utils/sideMagnets.js`'s; the bar is settled when it first has a width
+    // and whenever that width changes (the feed's rail dragged under it).
+    const navEl = ref(null)
+    const drag = usePieceDrag({
+      begin: (key, opts) => beginSideMove(navEl.value, key, opts),
+      cell: () => sideCell(navEl.value),
+      off: () => windows.isMobile
+    })
+    let navWatch = null
+
     const jump = (i) => {
       if (i >= 0 && i < stops.value.length) cursor.value = i
       historyOpen.value = false
@@ -556,6 +658,10 @@ export default defineComponent({
       hydrate()
       document.addEventListener('pointerdown', onOutside, true)
       window.addEventListener('pagehide', onPageHide)
+      if (navEl.value && typeof ResizeObserver !== 'undefined') {
+        navWatch = new ResizeObserver(() => settleSide(navEl.value))
+        navWatch.observe(navEl.value)
+      }
       removeSink = installSideViewerSink(rootEl.value, openTarget)
       removeGuard = router.beforeEach((to) => {
         const m = ROUTE_RE.exec(to.path || '')
@@ -566,6 +672,7 @@ export default defineComponent({
     })
     onBeforeUnmount(() => {
       if (saveTimer) saveNow()
+      if (navWatch) navWatch.disconnect()
       document.removeEventListener('pointerdown', onOutside, true)
       window.removeEventListener('pagehide', onPageHide)
       if (removeSink) removeSink()
@@ -598,6 +705,13 @@ export default defineComponent({
       historyEl,
       historyBtn,
       historyRows,
+      prev,
+      historyTitle,
+      sheetLeft,
+      toggleHistory,
+      navEl,
+      drag,
+      slides: sideSlides,
       jump,
       clearHistory,
       emptyNote,
@@ -613,6 +727,7 @@ export default defineComponent({
 </script>
 
 <style scoped lang="scss">
+@use 'sass:string';
 // ── THE WINDOW: the flyout family's coat (`.element-flyout`), standing in
 // the track instead of floating over it. `--side-viewer-gap` is the
 // daylight between the box and everything around it — the container's
@@ -742,41 +857,131 @@ export default defineComponent({
   border-bottom: var(--side-viewer-rule) solid var(--side-viewer-lip, var(--grey-6, #9e9e9e));
 }
 
-// ── THE STUDS: back / forward riding the bar's left end — WHITE since
-// 2026-10-13 (user ask: "make the back and forward buttons on the friezebar
-// white and have their corners be a little less round (but not square)"):
-// white fill, glyphs in the LIP's tone (the kind's colour), soft 4px corners
-// instead of the 999px pill, a `--plaque-coat` ring so they read as set INTO
-// the bar. The divider takes no presses; only these do.
+// ── THE PIECES: Back / Forward / History on the bar's board. WHITE STUDS from
+// 2026-10-13 until 2026-12-26; PUZZLE PIECES since (template note): the header
+// pair's cut on this bar's own grid.
+//
+// THE CUT is `_tokens.scss`'s three-row `jig-points` (the parked tabs'
+// `--jig-shape`: right teeth on rows 0 and 2, a left tooth on row 1) with the
+// cell read from `--side-viewer-cell`. It is restated here, not read from
+// `--jig-shape`: a custom property is resolved where it is DECLARED, so the
+// header's token is frozen at `:root` with the header's 6px cell and cannot
+// be redialled from inside this box. (It moves into `_tokens.scss` as a
+// function call once that file is free of the typing wave's open edits.)
+// `$i` insets every edge: 0 = the cut, 1px = the inside of its one line.
+@function side-jig($i) {
+  $c: var(--side-viewer-cell);
+  @return 'calc(#{$c} + #{$i}) #{$i}, '
+    + 'calc(100% - #{$i}) #{$i}, '
+    + 'calc(100% - #{$i}) calc(#{$c} - #{$i}), '
+    + 'calc(100% - #{$c} - #{$i}) calc(#{$c} - #{$i}), '
+    + 'calc(100% - #{$c} - #{$i}) calc(2 * #{$c} + #{$i}), '
+    + 'calc(100% - #{$i}) calc(2 * #{$c} + #{$i}), '
+    + 'calc(100% - #{$i}) calc(100% - #{$i}), '
+    + 'calc(#{$c} + #{$i}) calc(100% - #{$i}), '
+    + 'calc(#{$c} + #{$i}) calc(2 * #{$c} - #{$i}), '
+    + '#{$i} calc(2 * #{$c} - #{$i}), '
+    + '#{$i} calc(#{$c} + #{$i}), '
+    + 'calc(#{$c} + #{$i}) calc(#{$c} + #{$i})';
+}
+// The nav IS the board's box: under the top coat and the bar's top rule, three
+// cells tall, wall to wall. It takes no presses; the pieces do.
 .side-viewer__nav {
+  // seven cells, the header pair's count; the history piece holds a pill
+  --side-piece-w: calc(7 * var(--side-viewer-cell));
+  --side-history-w: calc(27 * var(--side-viewer-cell));
+  // one cell of overlap per joint: teeth in notches
+  --side-piece-pitch: calc(var(--side-piece-w) - var(--side-viewer-cell));
+  --side-jig-shape: polygon(#{string.unquote(side-jig(0px))});
+  // THINNER THAN THE HEADER'S: one 1px line round the cut (the header's coin
+  // edge is three). A 4px tooth has no room for more.
+  --side-jig-line: polygon(evenodd, #{string.unquote(side-jig(0px))}, var(--side-viewer-cell) 0px, #{string.unquote(side-jig(1px))}, calc(var(--side-viewer-cell) + 1px) 1px);
   position: absolute;
-  top: 0;
-  left: 8px;
-  height: calc(100% - var(--side-viewer-rim));
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  pointer-events: auto;
+  top: calc(var(--side-viewer-coat) + var(--side-viewer-rule));
+  left: 0;
+  right: 0;
+  height: calc(3 * var(--side-viewer-cell));
+  pointer-events: none;
   z-index: 1;
 }
 .side-viewer__step {
-  width: 22px;
-  height: 14px;
+  position: absolute;
+  top: 0;
+  left: calc(var(--piece-home) + var(--piece-dx, 0px));
+  width: var(--side-piece-w);
+  height: 100%;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid var(--plaque-coat, #f8f2e4);
-  border-radius: 4px;
-  background: #ffffff;
-  color: var(--side-viewer-lip, var(--indigo-6));
-  box-shadow: 0 0 0 1px var(--side-viewer-plate, var(--indigo-10));
+  border: none;
+  // the header pair's face and ink
+  background: var(--plaque-flat, #f8f2e4);
+  color: var(--grey-8, #616161);
+  clip-path: var(--side-jig-shape);
+  pointer-events: auto;
   cursor: pointer;
-  transition: filter 0.15s, transform 0.15s, background 0.25s;
-  &:hover:not(:disabled) { filter: brightness(1.15); transform: scale(1.08); }
-  &:disabled { cursor: default; opacity: 0.45; }
-  // The history stud lit while its sheet is open: the lip tone filled in.
-  &.is-on { background: var(--side-viewer-lip, var(--indigo-6)); color: #ffffff; }
+  touch-action: none;
+  user-select: none;
+  transition: background 0.12s;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--grey-7, #757575);
+    clip-path: var(--side-jig-line);
+  }
+  &:hover { background: var(--light-cream, #fcf3e0); }
+  &:active { background: var(--grey-3, #eeeeee); cursor: grabbing; }
+  // Material Symbols is a variable font: bolder is the weight axis
+  .side-viewer__glyph { flex: 0 0 auto; font-variation-settings: 'wght' 700; }
+  // spent at this end: the glyph mutes, the face stays opaque (the header's rule)
+  &.is-disabled {
+    cursor: grab;
+    color: color-mix(in srgb, var(--grey-8, #616161) 40%, transparent);
+    &:hover, &:active { background: var(--plaque-flat, #f8f2e4); }
+  }
+  // the history piece while its sheet is open: pressed in
+  &.is-on { background: var(--grey-3, #eeeeee); }
+}
+// HOME SEATS: two cells in from the wall, then each locked one cell into the
+// one before it.
+.side-viewer__step--back { --piece-home: calc(2 * var(--side-viewer-cell)); }
+.side-viewer__step--fwd { --piece-home: calc(2 * var(--side-viewer-cell) + var(--side-piece-pitch)); }
+.side-viewer__step--history {
+  --piece-home: calc(2 * var(--side-viewer-cell) + 2 * var(--side-piece-pitch));
+  width: var(--side-history-w);
+  justify-content: flex-start;
+  gap: 2px;
+  // clear of the tooth columns and the line
+  padding: 0 calc(var(--side-viewer-cell) + 2px);
+}
+// THE PREVIOUS STOP'S SLOT: one px inside the piece's line above and below.
+// Empty (nothing behind) it is a well in the chrome's own greys.
+.side-viewer__prev {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: calc(100% - 2px);
+  display: flex;
+  align-items: center;
+  // the nano pill, sized to the slot: 8px of text + its own 1px rim. A
+  // picture, not a door (the piece is the button).
+  :deep(.micro-chip) {
+    pointer-events: none;
+    box-sizing: border-box;
+    height: 100%;
+    max-width: 100%;
+    min-width: 0;
+    font-size: 8px;
+    line-height: 8px;
+  }
+  &.is-empty {
+    border-radius: var(--radius-pill, 999px);
+    background: var(--grey-3, #eeeeee);
+    box-shadow: inset 0 0 0 1px var(--grey-5, #bdbdbd);
+  }
 }
 
 // ── THE HISTORY SHEET (2026-11-06): the search board's cream drop
@@ -787,7 +992,7 @@ export default defineComponent({
 .side-viewer__history {
   position: absolute;
   top: calc(var(--side-viewer-head-h) + var(--side-viewer-rail-t) + 2px);
-  left: 8px;
+  left: 8px; // under the history piece (`sheetLeft`)
   z-index: 4;
   width: min(360px, calc(100% - 16px));
   max-height: calc(100% - var(--side-viewer-head-h) - var(--side-viewer-rail-t) - 10px);
@@ -933,6 +1138,10 @@ export default defineComponent({
     box-shadow: none;
     z-index: 3000;
   }
+
+  // ⭐ 2026-12-26: the three pieces stand at their home seats — on a phone
+  // nothing on a bar drags (the header's fixed row), so no slide is read.
+  .side-viewer__step { left: var(--piece-home); cursor: pointer; }
 
   // ── ⭐ THE PHONE'S TWO PANES (2026-12-08, user ask — docs/plans/
   // mobile-redesign.md T1; windows.js `mobilePane`, the only switch) ──────

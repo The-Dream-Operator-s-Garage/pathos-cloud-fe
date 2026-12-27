@@ -1349,6 +1349,52 @@ items … must remain fixed given the constrained space". Witness:
   indigo-10, node teal-10, label red-10 …). `SideViewer` writes
   `windows.viewerKind`; empty = grey-8.
 
+## The side viewer's puzzle pieces (2026-12-26)
+
+User ask: "restyle those back and forward nav buttons so they look like the ones
+on the nav header bar (with the same icons and coloring and draggable/magnetic
+puzzle-piece styling except with thinner borders). Adapt the history one to
+contain a small dense pill-like bubble preview of the previously visited
+element." Witness: `flow-side-pieces.mjs` (40).
+
+- **Three pieces** on the side viewer's checker bar (`viewer/SideViewer.vue`
+  `.side-viewer__nav` > `.side-viewer__step[data-piece]`): Back, Forward,
+  History. They replace the white studs of 2026-10-13. The class name is kept.
+- **The cut** is the header's three-row outline (`_tokens.scss` `jig-points`,
+  the parked tabs' `--jig-shape`) on THIS bar's board: three rows of
+  `--side-viewer-cell` (4px), so a piece is 12px tall and every tooth is one
+  checker square. It is restated in the component as `side-jig()`: `--jig-shape`
+  is resolved at `:root` with the header's 6px cell and cannot be redialled
+  lower down. Widths are whole cells: 7 · 7 · 27 (28 / 28 / 108px).
+- **The face** is the header pair's: `--plaque-flat`, glyphs `--grey-8`,
+  `sym_o_arrow_back` / `sym_o_arrow_forward` at weight 700 (12px here).
+  Muted = `aria-disabled` + `.is-disabled`, the glyph at 40%; never `disabled`.
+- **Thinner borders**: one 1px `--grey-7` line round the cut (`--side-jig-line`
+  on `::after`). The header's coin edge is three bands; a 4px tooth has no room.
+- **Home seats**: Back two cells in from the wall, each next piece locked one
+  cell into the one before (x 8 · 32 · 56).
+- **Drag and magnets** (desktop): `composables/usePieceDrag.js` is the header
+  pair's gesture, lifted out (4px of travel = a drag, the click that ends it is
+  no press, ← / → one cell, 8 with Shift). `utils/sideMagnets.js` is the
+  adapter over `utils/puzzleMagnets.js`: grid from the bar's left edge, the
+  bar's ends as bounds, slides in `localStorage` (`pathos.side.backDx`,
+  `.fwdDx`, `.historyDx`). No bundle: a piece comes away alone and re-attaches
+  within three cells. A `ResizeObserver` settles the row when the bar's width
+  changes.
+- **The history piece** holds the previous stop (`stops[cursor - 1]`, where Back
+  goes) as a dense `MicroChip` (`dense`, no type word, no verify, no door): the
+  kind's glyph and ink from `kinds.js`, the stop's label in the hash slot, 8px
+  text in a 10px pill. The pill takes no pointer; a press anywhere on the piece
+  opens the history sheet, which now hangs under the piece (`sheetLeft`).
+  **Nothing behind** (the first stop): an empty grey-3 well with a grey-5 line,
+  title "History · n items · nothing behind". **No history at all**: the piece
+  is muted and opens nothing.
+- **Phone** (≤ 600px): the three stand at their home seats; no slide is read and
+  nothing drags, as on the header's fixed row.
+- **Not done here**: MediaTabsBar's own pair, `TypingPiece` and `StackPanel`
+  still carry their copies of the gesture, and `side-jig()` is not yet a
+  `_tokens.scss` function. Those files had another session's open edits.
+
 ## The trash key and the Trash section (2026-12-14)
 
 *Service plan § 7.4; concept `docs/concepts/trash.md`; witness
