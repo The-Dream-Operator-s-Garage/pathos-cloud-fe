@@ -24,6 +24,19 @@ export const feedService = {
   // The seat's research surface: { seat, labels (the digest), digest_rev,
   // today }. `seat: null` = the install has no Talavero — the head box
   // keeps its field disabled on that answer.
+  // The AUTHOR-KIND default (free trial T11): { kinds, default: { include,
+  // exclude } | null }. It runs server-side whenever a feed read names
+  // neither `madeBy` nor `excludeMadeBy`, so saving it is the whole setting.
+  async getMadeBy () {
+    const { data } = await api.get('/feed/made-by')
+    return data
+  },
+  // body: { madeBy: [...] | 'all' } or { excludeMadeBy: [...] }.
+  async setMadeBy (body) {
+    const { data } = await api.put('/feed/made-by', body)
+    return data
+  },
+
   async getLensContext () {
     const { data } = await api.get('/feed/lens-context')
     return data

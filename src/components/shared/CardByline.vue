@@ -54,6 +54,7 @@
           <q-icon v-if="author.platonic" :name="PLATONIC_ICON" class="element-card__platonic" :title="platonicLine(author.platonic)" />
         </router-link>
         <span class="element-card__identity-seats">
+          <MadeByChip :kind="madeBy" />
           <span
             v-for="aff in (author.affiliations || [])"
             :key="aff.org.id"
@@ -150,6 +151,7 @@ import RelatedEntitiesStrip from 'src/components/entities/RelatedEntitiesStrip.v
 import { PLATONIC_ICON, platonicLine } from 'src/utils/platonic'
 import { labelsOf } from 'src/utils/elementLabels'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
+import MadeByChip from 'src/components/shared/MadeByChip.vue'
 import { kindFor } from 'src/utils/kinds'
 import { labelBundles } from 'src/utils/labelBundles'
 import { roleBadgeGlyph, roleBadgeTitle } from 'src/utils/roleBadges'
@@ -160,11 +162,14 @@ const momentKind = kindFor('moments')
 
 export default defineComponent({
   name: 'CardByline',
-  components: { EntityAvatar, OrgLogoChip, LabelBundleRail, SuggestionStrip, RelatedEntitiesStrip },
+  components: { EntityAvatar, OrgLogoChip, LabelBundleRail, SuggestionStrip, RelatedEntitiesStrip, MadeByChip },
   props: {
     // The WHO: an identity card ({ id, display_name, username, photo?,
     // affiliations?, pioneer? }) or null.
     author: { type: Object, default: null },
+    // The author KIND of the element (`made_by` on a feed row): a quiet
+    // mark beside the name; nothing for an original.
+    madeBy: { type: String, default: '' },
     // The WHEN: { id?, datetime, place?, title? } or null.
     when: { type: Object, default: null },
     // The WHAT: label rows ({ id, name, chain?, system_label?, owner? }).

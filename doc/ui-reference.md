@@ -1626,3 +1626,19 @@ Brief (specs/styling.md): a tool; indigo, the feed's family (-1 wells, -3 hairli
 - Nothing here is behind the trial flag: the feeds are arranged before the trial is on.
 - Ids: `trial.feeds`, `trial.feeds.refresh`, `.fold`, `.active`, `.drag`, `.up`, `.down`, `.remove`, `.add`, `dashboard.slot.feed-templates`. Test ids: `feed-templates` (with `data-state`), `feed-template` (with `data-template`), `feed-template-title|blurb|active|fold|warned`, `feed-member` (with `data-link`), `feed-member-up|down|remove|add|warning`, `slot-place-feed-templates`.
 - Witness: `flow-feed-templates.mjs` (25 laws).
+
+## The author-kind lens: the mark, the saved lens, the Garage's review (2026-12-27, free trial T11)
+
+Contract: `docs/concepts/labels.md` § The author-kind lens, `trial.md` § Review and publish. Every feed row carries `made_by`: `ghost | original | alter_ego | agent | other`.
+
+**The mark: `shared/MadeByChip.vue`.** Brief: a marker, not a reference (nothing opens, so not a MicroChip); the entity kind's slate from `kinds.js`; nano (13 px, mono 9 px); pill corners; no token. It draws NOTHING for `original`, which is most of the feed. It LEADS THE SEATS ROW of the byline (`.post-square__identity-seats` in `FeedStream.vue`, `.element-card__identity-seats` in `CardByline.vue` through its `madeBy` prop; `NodeCard` passes `row.made_by`). Beside the name it was clipped by the identity pill on a long name. Words and glyphs: `utils/madeBy.js`.
+
+**The saved lens.** The fifth button of the feed's lens group (the head box's MANUAL band): `how_to_reg` and a word (`all`, `no ghost`, `original`, `2/5`). Its menu: *Everyone*, *Hide ghost-made content*, *Originals only*, then the five kinds as tick rows. Unlike its neighbours it is a SAVED DEFAULT: `composables/useMadeByLens.js` sends `PUT /feed/made-by` and reads the feed again with no kind parameter; the server applies the default, so it holds across reloads and devices. The last kind kept cannot be unticked (a default that keeps nobody is refused by the API). A ghost has no default and does not get the button.
+
+**The Garage's review: `trial/GhostReviewPanel.vue`**, a board tool cell `{ virtual: 'ghost-review' }`, placed with *ghost content review* in an empty slot. Brief: a tool; orange, the identity family; a board cell, flush and square; nests `ElementMini` and `MadeByChip`; pills for the state and the acts; no token; at 600 px the tabs wrap under the title.
+
+- Tabs `pending | published | all`; 20 a page with *Show more*.
+- A row: the ghost's name, the ghost mark, what the piece is (post, comment, fork, note, file), its state, and **Publish** or **Unpublish** (`POST /trial/publish|unpublish { ref }`, both idempotent). A piece that leaves the tab it was listed under is dropped from it.
+- ONE seat reads it: a Garage ADMIN switched into the Garage's OWN entity. Anyone else reads which seat reviews (403 / 40348); with the trial off (404) the cell says so.
+- Ids: `feed.lens.made-by`, `trial.review`, `trial.review.refresh|publish|unpublish|more`, `trial.review.tab.<pending|published|all>`, `dashboard.slot.ghost-review`. Test ids: `made-by` (with `data-made-by`), `lens-made-by`, `lens-made-by-mark`, `lens-made-by-menu`, `made-by-all|no-ghost|originals`, `made-by-kind-<kind>`, `ghost-review` (with `data-state`), `ghost-review-row` (with `data-address`, `data-review`), `ghost-review-publish|unpublish|state|tab-<v>|refused|empty|count|more`.
+- Witness: `flow-made-by.mjs` (26 laws).

@@ -443,6 +443,56 @@
               </div>
             </q-menu>
           </q-btn>
+          <!-- ⭐ THE AUTHOR-KIND LENS (2026-12-27, free trial T11): which
+               KINDS of author this feed keeps: originals, alter egos,
+               agents, trial ghosts, others. Unlike its four neighbours it is
+               a SAVED DEFAULT (`PUT /feed/made-by`): the server applies it to
+               every feed read that names no kind, so it holds across
+               reloads and devices. Two presets, then the five kinds. A ghost
+               has no default to save and does not see the button. -->
+          <q-btn
+            v-if="madeBy.shown"
+            flat
+            dense
+            no-caps
+            class="feed-stream__lens-btn feed-stream__madeby"
+            :class="{ 'is-on': madeBy.on.value }"
+            :title="madeBy.title.value"
+            data-obs="feed.lens.made-by"
+            data-testid="lens-made-by"
+          >
+            <q-icon name="how_to_reg" size="13px" />
+            <span class="feed-stream__lens-n nasalization" data-testid="lens-made-by-mark">{{ madeBy.mark.value }}</span>
+            <q-menu anchor="bottom right" self="top right">
+              <q-list dense class="feed-stream__sort-menu" data-testid="lens-made-by-menu">
+                <q-item v-close-popup clickable :class="{ 'is-current': !madeBy.on.value }" data-testid="made-by-all" @click="madeBy.save(madeBy.KINDS)">
+                  <q-item-section>Everyone</q-item-section>
+                </q-item>
+                <q-item v-close-popup clickable :class="{ 'is-current': madeBy.mark.value === 'no ghost' }" data-testid="made-by-no-ghost" @click="madeBy.save(madeBy.KINDS.filter((k) => k !== 'ghost'))">
+                  <q-item-section>Hide ghost-made content</q-item-section>
+                </q-item>
+                <q-item v-close-popup clickable :class="{ 'is-current': madeBy.mark.value === 'original' }" data-testid="made-by-originals" @click="madeBy.save(['original'])">
+                  <q-item-section>Originals only</q-item-section>
+                </q-item>
+                <q-separator />
+                <q-item
+                  v-for="k in madeBy.KINDS"
+                  :key="k"
+                  clickable
+                  :disable="madeBy.kept.value.length === 1 && madeBy.kept.value[0] === k"
+                  :data-testid="'made-by-kind-' + k"
+                  :aria-checked="madeBy.kept.value.includes(k) ? 'true' : 'false'"
+                  role="menuitemcheckbox"
+                  @click="madeBy.toggle(k)"
+                >
+                  <q-item-section side>
+                    <q-icon :name="madeBy.kept.value.includes(k) ? 'check_box' : 'check_box_outline_blank'" size="14px" />
+                  </q-item-section>
+                  <q-item-section>{{ madeBy.WORDS[k].word }}</q-item-section>
+                </q-item>
+              </q-list>
+            </q-menu>
+          </q-btn>
           </q-btn-group>
 
         </div>
@@ -1181,6 +1231,11 @@
                   <q-icon v-if="item.author.platonic" :name="PLATONIC_ICON" class="post-square__platonic" :title="platonicLine(item.author.platonic)" />
                 </router-link>
                 <span class="post-square__identity-seats">
+                  <!-- THE AUTHOR KIND (free trial T11): a quiet mark for a
+                       ghost, an alter ego or an agent; nothing for an
+                       original. It leads the seats row: beside the name it
+                       was clipped by the pill on a long name. -->
+                  <MadeByChip :kind="item.made_by || ''" />
                   <span
                     v-for="aff in (item.author.affiliations || [])"
                     :key="aff.org.id"
@@ -1857,6 +1912,8 @@ import { useStateHolder } from 'src/composables/useStateHolder'
 // many layers of minis the cards draw. docs/concepts/feed-windowing.md.
 import { useWindowedFeed, FEED_BLOCK_SIZE } from 'src/composables/useWindowedFeed'
 import { isGhostSession } from 'src/utils/session'
+import MadeByChip from 'src/components/shared/MadeByChip.vue'
+import { useMadeByLens } from 'src/composables/useMadeByLens'
 import { trialService } from 'src/services/trial.service'
 import { provideRenderDepth, readStoredDepth, storeDepth, DEPTH_MIN, DEPTH_MAX, DEPTH_DEFAULT } from 'src/composables/useRenderDepth'
 import { absoluteTime } from 'src/utils/time'
@@ -1973,7 +2030,7 @@ const KIND_ICONS = {
 
 export default defineComponent({
   name: 'FeedStream',
-  components: { EntityAvatar, OrgLogoChip, PostMicro, MicroChip, MarkdownBody, FeedHeadBox, ConversationPicker, CommentMaker, FeedElement, SuggestionStrip, RelatedEntitiesStrip },
+  components: { EntityAvatar, OrgLogoChip, PostMicro, MicroChip, MarkdownBody, FeedHeadBox, ConversationPicker, CommentMaker, FeedElement, SuggestionStrip, RelatedEntitiesStrip, MadeByChip },
   props: {
     // The posts whose flyout VIEWERS are open right now (2026-08-17, the
     // fusion — it was a single `selectedId` while the feed owned one box).
@@ -2257,6 +2314,9 @@ export default defineComponent({
       maxHops.value = v
       load()
     }
+    // The author-kind lens (free trial T11): a saved default the server
+    // applies; a change reads the feed again.
+    const madeBy = useMadeByLens({ onChange: () => load() })
     const hopsMark = computed(() =>
       LENS_OPTS.find((o) => o.v === maxHops.value)?.mark || '∞')
     const hopsTitle = computed(() => maxHops.value == null
@@ -3678,6 +3738,7 @@ export default defineComponent({
       LENS_OPTS,
       maxHops,
       setLens,
+      madeBy,
       // the kinds lens (2026-11-02)
       KINDS_OPTS,
       kindsLens,

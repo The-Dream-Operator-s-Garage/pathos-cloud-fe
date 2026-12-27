@@ -76,6 +76,11 @@
       <FeedTemplatesPanel />
     </div>
 
+    <!-- The Garage's review of ghost-made content (free trial T11). -->
+    <div v-else-if="node.virtual === 'ghost-review'" class="dash-slot__body">
+      <GhostReviewPanel />
+    </div>
+
     <div v-else-if="node.leaf && asPill" class="dash-slot__pill">
       <RefMicro :address="node.leaf" />
     </div>
@@ -88,7 +93,7 @@
       <SlotPicker :exclude="exclude" :kind-hint="slotKind" @pick="(ref) => $emit('pick', ref)" />
       <span class="dash-slot__hint">or drop an element here</span>
       <!-- TOOL CELLS: a cell that is a tool, not an element, is placed by
-           name. One today: the trial feeds control. -->
+           name: the trial feeds control, the ghost content review. -->
       <button
         type="button"
         class="dash-slot__virtual"
@@ -99,6 +104,17 @@
       >
         <q-icon name="dynamic_feed" size="12px" />
         <span>trial feeds control</span>
+      </button>
+      <button
+        type="button"
+        class="dash-slot__virtual"
+        title="Place the review of ghost-made content in this slot (the Garage's own seat reads it)"
+        data-obs="dashboard.slot.ghost-review"
+        data-testid="slot-place-ghost-review"
+        @click.stop="$emit('pick-virtual', 'ghost-review')"
+      >
+        <q-icon name="fact_check" size="12px" />
+        <span>ghost content review</span>
       </button>
     </div>
 
@@ -115,6 +131,7 @@ import RefMicro from 'src/components/shared/RefMicro.vue'
 import SessionActivityCard from './SessionActivityCard.vue'
 import ObsTableCard from './ObsTableCard.vue'
 import FeedTemplatesPanel from 'src/components/trial/FeedTemplatesPanel.vue'
+import GhostReviewPanel from 'src/components/trial/GhostReviewPanel.vue'
 import SlotPicker, { canonicalRef } from './SlotPicker.vue'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { useRenderBudget, budgetExhausted } from 'src/composables/useRenderDepth'
@@ -134,6 +151,7 @@ export default defineComponent({
     SessionActivityCard,
     ObsTableCard,
     FeedTemplatesPanel,
+    GhostReviewPanel,
     SlotPicker
   },
   props: {

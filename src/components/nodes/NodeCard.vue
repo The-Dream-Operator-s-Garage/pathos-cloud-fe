@@ -28,7 +28,7 @@
     </template>
 
     <template #byline>
-      <CardByline :author="author" :when="when" :labels="row.labels || []" :address="row.path || ''" />
+      <CardByline :author="author" :when="when" :labels="row.labels || []" :address="row.path || ''" :made-by="row.made_by || ''" />
     </template>
 
     <template #pit>

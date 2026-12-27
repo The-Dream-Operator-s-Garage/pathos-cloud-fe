@@ -87,5 +87,20 @@ export const trialService = {
     return data
   },
 
+  // ── The Garage's review of ghost-made content (thread T11). ONE seat: a
+  // Garage ADMIN switched into the Garage's own entity (403 / 40348 else).
+  async review (params = {}) {
+    const { data } = await api.get('/trial/review', { params })
+    return data
+  },
+  async publish (ref) {
+    const { data } = await api.post('/trial/publish', { ref })
+    return data
+  },
+  async unpublish (ref) {
+    const { data } = await api.post('/trial/unpublish', { ref })
+    return data
+  },
+
   clearGhost
 }
