@@ -98,6 +98,9 @@ api.interceptors.response.use(
       import('src/stores/flyoutViewers')
         .then((m) => m.openAuthInSideViewer({ reason: 'quota', counter: e.counter || err.response.data.counter || '' }))
         .catch(() => {})
+      // The farewell is ALWAYS offered at the wall (a ghost that made
+      // something): the bag still downloads there.
+      import('src/utils/farewell').then((m) => m.offerFarewell('wall')).catch(() => {})
     }
     return Promise.reject(err)
   }

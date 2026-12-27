@@ -120,6 +120,20 @@
         <p class="identity-dock__ghost-note">
           You are visiting as a guest. What you make here is yours for this visit and is erased after it. Log in, or join with an invite secret, to keep it.
         </p>
+        <!-- THE FAREWELL'S PERMANENT DOOR (free trial T9): once the guest
+             has made something, the bag is one press away at any time. -->
+        <button
+          v-if="ghostHasWork"
+          type="button"
+          class="identity-dock__btn identity-dock__keep"
+          title="Keep what you made: download it as a bag"
+          data-obs="identity.ghost.keep"
+          data-testid="identity-ghost-keep"
+          @click="openFarewell"
+        >
+          <q-icon name="shopping_bag" size="13px" />
+          <span>Keep what I made</span>
+        </button>
         <AuthForm :head="false" class="identity-dock__ghost-form" @authenticated="onGhostAuthenticated" />
       </div>
 
@@ -561,6 +575,16 @@
           </div>
         </div>
 
+        <!-- ── Bring back a bag (free trial T9) — a person's own login
+             only: a package restores an identity under the importer. ── -->
+        <div v-if="canImport" class="identity-dock__well" data-testid="identity-bag-well">
+          <div class="identity-dock__well-head nasalization">
+            <q-icon name="shopping_bag" size="13px" />
+            <span>Bring back a bag</span>
+          </div>
+          <PackageImport />
+        </div>
+
         <!-- ── Trash — the bins (2026-12-14, service plan § 7.4) ── -->
         <TrashPanel />
 
@@ -616,6 +640,9 @@ import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
+import PackageImport from 'src/components/trial/PackageImport.vue'
+import { offerFarewell } from 'src/utils/farewell'
+import { ghostMade } from 'src/utils/session'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import TrashPanel from 'src/components/trash/TrashPanel.vue'
 import AuthForm from 'src/components/auth/AuthForm.vue'
@@ -623,7 +650,7 @@ import { BRANDS } from 'src/utils/brandIcons'
 
 export default defineComponent({
   name: 'IdentityDock',
-  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm },
+  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, PackageImport },
   setup () {
     const $q = useQuasar()
     const router = useRouter()
@@ -640,6 +667,11 @@ export default defineComponent({
     const isAlterEgo = computed(() => auth.isActingAsAlterEgo)
     // The free trial's hosted ghost: the window is the way in (see template).
     const isGhost = computed(() => auth.isGhost)
+    // Read when the window opens: a ghost's first post lights the door.
+    const ghostHasWork = computed(() => identity.isOpen && auth.isGhost && ghostMade())
+    // Import is a person's own login: not a ghost, not while a mask is on.
+    const canImport = computed(() => !auth.isGhost && !auth.isActingAsAlterEgo)
+    const openFarewell = () => offerFarewell('chip')
     const onGhostAuthenticated = () => { window.location.reload() }
     // STORAGE (S4): the well reads the store's facts; the acts below move
     // them on the server's word.
@@ -916,6 +948,9 @@ export default defineComponent({
       user,
       isAlterEgo,
       isGhost,
+      ghostHasWork,
+      canImport,
+      openFarewell,
       onGhostAuthenticated,
       name,
       handle,
@@ -1723,5 +1758,11 @@ export default defineComponent({
   font-style: italic;
   color: rgba(66, 66, 66, 0.55);
   line-height: 1.4;
+}
+
+// The farewell's door on the ghost face: the identity family's filled act.
+.identity-dock__keep {
+  align-self: flex-start;
+  margin: 0 0 8px;
 }
 </style>

@@ -349,6 +349,12 @@ export default defineComponent({
         title: 'The free trial is full right now.',
         note: 'Guest seats open again later. You can still log in, or join with an invite secret.'
       },
+      // From the farewell's Google act (free trial T9): Google for a trial
+      // visitor is thread T12 and not built, so the form says what works.
+      keep: {
+        title: 'Keeping a visit with Google is not open yet.',
+        note: 'Download your bag first (the banner, or "Keep what I made" under your identity chip). Then join with an invite secret here and import the bag from your identity window.'
+      },
       join: {
         title: 'Join to use this.',
         note: 'A guest can read, post and upload. This tool needs an account: log in, or join with an invite secret.'

@@ -243,6 +243,9 @@
          opens it (NavigationBar's .nav-left section), on the quasar orange
          colorway. -->
     <IdentityDock />
+    <!-- The farewell (free trial T9): Talavero's bag, for a ghost that made
+         something. It decides by itself when to show (utils/farewell.js). -->
+    <FarewellBanner />
   </q-layout>
 </template>
 
@@ -260,6 +263,7 @@ import LabelMakerDock from 'src/components/maker/LabelMakerDock.vue'
 import ChatDock from 'src/components/chat/ChatDock.vue'
 import DashboardDock from 'src/components/dashboard/DashboardDock.vue'
 import IdentityDock from 'src/components/identity/IdentityDock.vue'
+import FarewellBanner from 'src/components/trial/FarewellBanner.vue'
 import ElementFlyoutHost from 'src/components/shared/ElementFlyoutHost.vue'
 import { useFlyoutViewersStore, openInSideViewer } from 'src/stores/flyoutViewers'
 import { pinsEpoch, reloadPins } from 'src/composables/usePin'
@@ -283,7 +287,7 @@ import { joinDoor } from 'src/utils/joinDoor'
 
 export default defineComponent({
   name: 'MainLayout',
-  components: { MakerDock, UploaderDock, CaptureDock, BugDock, SchemaBuilderDock, LabelMakerDock, ChatDock, DashboardDock, IdentityDock, ElementFlyoutHost, FriezeBar, NavigationBar, PinsDrawer, StackPanel, TypingPiece },
+  components: { MakerDock, UploaderDock, CaptureDock, BugDock, SchemaBuilderDock, LabelMakerDock, ChatDock, DashboardDock, IdentityDock, FarewellBanner, ElementFlyoutHost, FriezeBar, NavigationBar, PinsDrawer, StackPanel, TypingPiece },
   setup () {
     const router = useRouter()
     const $q = useQuasar()

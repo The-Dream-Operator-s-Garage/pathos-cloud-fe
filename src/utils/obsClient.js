@@ -8,8 +8,9 @@
 //   click  one delegated listener: the nearest `data-obs` id, the element
 //          address when the target sits in a card, mini or chip, and the
 //          viewport cell on a 24 × 14 grid
-//   view   a feed card that was at least half visible for one second, sent
-//          when it leaves, with the time it stayed
+//   view   a feed card (`feed.card`) or the side viewer's card (`side.card`)
+//          that was at least half visible for one second, sent when it
+//          leaves or the tab is hidden, with the time it stayed
 //   wall   never from here: the server records its own 507
 //   door   a trial step (`door.mint`, `door.first-post`, `door.package`, …)
 //
@@ -267,7 +268,7 @@ function closeView (el) {
   if (!v) return
   clearTimeout(v.timer)
   if (v.since) {
-    const event = { type: 'view', target: v.address, component: 'feed.card', value: Math.round(performance.now() - v.since) }
+    const event = { type: 'view', target: v.address, component: v.component, value: Math.round(performance.now() - v.since) }
     event.meta = { kind: v.address.split('/')[0] }
     if (v.pos != null) event.meta.pos = v.pos
     push(event)
@@ -291,7 +292,10 @@ function onIntersect (entries) {
       if (state.views.has(el)) continue
       const address = addressOf(el)
       if (!address) continue
-      const v = { address, since: 0, timer: 0, pos: positionOf(el) }
+      // The side viewer draws its element with the feed's own card: that
+      // is an OPENED element, told apart from a row of the feed.
+      const side = !!el.closest('.side-viewer')
+      const v = { address, since: 0, timer: 0, pos: side ? null : positionOf(el), component: side ? 'side.card' : 'feed.card' }
       v.timer = setTimeout(() => { v.since = performance.now() - VIEW_AFTER_MS }, VIEW_AFTER_MS)
       state.views.set(el, v)
     } else {
@@ -330,6 +334,8 @@ export const obs = {
   visitId,
   // For the witness: what waits in the buffer.
   pending: () => state.queue.slice(),
+  // …and which feed rows are being watched as in view right now.
+  watching: () => [...state.views.values()].map((v) => ({ address: v.address, counted: v.since > 0 })),
   visibleMs: visibleTotal
 }
 
@@ -344,7 +350,10 @@ export function installObsClient () {
   window.addEventListener('pagehide', flushBeacon)
 
   if ('IntersectionObserver' in window) {
-    state.io = new IntersectionObserver(onIntersect, { threshold: [0, 0.5] })
+    // Twenty steps, not two: a card taller than the viewport never reaches
+    // half of itself, and the observer only speaks when a threshold is
+    // crossed. The steps keep it speaking while such a card scrolls by.
+    state.io = new IntersectionObserver(onIntersect, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) })
     state.mo = new MutationObserver(scan)
     state.mo.observe(document.body, { childList: true, subtree: true })
     scan()
