@@ -272,6 +272,14 @@ export const useIdentityStore = defineStore('identity', {
       return r
     },
 
+    // mirror ⇄ outsourced (free trial T13): the answer carries the new facts
+    // when the pass ended within the door's wait
+    async setStorageMode (mode) {
+      const r = await authService.storageMode(mode)
+      if (r.success && r.storage) this.storage = r.storage
+      return r
+    },
+
     async syncStorage () {
       const r = await authService.storageSync()
       if (r.success) await this.loadStorage()

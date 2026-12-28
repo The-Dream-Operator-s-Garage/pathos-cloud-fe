@@ -70,14 +70,18 @@
         <EmbedFrame :embed="embed" :caption="false" rimmed @unavailable="pageRefused = true" />
       </div>
 
+      <!-- its bytes are on its author's own storage and could not be read
+           (free trial T13): the state stands where the body would -->
+      <HeldElsewhere v-else-if="held" :held="held" />
+
       <div v-else-if="mediaKind === 'image'" ref="mediaEl" class="node-mini__media" :style="nestStyle">
-        <img :src="node.file.url" :alt="`.${node.file.ext} image`" />
+        <img :src="node.file.url" :alt="`.${node.file.ext} image`" @error="mediaFailed = true" />
       </div>
       <div v-else-if="mediaKind === 'video'" ref="mediaEl" class="node-mini__media" :style="nestStyle" @click.stop.prevent>
-        <video :src="node.file.url" controls preload="metadata" />
+        <video :src="node.file.url" controls preload="metadata" @error="mediaFailed = true" />
       </div>
       <div v-else-if="mediaKind === 'audio'" class="node-mini__audio" @click.stop.prevent>
-        <audio :src="node.file.url" controls preload="metadata" />
+        <audio :src="node.file.url" controls preload="metadata" @error="mediaFailed = true" />
       </div>
       <div v-else-if="mediaKind === 'binary'" class="node-mini__binary">
         <q-icon name="attach_file" size="13px" class="q-mr-xs" />
@@ -148,7 +152,8 @@ import MiniPanel from 'src/components/shared/MiniPanel.vue'
 import MiniHead from 'src/components/shared/MiniHead.vue'
 import EmbedFrame from 'src/components/shared/EmbedFrame.vue'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
-import { bodyOf, excerptOf } from 'src/utils/nodeContent'
+import HeldElsewhere from 'src/components/shared/HeldElsewhere.vue'
+import { bodyOf, excerptOf, heldOf } from 'src/utils/nodeContent'
 import { safeCut } from 'src/utils/pathosRefs'
 import { useRenderBudget, budgetExhausted } from 'src/composables/useRenderDepth'
 import { useNestedMediaBudget } from 'src/composables/useNestedMediaBudget'
@@ -156,7 +161,7 @@ import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 
 export default defineComponent({
   name: 'NodeMini',
-  components: { MiniPanel, MiniHead, EmbedFrame, MarkdownBody },
+  components: { MiniPanel, MiniHead, EmbedFrame, MarkdownBody, HeldElsewhere },
   props: {
     // Enriched node: { id, path, content, file, embed, votes,
     //                  comment_count, fork_count }
@@ -289,6 +294,12 @@ export default defineComponent({
       return k && k !== 'text' ? k : null
     })
 
+    // Held elsewhere and not readable (utils/nodeContent `heldOf`), or a media
+    // tag whose request for the bytes through the server failed.
+    const mediaFailed = ref(false)
+    const held = computed(() => heldOf(props.node) ||
+      (mediaFailed.value && props.node.file?.held ? { ...props.node.file.held, reachable: false } : null))
+
     // The whole text body, verbatim. `bodyOf` is the one reader that knows
     // a FILE node's `content` is an ADDRESS and the text lives in
     // `file.text` — never read `node.content` here, or a doc renders as its
@@ -366,6 +377,8 @@ export default defineComponent({
       embed,
       pageRefused,
       mediaKind,
+      held,
+      mediaFailed,
       isMedia,
       isBare,
       mediaEl,

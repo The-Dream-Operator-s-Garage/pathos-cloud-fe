@@ -37,6 +37,7 @@
         </span>
       </li>
     </ul>
+    <p v-if="lifted" class="budget__note" data-testid="trial-budget-lifted">{{ lifted }}</p>
     <p v-if="caps" class="budget__note" data-testid="trial-budget-caps">{{ caps }}</p>
     <p v-if="walled.length" class="budget__note budget__note--wall" data-testid="trial-budget-walled">
       You have reached the limit of {{ walled.join(', ') }}. Reading stays open, and your bag still downloads.
@@ -108,13 +109,22 @@ export default defineComponent({
     const caps = computed(() => {
       const cap = (n) => counters.value.find((c) => c.counter === n && c.kind === 'cap')
       const parts = []
-      if (cap('file-bytes')) parts.push(`a file can be up to ${mb(cap('file-bytes').limit)}`)
-      if (cap('audio-seconds')) parts.push(`a recording up to ${Math.round(cap('audio-seconds').limit / 60)} minutes`)
+      // a ceiling with no limit (lifted, free trial T13) is not stated as a number
+      const has = (n) => cap(n) && cap(n).limit != null
+      if (has('file-bytes')) parts.push(`a file can be up to ${mb(cap('file-bytes').limit)}`)
+      if (has('audio-seconds')) parts.push(`a recording up to ${Math.round(cap('audio-seconds').limit / 60)} minutes`)
       return parts.length ? parts.join(', ').replace(/^a/, 'A') + '.' : ''
+    })
+    // A counter whose limit is NONE draws no bar (there is nothing to fill).
+    // When the storage counters are the ones with no limit, the visit's
+    // things live on its own Drive (free trial T13), and that is said.
+    const lifted = computed(() => {
+      const none = counters.value.filter((c) => ['records', 'files', 'upload-bytes'].includes(c.counter) && c.limit == null)
+      return none.length ? 'Your things live on your Drive: no limit on what you store. The rest of the trial is as above.' : ''
     })
     const walled = computed(() => walledRaw.value.map((w) => NAMES[w] || String(w).replace(/-/g, ' ')))
 
-    return { state, rows, caps, walled, load }
+    return { state, rows, caps, lifted, walled, load }
   }
 })
 </script>

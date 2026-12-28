@@ -41,7 +41,8 @@
         <li>We put a copy of what you make in a folder named <b>pathos.cloud</b> in your Drive, so your work lives in your own account and is not erased after the visit.</li>
         <li>The files are sealed. To read your things yourself, download your bag.</li>
         <li>We read your Google account's id and email address, only to sign you back in from any browser.</li>
-        <li>For now it is a copy: your things also stay on this server, and your trial limits stay the same.</li>
+        <li v-if="moves" data-testid="google-keep-moves">Your things then move to your Drive: this server deletes its copy of each one once it is safely there, and the trial's storage limits no longer apply. Posts, questions and DOG stay limited. If you take our access away at Google, your things show as held elsewhere until you keep again.</li>
+        <li v-else>For now it is a copy: your things also stay on this server, and your trial limits stay the same.</li>
       </ul>
       <div class="gkeep__acts">
         <button type="button" class="gkeep__act gkeep__act--go" :disabled="busy || !status.google.can_link" data-obs="trial.google.start" data-testid="google-keep-start" @click="start">
@@ -73,7 +74,7 @@
       </div>
       <div v-if="confirming" class="gkeep__confirm" role="alertdialog" aria-label="Stop keeping with Google">
         <p class="gkeep__line">
-          Your visit becomes a guest visit again and is erased after it. The folder stays in your Drive: delete it there if you want it gone.
+          <template v-if="status.google.mode === 'outsourced'">Your things come back from your Drive to this server first, and the trial's storage limits apply again. </template>Your visit becomes a guest visit again and is erased after it. The folder stays in your Drive: delete it there if you want it gone.
         </p>
         <div class="gkeep__acts">
           <button type="button" class="gkeep__act gkeep__act--go" :disabled="busy" data-testid="google-keep-unlink-yes" @click="unlink">Stop keeping</button>
@@ -97,7 +98,9 @@ const ERRORS = {
   40330: 'The organization that hosts guests does not let them choose their storage.',
   40351: 'This is a guest\'s door. Link Google from your identity window.',
   40400: 'Nothing is linked for this visit.',
-  40930: 'Your things were moved to your Drive. They must come back before you stop keeping.',
+  40930: 'Your things are on your Drive and could not all be brought back, so nothing changed. If Google no longer lets us in, keep with the same account again first.',
+  40972: 'Your things are on another Google account\'s Drive. Keep with that account again, or stop keeping first.',
+  50711: 'There is no room on this server for your things to come back to right now. They stay on your Drive.',
   50320: 'Keeping a visit with Google is not set up on this server.',
   50322: 'Google Drive did not answer. Try again in a moment.',
   40110: 'Google no longer lets us write to your Drive. Stop keeping, then keep again.'
@@ -137,16 +140,23 @@ export default defineComponent({
     }
     onMounted(load)
 
+    // Does this server move a kept visit's things to the Drive (free trial
+    // T13), or only copy them? `offload-off` = it only copies.
+    const moves = computed(() => status.value?.limits?.reason !== 'offload-off')
     const copyText = computed(() => {
       const g = status.value?.google || {}
       if (g.sync) return 'copying now…'
-      if (g.state && g.state !== 'ok') return g.state === 'revoked' ? 'Google no longer lets us write' : 'the last copy did not finish'
+      if (g.mode === 'outsourced' && (!g.state || g.state === 'ok')) return 'moved to your Drive'
+      if (g.state && g.state !== 'ok') return g.state === 'revoked' ? 'Google no longer lets us in: keep with the same account again' : (g.state === 'unreachable' ? 'Google Drive is not answering' : 'the last copy did not finish')
       if (!g.last_sync_at) return 'the first copy is on its way'
       return `copied ${new Date(g.last_sync_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`
     })
-    const limitsText = computed(() => (status.value?.limits?.storage === 'lifted'
-      ? 'Your things live on your Drive, so the trial\'s storage limits no longer apply.'
-      : 'It is a copy for now, so your trial limits stay.'))
+    const limitsText = computed(() => {
+      const l = status.value?.limits || {}
+      if (l.storage === 'lifted') return 'Your things live on your Drive, so the trial\'s storage limits no longer apply.'
+      if (l.reason === 'mirror') return 'Your things are on their way to your Drive. The storage limits lift when they are all there.'
+      return 'It is a copy for now, so your trial limits stay.'
+    })
 
     // The browser leaves for Google; the dance ends on /#/feed?gticket=…
     const start = async () => {
@@ -182,7 +192,7 @@ export default defineComponent({
       busy.value = false
     }
 
-    return { status, kept, busy, error, confirming, copyText, limitsText, start, sync, unlink, BRANDS }
+    return { status, kept, busy, error, confirming, copyText, limitsText, moves, start, sync, unlink, BRANDS }
   }
 })
 </script>

@@ -157,7 +157,10 @@
                  rounded corners that match the title container. -->
             <div class="subject-panel__body">
               <div class="subject-panel__body-card">
-                <div v-if="!contentBody" class="text-dim text-center q-py-md">
+                <!-- the body is on its author's own storage and could not be
+                     read (free trial T13): a state, never "(no content)" -->
+                <HeldElsewhere v-if="contentHeld" :held="contentHeld" />
+                <div v-else-if="!contentBody" class="text-dim text-center q-py-md">
                   (no content)
                 </div>
                 <div
@@ -325,8 +328,9 @@ import ForkConfirmPanel from 'src/components/nodes/ForkConfirmPanel.vue'
 import BottomSplitter from 'src/components/shared/BottomSplitter.vue'
 import AddressChain from 'src/components/shared/AddressChain.vue'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
+import HeldElsewhere from 'src/components/shared/HeldElsewhere.vue'
 import { postService } from 'src/services/post.service'
-import { bodyOf } from 'src/utils/nodeContent'
+import { bodyOf, heldOf } from 'src/utils/nodeContent'
 import { useAuthStore } from 'src/stores/auth'
 import { useStateHolder } from 'src/composables/useStateHolder'
 import { hashOf } from 'src/utils/kinds'
@@ -356,7 +360,7 @@ const NODE_TYPES_BY_ID = { 1: 'NOTE', 2: 'FILE', 3: 'URL', 4: 'REFERENCE' }
 
 export default defineComponent({
   name: 'PostViewerPage',
-  components: { PostCommentItem, LabelSlider, MomentInfo, CommentMaker, ForkConfirmPanel, BottomSplitter, AddressChain, MarkdownBody, AccessDeniedBanner, TypingPanel },
+  components: { PostCommentItem, LabelSlider, MomentInfo, CommentMaker, ForkConfirmPanel, BottomSplitter, AddressChain, MarkdownBody, HeldElsewhere, AccessDeniedBanner, TypingPanel },
   setup () {
     const route = useRoute()
     const router = useRouter()
@@ -373,6 +377,7 @@ export default defineComponent({
     const versions = ref([])
     const titleContent = ref('')
     const contentBody = ref('')
+    const contentHeld = ref(null) // `file.held` when the body is held elsewhere and unread
     const contentNode = ref(null) // the underlying CONTENT body node row
     const contentNodeTypeName = ref('')
     // The rest of the CONTENT path: referenced elements, Mini-ready
@@ -590,7 +595,7 @@ export default defineComponent({
       slots.value = []; labels.value = []
       children.value = []; versions.value = []
       forks.value = []; forkSource.value = null
-      titleContent.value = ''; contentBody.value = ''; contentNode.value = null
+      titleContent.value = ''; contentBody.value = ''; contentHeld.value = null; contentNode.value = null
       contentNodeOwner.value = null
       authorEntity.value = null; docSourcePath.value = ''
       contentVersions.value = { newer: [], has_newer: false }
@@ -643,6 +648,7 @@ export default defineComponent({
                 // for docs, the source path on line 2 (node.file.name) —
                 // kept only to resolve relative doc links, never shown.
                 contentBody.value = bodyOf(n)
+                contentHeld.value = heldOf(n)
                 docSourcePath.value = n.file?.name || ''
                 contentNodeTypeName.value = NODE_TYPES_BY_ID[n.type_id] || ''
                 // Probe for newer versions so the head can surface a chip,
@@ -928,6 +934,7 @@ export default defineComponent({
       title,
       titleContent,
       contentBody,
+      contentHeld,
       contentNode,
       contentNodeTypeName,
       contentNodeOwner,

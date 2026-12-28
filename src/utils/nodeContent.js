@@ -22,6 +22,23 @@ export const bodyOf = (node) => {
   return node.content || ''
 }
 
+// HELD ELSEWHERE (free trial T13, 2026-12-27): a file-backed node whose bytes
+// live on its author's own storage carries `file.held = { backend, cached,
+// reachable?, reason? }`. A list read never fetches them, so a text body may
+// simply not be here yet; a single-node read tries, and says `reachable:
+// false` with a reason when it could not. This answers the one question a
+// face asks: "draw the held-elsewhere state instead of the body?"
+//   · a text file with no body here → yes (the plaque stands for the body)
+//   · media the last read could not reach → yes
+//   · media not yet tried → no: its URL goes through the server, which
+//     fetches it; the face falls back to the plaque if that request fails
+export const heldOf = (node) => {
+  const held = node?.file?.held
+  if (!held || held.cached) return null
+  if (node.file.kind === 'text') return node.file.text == null ? held : null
+  return held.reachable === false ? held : null
+}
+
 // URL of the raw bytes (served by the API's /api/uploads route) — usable
 // directly in <img>/<video>/<audio> src. Root-relative in dev (the proxy
 // serves it); absolute when the API has PUBLIC_API_URL set (prod).

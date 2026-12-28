@@ -461,7 +461,8 @@ export default defineComponent({
               const why = code === '40109' ? 'Google did not grant the Drive permission. Try again and keep the box ticked.'
                 : code === '40108' ? 'That attempt expired or was already used. Try again.'
                   : code === '50321' ? 'Google Drive refused to create the folder.'
-                    : `Keeping the visit with Google failed (code ${code}).`
+                    : code === '40972' ? 'Your things are on another Google account\'s Drive. Keep with that account again.'
+                      : `Keeping the visit with Google failed (code ${code}).`
               $q.notify({ type: 'negative', message: why, timeout: 6000 })
             }
           }
@@ -488,7 +489,8 @@ export default defineComponent({
             : code === '40108' ? 'That link attempt expired or was already used — try again'
               : code === '40330' ? 'Your organization\'s storage policy locks the backend for its masks'
                 : code === '50321' ? 'Google Drive refused to create the folder'
-                  : `The Google link failed (code ${code})`
+                  : code === '40972' ? 'Your tree is on another Google account\'s Drive — link that account again, or bring the tree back first'
+                    : `The Google link failed (code ${code})`
           $q.notify({ type: 'negative', message: why, timeout: 6000 })
         }
         await router.replace(clean)

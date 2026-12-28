@@ -1747,3 +1747,48 @@ Contract: `docs/concepts/storage.md` § What a tree weighs, and what it costs; s
 
 - Test ids: `storage-tier`, `storage-tier-row`, `storage-tier-wall`, `storage-tier-buy`, `storage-tier-pay`, `storage-tier-record`, `storage-tier-check` (the full list: `specs/codemap.md`).
 - Witness: `flow-storage-tier.mjs`, against a wall-on twin with a tier of one element.
+
+## Where a tree lives, and "held elsewhere" (2026-12-27, free trial T13)
+
+Doctrine: `docs/concepts/storage.md` § When a tree leaves the server.
+
+- **`storage/StorageMode.vue`** — a section of the identity window's Storage
+  well, above the tier, shown once the seat has linked a Drive of its own.
+  Head "Where it lives". One line says which: **Mirrored** (on this server
+  and copied to the Drive) or **On your Drive** (how many segments and
+  files are held there, and what written since will follow). One act each
+  way, each two presses: *Move it to my Drive…* opens a statement of what
+  the flip deletes (this server's copy, each piece only after it was
+  uploaded, read back and recorded), what stays here (the index, the search
+  mirror, the signing key, a cache for up to an hour), what a revoked
+  access means, and that it can come back; *Bring it back…* says nothing is
+  deleted on the Drive. While a pass runs the section follows it
+  (`storage.offload.inflight`, re-read every 2 s). When the flip is not
+  open the reason is one line (`outsource_refusal`). The tier's build:
+  orange family, `--radius-xs`, no new token. `data-testid`:
+  `storage-mode` (`data-mode`), `-line`, `-out`, `-back`, `-statement`,
+  `-confirm`, `-moving`, `-why`, `-last`, `-notice`.
+- **`shared/HeldElsewhere.vue`** — drawn in a body's place when the bytes
+  are on their author's own storage and could not be read: "Held elsewhere"
+  and one sentence of why (`revoked`, `unreachable`, `checksum`, `missing`,
+  `unlinked`). A quiet grey well, no kind colour. `utils/nodeContent.js`
+  `heldOf(node)` decides: a text file with no body here, or media the last
+  read could not reach; a media tag whose request fails falls back to it.
+  Worn by `NodeContentViewer.vue` (full mode), `NodeMini.vue` and
+  `PostViewerPage.vue` (where it replaces "(no content)"). The element's
+  title, author, moment and labels around it are unchanged: they come from
+  the index. `data-testid="held-elsewhere"`, `data-reason`.
+- **`trial/GoogleKeep.vue`** — the consent's fifth line says the things
+  MOVE and the storage limits go (`google-keep-moves`), unless the server
+  only copies (`limits.reason: 'offload-off'`), where the old line stands.
+  Kept: "moved to your Drive"; "on their way" while the move runs. *Stop
+  keeping* says the things come back first. New refusals: `40930`, `40972`,
+  `50711`.
+- **`trial/BudgetMeter.vue`** — a counter with no limit draws no bar, the
+  per-file ceiling is not stated as a number, and one line says "Your
+  things live on your Drive: no limit on what you store"
+  (`trial-budget-lifted`).
+- `MainLayout.vue` words the `40972` return of a link.
+
+Witness: `flow-offload.mjs` (waiting to be placed, `specs/running.md` § The
+offload).

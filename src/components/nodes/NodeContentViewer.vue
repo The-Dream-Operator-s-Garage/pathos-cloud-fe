@@ -4,14 +4,18 @@
 
     <!-- File-backed node -->
     <template v-if="file">
-      <MarkdownBody v-if="file.kind === 'text' && file.ext === 'md'" :text="body" :ref-display="refDisplay" />
+      <!-- its bytes are on its author's own storage and could not be read
+           (free trial T13): a state in the body's place, never a broken one -->
+      <HeldElsewhere v-if="held" :held="held" />
+
+      <MarkdownBody v-else-if="file.kind === 'text' && file.ext === 'md'" :text="body" :ref-display="refDisplay" />
       <pre v-else-if="file.kind === 'text'" class="ncv-pre">{{ body }}</pre>
 
-      <img v-else-if="file.kind === 'image'" :src="file.url" :alt="`node image .${file.ext}`" class="ncv-media" />
+      <img v-else-if="file.kind === 'image'" :src="file.url" :alt="`node image .${file.ext}`" class="ncv-media" @error="mediaFailed = true" />
 
-      <video v-else-if="file.kind === 'video'" :src="file.url" controls class="ncv-media" />
+      <video v-else-if="file.kind === 'video'" :src="file.url" controls class="ncv-media" @error="mediaFailed = true" />
 
-      <audio v-else-if="file.kind === 'audio'" :src="file.url" controls class="ncv-audio" />
+      <audio v-else-if="file.kind === 'audio'" :src="file.url" controls class="ncv-audio" @error="mediaFailed = true" />
 
       <!-- 2026-12-26: a typing block's events file reads as what was typed,
            for its owner; anyone else (and a file that is no block) gets the
@@ -73,7 +77,8 @@ import { defineComponent, computed, ref } from 'vue'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 import EmbedFrame from 'src/components/shared/EmbedFrame.vue'
 import TypingReadable from 'src/components/typing/TypingReadable.vue'
-import { bodyOf, formatBytes } from 'src/utils/nodeContent'
+import HeldElsewhere from 'src/components/shared/HeldElsewhere.vue'
+import { bodyOf, formatBytes, heldOf } from 'src/utils/nodeContent'
 
 const KIND_ICON = {
   image: 'image',
@@ -85,7 +90,7 @@ const KIND_ICON = {
 
 export default defineComponent({
   name: 'NodeContentViewer',
-  components: { MarkdownBody, EmbedFrame, TypingReadable },
+  components: { MarkdownBody, EmbedFrame, TypingReadable, HeldElsewhere },
 
   props: {
     // An API-enriched node row ({ content, type_id, file? })
@@ -104,6 +109,11 @@ export default defineComponent({
   setup (props) {
     const file = computed(() => props.node?.file || null)
     const body = computed(() => bodyOf(props.node))
+    // Held elsewhere and not readable: by what the read said (`heldOf`), or
+    // because a media tag that went through the server for the bytes failed.
+    const mediaFailed = ref(false)
+    const held = computed(() => heldOf(props.node) ||
+      (mediaFailed.value && props.node?.file?.held ? { ...props.node.file.held, reachable: false } : null))
     const isLink = computed(() =>
       (props.node?.type_id === 3 || props.node?.type_id === 4) &&
       /^https?:\/\//.test(props.node?.content || ''))
@@ -129,7 +139,7 @@ export default defineComponent({
       return hit || null
     })
 
-    return { file, body, isLink, embed, pageRefused, excerpt, thumbIcon, prettySize, keysAddress }
+    return { file, body, held, mediaFailed, isLink, embed, pageRefused, excerpt, thumbIcon, prettySize, keysAddress }
   }
 })
 </script>

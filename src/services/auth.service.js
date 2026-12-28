@@ -197,6 +197,15 @@ export const authService = {
     return data
   },
 
+  // THE MODE (free trial T13): 'outsourced' moves the tree to its Drive and
+  // deletes this server's copy piece by piece, each after it is proven
+  // there; 'mirror' brings it all back. → { mode, pass | pulled, storage },
+  // or { accepted: true } (HTTP 202) while the pass runs on.
+  async storageMode (mode) {
+    const { data } = await api.put('/identity/storage/mode', { mode })
+    return data
+  },
+
   // One mirror pass now → { uploaded, updated, unchanged, failed, segments }.
   async storageSync () {
     const { data } = await api.post('/identity/storage/sync')
