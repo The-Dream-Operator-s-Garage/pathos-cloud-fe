@@ -15,6 +15,7 @@
     "@quasar/extras": "^1.16.4",
     "axios": "^1.6.0",
     "dompurify": "^3.4.10",
+    "katex": "^0.16.47",
     "marked": "^9.0.0",
     "pinia": "^2.1.6",
     "quasar": "^2.14.0",

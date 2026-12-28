@@ -27,6 +27,9 @@
        keeps its slot, so a Mini's excerpt seats chips and nested Minis by
        the same tier rules as a rendered body. PostMini and NodeMini read
        their quoted bodies through it.
+       ⭐ MATH (2026-12-28, utils/mathBlocks.js): `$$…$$`, a ```math fence
+       and inline `$…$` are typeset with KaTeX, loaded on first use. Not in
+       the `plain` / `plain-refs` tiers.
        See src/utils/pathosRefs.js for the reference format. -->
   <div>
     <div ref="root" class="markdown-body" :class="{ 'has-mini-refs': refDisplay === 'mini', 'markdown-body--plain': plain }" v-html="html" />
@@ -63,12 +66,13 @@
 </template>
 
 <script>
-import { defineComponent, defineAsyncComponent, ref, computed, watch, nextTick, onMounted } from 'vue'
+import { defineComponent, defineAsyncComponent, ref, shallowRef, computed, watch, nextTick, onMounted } from 'vue'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import InfoChip from './InfoChip.vue'
 import RefMicro from './RefMicro.vue'
 import { extractPathosRefs, plainExcerptWithRefs } from 'src/utils/pathosRefs'
+import { extractMath, renderMath } from 'src/utils/mathBlocks'
 import { useRenderBudget, budgetExhausted } from 'src/composables/useRenderDepth'
 
 // Platform default: `breaks: true` — a single newline is a hard line break, the
@@ -138,20 +142,35 @@ export default defineComponent({
     // nothing to seat — the rest of the pipeline never knows. `plain`
     // builds its HTML in the extraction step itself (escaped text + slots).
     const parsed = computed(() => {
-      if (props.plainRefs) return { text: props.text || '', refs: [], ready: false }
+      if (props.plainRefs) return { text: props.text || '', refs: [], math: [], ready: false }
       if (props.plain) {
         const r = plainExcerptWithRefs(props.text || '', props.maxChars)
-        return { text: r.html, refs: r.refs, ready: true }
+        return { text: r.html, refs: r.refs, math: [], ready: true }
       }
-      return { ...extractPathosRefs(props.text || ''), ready: false }
+      // Math first: a formula is lifted out before anything reads the
+      // text as markdown (utils/mathBlocks.js).
+      const m = extractMath(props.text || '')
+      return { ...extractPathosRefs(m.text), math: m.math, ready: false }
     })
+
+    // KaTeX arrives only for a body that carries math; until it does the
+    // formula shows as its TeX source.
+    const katex = shallowRef(null)
+    watch(() => parsed.value.math.length > 0, (has) => {
+      if (!has || katex.value) return
+      Promise.all([import('katex'), import('katex/dist/katex.min.css')])
+        .then(([k]) => { katex.value = k.default || k })
+        .catch(() => {})
+    }, { immediate: true })
 
     const html = computed(() => {
       if (!parsed.value.text) return ''
       const raw = parsed.value.ready
         ? parsed.value.text
         : marked.parse(parsed.value.text, { breaks: props.breaks })
-      const clean = DOMPurify.sanitize(raw)
+      // Typeset AFTER sanitizing: KaTeX's markup is the library's own
+      // (trust off, the source escaped), and DOMPurify would strip it.
+      const clean = renderMath(DOMPurify.sanitize(raw), parsed.value.math, katex.value)
       return props.transformHtml ? props.transformHtml(clean) : clean
     })
 
@@ -227,6 +246,27 @@ export default defineComponent({
     display: block;
     margin: 10px 0;
   }
+
+  // Mathematics (utils/mathBlocks.js). A display formula is a figure: its
+  // own line, centred, scrolling sideways inside itself on a narrow surface
+  // rather than widening the card. The type is KaTeX's; the ink is ours.
+  :deep(.pathos-math) {
+    color: var(--ink);
+    text-align: start;
+    hyphens: manual;
+    -webkit-hyphens: manual;
+  }
+  :deep(.pathos-math--display) {
+    display: block;
+    margin: 12px 0;
+    padding: 2px 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    text-align: center;
+  }
+  :deep(.pathos-math--display .katex-display) { margin: 0; }
+  :deep(.pathos-math code) { white-space: pre-wrap; }
 
   // ![[pathos:…]] block embeds get figure treatment on every surface.
   // ⭐ 2026-09-27 PM — THE EMBED SLOT IS A BOUNDARY (user ask: "make sure
