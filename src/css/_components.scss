@@ -1079,10 +1079,42 @@
   // A cream lip on the cream coat has no edge of its own, so the band closes
   // under itself with the head's own underline (`--dock-rule`, mirrored):
   // rule · lip · board · lip · rule, both lips read against a line.
+  // ⭐ 2026-12-28 — DOUBLE LIPS, ON THE SQUARES, A HAIR THICK (user ask: "the
+  // friezebar lips so they are double and touch the checker pattern squares.
+  // also make them way thinner"): each lip is two lines of `--dock-rule` with
+  // a hair of cream between, the inner one flush against the board. All three
+  // are `--lip-hair`, ONE DEVICE PIXEL. One gradient a lip, measured from the
+  // squares outward, in a strip of WHOLE px (`--lip-box`: at 2× the lip is
+  // 1.5px, its last half px open to the coat): a border under 1px, or a board
+  // starting on a half px, may be rounded and eat a line. The outer top line
+  // stands in for the head's own underline, so a head above a band draws none.
+  --lip-hair: 1px;
+  --lip-box: 3px;
+  @media (min-resolution: 2dppx) { --lip-hair: 0.5px; --lip-box: 2px; }
+  @media (min-resolution: 3dppx) { --lip-hair: 0.3333px; --lip-box: 1px; }
+  .dock-bar:has(+ .dock-window__frieze) { border-bottom-width: 0; }
   .dock-window__frieze {
     flex: 0 0 auto;
     --frieze-check-ink: var(--dock-frieze, var(--grey-9));
-    border-bottom: 1px solid var(--dock-rule, var(--grey-4));
+    --frieze-check-lip-w: var(--lip-box);
+    background-clip: content-box; // the cream floor under the board alone
+
+    &::after {
+      --lip-stops:
+        var(--dock-rule, var(--grey-4)) 0 var(--lip-hair),
+        var(--plaque-flat) 0 calc(2 * var(--lip-hair)),
+        var(--dock-rule, var(--grey-4)) 0 calc(3 * var(--lip-hair)),
+        transparent 0;
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to top, var(--lip-stops)) 0 0,
+        linear-gradient(to bottom, var(--lip-stops)) 0 100%;
+      background-size: 100% var(--lip-box);
+      background-repeat: no-repeat;
+      pointer-events: none;
+    }
   }
 
   // The tab strip on the plaque: resting tabs are the wells' --brown-2 in
@@ -1995,13 +2027,14 @@ $prose: ':where(:not(.pathos-ref-slot *))';
 //     the left edge, dots grown 13px → 17px.
 // ═══════════════════════════════════════════════════════════════════
 // ⭐ THE TYPING PIECE'S ROOM (2026-12-26 — _tokens.scss `--typing-piece-w`):
-// eleven cells of the header's board, nine on a phone, where it has no dots.
+// twelve cells of the header's board, ten on a phone, where it has no dots
+// (one more each since 2026-12-28: the air right of the letter's bubble).
 :root.has-typing-piece {
-  --typing-piece-w: calc(11 * var(--media-tabs-check-cell));
+  --typing-piece-w: calc(12 * var(--media-tabs-check-cell));
   --typing-piece-join: calc(var(--typing-piece-w) - var(--media-tabs-check-cell));
 }
 @media (max-width: 600px) {
-  :root.has-typing-piece { --typing-piece-w: calc(9 * var(--media-tabs-check-cell)); }
+  :root.has-typing-piece { --typing-piece-w: calc(10 * var(--media-tabs-check-cell)); }
 }
 
 @media (max-width: 600px) {

@@ -170,7 +170,9 @@ export default defineComponent({
   justify-content: center;
   gap: 1px;
   margin: 0;
-  padding: 0 var(--jig-d);
+  // one cell of air on the right (2026-12-28): the bubble ran into the
+  // piece's 3px coin edge and looked cut off
+  padding: 0 calc(var(--jig-d) + var(--media-tabs-check-cell)) 0 var(--jig-d);
   border: 0;
   border-radius: 0;
   background: var(--plaque-coat);
