@@ -1793,3 +1793,45 @@ Doctrine: `docs/concepts/storage.md` § When a tree leaves the server.
 
 Witness: `flow-offload.mjs` (waiting to be placed, `specs/running.md` § The
 offload).
+
+## Take everything, and a whole root's import (2026-12-28, free trial T15)
+
+- **`components/storage/RootPackage.vue`**, a section of the identity
+  window's Storage well, under the tier (`StorageTier`). A person only
+  (the well is not drawn for a guest, who has the bag), and only where the
+  server says whole-root packages are open (`storage.packages.root`:
+  `ROOT_PACKAGES`, off on prod), from the root's own seat. Two acts, in
+  order: **See what it would hold** (`GET /api/packages/root/plan`: a
+  read) draws one line of totals (identities, records, files, an
+  estimated size) and a row an identity (name, records, and "read from
+  its own storage" or "its storage does not answer"); then **Download
+  it** (`POST /api/packages/root/export`) saves
+  `pathos-root-<hash8>-<day>.zip`. When an identity's storage does not
+  answer, the section says which, that nothing is lost, and offers
+  **Download the rest** (`withhold`); the note after the download says
+  how many were left out. The root itself is never left out.
+  `data-testid`: `root-package`, `root-package-look`, `root-package-plan`,
+  `root-package-sum`, `root-package-download`,
+  `root-package-download-rest`, `root-package-unreachable`,
+  `root-package-done`, `root-package-error`. `data-obs`: `root.package`,
+  `root.package.look`, `root.package.download`,
+  `root.package.download-rest`.
+- **`components/trial/PackageImport.vue`** ("Bring back a bag") now reads a
+  whole root's report too: the standing line says "a whole root: N
+  identities"; a list names each identity and what it is here (will be
+  restored, already yours, published here, already imported); a line says
+  when it was packed on another install and how many labels and schemas
+  were matched by name; a line counts records that carry no signature; a
+  red line says when the storage tier has no room. `data-testid`:
+  `bag-import-identities`, `bag-import-vocabulary`, `bag-import-unsigned`,
+  `bag-import-tier`.
+- **`services/package.service.js`**: `rootPlan`, `exportRoot`;
+  `importBag` sends `X-Pathos-Package: pathos-root-package-v1` for a file
+  past 96 MB (the API receives a body that large only for a declared whole
+  root); `packageErrorText` says what is missing by name for `42260`, and
+  has words for `50324`, `40963`, `50712` and the tier's `50710`.
+- The download is held in the browser's memory before it is saved. For a
+  root of hundreds of MB that works; past that the operator's script is
+  the door.
+- Styling brief: the mode's and the tier's sibling, the same build (orange,
+  the identity family; `--radius-xs`; one column; no frieze; no new token).

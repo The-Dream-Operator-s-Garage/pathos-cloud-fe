@@ -12,7 +12,7 @@
        600 px the facts stack; no new token. -->
   <div class="bag-import" data-obs="bag.import" data-testid="bag-import" :data-phase="phase">
     <p class="bag-import__note">
-      Made something here as a guest and downloaded your bag? Bring it back: its posts and files return as an identity of yours.
+      Made something here as a guest and downloaded your bag? Bring it back: its posts and files return as an identity of yours. A whole account packed with "Take everything" comes back the same way.
     </p>
 
     <label class="bag-import__pick" data-obs="bag.import.choose">
@@ -55,6 +55,25 @@
           <dd class="mono" :data-fact="f.id">{{ f.v }}</dd>
         </template>
       </dl>
+      <!-- a whole root (free trial T15): every identity it holds, and what each is here -->
+      <ul v-if="identities.length > 1" class="bag-import__ids" data-testid="bag-import-identities">
+        <li v-for="i in identities" :key="i.address">
+          <span class="bag-import__id-name">{{ i.display_name || i.address.slice(9, 17) }}</span>
+          <span class="bag-import__standing">{{ idStanding(i.standing) }}</span>
+        </li>
+      </ul>
+      <p v-if="report.vocabulary?.foreign" class="bag-import__hint" data-testid="bag-import-vocabulary">
+        Packed on another pathos install. {{ n(report.vocabulary.mapped) }} of its labels and schemas were matched to this one's by name.
+      </p>
+      <p v-if="report.holds?.unsigned" class="bag-import__hint" data-testid="bag-import-unsigned">
+        {{ n(report.holds.unsigned) }} record{{ report.holds.unsigned === 1 ? '' : 's' }} carry no signature (written before records were signed). They come as unsigned records.
+      </p>
+      <p v-if="report.withheld?.length" class="bag-import__hint">
+        {{ report.withheld.length }} identit{{ report.withheld.length === 1 ? 'y was' : 'ies were' }} left out when this was packed: their storage did not answer.
+      </p>
+      <p v-if="report.tier && !report.tier.fits" class="bag-import__error" data-testid="bag-import-tier">
+        Your storage tier has no room for this: it would add {{ n(report.tier.would_add) }} elements and you have {{ n(Math.max(0, report.tier.allowance - report.tier.charged)) }} left.
+      </p>
       <p v-if="report.dryRun" class="bag-import__hint">Every record was verified. Nothing is written until you import.</p>
       <template v-else>
         <p class="bag-import__hint" data-testid="bag-import-done">
@@ -121,9 +140,14 @@ export default defineComponent({
     const check = () => run(true)
     const go = () => run(false)
 
+    // a whole-root package names every identity it holds
+    const identities = computed(() => (Array.isArray(report.value?.identities) ? report.value.identities : []))
+    const idStanding = (st) => ({ absent: 'will be restored', mine: 'already yours: what is new is added', husk: 'published here: you will read it', already: 'already imported' }[st] || st || '')
+
     const standingText = computed(() => {
       const r = report.value
       if (!r) return ''
+      if (identities.value.length > 1) return `a whole root: ${identities.value.length} identities`
       if (!r.dryRun) return r.mode === 'husk' ? 'read by you' : 'restored'
       return { absent: 'not here yet: it will be restored', mine: 'already yours', husk: 'partly published here: you will read it' }[r.standing] || ''
     })
@@ -157,7 +181,7 @@ export default defineComponent({
       setTimeout(() => window.location.reload(), 600)
     }
 
-    return { file, phase, report, error, busy, checked, sizeText, onFile, check, go, standingText, facts, hasSession, windowCount, restore }
+    return { file, phase, report, error, busy, checked, sizeText, onFile, check, go, standingText, facts, hasSession, windowCount, restore, identities, idStanding, n }
   }
 })
 </script>
@@ -260,6 +284,19 @@ export default defineComponent({
 .bag-import__who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
 .bag-import__name { font-family: var(--font-display); font-size: 0.8em; font-weight: 600; }
 .bag-import__standing { font-size: 0.7em; color: var(--orange-8); }
+
+.bag-import__ids {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.72em;
+
+  li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+}
+.bag-import__id-name { font-weight: 600; color: var(--ink); }
 
 .bag-import__facts {
   display: grid;

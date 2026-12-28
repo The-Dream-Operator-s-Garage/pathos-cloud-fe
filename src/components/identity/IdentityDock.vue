@@ -319,6 +319,8 @@
               <!-- THE TIER (free trial T14): elements against the tier, the price,
                    the day's signed record, and the act of buying a plan -->
               <StorageTier v-if="identity.isOpen" />
+              <!-- TAKE EVERYTHING (free trial T15): the whole root as one file -->
+              <RootPackage v-if="identity.isOpen && storage.packages?.root" />
               <div v-if="quotaPct !== null" class="identity-dock__bar" :title="quotaPct + '% of the Google account used'">
                 <div class="identity-dock__bar-fill" :style="{ width: quotaPct + '%' }" />
               </div>
@@ -669,6 +671,7 @@ import GoogleKeep from 'src/components/trial/GoogleKeep.vue'
 import BudgetMeter from 'src/components/trial/BudgetMeter.vue'
 import StorageTier from 'src/components/storage/StorageTier.vue'
 import StorageMode from 'src/components/storage/StorageMode.vue'
+import RootPackage from 'src/components/storage/RootPackage.vue'
 import { offerFarewell } from 'src/utils/farewell'
 import { ghostMade } from 'src/utils/session'
 import MicroChip from 'src/components/shared/MicroChip.vue'
@@ -678,7 +681,7 @@ import { BRANDS } from 'src/utils/brandIcons'
 
 export default defineComponent({
   name: 'IdentityDock',
-  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, PackageImport, BudgetMeter, GoogleKeep, StorageTier, StorageMode },
+  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, PackageImport, BudgetMeter, GoogleKeep, StorageTier, StorageMode, RootPackage },
   setup () {
     const $q = useQuasar()
     const router = useRouter()
