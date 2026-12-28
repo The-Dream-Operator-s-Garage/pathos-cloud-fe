@@ -313,6 +313,9 @@
               <div v-if="storage.usage.inheritors?.count" class="identity-dock__storage-usage mono" data-testid="identity-storage-inheritors" :title="storage.usage.inheritors.list.map((l) => l.handle).join(' · ')">
                 + {{ storage.usage.inheritors.count }} alter-ego{{ storage.usage.inheritors.count === 1 ? '' : 's' }} · {{ fmtInt(storage.usage.inheritors.elements) }} elements · {{ storage.usage.inheritors.segments }} segment{{ storage.usage.inheritors.segments === 1 ? '' : 's' }} · {{ fmtBytes(storage.usage.inheritors.pack_bytes) }}<template v-if="storage.google.linked && storage.google.own"> — mirrored into their own folders</template><template v-else> — stored with you</template>
               </div>
+              <!-- THE TIER (free trial T14): elements against the tier, the price,
+                   the day's signed record, and the act of buying a plan -->
+              <StorageTier v-if="identity.isOpen" />
               <div v-if="quotaPct !== null" class="identity-dock__bar" :title="quotaPct + '% of the Google account used'">
                 <div class="identity-dock__bar-fill" :style="{ width: quotaPct + '%' }" />
               </div>
@@ -661,6 +664,7 @@ import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import PackageImport from 'src/components/trial/PackageImport.vue'
 import GoogleKeep from 'src/components/trial/GoogleKeep.vue'
 import BudgetMeter from 'src/components/trial/BudgetMeter.vue'
+import StorageTier from 'src/components/storage/StorageTier.vue'
 import { offerFarewell } from 'src/utils/farewell'
 import { ghostMade } from 'src/utils/session'
 import MicroChip from 'src/components/shared/MicroChip.vue'
@@ -670,7 +674,7 @@ import { BRANDS } from 'src/utils/brandIcons'
 
 export default defineComponent({
   name: 'IdentityDock',
-  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, PackageImport, BudgetMeter, GoogleKeep },
+  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, PackageImport, BudgetMeter, GoogleKeep, StorageTier },
   setup () {
     const $q = useQuasar()
     const router = useRouter()

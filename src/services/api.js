@@ -103,6 +103,14 @@ api.interceptors.response.use(
     // opens in the side viewer with the counter named; the caller still
     // gets its rejection and draws nothing more than it would for any
     // refused write.
+    // ⭐ THE STORAGE WALL (2026-12-27, free trial T14): the same answer with
+    // a `storage` object is an INVITED root past its tier. It is signed in,
+    // so no auth form: the identity window opens on its Storage well, where
+    // the tier section shows the refusal and sells a plan.
+    if (err.response?.status === 507 && Number(err.response.data?.error?.code) === 50710 && err.response.data.error.storage) {
+      import('src/utils/storageWall').then((m) => m.raiseStorageWall(err.response.data.error)).catch(() => {})
+      return Promise.reject(err)
+    }
     if (err.response?.status === 507 && Number(err.response.data?.error?.code) === 50710) {
       const e = err.response.data.error
       import('src/stores/flyoutViewers')

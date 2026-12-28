@@ -1727,3 +1727,23 @@ Contract: `docs/concepts/auth.md` § Google for a hosted ghost; `docs/plans/free
 
 - Ids: `trial.google`, `trial.google.start|sync|folder|unlink`. Test ids: `google-keep` (with `data-kept`), `google-keep-consent`, `google-keep-start`, `google-keep-account`, `google-keep-sync`, `google-keep-unlink`, `google-keep-unlink-yes`, `google-keep-error`, `google-keep-off`, `farewell-kept`, `identity-ghost-kept`, `identity-ghost-bag-well`, `auth-banner-note`, `auth-notice-google`, `auth-notice-bound`.
 - Witness: `flow-google-ghost.mjs` (46 laws, against the driver's fake Google).
+
+## The storage tier (2026-12-27, free trial T14)
+
+Contract: `docs/concepts/storage.md` § What a tree weighs, and what it costs; shapes `specs/api.md` § Free trial T14.
+
+**`storage/StorageTier.vue`**, inside the identity window's Storage well, under the usage line. Read from `GET /api/storage/usage` each time the window opens and whenever the wall answers. Brief: the trial budget meter's sibling, so the same build: the identity family's orange (-1 well, -3 hairline, -8 fill, -10 ink), `--radius-xs`, one 4px square bar, no frieze, one column, no new token.
+
+- **The row**: "elements on this server", `charged of allowance`, and the bar. At 80% it darkens; full, it is red.
+- **Under it**: how many elements were already held and are not counted (only when some are); the bytes by class in mono (`packs · loose · uploads · index about`).
+- **The state line**, one of: the tier is full and what is refused (red); "This identity is never limited" (an exempt root); "No limit is enforced on this server yet" (the wall is off, which is prod today).
+- **The price**: "50 DOG adds 10,000 elements for 30 days. Free tier: 10,000 elements." and whether it is a signed rate card or the default.
+- **Plans** in force, each `+10,000 until 2027-01-26`, with "ends soon" in its last week.
+- **Buying is two presses.** "Buy 10,000 more · 50 DOG" states the price; it turns into "Pay 50 DOG to the Garage" and "Not now". Only the second press pays. A line then confirms the plan and the balance left, or says the purse is short. The act is shown only while plans are on sale (the wall is on and the root is not exempt).
+- **The signed record**: its day, element and segment counts and the first 12 characters of its Merkle root, with "Check it" (`GET /api/storage/usage/verify`): the signature holds or not, and whether the segments still give the same root. With metering off: "No signed daily record yet."
+- A mask of an organization it does not administer draws nothing (the read is 403).
+
+**The wall for a signed-in account.** `services/api.js` sends a `507 / 50710` that carries `storage` to `utils/storageWall.js`: the identity window opens by itself on this section, which counts again and shows the refusal. No auth form and no farewell open (those are the trial's wall, whose answer has no `storage`). The refused action draws what any refused write draws: the maker dock keeps the text and shows the API's sentence in red beside Post, so after a plan the same Post lands it.
+
+- Test ids: `storage-tier`, `storage-tier-row`, `storage-tier-wall`, `storage-tier-buy`, `storage-tier-pay`, `storage-tier-record`, `storage-tier-check` (the full list: `specs/codemap.md`).
+- Witness: `flow-storage-tier.mjs`, against a wall-on twin with a tier of one element.
