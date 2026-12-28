@@ -822,7 +822,9 @@ export default defineComponent({
   .maker-surface__parent { margin-bottom: 6px; }
 }
 
-@media (max-width: 900px) {
+// The stacked layout, on a narrow screen or in a window whose edge was pulled
+// in (2026-12-28: `creation-dock` is the window, _components.scss).
+@mixin stacked {
   // Stacked = plain block flow, NOT a one-column grid: the editor's
   // vh min-height doesn't count into a grid row's intrinsic size, so the
   // refs row landed on top of the note's overflow. Block never does that.
@@ -834,6 +836,8 @@ export default defineComponent({
   .maker-surface__refs { margin-top: 12px; }
   .maker-surface__note { min-height: 200px; }
 }
+@media (max-width: 900px) { @include stacked; }
+@container creation-dock (max-width: 580px) { @include stacked; }
 
 // Phones (keep in sync with MOBILE_MQ in stores/windows.js): everything
 // stacks vertically — title, pickers, editor, refs — and the editor is the

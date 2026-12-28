@@ -5,7 +5,7 @@
     <section data-obs="dock.label-maker"
       v-if="store.isOpen && !store.isMinimized"
       class="label-dock dock-window dock-window--creation"
-      :class="{ 'is-max': store.isMaximized }"
+      :class="[windows.winSizeClass('labelMaker'), { 'is-max': store.isMaximized }]"
       :data-dock-key="'labelMaker'"
       :style="{ zIndex: windows.zOf('labelMaker'), '--dock-right': windows.dockRight + 'px', '--trail-shift': windows.trailShiftOf('labelMaker') + 'px', '--dock-seat': 'var(--seat-labelMaker)', ...windows.winDragStyle('labelMaker') }"
     >
@@ -775,7 +775,11 @@ export default defineComponent({
 
 .label-dock__msg { font-size: 0.76em; }
 
-@media (max-width: 900px) {
+// The stacked layout, on a narrow screen or in a window whose edge was pulled
+// in (2026-12-28: `creation-dock` is the window, _components.scss).
+@mixin stacked {
   .dock-body { grid-template-columns: 1fr; overflow-y: auto; }
 }
+@media (max-width: 900px) { @include stacked; }
+@container creation-dock (max-width: 600px) { @include stacked; }
 </style>

@@ -5,7 +5,7 @@
     <section data-obs="dock.schema-builder"
       v-if="store.isOpen && !store.isMinimized"
       class="schema-dock dock-window dock-window--creation"
-      :class="{ 'is-max': store.isMaximized }"
+      :class="[windows.winSizeClass('schemaBuilder'), { 'is-max': store.isMaximized }]"
       :data-dock-key="'schemaBuilder'"
       :style="{ zIndex: windows.zOf('schemaBuilder'), '--dock-right': windows.dockRight + 'px', '--trail-shift': windows.trailShiftOf('schemaBuilder') + 'px', '--dock-seat': 'var(--seat-schemaBuilder)', ...windows.winDragStyle('schemaBuilder') }"
     >
@@ -971,7 +971,11 @@ export default defineComponent({
   flex-shrink: 0;
 }
 
-@media (max-width: 900px) {
+// The stacked layout, on a narrow screen or in a window whose edge was pulled
+// in (2026-12-28: `creation-dock` is the window, _components.scss).
+@mixin stacked {
   .dock-body, .dock-start { grid-template-columns: 1fr; overflow-y: auto; }
 }
+@media (max-width: 900px) { @include stacked; }
+@container creation-dock (max-width: 560px) { @include stacked; }
 </style>

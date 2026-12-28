@@ -585,6 +585,7 @@ import NavHub from './NavHub.vue'
 import ChatStrip from 'src/components/chat/ChatStrip.vue'
 import LabelQueueButton from 'src/components/labels/LabelQueueButton.vue'
 import { installDockDrag } from 'src/utils/dockDrag'
+import { installDockSize } from 'src/utils/dockSize'
 import { installPuzzleSeams } from 'src/utils/puzzleSeams'
 
 export default defineComponent({
@@ -1254,6 +1255,7 @@ export default defineComponent({
       initWallStretch() // the bubbles' stretched widths (2026-12-10), before anything measures
       // Every footer button's window drags by its head bar (2026-10-12).
       installDockDrag()
+      installDockSize()
       // Both bars' joints part on a click (2026-12-09, utils/puzzleSeams.js).
       installPuzzleSeams()
       // The words set in a web font: equalise again once it has landed, or

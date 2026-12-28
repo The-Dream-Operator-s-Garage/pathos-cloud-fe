@@ -1023,6 +1023,10 @@ export default defineComponent({
     // the left piece takes the odd px between the start and the grid, and
     // every joint after it stands on a board column line. Both are computed,
     // so a feed under the pointer moves the start and the joints in one paint.
+    // a window melded with this bar keeps its head clear of the hanging chain
+    // (_components.scss `.is-melded`, 2026-12-28)
+    watch(() => tabs.value.length > 0, (on) => document.documentElement.classList.toggle('has-tab-chain', on), { immediate: true })
+    onBeforeUnmount(() => document.documentElement.classList.remove('has-tab-chain'))
     const winW = ref(document.documentElement.clientWidth)
     const cellPx = ref(5)
     const chainLeft = computed(() => chainStart(seamRails.value, winW.value).x)

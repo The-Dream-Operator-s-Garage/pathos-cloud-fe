@@ -21,7 +21,7 @@
     <section data-obs="dock.bugs"
       v-if="store.isOpen && !store.isMinimized"
       class="bug-dock dock-window dock-window--creation"
-      :class="{ 'is-max': store.isMaximized, 'is-split-right': windows.splitSideOf('bugs') === 'right', 'is-snapping': snapping, 'is-dropping': dropping }"
+      :class="[windows.winSizeClass('bugs'), { 'is-max': store.isMaximized, 'is-split-right': windows.splitSideOf('bugs') === 'right', 'is-snapping': snapping, 'is-dropping': dropping }]"
       :data-dock-key="'bugs'"
       :style="{ zIndex: windows.zOf('bugs'), '--dock-right': windows.dockRight + 'px', '--trail-shift': windows.trailShiftOf('bugs') + 'px', '--dock-seat': 'var(--seat-bugs)', ...windows.winDragStyle('bugs') }"
       @paste="onPaste"

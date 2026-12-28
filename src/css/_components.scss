@@ -1079,19 +1079,24 @@
   // A cream lip on the cream coat has no edge of its own, so the band closes
   // under itself with the head's own underline (`--dock-rule`, mirrored):
   // rule · lip · board · lip · rule, both lips read against a line.
+  // ⭐ 2026-12-28, later — THE FEED RAIL'S OWN LIP AT HALF ITS SIZE (user ask:
+  // "so they look like the friezebar ones, but thinner"): the family's light
+  // line outside, a cream band twice as thick, the rail's grey-6 line on the
+  // squares. The rail draws that at 1 · 2 · 1px (`.feed-container__edge`).
   // ⭐ 2026-12-28 — DOUBLE LIPS, ON THE SQUARES, A HAIR THICK (user ask: "the
   // friezebar lips so they are double and touch the checker pattern squares.
-  // also make them way thinner"): each lip is two lines of `--dock-rule` with
-  // a hair of cream between, the inner one flush against the board. All three
-  // are `--lip-hair`, ONE DEVICE PIXEL. One gradient a lip, measured from the
-  // squares outward, in a strip of WHOLE px (`--lip-box`: at 2× the lip is
-  // 1.5px, its last half px open to the coat): a border under 1px, or a board
+  // also make them way thinner"): each lip is two lines with cream
+  // between, the inner one flush against the board. A line is `--lip-hair`,
+  // ONE DEVICE PIXEL; the cream is two (one at 1×, where a hair is a whole px). One gradient a lip, measured from the
+  // squares outward, in a strip of WHOLE px (`--lip-box`: at 3× the lip is
+  // 1.33px, the rest open to the coat): a border under 1px, or a board
   // starting on a half px, may be rounded and eat a line. The outer top line
   // stands in for the head's own underline, so a head above a band draws none.
   --lip-hair: 1px;
+  --lip-cream: 1px;
   --lip-box: 3px;
-  @media (min-resolution: 2dppx) { --lip-hair: 0.5px; --lip-box: 2px; }
-  @media (min-resolution: 3dppx) { --lip-hair: 0.3333px; --lip-box: 1px; }
+  @media (min-resolution: 2dppx) { --lip-hair: 0.5px; --lip-cream: 1px; --lip-box: 2px; }
+  @media (min-resolution: 3dppx) { --lip-hair: 0.3333px; --lip-cream: 0.6667px; --lip-box: 2px; }
   .dock-bar:has(+ .dock-window__frieze) { border-bottom-width: 0; }
   .dock-window__frieze {
     flex: 0 0 auto;
@@ -1101,9 +1106,9 @@
 
     &::after {
       --lip-stops:
-        var(--dock-rule, var(--grey-4)) 0 var(--lip-hair),
-        var(--plaque-flat) 0 calc(2 * var(--lip-hair)),
-        var(--dock-rule, var(--grey-4)) 0 calc(3 * var(--lip-hair)),
+        var(--grey-6) 0 var(--lip-hair),
+        var(--plaque-flat) 0 calc(var(--lip-hair) + var(--lip-cream)),
+        var(--dock-ink-mute, var(--grey-6)) 0 calc(2 * var(--lip-hair) + var(--lip-cream)),
         transparent 0;
       content: '';
       position: absolute;
@@ -1133,6 +1138,48 @@
     }
   }
 }
+
+// ── ⭐ THE SIX CREATION WINDOWS: THE RAIL'S LIP, SQUARE, SIZED BY THE EDGE
+// (2026-12-28, user ask: "modify the windows width and height on desktop mode
+// … apply this border, but with the same width as on the friezebar around the
+// creative windows border, instead of the transparent lip … square instead of
+// rounded") — post, schemas, labels, bugs, capture, uploader. Chat and the
+// dashboard share the footprint and keep its glass and its corners.
+//
+// THE LIP is the feed rail's, 1 · 2 · 1px: the family's light line, cream, and
+// a grey-6 line against the window. It is the glass edge's own three parts
+// re-inked (rim, sheet, lip), so every rule that drops a flush side still does.
+// THE SIZE comes from utils/dockSize.js: `--win-w`, `--win-h`.
+.dock-window--creation.dock-window--sizable {
+  --dock-radius: 0px;
+  --dock-edge: var(--plaque-flat);
+  --dock-edge-lip: var(--grey-6);
+  --dock-edge-rim: var(--dock-ink-mute, var(--grey-6));
+  container: creation-dock / inline-size; // the bodies stack by the window's width, not the screen's
+}
+
+@media (min-width: 601px) {
+  // Its own height, never past the header's lip (a screen that shrank).
+  .dock-window--sizable.is-tall:not(.is-max):not(.is-split-left):not(.is-split-right) {
+    top: max(calc(var(--top-chrome-h, var(--media-tabs-h, 0px)) + 4px), calc(100vh - var(--nav-footer-h) - var(--win-h)));
+  }
+
+  // MELDED: the top edge stands on the header's lower lip and has no lip of
+  // its own. The clip takes the rim and the cast off that side alone.
+  .dock-window--creation.is-melded:not(.is-max):not(.is-split-left):not(.is-split-right) {
+    top: var(--top-chrome-h, var(--media-tabs-h, 0px));
+    border-top: none;
+    clip-path: inset(0 -12px 0 -12px);
+  }
+
+  // …and its head stands under the parked-window chain, when one hangs there.
+  html.has-tab-chain .dock-window--creation.is-melded:not(.is-max) > .dock-bar { margin-top: var(--media-tabs-park-h, 0px); }
+
+  .dock-window--sizable.is-sizing { transition: none; user-select: none; }
+}
+
+html.is-dock-edge,
+html.is-dock-edge * { cursor: var(--dock-edge-cursor) !important; }
 
 // ── THE INPUT FACE (2026-09-26, user ask: "extend the usage of nasalization
 // to the creative windows so they all have a matching input font. However,
@@ -1371,7 +1418,8 @@
 // creation rule runs every window edge to edge.
 @media (min-width: 901px) {
   .dock-window--creation:not(.dock-window--dashboard):not(.is-max):not(.is-split-left):not(.is-split-right) {
-    --dock-w: calc(50vw - var(--dock-right, 0px) - var(--dock-gap));
+    // (`--win-w`: a dragged edge, 2026-12-28)
+    --dock-w: min(var(--win-w, calc(50vw - var(--dock-right, 0px) - var(--dock-gap))), calc(100vw - var(--dock-right, 0px)));
     width: var(--dock-w);
     right: auto;
     left: clamp(

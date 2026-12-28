@@ -223,6 +223,15 @@ const paintPane = (pane) => {
   for (const p of MOBILE_PANES) cl.toggle('is-pane-' + p, p === pane)
 }
 
+const WIN_SIZE_KEY = 'pathos.winSize'
+function loadWinSize () {
+  try {
+    const raw = JSON.parse(localStorage.getItem(WIN_SIZE_KEY)) || {}
+    const px = (v) => (Number.isFinite(v) && v > 0 ? v : null)
+    return Object.fromEntries(Object.entries(raw).map(([k, s]) => [k, { w: px(s?.w), h: px(s?.h), meld: !!s?.meld }]))
+  } catch (_) { return {} }
+}
+
 export const useWindowsStore = defineStore('windows', {
   state: () => ({
     // Expanded windows, back → front (the last entry paints on top).
@@ -249,6 +258,10 @@ export const useWindowsStore = defineStore('windows', {
     // a reload puts every window back on its seat; a double-click on the head
     // bar does it at once. `utils/dockDrag.js` writes it.
     winDrag: {},
+    // …and how far their edges were pulled: { [key]: { w, h, meld } } in px
+    // (2026-12-28, utils/dockSize.js). Saved, unlike the offset.
+    winSize: loadWinSize(),
+    sizing: null, // the key whose edge is held right now
     // True under MOBILE_MQ — flips the rail reserves off. Kept live by
     // initViewportWatch() (called once from MainLayout).
     isMobile: typeof window !== 'undefined' && window.matchMedia
@@ -306,8 +319,23 @@ export const useWindowsStore = defineStore('windows', {
     // where every dock runs edge to edge.
     winDragStyle () {
       return (key) => {
+        if (this.isMobile) return {}
         const d = this.winDrag[key]
-        return d && !this.isMobile ? { '--win-dx': d.x + 'px' } : {}
+        const s = this.winSize[key]
+        return {
+          ...(d ? { '--win-dx': d.x + 'px' } : {}),
+          ...(s && s.w ? { '--win-w': s.w + 'px' } : {}),
+          ...(s && s.h ? { '--win-h': s.h + 'px' } : {})
+        }
+      }
+    },
+
+    // A resized window's classes (2026-12-28, utils/dockSize.js): `is-tall`
+    // stands at its own height, `is-melded` is locked onto the header's lip.
+    winSizeClass () {
+      return (key) => {
+        const s = this.isMobile ? null : this.winSize[key]
+        return { 'dock-window--sizable': true, 'is-tall': !!(s && s.h && !s.meld), 'is-melded': !!(s && s.meld), 'is-sizing': this.sizing === key }
       }
     },
 
@@ -342,6 +370,15 @@ export const useWindowsStore = defineStore('windows', {
     },
     clearWinDrag (key) {
       delete this.winDrag[key]
+    },
+
+    // `{ w, h, meld }`, any part of it. Like the trail, a drag writes on every
+    // pointermove and saves once, on release.
+    setWinSize (key, part) {
+      this.winSize[key] = { ...this.winSize[key], ...part }
+    },
+    persistWinSize () {
+      try { localStorage.setItem(WIN_SIZE_KEY, JSON.stringify(this.winSize)) } catch (_) { /* storage blocked */ }
     },
 
     persistTrail () {

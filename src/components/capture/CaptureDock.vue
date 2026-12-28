@@ -12,7 +12,7 @@
     <section data-obs="dock.capture"
       v-if="store.isOpen && !store.isMinimized"
       class="capture-dock dock-window dock-window--creation dock-window--hub"
-      :class="{ 'is-max': store.isMaximized, 'is-split-right': windows.splitSideOf('capture') === 'right' }"
+      :class="[windows.winSizeClass('capture'), { 'is-max': store.isMaximized, 'is-split-right': windows.splitSideOf('capture') === 'right' }]"
       :data-dock-key="'capture'"
       :style="{ zIndex: windows.zOf('capture'), '--dock-right': windows.dockRight + 'px', '--trail-shift': windows.trailShiftOf('hub') + 'px', '--dock-seat': 'var(--seat-hub)', ...windows.winDragStyle('capture') }"
     >

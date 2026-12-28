@@ -5,7 +5,7 @@
     <section data-obs="dock.uploader"
       v-if="store.isOpen && !store.isMinimized"
       class="uploader-dock dock-window dock-window--creation dock-window--hub"
-      :class="{ 'is-max': store.isMaximized, 'is-split-right': windows.splitSideOf('uploader') === 'right' }"
+      :class="[windows.winSizeClass('uploader'), { 'is-max': store.isMaximized, 'is-split-right': windows.splitSideOf('uploader') === 'right' }]"
       :data-dock-key="'uploader'"
       :style="{ zIndex: windows.zOf('uploader'), '--dock-right': windows.dockRight + 'px', '--trail-shift': windows.trailShiftOf('hub') + 'px', '--dock-seat': 'var(--seat-hub)', ...windows.winDragStyle('uploader') }"
     >
@@ -1466,7 +1466,9 @@ export default defineComponent({
 // the same day's density ask) — and the one-line link method is the thin
 // full-width bar under them. Grid placement overrides DOM order (note,
 // link, files) to get the row.
-@media (max-width: 900px) {
+// The stacked layout, on a narrow screen or in a window whose edge was pulled
+// in (2026-12-28: `creation-dock` is the window, _components.scss).
+@mixin stacked {
   // ⚠ The stacked body is BLOCK flow, not a one-column grid — the same
   // lesson PostMakerSurface's stacked body already recorded, hit here a
   // second way: a grid auto-row measures the editor's INTRINSIC height,
@@ -1542,4 +1544,6 @@ export default defineComponent({
   .note-box,
   .note-preview { padding-bottom: 32px; }
 }
+@media (max-width: 900px) { @include stacked; }
+@container creation-dock (max-width: 640px) { @include stacked; }
 </style>

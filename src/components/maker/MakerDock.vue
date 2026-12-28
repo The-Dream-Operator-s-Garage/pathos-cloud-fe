@@ -5,7 +5,7 @@
     <section data-obs="dock.maker"
       v-if="store.isOpen && !store.isMinimized"
       class="maker-dock dock-window dock-window--creation"
-      :class="{ 'is-max': store.isMaximized, 'is-split-right': windows.splitSideOf('maker') === 'right' }"
+      :class="[windows.winSizeClass('maker'), { 'is-max': store.isMaximized, 'is-split-right': windows.splitSideOf('maker') === 'right' }]"
       :data-dock-key="'maker'"
       :style="{ zIndex: windows.zOf('maker'), '--dock-right': windows.dockRight + 'px', '--trail-shift': windows.trailShiftOf('maker') + 'px', '--dock-seat': 'var(--seat-maker)', ...windows.winDragStyle('maker') }"
     >
