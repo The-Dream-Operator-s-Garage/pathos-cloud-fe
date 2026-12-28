@@ -1,0 +1,210 @@
+# Creation docks: post maker, uploader, label maker, schema builder, editors
+
+This pack covers `dashboard/src/components/maker`: the four creation windows that rise from the footer bar, the editor surface they share with comment panes, and the pickers and dialogs around them. Read it before changing how a post, a comment, an upload, a label or a schema is created from the dashboard.
+
+A dock is a window opened by a footer button. Each dock has a Pinia store that holds its drafts and its open, minimized and maximized state. A minimized dock is drawn as a tab in the footer by the navigation bar; the dock component itself exists only while expanded.
+
+## Files
+
+| Path | Role |
+|---|---|
+| `dashboard/src/components/maker/MakerDock.vue` | The post maker window: tab strip of drafts around one `PostMakerSurface` |
+| `dashboard/src/components/maker/PostMakerSurface.vue` | The post and comment editor: title, author, labels, body, references, draft grids, submit |
+| `dashboard/src/components/maker/UploaderDock.vue` | The uploader window: note and files sections per upload tab, plus the uploads gallery |
+| `dashboard/src/components/maker/LabelMakerDock.vue` | The label maker window: browse the label tree and add, rename, move, suggest, fork or delete |
+| `dashboard/src/components/maker/SchemaBuilderDock.vue` | The schema builder window: define a schema's keys, fork or extend one, or instantiate one |
+| `dashboard/src/components/maker/MakerHeader.vue` | Author picker, label picker and label box in three labelled rows; shared by the makers |
+| `dashboard/src/components/maker/AuthorPicker.vue` | Select which identity signs the new element |
+| `dashboard/src/components/maker/LabelPicker.vue` | Pick one label from the user's leaf labels |
+| `dashboard/src/components/maker/LabelBox.vue` | The labels an element will carry: fixed ones and removable chosen ones |
+| `dashboard/src/components/maker/RefBrowser.vue` | Search and browse elements to reference from a post body |
+| `dashboard/src/components/maker/SlotRefPicker.vue` | Search one element to bind into a slot, optionally locked to a kind |
+| `dashboard/src/components/maker/FileExplorer.vue` | Gallery or list of the user's uploads |
+| `dashboard/src/components/maker/DraftSkeletonGrid.vue` | A table drafted inside a post, minted as a skeleton once every key is set |
+| `dashboard/src/components/maker/AccessTreeDialog.vue` | The review of what a new post makes public, shown before publishing |
+| `dashboard/src/components/maker/ElementActions.vue` | The Edit and Fork buttons on a viewer page |
+| `dashboard/src/components/maker/ElementMaker.vue` | The modal behind those buttons: make, edit or fork a label, node, post or skeleton |
+| `dashboard/src/components/maker/ElementTabs.vue` | A tab row for content, versions, forks and comments with counts |
+
+`MakerDock`, `UploaderDock`, `LabelMakerDock` and `SchemaBuilderDock` are mounted once by `dashboard/src/layouts/MainLayout.vue`.
+
+## Shared dock chrome
+
+Every dock root is a `.dock-window` element with these hooks:
+
+| Hook | Source | Purpose |
+|---|---|---|
+| `data-dock-key` | the dock's key in the windows store | Opts into head-bar dragging (`dashboard/src/utils/dockDrag.js`) |
+| `windows.winDragStyle(key)` | windows store | Inline style carrying the drag offset |
+| `windows.winSizeClass(key)` | windows store | Class carrying the resized state (`dashboard/src/utils/dockSize.js`) |
+| `windows.zOf(key)` | windows store | Stacking order |
+| `windows.trailShiftOf(key)` | windows store | Horizontal shift that keeps the window over its footer button |
+| `windows.splitSideOf(key)` | windows store | Which half a split window takes (maker, uploader) |
+| `data-obs` | literal, for example `dock.uploader` | Click id for the observability client |
+
+Each dock's store exposes `close`, `minimize` and `toggleMaximize`, which the three traffic-light buttons call.
+
+Opening and closing a dock is recorded on the navigation trail with the codes in `DOCK_WINDOWS` (`dashboard/src/utils/navActions.js`).
+
+## Post maker
+
+**`MakerDock.vue`** emits `created`. It reads the maker store (`dashboard/src/stores/maker.js`): `load`, `addDraft`, `removeDraft`, `setActive`. Each draft is a tab. It renders one `PostMakerSurface` for the active draft.
+
+**`PostMakerSurface.vue`**
+
+| Prop | Type | Default | Meaning |
+|---|---|---|---|
+| `draftId` | String | null | The draft to edit; null means the store's active draft |
+| `embed` | Boolean | false | Rendered inside a comment pane instead of the dock |
+
+Emits `posted` with `{ created, parent }` and `close`.
+
+The surface reads and writes the maker store's draft through `patchDraft`, so an embedded surface and the dock tab show the same work. A draft holds `title`, `content`, `labelIds`, `authorEntityId`, `references`, `grids`, an optional `parent` and the typing stream id.
+
+Submit flow:
+
+1. The body is built from the draft content plus a "References" section listing the draft's references.
+2. A draft with a `parent` is a comment. It posts at once: a `node` parent through `nodeService.commentOnNode`, a `post`, `comment` or `skeleton` parent through `skeletonService.commentOn`, any other kind through `refService.commentOn` by address. A comment inherits its parent's audience on the server.
+3. A draft without a parent is a post. `AccessTreeDialog` opens first; its `confirm` carries `{ public, publish }`, which is sent as `access` to `postService.create` together with `title`, `content`, `labelIds` and `authorEntityId`.
+4. In a ghost session (`isGhostSession()`), the dialog is skipped and the post is created with `public: false` and nothing published.
+5. On success the store's `notePosted` signal fires, the draft is removed, the act is recorded on the trail, and `posted` is emitted.
+
+Typing trace: the body editor carries `data-typing-surface` (`POST` or `COMMENT`) and `data-typing-field`. Before the request the surface seals the editor's stream on the exact body through the typing recorder (`seal`), adds the recorder's `saveFields` to the payload, and calls `retire` with the saved ref after success.
+
+**`AccessTreeDialog.vue`**
+
+| Prop | Type | Default |
+|---|---|---|
+| `modelValue` | Boolean | false |
+| `content` | String | `''` |
+| `title` | String | `''` |
+| `mode` | String | `'publish'` |
+
+Emits `update:modelValue`, `confirm`, `cancel`. It calls `accessService.tree` with the body and draws every referenced element, recursing through referenced posts. The first row is the post itself; making it public turns on every branch the author owns. Elements owned by someone else show their status and take no toggle. The chat dock mounts the same dialog for shared references.
+
+**`RefBrowser.vue`** takes `references` (Array) and emits `update:references` and `invoke`. It searches through `refService.search` and resolves through `refService.summary` and `nodeService.getByPath`. Picking a row emits `invoke` with it; `PostMakerSurface` then adds the reference to the draft.
+
+**`DraftSkeletonGrid.vue`**
+
+| Prop | Type | Meaning |
+|---|---|---|
+| `grid` | Object, required | The draft table held in the maker store's `grids` |
+| `titleHint` | String | Suggested name |
+
+Emits `update:grid`, `minted`, `discard`. A key cell is empty until a label is picked for it. Nothing is created on the server until every key is set; then the grid calls `skeletonService.createTemplate`, `skeletonService.instantiateById` and, for a row-oriented table, `skeletonService.setAxis`, and emits `minted`.
+
+## Uploader
+
+**`UploaderDock.vue`** emits `created` with the new nodes. It reads the uploader store (`dashboard/src/stores/uploader.js`): `load`, `addUpload`, `patchUpload`, `removeUpload`, `setActive`. Each upload in progress is a tab. A tab shows two sections at once:
+
+| Section | What it submits |
+|---|---|
+| Note | The note text as one markdown file. Its typing stream is named in the form's `typing` field |
+| Files | The staged files, shown as preview tiles |
+
+Both sections submit through `nodeService.upload` with a multipart form: `files` (repeated), `labelIds` (a JSON array as text), `authorEntityId` when chosen, and `typing` for a note. The answer's `nodes` are emitted; per-file `errors` keep the tab open with the failures listed. When the answer carries `labeling`, the label-suggestions store starts tracking the new nodes, and `nodeService.requestLabelSuggestions` can ask for suggestions on one node.
+
+Links enter through the note: a pasted URL is caught by the `useLinkCatch` composable and, once confirmed, stays in the note text. Pasted embed markup is reduced to its address with `srcFromEmbedMarkup`.
+
+A note can be handed to the post maker instead of uploaded: the dock creates a draft in the maker store with the note as its content (`addDraft`, `patchDraft`) and opens the maker.
+
+`FileExplorer` sits below the tabs and is shared by all of them.
+
+**`FileExplorer.vue`** takes `refreshKey` (Number; bump it to reload) and emits `open` with the file row. It lists through `nodeService.listUploads` and offers a list and a gallery layout.
+
+## Label maker
+
+**`LabelMakerDock.vue`** has no props. It reads the label maker store (`dashboard/src/stores/labelMaker.js`), whose `selected` label drives the window, and resolves a label's ancestry through `labelService.getChain`.
+
+| Mode | Act | Trail code |
+|---|---|---|
+| `child` | Create a label under the selected one | `LABEL_CREATE` |
+| `sibling` | Create a label beside the selected one | `LABEL_CREATE` |
+| `rename` | `labelService.update` with a new name | |
+| `move` | Move the selected label under another | |
+| `suggest` | `labelService.suggest`: propose a label to the tree's owner | `LABEL_SUGGEST` |
+| `delete` | `labelService.remove` | `LABEL_DELETE` |
+
+Forking a tree the user does not own records `LABEL_FORK`.
+
+## Schema builder
+
+**`SchemaBuilderDock.vue`** has no props. It reads the schema builder store (`dashboard/src/stores/schemaBuilder.js`); each draft is a tab with a `mode`:
+
+| Draft mode | Shows |
+|---|---|
+| `start` | The list of existing schemas (`skeletonService.listTemplates`, with a search), each offering to instantiate it, fork it or extend it, and the entry to a blank schema |
+| `define` | The schema's name and its keys |
+
+Saving a `define` draft makes one of three calls:
+
+| Draft state | Call | Trail code |
+|---|---|---|
+| `templateId` set (extending an owned schema) | `skeletonService.addSlots` | `SLOT_DECLARE` |
+| `forkOf` set | `skeletonService.forkTemplate` | `SKELETON_FORK` |
+| neither | `skeletonService.createTemplate` | `SKELETON_CREATE` |
+
+Instantiating from the start list calls `skeletonService.instantiateById` with no initial values and records `INSTANTIATE`.
+
+## Shared pickers
+
+**`MakerHeader.vue`**
+
+| Prop | Type | Default |
+|---|---|---|
+| `typeId` | Number | 1 |
+| `targetKind` | String | `'node'` |
+| `canonicLabels` | Array | `[]` |
+| `compact`, `dense` | Boolean | false |
+| `initialAuthorId` | Number | null |
+| `initialLabels` | Array | `[]` |
+
+Emits `update:authorEntityId`, `update:labelIds`, `update:userLabels`. It lays out `AuthorPicker`, `LabelPicker` and `LabelBox`.
+
+| Component | Props | Emits | Data source |
+|---|---|---|---|
+| `AuthorPicker` | `modelValue` (Number), `compact` | `update:modelValue`, `options-loaded` | `authService.getAuthorables` |
+| `LabelPicker` | `excludeIds` (Array), `compact` | `picked` | `labelService.listLeaves` |
+| `LabelBox` | `author`, `canonicLabels`, `userLabels`, `targetKind`, `compact` | `remove-label` | props only |
+| `SlotRefPicker` | `lockedKind` (String), `hint` | `pick` | `refService.search` |
+
+`AuthorPicker` is also mounted by the comment maker. `LabelPicker` is also mounted by the skeleton table. `SlotRefPicker` is also mounted by the bug dock, the skeleton instance editor and the organization page.
+
+## Viewer-page editors
+
+**`ElementActions.vue`** is the Edit and Fork button pair on the label, skeleton and node pages.
+
+| Prop | Type | Notes |
+|---|---|---|
+| `targetType` | String | `label`, `node`, `post` or `skeleton` |
+| `sourceId` | Number, required | The element's row id |
+| `sourceOwnerId` | Number | Compared with the acting identity to decide ownership |
+| `sourceContent`, `sourceTitle`, `sourceName` | String | Seed values |
+| `sourceTypeId` | Number | Default 1 |
+| `sourceIsSystemLabel` | Boolean | A system label cannot be renamed |
+| `hideFork` | Boolean | Hide the Fork button |
+
+Emits `created`, `updated`, `forked`. An owner edits in place. A non-owner pressing Edit is offered a fork; a label has no fork path for a non-owner. For a skeleton it reads `skeletonService.walk` to tell a schema from an instance: a schema opens in the schema builder store, and a fork goes through `skeletonService.forkOf`.
+
+**`ElementMaker.vue`** is the modal `ElementActions` opens. Props: `targetType` (as above), `mode` (`make`, `edit` or `fork`) and the same `source*` values. Emits `close`, `created`, `updated`, `forked`.
+
+| Target and mode | What it does |
+|---|---|
+| label, make | `labelService.create` with a name and a parent found through `labelService.search` |
+| label, edit | `labelService.update` |
+| node or post, edit | Loads the element, then works on a draft: the service's `getDraft`, `saveDraft`, `discardDraft` and `promote`. `promote` publishes the draft as the new version and emits `updated` |
+| skeleton, make | Posts a name to `POST /api/skeletons` through the shared client |
+| any, fork | Shows the source read-only and confirms the fork |
+
+The node and post editors carry `data-typing-surface`, `data-typing-field` and, when editing, `data-typing-editing` with the node's ref.
+
+**`ElementTabs.vue`** takes `modelValue` (default `'content'`) and three counts (`versionCount`, `forkCount`, `commentCount`) and emits `update:modelValue`.
+
+## Traps
+
+- The maker store is the source of truth for a post draft. Do not keep draft text in component state: an embedded surface and the dock tab must stay in step, and a closed embed parks its draft as a footer tab.
+- A new post always passes through `AccessTreeDialog` unless the session is a ghost. Calling `postService.create` directly skips the audience review.
+- A comment's route depends on its parent's kind. Use the same three-way choice as the surface, or `submitComment` from `dashboard/src/utils/commentSubmit.js`.
+- `labelIds` in the upload form is text containing a JSON array, not repeated fields.
+- A draft grid creates nothing until every key has a label. Code that reads the post body must expect the grid's placeholder token to be replaced only at mint time.
+- Every text field that should be traced needs `data-typing-surface` and `data-typing-field`; a field that edits an existing node also needs `data-typing-editing`.
