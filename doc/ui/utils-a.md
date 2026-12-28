@@ -111,7 +111,7 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 
 | Export | Returns |
 |---|---|
-| `isPioneerEntity(e)` | True for the origin entity |
+| `isPioneerEntity(e)` | True for the origin entity; never for an alter-ego, whose row may come without its parent |
 | `entityTypeLabel(e)`, `entityGlyph(e)` | The type's word and icon; the pioneer's star wins |
 | `entityDisplayName(e)` | The best display name the shape holds |
 | `entityUsername(e)` | The handle without its sigil, or null |

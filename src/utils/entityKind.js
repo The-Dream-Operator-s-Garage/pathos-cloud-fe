@@ -23,6 +23,9 @@ export function isPioneerEntity (e) {
   if (!e) return false
   if (e.pioneer === true) return true
   if (e.ancestor_id === undefined) return false
+  // an alter-ego always hangs off somebody: a row without its parent is only
+  // a row that does not say
+  if (e.type_id === 4) return false
   return e.ancestor_id === null || e.ancestor_id === e.id
 }
 
