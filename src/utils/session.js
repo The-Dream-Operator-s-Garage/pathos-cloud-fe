@@ -131,3 +131,32 @@ export function markGhostMade () {
   try { localStorage.setItem(GHOST_MADE_KEY, '1') } catch (_) { return false }
   return true
 }
+
+// ── THE VISIT THAT COMES ALONG (2026-12-27, free trial T16, ruling R10).
+// A person who joins with an invite secret, or signs in, from a browser
+// that holds a ghost takes the ghost with them: the API makes it their
+// alter-ego, with everything it made (`POST /api/trial/claim`, and
+// `ghostToken` on `/identity/register`). The proof is the ghost's own live
+// token, so it is read HERE, before the sign-in drops the ghost pair.
+// Carried: a ghost that made something, or one kept with Google. A ghost
+// that made nothing is left to expire.
+export function carriedGhost () {
+  if (!isGhostSession()) return null
+  const user = ghostUser()
+  if (!user || (read(GHOST_MADE_KEY) !== '1' && !user.google)) return null
+  return { token: ghostToken(), name: user.display_name || 'guest', google: !!user.google }
+}
+
+// What the claim answered, kept for the ONE page load after the sign-in
+// (every host reloads on it): the shell says it once (MainLayout).
+const CLAIM_NOTICE_KEY = 'pathos_claim_notice'
+export function noteClaim (notice) {
+  try { sessionStorage.setItem(CLAIM_NOTICE_KEY, JSON.stringify(notice)) } catch (_) { /* refused: nothing is said */ }
+}
+export function takeClaimNotice () {
+  try {
+    const n = parse(sessionStorage.getItem(CLAIM_NOTICE_KEY))
+    sessionStorage.removeItem(CLAIM_NOTICE_KEY)
+    return n
+  } catch (_) { return null }
+}

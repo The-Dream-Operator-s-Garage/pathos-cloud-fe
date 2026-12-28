@@ -56,10 +56,10 @@
         <div class="farewell__words">
           <p class="farewell__lead">Talavero packed what you made.</p>
           <p v-if="kept" class="farewell__note" data-testid="farewell-kept">
-            This visit is kept with Google, so nothing is erased when you leave. The bag is still yours to take.
+            This visit is kept with Google, so nothing is erased when you leave. The bag is still yours to take, and an invite secret makes all of it yours for good.
           </p>
-          <p v-else class="farewell__note">
-            You are visiting as a guest, so your posts and files are erased after the visit. Take the bag with you, or keep the visit with Google.
+          <p v-else class="farewell__note" data-testid="farewell-note">
+            You are visiting as a guest, so your posts and files are erased after the visit. Take the bag with you, keep the visit with Google, or join with an invite secret: your visit comes with you.
           </p>
 
           <div class="farewell__acts">
@@ -79,6 +79,13 @@
             <button v-if="!kept" type="button" class="farewell__act" :aria-expanded="phase === 'google'" data-obs="farewell.google" data-testid="farewell-google" @click="google">
               <span class="farewell__gmark" aria-hidden="true"><q-icon :name="BRANDS.google" size="12px" /></span>
               <span>Keep it with Google</span>
+            </button>
+            <!-- THE INVITE DOOR (free trial T16): joining with an invite
+                 secret, or entering an account, from this visit takes the
+                 visit along as an alter-ego. The act opens the form. -->
+            <button type="button" class="farewell__act" data-obs="farewell.invite" data-testid="farewell-invite" @click="invite">
+              <q-icon name="vpn_key" size="13px" />
+              <span>I've got an invite secret</span>
             </button>
           </div>
 
@@ -103,6 +110,7 @@ import { useAuthStore } from 'src/stores/auth'
 import { obs } from 'src/utils/obsClient'
 import { ghostUser as sessionUser } from 'src/utils/session'
 import { BRANDS } from 'src/utils/brandIcons'
+import { openAuthInSideViewer } from 'src/stores/flyoutViewers'
 import bag from 'src/assets/talavero/talavero-bag.webp'
 
 const size = (bytes) => (bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB')
@@ -147,7 +155,7 @@ export default defineComponent({
       packageService.save(r.blob, r.filename)
       obs.door('package')
       phase.value = 'done'
-      status.value = `Saved ${r.filename} (${size(r.bytes)}). Keep the file: a guest kept with Google, or an invited account, imports it from the identity window to get the posts and windows back.`
+      status.value = `Saved ${r.filename} (${size(r.bytes)}). Keep the file: a guest kept with Google, or an invited account, imports it from the identity window to get the posts and windows back. Joining with an invite secret from this visit needs no bag: the visit comes with you.`
     }
 
     // THE GOOGLE DOOR (free trial T12): the act opens the consent
@@ -158,7 +166,16 @@ export default defineComponent({
       status.value = ''
     }
 
-    return { state: farewell, phase, status, kept, firstAct, close, download, google, bag, BRANDS }
+    // THE INVITE DOOR (free trial T16): the form, where the join half says
+    // the visit comes along. The banner steps aside for it.
+    // The funnel's `door.invite` is recorded by the API when the invite is
+    // redeemed with the visit in hand, not when this act is pressed.
+    const invite = () => {
+      closeFarewell()
+      openAuthInSideViewer({ reason: 'carry' })
+    }
+
+    return { state: farewell, phase, status, kept, firstAct, close, download, google, invite, bag, BRANDS }
   }
 })
 </script>

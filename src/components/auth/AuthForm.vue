@@ -112,6 +112,13 @@
           <div class="auth-half__title nasalization">{{ recovering ? 'recover' : 'enter' }}</div>
         </div>
 
+        <!-- THE VISIT COMES ALONG (free trial T16): a guest that made
+             something is told, before it signs in, that the account takes
+             the visit with it. -->
+        <p v-if="carrying && !recovering" class="auth-carry" data-testid="auth-carry-enter">
+          <q-icon name="card_travel" size="13px" />
+          <span>Your visit comes with you: what you made as {{ carrying.name }} becomes an alter-ego of the account you enter.</span>
+        </p>
         <q-form v-if="!recovering" class="auth-form" @submit.prevent="handleLogin">
           <q-input v-model="loginForm.username" label="Username" outlined dense
             class="auth-field" label-color="orange-10" color="orange-8"
@@ -178,6 +185,10 @@
         <div class="auth-half__head">
           <div class="auth-half__title nasalization">join</div>
         </div>
+        <p v-if="carrying" class="auth-carry" data-testid="auth-carry-join">
+          <q-icon name="card_travel" size="13px" />
+          <span>Your visit comes with you: what you made as {{ carrying.name }} becomes yours, as an alter-ego of your new account.</span>
+        </p>
         <q-form class="auth-form" @submit.prevent="handleRegister">
           <div class="auth-secret">
             <div class="auth-secret__head nasalization">
@@ -212,6 +223,7 @@
 import { defineComponent, ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from 'src/stores/auth'
+import { carriedGhost } from 'src/utils/session'
 import { authService } from 'src/services/auth.service'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import GoogleKeep from 'src/components/trial/GoogleKeep.vue'
@@ -382,10 +394,13 @@ export default defineComponent({
         note: 'Your session here ended. Continue with Google to come back to what you made.'
       },
       // A guest tried to keep its visit with a Google account that already
-      // signs in another identity (409 / 40931). Nothing is merged.
+      // signs in another identity (409 / 40931). Nothing is merged. The
+      // identity may be a root (its sign-in claims this guest, free trial
+      // T16) or another kept guest (its sign-in drops this one): the notice
+      // cannot tell which, so it says both.
       bound: {
         title: 'That Google account already has a pathos identity.',
-        note: 'Continue with Google to sign in to it. What you made as this guest stays with this guest: download your bag first if you want to take it along.'
+        note: 'Continue with Google to sign in to it. An invited account takes this visit along, as an alter-ego. A visit kept with Google does not: download your bag first if you want to take this one along.'
       },
       join: {
         title: 'Join to use this.',
@@ -399,11 +414,16 @@ export default defineComponent({
     const keeping = ref(false)
     const wallNote = computed(() => {
       if (!isGuest.value) return 'With Google, what you make is stored on your own Google Drive, with your permission.'
-      if (guestKept.value) return 'Your visit is kept with Google. It is a copy for now, so the trial limits stay. An invite secret opens a full account.'
-      return 'Keeping the visit with Google puts a copy of what you make on your own Google Drive, with your permission. The trial limits stay for now. An invite secret opens a full account.'
+      if (guestKept.value) return 'Your visit is kept with Google. It is a copy for now, so the trial limits stay. An invite secret opens a full account, and your visit comes with you.'
+      return 'Keeping the visit with Google puts a copy of what you make on your own Google Drive, with your permission. The trial limits stay for now. An invite secret opens a full account, and your visit comes with you.'
     })
     const inviteField = ref(null)
     const focusInvite = () => { inviteField.value?.focus() }
+    // THE VISIT COMES ALONG (free trial T16): the ghost this browser holds,
+    // when it has something to bring (it made something, or is kept with
+    // Google). Read while the form is a guest's; the sign-in itself reads
+    // it again (services/auth.service.js).
+    const carrying = computed(() => (authStore.isGhost ? carriedGhost() : null))
 
     return {
       loading,
@@ -425,6 +445,7 @@ export default defineComponent({
       notice,
       inviteField,
       focusInvite,
+      carrying,
       BRANDS
     }
   }
@@ -535,6 +556,24 @@ export default defineComponent({
   margin-bottom: 14px;
 
   .auth-field--secret :deep(.q-field__control) { background: var(--auth-well); }
+}
+
+// THE VISIT COMES ALONG (free trial T16): one plain line over a half's
+// form, in the well's own ink. Not a banner: the doors are the form.
+.auth-carry {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 7px 9px;
+  border: 1px solid var(--auth-rule-strong);
+  border-radius: var(--auth-r);
+  background: var(--auth-well);
+  color: var(--auth-ink);
+  font-size: 0.78em;
+  line-height: 1.35;
+
+  .q-icon { flex: none; margin-top: 2px; }
 }
 
 .auth-secret__head {

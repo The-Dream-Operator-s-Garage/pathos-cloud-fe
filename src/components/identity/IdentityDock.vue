@@ -118,10 +118,10 @@
           </div>
         </div>
         <p v-if="ghostKept" class="identity-dock__ghost-note" data-testid="identity-ghost-kept">
-          You are visiting as a guest, and this visit is kept with Google: what you make stays, within the trial's limits. Join with an invite secret for a full account.
+          You are visiting as a guest, and this visit is kept with Google: what you make stays, within the trial's limits. Join with an invite secret for a full account: your visit comes with you.
         </p>
         <p v-else class="identity-dock__ghost-note">
-          You are visiting as a guest. What you make here is yours for this visit and is erased after it. Keep the visit with Google, log in, or join with an invite secret.
+          You are visiting as a guest. What you make here is yours for this visit and is erased after it. Keep the visit with Google, or log in or join with an invite secret: your visit comes with you.
         </p>
         <!-- THE TRIAL'S BUDGET (free trial T5): what the visit gives and
              how much of it is used. It is read when the window opens. -->
@@ -695,6 +695,11 @@ export default defineComponent({
     const ghostKept = computed(() => auth.isGhost && !!auth.user?.google)
     const openFarewell = () => offerFarewell('chip')
     const onGhostAuthenticated = () => { window.location.reload() }
+    // The guest's own form sits under `v-if="isGhost"`: a sign-in flips the
+    // store, the form is unmounted before its `authenticated` is heard, and
+    // the shell would go on as it booted (a ghost's). The reload hangs on
+    // the session itself, so it happens whoever took the sign-in.
+    watch(() => auth.isGhost, (now, was) => { if (was && !now) window.location.reload() })
     // STORAGE (S4): the well reads the store's facts; the acts below move
     // them on the server's word.
     const storage = computed(() => identity.storage)

@@ -1692,6 +1692,21 @@ Contract: `docs/concepts/trial.md` § The wall and § The doors a ghost reaches;
 - Ids: `trial.budget`, `trial.budget.refresh`, `trial.ask`, `trial.ask.field|send|clear`, `typing.device`, `typing.device.report`. Test ids: `trial-budget` (with `data-state`), `trial-budget-row` (with `data-counter`, `data-used`, `data-limit`), `trial-budget-caps|walled`, `trial-ask` (with `data-state`), `trial-ask-field|send|clear|line`, `typing-notice-device`, `typing-device`, `typing-device-field|blocks|ask|verdict|counts|error|empty`.
 - Witness: `flow-ghost-doors.mjs` (24 laws). The Talavero seat does not run on a developer's machine, so its answers are simulated at the poll; the ask itself, the budget and the typing report are real.
 
+## The visit comes along (2026-12-27, free trial T16)
+
+Contract: `docs/concepts/trial.md` § The claim; `docs/plans/free-trial.md` § Thread T16 as built.
+
+A guest that joins with an invite secret, or enters an account, takes its visit with it: the API makes the ghost an alter-ego of the account, with everything it made.
+
+- **Which guest is carried** (`utils/session.js` `carriedGhost`): one that made something, or one kept with Google. A guest that made nothing is told nothing and is left to expire.
+- **The form** (`auth/AuthForm.vue`): over each half's form, one line in the well's own ink (`.auth-carry`: `--auth-well`, a 1px `--auth-rule-strong` rim, `--auth-r` corners, the `card_travel` glyph). Join: "Your visit comes with you: what you made as *Ghost a6ab* becomes yours, as an alter-ego of your new account." Enter: the same, "of the account you enter". It is drawn in every host of the form (the page, the side viewer, the guest's identity window).
+- **The sign-in** (`services/auth.service.js` `signedIn`): the join sends the ghost's token with the invite (`ghostToken` on `/identity/register`); the password, recovery and Google sign-ins call `POST /trial/claim` with the new login. Then the ghost's keys are dropped. A new account also takes the visit's open windows and side-viewer history.
+- **After the reload** (`layouts/MainLayout.vue`): one notice, "Your visit came with you. *Ghost a6ab* is now your alter-ego, with everything it made: switch to it from the identity window." A refused claim says "Your visit could not be brought along." and the API's reason. The alter-ego is listed in the identity window like any other.
+- **The farewell** gained a third act, *I've got an invite secret*, which closes the banner and opens the form in the side viewer; its note names the three ways (the bag, Google, an invite). The wall's note and the guest's identity window say the same. The `bound` notice (a Google account that already signs in another identity) says both outcomes, because the form cannot tell them apart: an invited account takes the visit along, a visit kept with Google does not.
+- **The identity window's own form** reloads the shell on a sign-in by watching the session (`auth.isGhost`), because the form is unmounted by the sign-in before its event is heard.
+- Ids: `farewell.invite`. Test ids: `auth-carry-join`, `auth-carry-enter`, `farewell-invite`, `farewell-note`, `claim-notice`, `claim-notice-refused`.
+- Witness: `flow-claim.mjs` (34 laws).
+
 ## Keeping a visit with Google (2026-12-27, free trial T12)
 
 Contract: `docs/concepts/auth.md` § Google for a hosted ghost; `docs/plans/free-trial.md` § Thread T12 as built.

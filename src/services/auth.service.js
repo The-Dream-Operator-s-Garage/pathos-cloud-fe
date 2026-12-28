@@ -1,24 +1,70 @@
 import api from './api'
 import { leaveToAuth } from 'src/utils/leaveToAuth'
-import { clearGhost, storeGhost, ghostUser, sessionToken, isGhostSession } from 'src/utils/session'
+import { clearGhost, storeGhost, ghostUser, sessionToken, isGhostSession, carriedGhost, noteClaim } from 'src/utils/session'
+import { sessionState } from 'src/utils/farewell'
+
+// ── THE VISIT COMES WITH THE PERSON (2026-12-27, free trial T16). A sign-in
+// from a browser that holds a ghost claims it: the ghost becomes the
+// person's alter-ego with everything it made. `carried` is read BEFORE the
+// sign-in (utils/session.js `carriedGhost`); the claim is made with the new
+// login already stored, so the request carries the person's token. Never in
+// the way of the sign-in: a refusal is told once after the reload.
+async function claimCarried (carried, via) {
+  if (!carried) return null
+  try {
+    const { data } = await api.post('/trial/claim', { ghostToken: carried.token, via })
+    return data
+  } catch (e) {
+    return e?.response?.data || { success: false, error: { message: 'Your visit could not be brought along.' } }
+  }
+}
+function sayClaim (carried, claim) {
+  if (!carried || !claim) return
+  noteClaim({
+    ok: !!claim.success,
+    name: claim.alter_ego?.display_name || carried.name,
+    reason: claim.error?.reason || null,
+    message: claim.success ? null : (claim.error?.message || null)
+  })
+}
+// A NEW account has no windows of its own: it opens on the ones the visit
+// left (the same two writes the bag's restore makes). Awaited, capped.
+async function carryWindows (kept) {
+  if (!kept) return
+  const writes = []
+  if (Array.isArray(kept.windows) && kept.windows.length) writes.push(api.put('/nav/windows', { windows: kept.windows }))
+  if (kept.side?.stops?.length) writes.push(api.put('/nav/side-viewer', { stops: kept.side.stops, cursor: kept.side.cursor ?? kept.side.stops.length - 1 }))
+  if (!writes.length) return
+  await Promise.race([Promise.allSettled(writes), new Promise((resolve) => setTimeout(resolve, 3000))])
+}
+// One sign-in's tail, shared by the password, recovery and Google doors.
+async function signedIn (data, carried, via) {
+  localStorage.setItem('pathos_token', data.token)
+  localStorage.setItem('pathos_user', JSON.stringify(data.entity))
+  if (carried && via !== 'register') data.claim = await claimCarried(carried, via)
+  sayClaim(carried, data.claim)
+  clearGhost() // a sign-in takes over from the trial's ghost (utils/session.js)
+}
 
 export const authService = {
   async login (username, password) {
+    const carried = carriedGhost()
     const { data } = await api.post('/identity/login', { username, password })
-    if (data.success) {
-      localStorage.setItem('pathos_token', data.token)
-      localStorage.setItem('pathos_user', JSON.stringify(data.entity))
-      clearGhost() // a sign-in takes over from the trial's ghost (utils/session.js)
-    }
+    if (data.success) await signedIn(data, carried, 'login')
     return data
   },
 
   async register (secret, username, password) {
-    const { data } = await api.post('/identity/register', { secret, username, password })
+    // The invite and the visit go in one call: the API creates the root
+    // under the inviter and the root claims the ghost (`claim` in the answer).
+    const carried = carriedGhost()
+    const kept = carried ? sessionState() : null
+    const body = { secret, username, password }
+    if (carried) body.ghostToken = carried.token
+    const { data } = await api.post('/identity/register', body)
     if (data.success) {
-      localStorage.setItem('pathos_token', data.token)
-      localStorage.setItem('pathos_user', JSON.stringify(data.entity))
-      clearGhost() // a sign-in takes over from the trial's ghost (utils/session.js)
+      await signedIn(data, carried, 'register')
+      if (data.claim?.success) await carryWindows(kept)
     }
     return data
   },
@@ -88,12 +134,9 @@ export const authService = {
 
   // Unauthenticated redeem — a success logs this device in.
   async resetPassword (secret, username, newPassword) {
+    const carried = carriedGhost()
     const { data } = await api.post('/identity/recovery/reset', { secret, username, newPassword })
-    if (data.success) {
-      localStorage.setItem('pathos_token', data.token)
-      localStorage.setItem('pathos_user', JSON.stringify(data.entity))
-      clearGhost() // a sign-in takes over from the trial's ghost (utils/session.js)
-    }
+    if (data.success) await signedIn(data, carried, 'login')
     return data
   },
 
@@ -197,17 +240,14 @@ export const authService = {
   // ghost token in the mint's shape: it is stored as the ghost it is, never
   // as a login.
   async googleLogin (ticket) {
+    const carried = carriedGhost()
     const { data } = await api.post('/auth/google', { ticket })
     if (data.success && data.kind === 'ghost') {
       clearGhost() // the anonymous ghost this browser held gives way
       storeGhost(data)
       return data
     }
-    if (data.success) {
-      localStorage.setItem('pathos_token', data.token)
-      localStorage.setItem('pathos_user', JSON.stringify(data.entity))
-      clearGhost() // a sign-in takes over from the trial's ghost (utils/session.js)
-    }
+    if (data.success) await signedIn(data, carried, 'login')
     return data
   },
 

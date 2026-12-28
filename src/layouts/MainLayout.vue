@@ -415,6 +415,18 @@ export default defineComponent({
       // The push spine (Thread A): open the app's ONE SSE connection —
       // no-op when logged out; the store owns reconnection.
       useEventsStore().connect()
+      // THE VISIT CAME ALONG (free trial T16): a sign-in from a guest
+      // session claimed the ghost (services/auth.service.js) and every host
+      // reloaded. Said once, here, on the page the person lands on.
+      {
+        const { takeClaimNotice } = await import('src/utils/session')
+        const claim = takeClaimNotice()
+        if (claim?.ok) {
+          $q.notify({ type: 'positive', icon: 'card_travel', timeout: 10000, message: `Your visit came with you. ${claim.name || 'Your guest'} is now your alter-ego, with everything it made: switch to it from the identity window.`, attrs: { 'data-testid': 'claim-notice' } })
+        } else if (claim) {
+          $q.notify({ type: 'warning', icon: 'card_travel', timeout: 10000, message: `Your visit could not be brought along. ${claim.message || ''}`.trim(), attrs: { 'data-testid': 'claim-notice-refused' } })
+        }
+      }
       // THE GOOGLE LINK'S RETURN (plan S4, 2026-11-01): the API's callback
       // lands the browser on /#/feed?gticket=<one-shot> — redeem it once
       // for the storage facts, say so, take it out of the address bar and
