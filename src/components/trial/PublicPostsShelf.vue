@@ -247,6 +247,8 @@ export default defineComponent({
   min-height: 28px;
   padding: 3px 8px;
   border-top: 1px solid var(--grey-4);
+
+  > :first-child { flex: none; }
 }
 
 .shelf__words {
