@@ -2966,6 +2966,11 @@ export default defineComponent({
       lensSpec.value.kinds = (lensSpec.value.kinds || []).filter((x) => x !== k)
       afterMutation()
     }
+    const dropSite = (name) => {
+      lensSpec.value.exclude_sites = lensSpec.value.exclude_sites.filter((n) => n !== name)
+      if (!lensSpec.value.exclude_sites.length) delete lensSpec.value.exclude_sites
+      afterMutation()
+    }
     const dropAuthorName = (listKey, mapKey, name) => {
       const a = lensSpec.value.authors
       a[listKey] = (a[listKey] || []).filter((n) => n !== name)
@@ -3021,6 +3026,7 @@ export default defineComponent({
           close: () => dropKind(k)
         })
       }
+      for (const n of s.exclude_sites || []) chips.push({ key: 'xs:' + n, icon: 'link_off', text: 'not ' + n, title: `No posts with links to ${n} — click to remove`, close: () => dropSite(n) })
       if (s.text) chips.push({ key: 'q', icon: 'search', text: '"' + s.text + '"', close: () => dropClause('text') })
       if (s.hash) {
         chips.push({
@@ -3111,6 +3117,7 @@ export default defineComponent({
       if (spec.text) p.q = spec.text
       if (spec.kinds?.length) p.kinds = spec.kinds.join(',')
       if (spec.embed_rule) p.embedRule = spec.embed_rule
+      if (spec.exclude_sites?.length) p.excludeSites = spec.exclude_sites.join(',')
       if (spec.geo?.place) p.place = spec.geo.place
       if (spec.hash) p.hash = spec.hash
       if (spec.title) p.title = spec.title

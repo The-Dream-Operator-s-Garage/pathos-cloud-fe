@@ -4,7 +4,7 @@ export const feedService = {
   // Public global feed — every POST instance platform-wide, newest first.
   // Lens params (the Talavero seat, 2026-08-07) ride the same call:
   // from/to, authors/excludeAuthors, labels=id:w[s], order, q, kinds,
-  // embedRule, place, receipt, request — see specs/api.md.
+  // embedRule, excludeSites, place, receipt, request — see specs/api.md.
   async getPublic (params = {}) {
     const { data } = await api.get('/feed', { params })
     return data
