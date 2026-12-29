@@ -29,9 +29,9 @@
   toggle; it was three constant bands from the 2026-08-06 compression pass —
   handle · split body line · 19px label lane):
 
-    · FULL TALAVERO, the default: the HANDLE, then ONE band — the talk pit
-      (the seat's face and his bubble, carved `--brown-2`) with the talavera
-      TOGGLE at the bubble's right. The lens lives in Talavero's STANDING
+    · FULL TALAVERO, the default: the HANDLE, then ONE band — Talavero's
+      room (his face and the field on one line, the side viewer's search board
+      in the feed's colours) with the talavera TOGGLE at its right. The lens lives in Talavero's STANDING
       TEXT inside the bubble (labels embedded as chips); nothing
       hand-operated shows, and the box is at its shortest.
     · MANUAL: the toggle pulled down adds the WORKBENCH — one `--indigo-8`
@@ -173,109 +173,35 @@
       </div>
 
       <div v-else class="feed-head__body">
-        <!-- FIRST HALF — ONE LINE (user ask): the face, its org badge, the
-             input and its button, all in a row. The seat was a row of its own
-             over a second row holding the input; stacking them was the last
-             thing making this box two lines tall.
-             THE NAME IS GONE (later ask) and the face grew 20 → 24px to carry
-             the seat on its own; the badge stays, because it is the only
-             visible thing left saying WHICH org this seat belongs to, which
-             was the point of putting a seat here. Both wear the same
-             `seatTitle` tooltip, so the name is a hover away.
-
-             THE WIRING LANDED (2026-08-07, the Talavero seat): the seat is a
-             PROP now — Talavero's identity card from `GET /feed/lens-context`
-             — and the field speaks. Typing + Enter (or the filter button)
-             emits `ask(text)`; the stream above owns the chat round-trip and
-             hands back `thinking` (ring on the face), `live` (the session-
-             local liveness dot — lit by any successful lens/♪ round-trip,
-             cleared by a timeout: honest wiring, no fake presence) and
-             `line` (the transient say/♪/failure line that takes the field's
-             place for a few seconds; clicking it opens the chat transcript).
-             A NULL seat is the stub install: field stays disabled, tooltip
-             says why — the surface still states its shape. -->
+        <!-- TALAVERO'S ROOM — the side viewer's search board
+             (`viewer/SideSearchBoard.vue`) in the feed's colours: a cream
+             room, one 24px field in it, and the filter button standing in the
+             room beside the field. The seat is a PROP — Talavero's identity
+             card from `GET /feed/lens-context`. Typing + Enter (or the
+             button) emits `ask(text)`; the stream owns the chat round-trip
+             and hands back `thinking` (the face breathes), `live` (a dot, lit
+             only by a real round-trip) and `line` (the passing reply that
+             takes the field's place). A NULL seat is the stub install: the
+             field stays disabled and its tooltip says why. -->
         <div class="feed-head__half feed-head__half--talk">
-          <!-- THE SEAT COLUMN — pinned to the section's TOP LEFT (2026-08-07,
-               user ask). It was centred in a one-line row; the field is two
-               lines tall now, and a face floating at the vertical middle of a
-               composer reads as an avatar dropped INTO the field rather than
-               as the seat the field belongs to. Face and badge stay side by
-               side rather than stacking: stacked they are 41px, which would
-               make the box taller than the two lines of text need. -->
-          <span class="feed-head__seat-col">
-            <span class="feed-head__seat-face">
-              <span class="feed-head__seat" :class="{ 'is-thinking': thinking }">
-                <EntityAvatar :entity="seatEntity" :size="isMobile ? 20 : 28" :title="seatTitle" />
-                <span v-if="live" class="feed-head__seat-live" aria-hidden="true" />
-              </span>
-              <OrgLogoChip v-if="seatCard.org" :org="seatCard.org" :size="15" :link="false" />
-            </span>
-            <!-- THE HANDLE, UNDER THE FACE (2026-08-08, user ask) — the seat's
-                 way back to its own profile. The face has carried the seat
-                 alone since the name was trimmed out of this line, with the
-                 name only a tooltip away; the handle puts the one piece of it
-                 that is also an ADDRESS back on the surface, and makes the
-                 seat a place you can go rather than only a face that answers.
-                 A `router-link`, not a click handler: it is a destination, so
-                 it should middle-click, copy and open in a tab like one.
-                 `@tala` is the fallback, not the value — the real username is
-                 used the moment the seat has one (locally it is an unrostered
-                 alter-ego, so `username` comes back null and the fallback is
-                 what shows). On a STUB install there is no id to route to, so
-                 the same text renders as a plain span: a legend that reads
-                 like a link and goes nowhere is worse than one that does not
-                 pretend. And it is NOT RENDERED AT ALL on the phone (user
-                 ask): there the seat and its composer share one dense row, and
-                 a caption under a 22px face is a second line the row exists to
-                 avoid. `v-if`, not `display: none` — a hidden element still
-                 holds its line in the column. -->
-            <!-- CURVED since 2026-08-21 (user ask: "curve it on the bottom
-                 left side of his profile pic"): the handle is an SVG
-                 text-on-path now, a 105° arc (r=17 on the 28px face) hugging
-                 the avatar's lower-left corner from ~8 o'clock round to
-                 ~4:30, glyph tops toward the face — a caption wrapped around
-                 the porcelain rather than a line under it. The link box
-                 itself stays IN FLOW under the face (28×9px, the same 9px
-                 line the straight caption held), so the seat column — and
-                 the band whose height it sets — measures exactly as before;
-                 the svg reaches up and around from inside it, and nothing
-                 here clips (the box's own rule: no overflow:hidden).
-                 The curve is drawn by `seatArc`, which is `@tala` when the
-                 real handle outruns the arc — the user named the fallback —
-                 while the tooltip and the route keep carrying the full
-                 seat. -->
-            <router-link
-              v-if="enabled && !isMobile"
-              :to="'/entities/' + seatCard.id"
-              class="feed-head__seat-handle"
-              :title="seatTitle + ' — open the profile'"
-            >
-              <svg class="feed-head__seat-arc" viewBox="0 0 28 40" aria-hidden="false">
-                <path id="fhead-seat-arc-path" d="M -2.58 23.58 A 19.15 19.15 0 0 0 30.58 23.58" fill="none" />
-                <text class="feed-head__seat-arc-text" text-anchor="middle">
-                  <textPath href="#fhead-seat-arc-path" startOffset="50%">{{ seatArc }}</textPath>
-                </text>
-              </svg>
-            </router-link>
-            <span v-else-if="!isMobile" class="feed-head__seat-handle is-stub">
-              <svg class="feed-head__seat-arc" viewBox="0 0 28 40" aria-hidden="false">
-                <path id="fhead-seat-arc-path" d="M -2.58 23.58 A 19.15 19.15 0 0 0 30.58 23.58" fill="none" />
-                <text class="feed-head__seat-arc-text" text-anchor="middle">
-                  <textPath href="#fhead-seat-arc-path" startOffset="50%">{{ seatArc }}</textPath>
-                </text>
-              </svg>
-            </span>
-          </span>
-
-          <!-- THE COMPOSER. The field and its button are ONE object now: the
-               button is placed at the composer's BOTTOM RIGHT (user ask), over
-               the field's own corner, with the field reserving that corner in
-               its padding so text never runs under the glyph — the composer
-               shape every chat surface on this platform uses. It sits outside
-               the `line` / field switch on purpose: the reply line borrows the
-               field's slot for ~6s, and a button that vanished with it would
-               leave the corner empty and move nothing else. -->
           <div class="feed-head__chat">
+            <!-- HIS FACE, IN THE FIELD (assets/talavero/talavero-face.svg):
+                 the crowned head alone, drawn one cell to the pixel for this
+                 line and painted through a mask in the help line's own ink.
+                 It is the way to his profile; on a stub install there is no
+                 id to route to, so it is a plain mark. The tooltip carries
+                 the name and the org. -->
+            <component
+              :is="enabled ? 'router-link' : 'span'"
+              v-bind="enabled ? { to: '/entities/' + seatCard.id, 'aria-label': seatTitle + ' — open the profile' } : { 'aria-hidden': 'true' }"
+              class="feed-head__seat"
+              :class="{ 'is-thinking': thinking, 'is-stub': !enabled }"
+              :title="enabled ? seatTitle + ' — open the profile' : seatTitle"
+            >
+              <span class="feed-head__seat-face" />
+              <span v-if="live" class="feed-head__seat-live" />
+            </component>
+
             <!-- The transient reply line — the field's slot, borrowed.
                  ⚠ A SAY verdict SKIPS this door in full-talavero mode
                  (2026-08-21): it lands straight in the STANDING line below,
@@ -289,7 +215,7 @@
               :class="'is-' + line.kind"
               :title="line.text + ' — open the chat for the transcript'"
               @click="$emit('open-chat')"
-            >{{ line.text }}</button>
+            ><span class="feed-head__chat-line-text">{{ line.text }}</span></button>
             <!-- TALAVERO'S STANDING TEXT (2026-08-21, user ask) — the whole
                  point of full-talavero mode: the labels the seat set are not
                  chips in a lane, they are part of what Talavero is SAYING,
@@ -318,15 +244,10 @@
                 <slot name="labels" />
               </span>
             </div>
-            <!-- A textarea, ONE LINE by default since 2026-08-21 (user ask:
-                 "dense by default, very simple, a single line" — it held two
-                 from 2026-08-07). `rows` is not what sizes it — the height is
-                 stated in the stylesheet so the band's geometry is one number
-                 in one place — but it is still the right value to declare for
-                 anything reading the DOM. ENTER SENDS and SHIFT+ENTER breaks
-                 the line (the text scrolls, exactly as the phone's one-line
-                 field always has): `.exact` is what makes the pair possible,
-                 since a plain `.enter` swallows the modified press too. -->
+            <!-- A textarea on ONE line. ENTER SENDS and SHIFT+ENTER breaks the
+                 line (the text scrolls): `.exact` is what makes the pair
+                 possible, since a plain `.enter` swallows the modified press
+                 too. -->
             <textarea
               v-else
               ref="askInput"
@@ -336,24 +257,26 @@
               data-typing-field="feed-lens"
               rows="1"
               :disabled="!enabled || thinking"
-              :placeholder="thinking ? 'Talavero is thinking…' : 'Filter by…'"
+              :placeholder="thinking ? 'Talavero is thinking…' : 'Ask Talavero to filter…'"
               :title="enabled ? 'Ask for a lens in plain words — Enter sends, Shift+Enter breaks the line' : 'The seat isn\'t seeded here'"
               :aria-label="enabled ? 'Ask Talavero to filter the feed' : 'Filter (the seat isn\'t seeded here)'"
               @keydown.enter.exact.prevent="doAsk"
               @keydown.esc="onChatEsc"
               @blur="onChatBlur"
             />
-            <button data-obs="feed.head.ask"
-              type="button"
-              class="feed-head__chat-send"
-              :disabled="!enabled || thinking"
-              :title="enabled ? 'Ask' : 'The seat isn\'t seeded here'"
-              :aria-label="enabled ? 'Ask Talavero to filter the feed' : 'Filter (the seat isn\'t seeded here)'"
-              @click="doAsk"
-            >
-              <q-icon name="filter_alt" size="15px" />
-            </button>
           </div>
+          <!-- Outside the line / field switch on purpose: the reply line
+               borrows the field's slot, and the button must not go with it. -->
+          <button data-obs="feed.head.ask"
+            type="button"
+            class="feed-head__chat-send"
+            :disabled="!enabled || thinking"
+            :title="enabled ? 'Ask' : 'The seat isn\'t seeded here'"
+            :aria-label="enabled ? 'Ask Talavero to filter the feed' : 'Filter (the seat isn\'t seeded here)'"
+            @click="doAsk"
+          >
+            <q-icon name="filter_alt" size="15px" />
+          </button>
         </div>
 
         <!-- THE MANUAL TOGGLE (2026-08-21, user ask) — the board's ONE mode
@@ -444,18 +367,10 @@
 <script>
 import { defineComponent, ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
-import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
-import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import FriezeBarVertical from 'src/components/layout/FriezeBarVertical.vue'
 import FriezeBarVerticalB from 'src/components/layout/FriezeBarVerticalB.vue'
 import TalaveraToggle from 'src/components/shared/TalaveraToggle.vue'
 import TrialLensAsk from 'src/components/trial/TrialLensAsk.vue'
-
-// The phone breakpoint, stated ONCE and read by both the script and the
-// stylesheet's `@media` block at the foot of this file. Two places that must
-// agree about which layout is running; a literal in each is a bug waiting for
-// the day one of them is edited.
-const MOBILE_Q = '(max-width: 600px)'
 
 // ── Geometry ────────────────────────────────────────────────────────
 // FLARE is how far a corner sweep reaches beyond the box — the fillets' R,
@@ -496,7 +411,7 @@ const SEAT_STUB = { id: null, display_name: 'Talavero', username: null, photo: n
 
 export default defineComponent({
   name: 'FeedHeadBox',
-  components: { EntityAvatar, OrgLogoChip, FriezeBarVertical, FriezeBarVerticalB, TalaveraToggle, TrialLensAsk },
+  components: { FriezeBarVertical, FriezeBarVerticalB, TalaveraToggle, TrialLensAsk },
   props: {
     // Where the box stands, in px from the container's top edge. `null` is
     // "nobody has moved it" — the box resolves that to HOME itself, so the
@@ -716,28 +631,7 @@ export default defineComponent({
       if (c !== y.value) y.value = c
     }
 
-    // ── THE PHONE LAYOUT, IN JS (2026-08-08, user ask) ──────────────────
-    // Two of the mobile board's changes cannot be made in CSS: the seat's
-    // avatar takes its size as a PROP (EntityAvatar writes inline width and
-    // height, which no stylesheet can outrank without `!important`), and the
-    // handle has to leave the DOM rather than be hidden, or it keeps its line
-    // in the column's layout.
-    //
-    // ⚠ `MOBILE_Q` is the same STRING the stylesheet's `@media` uses, on
-    // purpose. Quasar's `$q.screen.lt.sm` was the obvious tool and is off by
-    // one here — it fires under 600px where the block below is `max-width:
-    // 600px`, i.e. 600 inclusive — so at exactly 600px the JS and the CSS
-    // would disagree about which layout is running. One string, one answer.
-    const isMobile = ref(false)
-    let mq = null
-    const syncMq = (e) => { isMobile.value = e.matches }
-
     onMounted(() => {
-      if (typeof window !== 'undefined' && window.matchMedia) {
-        mq = window.matchMedia(MOBILE_Q)
-        isMobile.value = mq.matches
-        mq.addEventListener('change', syncMq)
-      }
       remeasure()
       // the bars' overlaps arrive after this mount (FeedStream measures them) and
       // move with the rail's slide — re-clamp whenever the stream republishes
@@ -750,8 +644,6 @@ export default defineComponent({
     })
 
     onBeforeUnmount(() => {
-      if (mq) mq.removeEventListener('change', syncMq)
-      mq = null
       if (ro) ro.disconnect()
       ro = null
       if (underHost) underHost.removeEventListener('feed-underlap', remeasure)
@@ -824,31 +716,6 @@ export default defineComponent({
       draft.value = ''
     }
 
-    // EntityAvatar takes whatever the caller already resolved, so the face
-    // costs no second request.
-    const seatEntity = computed(() => ({
-      id: seatCard.value.id,
-      display_name: seatCard.value.display_name || 'Talavero',
-      photo: seatCard.value.photo
-    }))
-
-    // `@tala` is the FALLBACK. The seat is an unrostered alter-ego on this
-    // install, so `username` comes back null; anywhere it is seeded with one,
-    // the handle under the face is the real address rather than a guess.
-    const seatHandle = computed(() => '@' + (seatCard.value.username || 'tala'))
-
-    // What the CURVED caption actually draws (2026-08-21, user ask). The arc
-    // hugging the face's lower-left corner is ~31px of path and holds about
-    // six characters of the display font; a handle that outruns it — locally
-    // the seat is the root account `talavero`, nine — falls back to the short
-    // name the user gave the fallback state: `@tala`. Truncation would be the
-    // textPath's own behaviour (glyphs past the path's end are simply not
-    // rendered) and a name cut mid-letter reads as a bug, not a caption. The
-    // tooltip and the profile route keep the full seat either way.
-    const seatArc = computed(() => (
-      seatHandle.value.length <= 6 ? seatHandle.value : '@tala'
-    ))
-
     const seatTitle = computed(() => {
       const name = seatCard.value.display_name || 'Talavero'
       return seatCard.value.org ? `${name} · ${seatCard.value.org.name}` : name
@@ -860,10 +727,6 @@ export default defineComponent({
       boxStyle,
       dragging,
       seatCard,
-      seatHandle,
-      seatArc,
-      isMobile,
-      seatEntity,
       seatTitle,
       enabled,
       draft,
@@ -1139,22 +1002,14 @@ export default defineComponent({
   // It is the platform's SMALL radius, deliberately not the composer's 12px:
   // the bubble is the one object on this surface that is a BUBBLE, and a room
   // curving as hard as the thing standing in it would take that reading away.
-  --fhead-room-r: var(--radius-sm, 7px);
-  // THE TALK ROOM TAKES A LITTLE MORE (2026-08-08, two user asks a few apart)
-  // — `+ 6px`, so 13px against the trays' and the label bar's 7; it spent the
-  // asks between them at `+ 3` / 10px. 13 is also where the CONCENTRIC answer
-  // lives, which is why it settles well: the bubble inside is 12px and the
-  // room holds it off by 2px top and bottom, 3px left and right, so a room
-  // curving at 14/15 would be exactly parallel to it — 13 is a hair inside
-  // that and reads as parallel, where 10 read as the room cutting across the
-  // bubble's own corner. Stated off the same dial
-  // rather than as its own number: the four containers are one decision and
-  // this is a modifier on it, so a change to the board's corner still moves
-  // all four together. The room is the biggest of them by an order of size
-  // and the only one holding an object with a corner of its own — the
-  // composer's 12px bubble — so a 7px room around a 12px bubble read as the
-  // room being the tighter shape, which is backwards.
-  --fhead-talk-r: calc(var(--fhead-room-r) + 6px);
+  //
+  // ⭐ 2026-12-29 — 3px, the side viewer's soft corner (user ask: "adapt the
+  // roundness of the container to match the side viewer style"): the trays,
+  // the field and the stream's label bar all wear it.
+  --fhead-room-r: 3px;
+  // The room's TOP pair: the side viewer's 6px room corner over a 3px foot
+  // (`--ssb-room-r-top` / `-bottom` in SideSearchBoard).
+  --fhead-talk-r: 6px;
   // ── THE ROOM RIM (2026-08-08, user ask: thin `--indigo-7` borders on the
   // brown-1 rounded containers) ─────────────────────────────────────────────
   // One line for all four — the talk room, the lane's two trays and (through
@@ -1945,148 +1800,29 @@ export default defineComponent({
   padding: 4px 6px;
 }
 
-// TOP-ALIGNED (user ask: the face "well aligned to the top left side of the
-// section"). Everything in this half hangs from the top edge — the seat, and
-// the composer that fills the rest of the width.
+// ── TALAVERO'S ROOM (2026-12-29, user ask: "make it look matching in style
+// with the side viewer one … fit it inside a single line bubble") ─────────
+// `viewer/SideSearchBoard.vue`'s board, number for number: a cream room (3px
+// pad, 1px rim in the tone lightened, 6px corners on top and 3px at the foot)
+// round one 24px field, so the room is 32px and the body 38, the side
+// viewer's head. The colours are what that board wears when it shows a post:
+// indigo-6 is the tone, indigo-10 the ink. ⚠ Two files, one look: change a
+// number here and change it there.
 .feed-head__half--talk {
+  --fhead-tone: var(--indigo-6, #3f51b5);
+  --fhead-tone-rim: color-mix(in srgb, var(--fhead-tone) 70%, white);
+  // The field's face as ONE flat colour — the words' thinning stroke is
+  // drawn in it, so the two must be the same value.
+  --fhead-field: color-mix(in srgb, var(--fhead-tone) 12%, var(--brown-1, #efebe9));
+  --fhead-typed: var(--indigo-10, #1a237e);
+  --fhead-word: color-mix(in srgb, var(--fhead-typed) 50%, var(--fhead-tone));
   flex: 1 1 0;
-  align-items: flex-start;
-  // ── THE CHAT SECTION IS PAINTED `--brown-1` (2026-08-08, user ask) ──────
-  // The half states its OWN floor now, the way the lens half beside it has
-  // since it went `--indigo-9` — the body's declaration is no longer the whole
-  // section, it is the base the two rooms are laid on. And the pair it makes
-  // with that neighbour is not a new pairing at all: `--indigo-9` plaque under
-  // a `--brown-1` motif is EXACTLY what the box's two inner frieze posts wear,
-  // and what its lane keys wear, and what the lens buttons three pixels away
-  // are plated and marked in. The body's two rooms now state that same mapping
-  // at ROOM scale — deep plaque one side, warm motif the other — so the box is
-  // built of its own frieze material rather than of two floors picked apart.
-  //
-  // It is a WARM PALE bay, one step ABOVE the plate rather than below it:
-  // measured 1.11:1 on the `--grey-4` body and lane, differing in HUE as much
-  // as in value (R−B 6 against the neutrals' 0). The talk half is the one warm
-  // thing in a box otherwise spent entirely on indigo and greys, which is what
-  // separates it from the lens block beside it now that neither half needs the
-  // wall between them to say where one room ends.
-  //
-  // ⚠ WHAT IT COSTS, measured: the composer and its reply line are floored in
-  // `--grey-3` (#eeeeee) and this room is #efebe9 — 1.02:1, the same lightness
-  // in two hues. The bubble no longer reads as an ISLAND on its floor; it is
-  // stated by its 2px `--indigo-8` rim and by being cool against warm. That is
-  // a real change of language in this half (the lens half is the opposite bet:
-  // pale bars on the deepest floor in the box). If the bubble should stand up
-  // by TONE again, the dial is `.feed-head__chat`'s own floor — go paler than
-  // the room, not darker, since this room is already above the plate.
-  //  · the seat's LIVENESS DOT, ringed in `--fhead-face`, is a faint 1.11:1
-  //    halo here — better than the nothing it drew on the body's own tone.
-  //
-  // ⚠ STATED, not `var(--fhead-face)`, for the reason the body states its own:
-  // the face LIFTS to `--grey-3` while the box is held, and a room that
-  // followed it would go neutral for the length of every drag — the one thing
-  // this floor is here to not be.
-  // ── THE ROOM IS A CARVED PIT SINCE 2026-08-21 (user ask: the label
-  // maker's "ahuevada" texture, brought to Talavero's bubble, profile photo
-  // included, "con color brown-2 y sombras un poco más oscuras") ──────────
-  // The recipe is `LabelSquares.vue`'s `.label-square__pit` — the label
-  // maker's descendance well, the one concave surface on the platform: a
-  // darkened floor under an `inset` top shade with a white lip at the foot,
-  // which is what makes a box read as dug INTO the plate instead of lying on
-  // it. Three changes tune it to this board:
-  //  · the floor is `--brown-2` OUTRIGHT (the pit darkens by rgba over its
-  //    parent; this room has the body's `--indigo-9` behind it, so the tone
-  //    is stated instead) — one warm step below the `--brown-1` the room
-  //    wore, the board posts' own motif tone;
-  //  · the shadows run DARKER than the maker's (0.30 against its 0.14 base
-  //    — "un poco más oscuras"), because this pit is one step deeper in
-  //    tone and a shade calibrated for near-white would vanish on it;
-  //  · the white lip drops to 0.4 for the same reason.
-  // The whole room is the egg: the seat's porcelain face AND the bubble
-  // stand INSIDE the carve, which is the ask's "toda la burbuja … incluida
-  // su foto de perfil".
-  // ── `--brown-1` SINCE 2026-08-22 (user ask: "para la sección con fondo
-  // brown-2, píntala brown-1") ────────────────────────────────────────────
-  // Back to the tone it wore before the carve arrived — the pit was given
-  // `--brown-2` on 2026-08-21 only so its shadows had a deeper floor to bite
-  // into. ⚠ THE BUBBLE INSIDE IT IS NOW THE SAME TONE (the same ask paints
-  // both `--brown-1`), so floor and object no longer separate by tone AT
-  // ALL — 1:1, not the 1.02:1 the note above measured. That is deliberate
-  // and it moves the whole job onto two devices: the bubble's `--indigo-5`
-  // rim, and its OWN carve, which runs opposite to this one (the room is a
-  // pit, the bubble is a pit inside the pit — two concavities at different
-  // depths). If the pair ever stops reading, the dial is the bubble's face,
-  // and the direction is PALER than this floor, never darker: the room is
-  // already the light thing in an `--indigo-9` body.
-  //
-  // ⚠ `--light-cream` SINCE 2026-08-24 (user ask: "please paint talavero's chat
-  // section light-cream"). Every argument above holds unchanged — still the one
-  // WARM room in a box spent on indigo and greys, still one step ABOVE the
-  // plate rather than below it — and the tone only moves along the axis it was
-  // already on: #efebe9 (236, R−B 6) → #FCF3E0 (242, R−B 28), paler and four
-  // times as warm in one edit. ⚠ AND IT PAYS OFF THE COST RECORDED ABOVE: the
-  // composer's `--grey-3` floor (238) sat at 1.02:1 on brown-1 — the same
-  // lightness in two hues, which is why the bubble had to be stated by its rim
-  // alone. Against cream it is a real step DOWN and cool against warm, so the
-  // composer reads as sunk into the room for the first time.
-  background: var(--light-cream, #FCF3E0);
-  // ── THE CARVE IS GONE, AND THE RIM IS BACK (2026-08-22, user ask: "remueve
-  // el efecto ahuevado de la seccion del chat de talavero, pero conserva el
-  // efecto ahuevado de la burbuja del chat. también ponle bordes indigo-5 a
-  // la seccion del chat") ────────────────────────────────────────────────────
-  // The room held the pit for one day (2026-08-21) and gives it back. What
-  // the ask settles is which of the two nested boxes gets to be concave, and
-  // the answer is the SMALL one: two carves inside each other read as one
-  // soft trough, and the bubble's — the object you actually type into — was
-  // the one losing. So the room becomes a PANEL again and the bubble is the
-  // only concave surface on the board.
-  //
-  // Which brings its outline back with it, and this is the 08-21 note below
-  // reversing: "a pit is stated by its SHADOW — depth is the edge — and an
-  // outline around a carve reads as a panel pretending to be a hole." Take
-  // the carve away and that sentence argues the other way — with no shadow
-  // to state it, a panel needs its line. `--indigo-5` is the ask's, and it
-  // pairs the room with the bubble inside it (`--fhead-chat-rim`, the same
-  // tone since the same day's earlier ask), so the two boxes are ONE line
-  // system at two sizes. ⚠ That pairing is now a real dependency: move one
-  // and the other looks like a mistake.
-  border: 1px solid var(--indigo-4, #7986cb);
-  // ROUNDED, all four corners (2026-08-08, second attempt — see
-  // `--fhead-room-r`). The room is a warm panel in the body's `--indigo-9`
-  // field — a PIT in it, since the carve — and the curve is what makes the
-  // carve read as a basin rather than a trench.
-  // A LITTLE MORE than its siblings (13px vs 7px): see `--fhead-talk-r` for
-  // why the biggest container takes the bigger corner.
-  border-radius: var(--fhead-talk-r);
-  // (HISTORY: the room wore the four containers' 1px `--indigo-7` outline from
-  // 2026-08-08, lost it on 2026-08-21 when it became a pit, and has an
-  // `--indigo-5` one again since 2026-08-22 — see the border above. The
-  // reasoning that took it away is kept there because it is what predicts
-  // when it must come back.)
-  // ── UNIFORM 3px SINCE 2026-08-22 (user ask: "comprímela alrededor de la
-  // foto de perfil de talavero y de la burbuja del chat de manera que el
-  // padding interno alrededor de la foto y la burbuja sea muy reducido y
-  // uniforme") ────────────────────────────────────────────────────────────
-  // ONE number on all four sides, from `4px 5px`. The room is a gasket
-  // around its two objects now, not a panel they sit in.
-  // ⚠ UNIFORM PADDING IS ONLY HALF OF "UNIFORM" — the other half is that the
-  // two objects be the SAME HEIGHT, or the shorter one gets padding on top
-  // and slack underneath. That is why the same ask sets `--fhead-chat-h` to
-  // the face's 28px and why the seat column had to give up the 11px its
-  // handle was adding: 3 + 28 + 3 = a 34px room with a 3px reveal on every
-  // side of both objects. Change any one of those three numbers and the
-  // other two are wrong.
-  // (It was 4px/5px from the carve, 2px/3px before it. The old reason for
-  // the extra top px still holds and is now paid by the 3: the inset shade
-  // needs a little floor to fall on above the bubble, or the concavity is
-  // invisible — the top 2-3px of the pit ARE the texture.)
+  align-items: stretch;
+  gap: 0;
   padding: 3px;
-  // TIGHTER THAN ITS SIBLING (2026-08-08, user ask: less space between the
-  // face and the bubble) — 2px against `.feed-head__half`'s 5. The gap was
-  // set when the seat was a 36px face with a name beside it and the row
-  // needed air to read as three things; it is a 28px face and a handle now,
-  // one object, and the composer is the only thing it stands next to. The
-  // room's own side padding is what keeps the pair off the walls, so
-  // this number only has to say how close the seat and the field are.
-  gap: 2px;
+  background: var(--light-cream, #FCF3E0);
+  border: 1px solid var(--fhead-tone-rim);
+  border-radius: var(--fhead-talk-r) var(--fhead-talk-r) var(--fhead-room-r) var(--fhead-room-r);
 }
 
 // ── THE MANUAL TOGGLE'S BERTH (2026-08-21, user ask) ────────────────────
@@ -2104,6 +1840,8 @@ export default defineComponent({
   flex: 0 0 auto;
   align-self: stretch;
   margin-left: var(--fhead-gutter);
+  // The caption fits the one-line room: its tracking gives, not the room.
+  :deep(.tala-toggle__word) { letter-spacing: 0.04em; }
 }
 
 // ── THE MANUAL BAND (2026-08-21, user ask) — the workbench ──────────────
@@ -2157,576 +1895,131 @@ export default defineComponent({
   align-items: stretch;
 }
 
-// ── THE SEAT ────────────────────────────────────────────────────────
-// Down to a FACE AND A BADGE (user ask), both fixed-width, both carrying the
-// same tooltip. `.feed-head__seat-name` is gone with the last two passes'
-// worth of text — the role sub-line went to the compression, the name to
-// this — which is the whole reason the input can now be the line: everything
-// left of it is a known width, so `1 1 auto` on the field means it takes all
-// the space the half has and no arithmetic states how much that is.
-//
-// The wrap exists for the two live signals (2026-08-07): the THINKING RING —
-// a conic sweep spinning just outside the face while an ask is out — and the
-// LIVENESS DOT, a small green mark lit only after a real round-trip this
-// session (cleared by a timeout; presence is never claimed, only witnessed).
-// THE COLUMN THE SEAT STANDS IN (2026-08-07) — face and badge in a row, both
-// hanging from the section's top edge. It is `align-items: flex-start` twice
-// over: the half pins this column to its top, and this rule pins the 15px
-// badge to the 24px face's top rather than letting it centre against it, so
-// the two read as one mark starting at the same line.
-// A COLUMN since 2026-08-08 (user ask): the face row over the handle. It was
-// the face row itself — hence the extra element below, which is the row the
-// badge still stands in.
-// LEFT-ANCHORED since 2026-08-21 (it was centred while the handle was a
-// straight caption — "a handle ragged-left under a round face reads as a
-// caption that slipped"): the handle is a curve wrapped AROUND the face now,
-// and its geometry is stated in the avatar's own coordinates, so the two must
-// share a left edge no matter whether the org badge widens the face row.
-// Centring would shift the avatar against the arc by half the badge every
-// time the org chip mounts.
-.feed-head__seat-col {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  // ── NO GAP, AND A POSITIONING CONTEXT, SINCE 2026-08-22 ──────────────────
-  // The column IS the face now: its only in-flow child is
-  // `.feed-head__seat-face`, because the handle below went absolute in the
-  // compressed-room pass (see its rule). The 2px gap went with it — it
-  // separated the face from a handle that no longer takes flow space, and
-  // left on its own it would have made the column 30px against a 28px face,
-  // which is exactly the kind of stray pixel the room's uniform padding
-  // renders visible.
-  gap: 0;
-}
-
-.feed-head__seat-face {
-  display: flex;
-  align-items: flex-start;
-  gap: 5px;
-}
-
-// THE HANDLE — CURVED round the face's lower-left corner since 2026-08-21
-// (user ask); it was a straight one-line caption under the face from
-// 2026-08-08. The ink is unchanged: `--indigo-8`, the deepest mark in the
-// body and the tone the box's own header band is plated in — still the only
-// WRITING in the section that is not inside a control.
-//
-// THE GEOMETRY, all in the avatar's 28px coordinates (the col is
-// left-anchored exactly so these numbers hold):
-//  · the link box stays IN FLOW, 28×9px under the face — the same 9px line
-//    the straight caption occupied, so the seat column's height (which sets
-//    the whole band's) does not move.
-//  · the svg is absolute against it, spanning x −4…30, y 0…34 of the avatar
-//    frame (`top: -30px` = 28px of face + the col's 2px gap), and nothing
-//    on the way up clips it — the box carries no overflow:hidden by its own
-//    rule.
-//  · the path is a 105° arc of r=18 about the face's centre (14,14), from
-//    ~8 o'clock through 6 to ~4:30 — sweep-flag 0, which is what stands the
-//    glyphs upright with their tops toward the face. It was r=17 for the
-//    first render and the glyph tops grazed the face's rounded corner (a 40%
-//    corner bulges to ~r15.5 on the diagonal); one pixel out is the air. The
-//    leftmost ink lands ~3px left of the avatar — the last pixel of the talk
-//    room's own padding, inside its rim; the ellipsis the straight caption
-//    needed is retired — `seatArc` shortens the TEXT instead, because a
-//    textPath drops glyphs past the path's end mid-letter.
-// ── IN FLOW, AND IT NOW RESERVES THE CAPTION'S WHOLE INK (2026-08-22) ─────
-// 24×11, from 28×9, and the 11 is not a guess: the scaled arc's ink measures
-// ~10.7px and ALL of it now falls below the face. That is the ask —
-// "do not make tala's name overlay on his face! make sure it fits below the
-// profile pic" — and it is a real change of arrangement, not a nudge.
-//
-// The arc was drawn to hug the face's lower-left curve from OUTSIDE, which
-// means it always crossed the face's own box: ink ran +21.7…+34.2 of a 28px
-// face, so 6.3px of the caption sat ON the porcelain and 6.15px below it. The
-// column got away with 39px for 40.4px of content because of that overlap.
-// Take the overlap away and the column wants 28 + 12.4 = 40.4px — TALLER than
-// the 39 it replaced, which would have undone the room's compression
-// entirely. So the face pays for it: 28 → 24 (the ask's "you can reduce the
-// pic's size a little"), the svg scales with it, and the column lands at
-// 24 + 11 = 35px against the 47px the room started the day at.
-//
-// ⚠ THREE NUMBERS MOVE TOGETHER, in two files' worth of places: the avatar's
-// `:size` prop in the template, this box, and the svg's scale below. The
-// column's height is their sum and the BUBBLE is dialled to that sum
-// (`--fhead-chat-h`), because the room's uniform padding only looks uniform
-// if its two objects are the same height.
-// (It spent one pass ABSOLUTE, overlapping the face on purpose to keep the
-// column at 28. That is the arrangement this ask rejected by name.)
-.feed-head__seat-handle {
-  position: relative;
-  display: block;
-  width: 28px;
-  // 6px, from 11 — the concentric arc is much shallower than the tilted one
-  // it replaced: its baseline bottoms out at y=32.45 of the face's frame and
-  // the descender reaches ~35.2, i.e. 7.2px below a 28px face. Touching the
-  // rim COST nothing and SAVED three pixels, which the column and the bubble
-  // both give back.
-  height: 8px;
-  text-decoration: none;
-  cursor: pointer;
-  // The stub install's legend: same mark, no destination, and saying so.
-  &.is-stub { opacity: 0.5; cursor: default; }
-}
-
-.feed-head__seat-arc {
-  position: absolute;
-  // ── SCALED WITH THE FACE, AND MOVED FULLY BELOW IT (2026-08-22, user ask:
-  // "make sure it fits below the profile pic") ────────────────────────────
-  // The svg carries `viewBox="0 0 28 40"` — 1:1 with CSS px since 2026-08-22,
-  // origin on the FACE's own top-left — so every number in this rule and in
-  // the path is in the face's own coordinates and can be re-derived by hand.
-  //
-  // The offset is derived, not tuned. In the scaled svg the ink runs
-  // +18.6…+29.3 from the svg's top, the handle's box begins at the face's
-  // bottom edge (the column's gap is 0), and the caption must START there:
-  //     top = face_bottom − ink_top_in_svg = 0 − 18.6  → −18.6px
-  // measured from the handle's own top, which IS the face's bottom. Ink then
-  // runs 0…10.7 below the face, inside the handle's 11px box.
-  // ⚠ Re-derive all three if the face's size moves again. The failure mode is
-  // silent and it is the one this ask named: the caption creeps back up onto
-  // the porcelain, where it reads as a smudge rather than as a handle.
-  // ── REBUILT 2026-08-22 AS A TRUE CONCENTRIC ARC (user ask: "quiero que el
-  // texto de @tala esté literalmente pegado al borde de la foto de perfil.
-  // tocándolo, sin espacio en medio de los dos") ────────────────────────────
-  // Three passes of nudging an offset could not do this, and the reason is
-  // worth keeping: the caption's topmost ink is at the string's ENDS, while
-  // the eye reads the MIDDLE — and the middle of a bowed arc falls away from
-  // the face. Any offset that touched at the ends left a gap at the centre;
-  // any offset that touched at the centre printed the ends on the porcelain.
-  // Flattening the arc (r18 → r34 → r48) only traded one for the other more
-  // slowly. There is no offset that solves it, because the two curves were
-  // not the same curve.
-  //
-  // So the baseline is now CONCENTRIC WITH THE FACE, which makes "touching"
-  // STRUCTURAL rather than tuned — every glyph is equidistant from the rim by
-  // construction, so the string touches everywhere or nowhere:
-  //     the face      a circle, centre (14,14), r = 14
-  //     the baseline  an arc on the SAME centre, r = 19.15
-  //     19.15 − 14  = 5.15 = the MEASURED ascender at 6.2px, so the GLYPH
-  //                   TOPS land exactly on the rim
-  // ⚠ 5.15, not the 4.45 that "0.72em cap height" predicts: the ink measured
-  // 0.7px taller than the rule of thumb in this face, and at r=18.45 the
-  // glyphs bit that far INTO the porcelain. Measure, do not assume — the
-  // whole point of a concentric arc is that this one number decides whether
-  // the string touches or overlaps, along its entire length at once.
-  // The path runs 150°→30° (sweep 0, so "up" points at the centre and the
-  // text reads upright, as it always has); the string, centred at
-  // `startOffset: 50%`, occupies the middle of it.
-  // ⚠ If the avatar's `:size` moves, THREE numbers move with it: the centre,
-  // r=14, and the baseline radius (= 14 + cap height).
-  left: 0;
-  top: -28px;
-  width: 28px;
-  height: 40px;
-  overflow: visible;
-  // The face and its two live signals stay the pointer's business; the arc is
-  // a caption. The LINK's own 28×9 flow box is the click target, exactly the
-  // strip the straight caption offered.
-  pointer-events: none;
-}
-
-.feed-head__seat-arc-text {
-  font-family: var(--font-display);
-  // 6.2px, 1:1 with CSS px since the viewBox went 1:1 (it was 7.5 user units
-  // in a box scaled 28/34 — 6.18px rendered, the same mark stated honestly).
-  // ⚠ The arc's radius is DERIVED from this: cap height ≈ 0.72em = 4.45px,
-  // and the baseline sits exactly that far outside the face's rim.
-  font-size: 6.2px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  fill: var(--indigo-7, #3949ab);
-}
-
-// The hover answer the underline used to give — an underline on a curve is
-// not a thing CSS draws, so the ink LIFTS instead, three steps, the same
-// direction every lit mark on this surface moves.
-.feed-head__seat-handle:hover .feed-head__seat-arc-text {
-  fill: var(--indigo-4, #7986cb);
-}
-
-// ROUNDER, HERE ONLY (2026-08-08, user ask). `EntityAvatar` draws every face
-// on the platform as a 26% rounded square — the tile the profile-photo pass
-// settled on — and that number is the component's, so this board overrides it
-// through `:deep()` rather than moving it: the seat is one face in one box,
-// and the feed's cards, the chips and every other avatar have no part in this
-// ask. 40% is most of the way to a circle without being one; a true 50% would
-// make the seat the only round thing in a box built entirely of rounded
-// rectangles, and it would fight the `is-thinking` ring, which IS a circle.
-// ⚠ The ring and the liveness dot below are positioned against this element,
-// not the image, so they need no adjustment — the wrap's own 50% is what the
-// ring already follows.
-.feed-head__seat :deep(.entity-avatar) {
-  border-radius: 40%;
-}
-
+// ── THE SEAT — HIS FACE ON THE LINE ─────────────────────────────────────
+// talavero-face.svg is 19 × 18 at one cell to the pixel, in the field's 22px
+// inside: 2px above and below, so every line lands on a whole pixel. It is a
+// MASK: `background-color` is the ink, and the field shows through his face.
+// Pinned to the first line — when the standing text grows, he stays put.
 .feed-head__seat {
   position: relative;
   flex: 0 0 auto;
-  display: flex;
-  border-radius: 50%;
+  align-self: flex-start;
+  display: block;
+  height: 22px;
+  padding: 2px 4px;
+  color: var(--fhead-word);
+  &:hover, &:focus-visible { color: var(--fhead-typed); }
+  &.is-stub { opacity: 0.5; }
+  // Thinking: he breathes, as he does in the side viewer.
+  &.is-thinking .feed-head__seat-face { animation: fhead-think 0.9s ease-in-out infinite alternate; }
+}
 
-  &.is-thinking::after {
-    content: '';
-    position: absolute;
-    inset: -3px;
-    border-radius: 50%;
-    background: conic-gradient(var(--fhead-ink) 0 70deg, transparent 70deg 360deg);
-    // Only the ring's rim survives — the mask carves the middle out.
-    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
-    mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
-    animation: fhead-think 0.9s linear infinite;
-    pointer-events: none;
-  }
+.feed-head__seat-face {
+  display: block;
+  width: 19px;
+  height: 18px;
+  background-color: currentColor;
+  mask: url('../../assets/talavero/talavero-face.svg') center / 19px 18px no-repeat;
+  -webkit-mask: url('../../assets/talavero/talavero-face.svg') center / 19px 18px no-repeat;
 }
 
 @keyframes fhead-think {
-  to { transform: rotate(360deg); }
+  from { opacity: 1; }
+  to { opacity: 0.35; }
 }
 
+// The liveness dot: lit only after a real round-trip, at his chin's corner.
 .feed-head__seat-live {
   position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 7px;
-  height: 7px;
+  right: 2px;
+  bottom: 2px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: var(--positive, #21ba45);
-  border: 1px solid var(--fhead-face);
+  box-shadow: 0 0 0 1px var(--fhead-field);
   pointer-events: none;
-  // Above the curved handle (2026-08-21): the arc's tail ends near this
-  // corner, and a liveness signal is never the thing a caption may cover.
-  // The handle is a positioned LATER sibling of this dot's own wrap, so DOM
-  // order would paint it on top without this.
-  z-index: 1;
 }
 
-// ── THE COMPOSER ────────────────────────────────────────────────────
-// The field, the reply line that borrows its slot, and the send button, as ONE
-// object (2026-08-07, user ask). It is the positioning context the button is
-// placed in — the button is absolute at the BOTTOM RIGHT, over the field's own
-// corner, and the field reserves that corner in its right padding so a typed
-// line never runs under the glyph. The height is stated ONCE here and the two
-// faces below both read it, which is what stops the band from jumping by a
-// pixel when the reply line takes the field's place.
-//
-// `--fhead-send` is the button's box, and the field's padding is derived from
-// it — one dial, two rules, no arithmetic restated in either.
+// ── THE FIELD ───────────────────────────────────────────────────────────
+// ONE bubble holds the face and whichever of its three texts is standing (the
+// textarea, the passing reply, Talavero's standing line). The rim, the floor
+// and the carve are the bubble's, so a swap of text changes nothing round it.
+// 24px at rest; it grows with the standing line up to `--fhead-chat-max`,
+// past which that line scrolls inside.
 .feed-head__chat {
-  // ── ONE LINE SINCE 2026-08-21 (user ask: "dense by default, very simple,
-  // a single line") ────────────────────────────────────────────────────────
-  // The desktop bubble joins the phone's arithmetic: one line of this field
-  // is **12.096px** (font 8.96px, leading 1.35), the padding adds 3 + 3, the
-  // 1.5px rim adds 3 — 21.1 → **22**, with 0.9 of slack. Shift+Enter still
-  // breaks a line; the text scrolls inside, as the phone's field always has.
-  //
-  // It was 34 (two lines) from 2026-08-08, and 36 before the rim thinned —
-  // the old two-line arithmetic is in git if the bubble ever holds two
-  // again: lines × 12.096 + 6 + the rim, always measured INSIDE the border.
-  //
-  // ⚠ It is a `min-height`, and since the same ask the bubble NO LONGER
-  // STRETCHES to the band (the `align-self: stretch` era is over): this is
-  // the RESTING height, and the bubble GROWS from it when Talavero's
-  // standing text needs more — capped by `--fhead-chat-max`, past which the
-  // standing line scrolls inside (user ask: "when it is too much … a
-  // navigable inner scroll section"). The BAND's height is the seat column's
-  // 39px until the bubble outgrows it; the box's ResizeObserver carries
-  // either case up to the well.
-  // ── 28px SINCE 2026-08-22 — THE SEAT FACE'S OWN HEIGHT (user ask: "adapta
-  // la altura de la burbuja del chat para que la burbuja sea del mismo
-  // tamaño que la foto de perfil de talavero … asegúrate de que dos líneas
-  // de texto sean mostrables dentro de la burbuja por defecto") ────────────
-  // The bubble stops being sized by its text and starts being sized by the
-  // OBJECT BESIDE IT — and "the object" is the whole SEAT COLUMN, not the
-  // face alone: 35 = the 24px avatar + the 11px box holding its `@tala`
-  // caption. It is what makes the room's uniform 3px padding actually look
-  // uniform — two equal blocks in a gasket, rather than a tall seat beside a
-  // short pill.
-  // ⚠ It began this day as the FACE's height (28) and moved when the caption
-  // was told to stop overlapping the porcelain and stand below it; the
-  // column grew a caption box, the face shrank to pay for it, and this
-  // followed the sum. Anything that changes the avatar's `:size` prop or the
-  // handle's height changes this number too — there is no CSS link between
-  // them, because the avatar is sized by a JS prop.
-  //
-  // ⚠ THE THREE NUMBERS BELOW ARE ONE SUM WITH THIS ONE. Touch the rim
-  // width, the leading or either padding and re-run it, or the second line
-  // stops fitting and the bubble silently scrolls instead — the one failure
-  // this ask was raised to prevent, and it is invisible until someone types.
-  //
-  // It was 22 (one line) on 2026-08-21 and 34 (two lines, roomy) from
-  // 2026-08-08, so 35 is very nearly the 08-08 box — but it is NOT a return
-  // to it. 34 was "whatever two lines need"; 35 is "whatever the seat column
-  // is", and the two agreeing to within a pixel is a coincidence worth
-  // naming so nobody re-derives this number from the text again.
-  --fhead-chat-h: 36px;
-  // ── THE REST OF THAT SUM, published for the same reason the face and the
-  // rim are: the bubble has THREE faces (the field, the transient say-line,
-  // Talavero's standing text) and they must not disagree about how much text
-  // fits. Stating the budget here makes it checkable in one place instead of
-  // in three rules that happen to have matching numbers.
-  //     3 (rim) + 3.5 (top) + 2 (foot) + 2 × 8.96 × 1.35 = 32.7 ≤ 35
-  // — 2.3px of slack, which is the difference between this arrangement and
-  // the 28px one it replaced. THAT one had 0.14px of slack and only reached
-  // two lines by cutting the leading to 1.22; at 35 the type goes back to its
-  // own 1.35 and the second line fits with room to spare. Height bought the
-  // typography back.
-  //
-  // ⚠ THE TOP AND FOOT ARE DELIBERATELY UNEQUAL (user ask: "please add a
-  // little padding at the top of the contained text inside the chat bubble").
-  // 3.5 over 2, and the asymmetry is not only the ask — it is what the carve
-  // needs: the inset shade falls from the TOP edge, so a first line set 2px
-  // under it reads as text in shadow. The extra 1.5px is the line clearing
-  // the groove. Same argument the room makes for its own top padding.
-  //
-  // ⚠ The LEADING is read by the two 0.64em faces only. The standing text
-  // keeps its own 1.5 — it carries inline chips and they need the leading to
-  // stand in — and it is also the face allowed to GROW (to
-  // `--fhead-chat-max`), so it is not on this budget at all.
-  --fhead-chat-pad-t: 3.5px;
-  --fhead-chat-pad-b: 2px;
-  --fhead-chat-lead: 1.35;
-  // The growth cap — a little over three chip rows of standing lens. Past
-  // it the bubble stops paying height and starts scrolling: the board must
-  // never let a talkative lens push the stream off the screen.
+  --fhead-chat-h: 22px; // inside the 1px rim
   --fhead-chat-max: 64px;
-  // 19px SINCE 2026-08-08 (user ask: a little tinier), from 22, with the glyph
-  // 17px → 15px in the template. It is the bubble's own corner furniture and
-  // it had grown into the object it sits in: at 22 in a 34px box the button
-  // was two thirds of the field's height, which reads as a button with a field
-  // beside it. ⚠ The field's right padding is derived from this dial, so the
-  // text's stopping point follows for free — that is the whole reason the
-  // number lives here and not in two places.
-  --fhead-send: 19px;
-  // ITS OWN LINE (user ask: "add to it thicker indigo-8 borders"), moved to
-  // `--indigo-7` in a later one. It tracks `--lens-rim` in FeedStream — the
-  // two lens bars and this field are the body's three control blocks and have
-  // been asked for as a set every time, so the two dials are ONE decision in
-  // two files. ⚠ Change either and change the other, or the composer and the
-  // bars beside it stop being the same kind of object.
-  //
-  // The level walked -8 → -7 → -6 → -9 → -6 → **`--indigo-5`** across six
-  // asks: it tracked `--fhead-rule` up to -9 with the board's inner-borders
-  // pass and came back down over the two asks that gave the bubble a FACE of
-  // its own (below), settling one step lighter than the pure hue.
-  //
-  // ⚠ SO THE THREE DIALS ARE APART, AND ON PURPOSE — `--fhead-rule` (the five
-  // walls) and `--lens-rim` (the two lens bars) hold `--indigo-9`; this one is
-  // four steps lighter. The bubble is the box's PALE object: an `--indigo-1`
-  // face with an edge just dark enough to close it (4.1:1 measured, against
-  // 5.7:1 at -6 and a line that read as a second box inside the room at -9).
-  // Check this dial and `--lens-rim` together anyway — they have been asked
-  // for as a set more often than not.
-  //
-  // It is also the tone the feed CONTAINER's frieze-bar lips wear, the inward
-  // edge the reader's side faces — worth knowing but not a pairing: nothing
-  // was moved to match, and the two answer different questions.
-  //
-  // ── `--indigo-7` SINCE 2026-08-21 (user ask: "usa indigo para el borde de
-  // la burbuja", with the pit pass) ────────────────────────────────────────
-  // Two steps back down the walk, and the room change is why it lands: -5
-  // was tuned against a `--brown-1` floor at the bubble's own lightness,
-  // where a darker line read as a second box. The room is a `--brown-2`
-  // CARVED PIT now — one step deeper and shaded — and on it the -5 rim went
-  // faint. -7 is the box's frame ink (`--fhead-rim`, the room rims the other
-  // containers still wear), so the bubble's edge is a clearly-indigo line in
-  // the family the board already draws — the porcelain object in the pit,
-  // outlined in the frame's own hand.
-  //
-  // ── AND BACK TO `--indigo-5` ON 2026-08-22 (user ask: "pinta sus bordes
-  // indigo-5") ─────────────────────────────────────────────────────────────
-  // The seventh setting of this dial, and the walk's second visit here. What
-  // makes it land THIS time is the same thing that made it fail on 08-21:
-  // the FLOOR. -5 went faint when the room dropped to a shaded `--brown-2`
-  // pit; the room is `--brown-1` again in this ask AND the bubble is that
-  // same tone, so the rim is no longer a line between two tones — it is the
-  // ONLY thing drawing the bubble's shape, together with its carve. A lighter
-  // indigo is the right choice for that job: at -7 the outline read as a
-  // second box inside the room, which is exactly what an object that shares
-  // its floor's tone must not do.
-  // ⚠ This is the one dial holding the bubble's silhouette now. Do not thin
-  // it and do not darken it past -6 without re-checking against the floor.
-  --fhead-chat-rim: var(--indigo-4, #7986cb);
-  // ── 1px SINCE 2026-08-08 (user ask: thinner) ────────────────────────────
-  // It had been 2px since the day the composer was told to read in the same
-  // language as the lens bars — but those bars are `--indigo-9` on a deep
-  // floor and this rim is `--indigo-5` on a pale one, so it was carrying two
-  // steps more contrast at the same weight. At 1px the bubble is drawn rather
-  // than framed, which is what a field wants, and the 2px it gives back go
-  // straight into the height above.
-  // ⚠ Every px here comes out of the TEXT BOX (see `--fhead-chat-h`): thicken
-  // it again and the second line stops fitting unless the height follows.
-  //
-  // 1.5px SINCE 2026-08-08 (user ask: the same `--indigo-5`, "a little little
-  // thicker"). A HALF step, because the whole scale either side of it is
-  // spoken for — 1px is what the board's four container rims wear and 2px is
-  // what its walls and lens bars wear, so a bubble at either would have joined
-  // a family it is not part of. At 1.5 it is the one line on the board that is
-  // its own weight, which is the right answer for the one object on the board
-  // that is its own shape. The height above followed it, per the ⚠: 33 → 34,
-  // since the extra pixel comes straight out of the two lines' room.
-  // ⚠ AND IT IS DPR-DEPENDENT, which is the price of a half step: Chrome USES
-  // 1px for it on a 1× display (measured in the headless driver) and the full
-  // 1.5 on a 2× one, where it is three device pixels. On the retina screens
-  // this board is designed against it is a real half-step thicker than the
-  // container rims; on a 1× monitor it collapses back onto them. There is no
-  // integer between 1 and 2, so the alternatives were "no change" and "back to
-  // the walls' weight" — this is the one that states the intent.
-  --fhead-chat-rim-w: 1.5px;
-  // ── THE BUBBLE'S OWN FACE (2026-08-08, user ask) ────────────────────────
-  // `--indigo-1`, after one pass at `--indigo-2` — the composer LEAVES THE
-  // NEUTRALS. It was `--grey-3`, the tone the two lens bars are still floored
-  // in, which was the right answer while the body was one grey plate: an
-  // island a step above its floor. The talk room went `--brown-1` an ask
-  // earlier and that reading stopped working — measured 1.02:1, a neutral on
-  // a warm tone at the same lightness, so the bubble read as a rim drawn on a
-  // continuous surface rather than as an object lying on one.
-  //
-  // ⚠ THE FIX IS HUE, NOT TONE, and the measurement says so plainly: this is
-  // 1.01:1 against the room — the SAME lightness again — but the two tints now
-  // lean opposite ways (the bubble B−R 14 cool, the room R−B 6 warm) where
-  // before one of them was neutral and had no lean at all. So the field is a
-  // COOL PANE in a WARM room, stated by hue and by its `--indigo-6` rim, and
-  // if it is ever asked to stand up by TONE the dial is here and the direction
-  // is down (-2 measured 1.36:1 on the room and is the step already tried).
-  //
-  // It is the colorway's palest step, so the field reads as the same material
-  // as the box's chrome, lightened — the one place on the board where the
-  // indigo goes PALE instead of deep. Measured: `--fhead-ink` text at 8.7:1
-  // on it, the rim at 5.7:1.
-  //
-  // ⚠ ONE DIAL, TWO FACES: the field and the reply line that borrows its slot
-  // for ~6s both read it, for the same reason they both read `--fhead-chat-h`
-  // — the bubble must not change colour when its content is swapped for a
-  // sentence from the seat.
-  // ── `--brown-1` SINCE 2026-08-22 (user ask: "Pinta la burbuja del chat
-  // brown-1 con ese efecto ahuevado") ──────────────────────────────────────
-  // The composer LEAVES THE INDIGOS and joins its room's material. Every
-  // argument in the note above was about how to separate a pale object from
-  // a warm floor — by hue when tone failed — and this ask retires the
-  // question by making them the SAME tone and moving the separation onto
-  // DEPTH: the bubble is a carve inside a carve (see `--fhead-chat-carve`).
-  // That is the platform's oldest device for exactly this — the label
-  // maker's pit, the stack wells — and the one thing a shared tone cannot
-  // defeat, because a groove reads by its shadow, not by its colour.
-  // ⚠ The measured consequence: bubble and room are now 1:1, so if the carve
-  // is ever removed the bubble loses its face entirely and only the
-  // `--indigo-5` rim is left holding it. Carve and rim are a PAIR here.
-  --fhead-chat-face: var(--brown-1, #efebe9);
-  // ── THE BUBBLE'S OWN CARVE (2026-08-22, user ask: "para la sección
-  // ahuevada con fondo brown-2, ayúdame a poner ese efecto en la burbuja
-  // del chat") ─────────────────────────────────────────────────────────────
-  // The room's own recipe, one size down. Same two statements — a top inset
-  // shade with a white lip at the foot — retuned for a box that is 28px
-  // instead of 34 and rimmed rather than open: the shade drops 2px/6px →
-  // 1.5px/4px so it stays a lip rather than washing the first line of text,
-  // and the white foot keeps its 0.4.
-  // ⚠ ONE DIAL, THREE FACES, exactly like the rim and the radius above: the
-  // field, the transient say-line and Talavero's standing text all restate
-  // it, or the bubble changes DEPTH when its content is swapped — which
-  // would read as the box moving.
-  // ⚠ An inset shadow paints under a child's background: these three faces
-  // each carry it themselves for that reason, rather than it sitting once on
-  // `.feed-head__chat` where the field's own face would cover it. (The same
-  // trap `TalaveraToggle`'s sleeve documents from the other side.)
-  --fhead-chat-carve:
-    inset 0 1.5px 4px rgba(var(--ink-rgb-deep), 0.3),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.4);
-  // ROUNDER AGAIN (2026-08-08, user ask) — 4px → `--radius-sm` → 12px, stated
-  // as a dial so the field and the reply line that stands in for it can never
-  // disagree about the shape of the same box. It is off the platform's radius
-  // scale on purpose: this is the one control on the surface that is a BUBBLE
-  // — the thing you say something into — and at 36px tall a 12px corner reads
-  // as a soft box where -sm read as a slightly eased rectangle. On mobile the
-  // box is 22px, so the same 12 clamps to a pill, which is the right shape for
-  // a one-line composer and costs nothing to state twice.
-  --fhead-chat-r: 12px;
-  position: relative;
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
-  // ⚠ NO STRETCH ANY MORE (2026-08-21, the dense-bubble ask). The 2026-08-08
-  // `align-self: stretch` existed to fill the band the LENS HALF set (~47px);
-  // that half is gone with the manual toggle, so stretching would blow the
-  // one-line bubble up to the 39px seat column for nothing. The bubble is
-  // its content's height now — resting at `--fhead-chat-h`, growing with the
-  // standing text, scrolling past `--fhead-chat-max` — which is exactly the
-  // arrangement the phone board always had, promoted to the whole board.
-  align-self: flex-start;
+  align-items: stretch;
+  border: 1px solid var(--fhead-tone-rim);
+  border-radius: var(--fhead-room-r);
+  background: var(--fhead-field);
+  box-shadow:
+    inset 0 1.5px 4px rgba(var(--ink-rgb-deep), 0.3),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.4);
 }
 
-// ── THE REPLY LINE ──────────────────────────────────────────────────
-// The field's slot, borrowed for ~6 seconds: the seat's `say`, a ♪ verse, or
-// the one failure string, each in its own tone. A BUTTON, because the line is
-// a door — the transcript behind it lives in the chat dock.
-//
-// It wears the composer's full height now, with the text at the TOP of the box
-// rather than centred in it: the field it stands in for writes from the top
-// line down, and a reply centred in a two-line box would sit half a line lower
-// than the sentence it replaced. Two lines of it are readable before the
-// ellipsis (`-webkit-line-clamp`, the one place on this surface a clamp beats
-// `text-overflow` — that only ever trims ONE line).
-.feed-head__chat-line {
-  width: 100%;
+.feed-head__chat-input,
+.feed-head__chat-line,
+.feed-head__chat-standing {
+  flex: 1 1 auto;
   min-width: 0;
-  height: 100%;
   min-height: var(--fhead-chat-h);
-  padding: var(--fhead-chat-pad-t) calc(var(--fhead-send) + 6px) var(--fhead-chat-pad-b) 6px;
-  border: var(--fhead-chat-rim-w) solid var(--fhead-chat-rim);
-  border-radius: var(--fhead-chat-r);
-  background: var(--fhead-chat-face);
-  box-shadow: var(--fhead-chat-carve);
-  color: var(--fhead-ink);
-  // NASALIZATION (2026-08-08, user ask) — stated, not `inherit`. The whole
-  // filtering section beside it went to the display face a day earlier, and
-  // this is the surface's other field; `inherit` here resolved to the body
-  // face through `.feed-head`, so the two halves of one line were set in two
-  // typefaces. It is `--font-display` and not the `.nasalization` class for
-  // the reason that file documents: the utility carries a `0.05em` meant for
-  // headings with room, and this is a 9px field.
+  border: 0;
+  background: transparent;
+  color: var(--fhead-typed);
   font-family: var(--font-display);
-  font-size: 0.64em;
-  line-height: var(--fhead-chat-lead);
   text-align: left;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+}
+
+// The side viewer's field text: 13px, its stems shaved to the face's 1px
+// lines by a stroke in the field's own colour.
+.feed-head__chat-input {
+  height: var(--fhead-chat-h);
+  padding: 0 2px 0 0;
+  font-size: 0.93em;
+  line-height: 22px;
+  resize: none;
+  outline: 0;
+  scrollbar-width: none;
+  -webkit-text-stroke: 0.3px var(--fhead-field);
+  &:disabled { cursor: not-allowed; }
+  &::placeholder { color: var(--fhead-word); opacity: 1; white-space: nowrap; }
+}
+
+// THE REPLY LINE — the field's slot, borrowed for ~6 seconds. A BUTTON,
+// because the transcript behind it lives in the chat dock. A long reply takes
+// a second line before it is cut; the tooltip has all of it.
+.feed-head__chat-line {
+  padding: 3px 4px 3px 0;
+  font-size: 0.78em;
+  line-height: 16px;
   cursor: pointer;
 
   &.is-song { font-style: italic; }
   &.is-fail { opacity: 0.75; }
 }
 
-// ── TALAVERO'S STANDING TEXT (2026-08-21, user ask) ─────────────────────
-// Full-talavero mode's persistent face of the bubble: the seat's last
-// sentence with the lens's chips EMBEDDED in it — the labels he set, shown
-// as his own text. Same bubble dials as its two siblings (face, rim, radius,
-// the send button's reserved corner), because it is the same object in a
-// third state; what is its own:
-//  · it GROWS — `min-height` the resting line, height its content's — and
-//    past `--fhead-chat-max` it becomes the inner scroller the user asked
-//    for ("when it is too much … a navigable inner scroll section");
-//  · `cursor: text` + the click handler make the whole line the door back
-//    to the field (the chips stop their own clicks);
-//  · line-height opens to 1.5 so inline chips have leading to stand in.
+.feed-head__chat-line-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+// TALAVERO'S STANDING TEXT — his last sentence with the lens's chips EMBEDDED
+// in it. The whole line is the door back to the field; the chips stop their
+// own clicks.
 .feed-head__chat-standing {
-  width: 100%;
-  min-width: 0;
-  min-height: var(--fhead-chat-h);
   max-height: var(--fhead-chat-max);
   overflow-y: auto;
   scrollbar-width: thin;
-  padding: var(--fhead-chat-pad-t) calc(var(--fhead-send) + 6px) var(--fhead-chat-pad-b) 6px;
-  border: var(--fhead-chat-rim-w) solid var(--fhead-chat-rim);
-  border-radius: var(--fhead-chat-r);
-  background: var(--fhead-chat-face);
-  box-shadow: var(--fhead-chat-carve);
-  color: var(--fhead-ink);
-  font-family: var(--font-display);
-  font-size: 0.64em;
-  line-height: 1.5;
-  text-align: left;
+  padding: 2px 4px 2px 0;
+  font-size: 0.78em;
+  line-height: 18px;
   cursor: text;
 }
 
@@ -2734,106 +2027,34 @@ export default defineComponent({
   margin-right: 4px;
 }
 
-// The chips run INLINE with the sentence — that is the whole ask ("the
-// labels are embedded inside talavero's text"). They are the stream's own
-// `.feed-stream__label-chip` buttons through the slot, so removal logic
-// lives in one place; what this context restates:
-//  · `inline-flex` + `vertical-align`, so a chip sits in the line of text
-//    like a word rather than breaking the flow;
-//  · the font-size — the chip's own 0.6em is relative to its parent, which
-//    in the lane is the band (~14px) and here is the standing line's 9px;
-//    unscaled they came out 5.4px. 0.92em of THIS line lands them back at
-//    the lane's ~8.3px.
+// The stream's own chips through the slot, run inline like words. The size is
+// restated because the chip's `em` resolves against this line.
 .feed-head__chat-standing-chips :deep(.feed-stream__label-chip) {
   display: inline-flex;
   vertical-align: middle;
-  margin: 1px 3px 1px 0;
-  font-size: 0.92em;
+  margin: 0 3px 0 0;
+  font-size: 0.8em;
+  line-height: 12px; // 16px with its pad and rim, inside the 18px line
 }
 
-// ── THE CHAT BOX ────────────────────────────────────────────────────
-// An input and its one button, standing in the seat's own line rather than in
-// a row of their own (user ask). The message log is gone (also a user ask) —
-// it was a summary of a conversation that does not exist, the one part of
-// this box making a claim rather than holding a place. Still inert: no store,
-// no service, no events, and `disabled` on both controls, which greys them by
-// construction and states the fact without a label saying so.
-//
-// A TEXTAREA HOLDING TWO LINES (2026-08-07, user ask). The height is stated,
-// not left to `rows`: `rows` counts lines in the browser's default leading and
-// this field is set at 0.64em with a 1.35 line-height, so the two numbers
-// disagree by a few pixels and the band's geometry would be whatever the
-// browser decided. 34px = 2 × ~12px of leading + 6px of padding + the rim.
-//
-// `resize: none` because the box's height is the box's business — a corner
-// grip here would let a drag change the head's height and move the well's
-// reserved home slot underneath it. The right padding is the send button's
-// own width plus a gap, so the second line stops before the glyph instead of
-// running under it.
-.feed-head__chat-input {
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  min-height: var(--fhead-chat-h);
-  padding: var(--fhead-chat-pad-t) calc(var(--fhead-send) + 6px) var(--fhead-chat-pad-b) 6px;
-  border: var(--fhead-chat-rim-w) solid var(--fhead-chat-rim);
-  border-radius: var(--fhead-chat-r);
-  background: var(--fhead-chat-face);
-  box-shadow: var(--fhead-chat-carve);
-  color: var(--fhead-ink);
-  // NASALIZATION (2026-08-08, user ask) — stated, not `inherit`. The whole
-  // filtering section beside it went to the display face a day earlier, and
-  // this is the surface's other field; `inherit` here resolved to the body
-  // face through `.feed-head`, so the two halves of one line were set in two
-  // typefaces. It is `--font-display` and not the `.nasalization` class for
-  // the reason that file documents: the utility carries a `0.05em` meant for
-  // headings with room, and this is a 9px field.
-  font-family: var(--font-display);
-  font-size: 0.64em;
-  line-height: var(--fhead-chat-lead);
-  resize: none;
-  &:disabled { cursor: not-allowed; }
-  &::placeholder { color: rgba(var(--ink-rgb), 0.4); }
-}
-
-// The FILTER glyph, deliberately oversized for its box (user ask: "a big
-// filter icon"): 17px in a 22px button, so the mark reaches the button's rim
-// on both axes and the control reads as one solid glyph rather than an icon
-// sitting in a frame. It is the same `filter_alt` the label lens wears —
-// which is the point, the two are the same gesture at two scales.
-//
-// AT THE COMPOSER'S BOTTOM RIGHT since 2026-08-07 (user ask). It was a plate
-// standing beside the field; it is now placed IN the field's corner, which is
-// the shape of every composer on this platform — and the one place a control
-// can sit in a two-line box without either stretching to 34px (a very tall
-// button for one glyph) or floating at a height that belongs to neither line.
-// It keeps its own rim and floor so it stays a button on the field rather than
-// a glyph printed inside it; `3px` off each edge is the field's own rim plus
-// two, so the two corners nest.
+// THE FILTER BUTTON — the side viewer's pill: no face and no border, its
+// glyph straight on the room's cream, the field's rim the line beside it.
 .feed-head__chat-send {
-  position: absolute;
-  right: 3px;
-  // 2px/18px since the bubble went to ONE line (2026-08-21): the old 3px/20px
-  // pair measured 23 in a 22px box. Bottom-anchored, so when the standing
-  // text grows the bubble the funnel rides its lower corner the way every
-  // composer button on this platform does.
-  bottom: 2px;
-  z-index: 1;
+  flex: 0 0 auto;
+  align-self: flex-end;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--fhead-send);
-  height: 18px;
-  // NO OUTLINE since 2026-08-07 (user ask). It kept a rim and a floor of its
-  // own while the field's line was a hairline — a button ON the field rather
-  // than a glyph printed inside it. At the field's new 2px `--indigo-8` that
-  // reading inverts: a second rim 3px inside the first is two boxes nested in
-  // 22px, and the corner reads as busy rather than as a control. Bare, the
-  // MARK is the button — which is what the oversized glyph was always for.
+  width: 25px;
+  height: 24px;
+  padding: 0 0 0 2px;
   border: 0;
+  border-radius: var(--fhead-room-r);
   background: transparent;
-  color: var(--fhead-ink);
+  color: var(--fhead-typed);
   cursor: pointer;
+  transition: background 0.15s;
+  &:hover:not(:disabled) { background: color-mix(in srgb, var(--fhead-typed) 8%, transparent); }
   &:disabled { cursor: not-allowed; opacity: 0.55; }
 }
 
@@ -3040,25 +2261,8 @@ export default defineComponent({
 // 95% of the track at, which is the point where this box stops being a wide
 // plate with two columns in it and becomes a narrow one with two bands.
 //
-// THE BODY STACKS. Side by side, at ~330px of usable width, the composer and
-// the lens block were splitting a line neither could hold: the bundle needs
-// ~150px whatever the window does, and what was left could not carry a
-// sentence. Stacked, each gets the WHOLE width — which is the ask, and also
-// the only arrangement where the field is worth typing into on a phone.
-//
-// THE COMPOSER GOES BACK TO ONE LINE. `--fhead-chat-h` is the one dial, so
-// the field, the reply line and the button's corner all follow it — and 20px
-// is the height it wore before the two-line ask, not a new number. Two lines
-// of a field that now spans the board is a lot of vertical for a surface
-// where the box already eats a third of the screen; one line across the full
-// width holds MORE text than two lines across half of it did.
-//
-// A rule the stacked body has to restate: the vertical divider between the
-// two halves becomes a HORIZONTAL one. `--talk` carried a `border-right`
-// because the lens block stood to its right; here it stands underneath, so
-// the same wall moves to the bottom edge. Left unmoved it would draw a line
-// down the right of a full-width band, which is a wall with nothing on the
-// other side of it.
+// Talavero's room is the same one line at every width; only the manual band
+// changes here.
 @media (max-width: 600px) {
   // ⚠ THE BODY NO LONGER STACKS (2026-08-21). The column existed because the
   // composer and the LENS BLOCK could not share ~330px; the lens block lives
@@ -3088,71 +2292,6 @@ export default defineComponent({
   .feed-head__lane-trash-mark {
     height: 21px;
     align-self: center;
-  }
-
-  .feed-head__chat {
-    // 20px SINCE 2026-08-08 (the rim went 2px → 1px): one line of 18px leading
-    // needs 18px of inside, and the rim now costs 1 + 1 instead of 2 + 2. It
-    // was 22 for exactly that arithmetic, so it follows the rim down rather
-    // than standing as a number of its own.
-    // ⚠ The SEAT's size follows this, not the other way round — on this layout
-    // the face and the field are the same object tall (the script's mobile
-    // branch is 20 now); change one and the row's whole reason goes.
-    // (The `align-self: flex-start` this block used to restate is the BASE
-    // since 2026-08-21 — the desktop bubble is dense too now, so the phone
-    // stopped being the exception and only the height number is its own.)
-    --fhead-chat-h: 20px;
-  }
-
-  .feed-head__chat-input,
-  .feed-head__chat-line {
-    height: var(--fhead-chat-h);
-  }
-
-  // ONE DENSE ROW (user ask). The face drops 36 → 22px in the script above,
-  // which is exactly the one-line composer's height, so the seat and the field
-  // are the same object tall and the band is 22px of content instead of 36 —
-  // the face was setting the row's height, and it was setting it to something
-  // no other item in the row needed. CENTRED rather than top-aligned, because
-  // with every item the same height there is no top to align to, and the org
-  // badge is 15px and would otherwise hang off the line.
-  .feed-head__half--talk {
-    align-items: center;
-  }
-
-  // Nothing left to stack: the handle is gone from the DOM here, so the column
-  // is the face row and only that.
-  .feed-head__seat-col {
-    gap: 0;
-  }
-
-  // One line means one line: the textarea keeps its `rows="2"` in the DOM (it
-  // is still a textarea, and Shift+Enter still breaks a line — the text simply
-  // scrolls) but the BOX is a single line's worth, so the padding has to come
-  // off the top and bottom or the leading has nowhere to sit.
-  .feed-head__chat-input,
-  .feed-head__chat-line {
-    padding-top: 0;
-    padding-bottom: 0;
-  }
-
-  .feed-head__chat-input {
-    // A one-line field whose text starts on the second line reads as broken.
-    line-height: 18px;
-  }
-
-  .feed-head__chat-line {
-    -webkit-line-clamp: 1;
-    line-height: 18px;
-  }
-
-  // The button fills the line rather than tucking into a corner there is no
-  // longer room for: at 20px tall the composer IS the button's height.
-  .feed-head__chat-send {
-    top: 0;
-    right: 0;
-    bottom: 0;
-    height: auto;
   }
 }
 </style>

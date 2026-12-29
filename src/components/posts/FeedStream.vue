@@ -4200,7 +4200,7 @@ export default defineComponent({
   // corner, and the two that hold CHIPS (the lane's trays) keep the small one.
   // Not a shared dial, since they are in different files — grep both if the
   // board's corner is ever re-scaled.
-  border-radius: 10px;
+  border-radius: var(--fhead-room-r, 3px);
   // ⚠ ITS TOP EDGE IS BACK (2026-08-08, with the rim above). It was 0 because
   // two touching 2px rims in ONE ink double to a 4px line and the bundle owned
   // that edge — true while this bar was the second half of a flush block in
@@ -4399,7 +4399,7 @@ export default defineComponent({
   gap: 4px;
   flex: 0 0 auto;
   border: 1px solid var(--fhead-ink, var(--indigo-8, #303f9f));
-  border-radius: var(--radius-sm, 7px);
+  border-radius: calc(var(--fhead-room-r, 3px) - 1px); // inside its tray's rim
   background: var(--fhead-ink, var(--indigo-8, #303f9f));
   color: #fff;
   font-size: 0.6em;

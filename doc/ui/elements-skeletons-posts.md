@@ -141,6 +141,8 @@ The asked lens: the ask line sends the text as a chat message to the feed's seat
 
 Props: `trial`, `offset`, `seat`, `thinking`, `live`, `line`, `manual`, `spoken`, `lensLive`. Emits `update:offset`, `update:height`, `ask(text, typingFields)`, `open-chat`, `sweep`, `update:manual`, `join`, `trial-lens`. Slots: `count`, `sort`, `depth`, `labels`, `controls`, `trash`.
 
+The ask line is `viewer/SideSearchBoard.vue`'s board in the feed's colours: a cream room (6px corners on top, 3px at the foot) round one 24px field, with the filter button beside the field in the room. The two components share their measures, so a change to one goes to the other. Talavero's crowned face (`assets/talavero/talavero-face.svg`, one cell to the pixel, painted through a mask) stands in the field and links to the seat's profile; it breathes while `thinking` and carries a dot while `live`. The field holds one of three texts (the textarea, the passing `line`, the standing lens) and grows only for a long reply or lens.
+
 The box is dragged vertically by its own bar only (pointer or arrow keys) and reports its offset and height so the stream can pad itself (`--fhead-h`). With `trial` set it shows the trial head (title, join button, `trial/TrialLensAsk.vue`) in place of the seat's ask line.
 
 ### `FeedElement`

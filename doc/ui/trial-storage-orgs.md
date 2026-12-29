@@ -213,6 +213,7 @@ The lane reads `extensionService.history(skeletonId, { before, limit })`, newest
 | `dashboard/src/assets/logo/pathos-planet.webp`, `dashboard/src/assets/logo/pathos-planet-cream.png` | Raster forms of the logo |
 | `dashboard/src/assets/talavero/talavero-bag.webp` | `FarewellBanner` |
 | `dashboard/src/assets/talavero/talavero-glyph.svg`, `dashboard/src/assets/talavero/talavero-icon.svg` | The side viewer's search board |
+| `dashboard/src/assets/talavero/talavero-face.svg` | The feed's head box: his crowned face alone, 19 by 18 cells |
 | `dashboard/src/assets/talavero/talavero-icon-128.png`, `dashboard/src/assets/talavero/talavero-icon-fill-128.png` | Raster forms of the mascot icon |
 
 The logo and the mascot drawings are fixed artwork: use the files as they are, never a redrawn or simplified version.
