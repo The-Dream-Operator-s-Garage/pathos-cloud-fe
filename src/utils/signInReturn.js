@@ -36,3 +36,22 @@ export function beginLogout () {
   loggingOut = true
   forgetReturn()
 }
+
+// The same wait for a guest who links Google on the way (pages/ConnectPage.vue):
+// that trip ends on the feed, where MainLayout takes the path up once. It
+// lives as long as what waits there.
+const GOOGLE_KEY = 'pathos_google_return'
+const GOOGLE_MS = 10 * 60 * 1000
+
+export function rememberGoogleReturn (path) {
+  if (!usable(path)) return
+  try { sessionStorage.setItem(GOOGLE_KEY, JSON.stringify({ path, at: Date.now() })) } catch (_) { /* refused: the feed it is */ }
+}
+
+export function takeGoogleReturn () {
+  try {
+    const { path, at } = JSON.parse(sessionStorage.getItem(GOOGLE_KEY) || '{}')
+    sessionStorage.removeItem(GOOGLE_KEY)
+    return usable(path) && Date.now() - at < GOOGLE_MS ? path : null
+  } catch (_) { return null }
+}

@@ -283,6 +283,7 @@ import { useEventsStore } from 'src/stores/events'
 import { useIdentityStore } from 'src/stores/identity'
 import { useQuasar } from 'quasar'
 import { isGhostSession } from 'src/utils/session'
+import { rememberReturn, takeGoogleReturn } from 'src/utils/signInReturn'
 import { joinDoor } from 'src/utils/joinDoor'
 import { useAuthStore } from 'src/stores/auth'
 import { obs } from 'src/utils/obsClient'
@@ -441,6 +442,7 @@ export default defineComponent({
           // door. The link lands here; a refusal rides in as google_error.
           const { trialService } = await import('src/services/trial.service')
           const { noteGhostGoogle } = await import('src/utils/session')
+          const back = takeGoogleReturn() // an application's request waits for this guest
           if (q.gticket) {
             try {
               const r = await trialService.googleRedeem(String(q.gticket))
@@ -453,6 +455,12 @@ export default defineComponent({
             }
           } else {
             const code = String(q.google_error)
+            if (code === '40931' && back) {
+              // that account's own identity may answer the request instead
+              rememberReturn(back)
+              await router.replace({ path: '/auth', query: { trial: 'bound' } })
+              return
+            }
             if (code === '40931') {
               // bound to another identity: refused, never merged. The form says how to sign in to it.
               const { openAuthInSideViewer } = await import('src/stores/flyoutViewers')
@@ -466,8 +474,8 @@ export default defineComponent({
               $q.notify({ type: 'negative', message: why, timeout: 6000 })
             }
           }
-          await router.replace(clean)
-          if (q.gticket) identity.open()
+          await router.replace(back || clean)
+          if (q.gticket && !back) identity.open()
           return
         }
         if (q.gticket) {

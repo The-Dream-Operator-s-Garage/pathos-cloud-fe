@@ -16,7 +16,7 @@ All paths are relative to `dashboard/src/` unless they start with `dashboard/`.
 | `router/index.js` | Creates the hash router, the `beforeEach` session guard and the `afterEach` hook that feeds the navigation store. |
 | `router/routes.js` | The route table. |
 | `layouts/MainLayout.vue` | The signed-in shell: flyout host, page container, footer bar, pins, stack, typing piece, every dock, the farewell banner; runs the mount sequence. |
-| `layouts/AuthLayout.vue` | The bare shell for `/auth` and the legal pages: the top rail and a page container. |
+| `layouts/AuthLayout.vue` | The bare shell for `/auth`, `/connect` and the legal pages: the top rail and a page container. |
 | `components/layout/NavigationBar.vue` | The footer bar (`q-footer`): identity chip, chat strip, label queue, creation buttons, capture hub, pin tack, dashboard button, and the strip of parked dock tabs. |
 | `components/layout/NavHub.vue` | The capture hub on the footer: a core button that opens four petals (camera, recorder, notepad, upload). |
 | `components/layout/StackPanel.vue` | The navigation stack: a parked strip of recent stops on the top rail and the expanded panel listing the whole trail. |
@@ -56,13 +56,14 @@ A session is either real (a token under `pathos_token`) or a ghost (a hosted tri
 2. Route without `meta.requiresAuth`: passes.
 3. `isGhostSession()`: a route with `meta.person` redirects to `/auth`; everything else passes.
 4. `lapsedGoogleGhost()`: redirects to `/auth?trial=google`.
-5. Otherwise `trialService.ensureGhost()` is awaited. Outcome `minted` or `real`: the auth store calls `adoptSession()` and the navigation continues (a freshly minted ghost on a `meta.person` route goes to `/auth`). Outcome `full`: `/auth?trial=full`. Any other outcome: `/auth`.
+5. A route with `meta.connect`: `/auth`. It takes an account, so no ghost is minted for it.
+6. Otherwise `trialService.ensureGhost()` is awaited. Outcome `minted` or `real`: the auth store calls `adoptSession()` and the navigation continues (a freshly minted ghost on a `meta.person` route goes to `/auth`). Outcome `full`: `/auth?trial=full`. Any other outcome: `/auth`.
 
 Every branch that sends someone to `/auth` first calls `rememberReturn(to.fullPath)`, so the sign-in ends on the page they asked for (`utils/signInReturn.js`). With nothing remembered it ends on `/feed`.
 
 ### After each navigation
 
-`afterEach` calls `useNavStore().push(to)` unless the path is `/auth`, the route has `meta.legal`, or there is no session token. This is the only place page visits enter the navigation trail. The same visits call `forgetReturn()`: a page that opened with a session ends the wait.
+`afterEach` calls `useNavStore().push(to)` unless the path is `/auth`, the route has `meta.legal` or `meta.connect` (its address holds a one-time request), or there is no session token. This is the only place page visits enter the navigation trail. The same visits call `forgetReturn()`: a page that opened with a session ends the wait.
 
 ### Route table (`router/routes.js`)
 
@@ -71,6 +72,7 @@ Children of `/` mount inside `layouts/MainLayout.vue` and carry `meta.requiresAu
 | Path | Page | Meta |
 |---|---|---|
 | `/auth` | `pages/AuthPage.vue` in `layouts/AuthLayout.vue` | |
+| `/connect` | `pages/ConnectPage.vue` in `layouts/AuthLayout.vue` | `connect` |
 | `/` | redirect to `/feed` | |
 | `/feed` | `pages/FeedPage.vue` | `feed` |
 | `/mercury-playground` | `pages/MercuryPlaygroundPage.vue` | `hideDrawer` |
@@ -146,7 +148,7 @@ What the docks hand back:
 4. `useGeoStore().maybeAsk()`, skipped for a ghost session.
 5. `useEventsStore().connect()`: the server-sent event stream.
 6. `takeClaimNotice()`: shows the one-time notice left by a sign-up that brought a ghost visit along.
-7. If the URL carries `?gticket=` or `?google_error=` (the return from a Google link): a ghost session redeems through `trialService.googleRedeem`, a real session through `identity.redeemGoogleLink`; error codes map to a notice; then the query is stripped with `router.replace` and the identity window opens.
+7. If the URL carries `?gticket=` or `?google_error=` (the return from a Google link): a ghost session redeems through `trialService.googleRedeem`, a real session through `identity.redeemGoogleLink`; error codes map to a notice; then the query is stripped with `router.replace` and the identity window opens. A guest who left from `/connect` goes back there instead (`takeGoogleReturn()`); when the Google account belongs to another identity (`40931`) it goes to `/auth?trial=bound` first.
 
 ## The top rail and the flyout host
 

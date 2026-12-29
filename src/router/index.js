@@ -32,6 +32,7 @@ export default route(function () {
     // A guest kept with Google whose session ran out signs in with Google
     // again; a fresh anonymous ghost would look like lost work (T12).
     if (lapsedGoogleGhost()) return signIn({ trial: 'google' })
+    if (to.meta.connect) return signIn() // it takes an account: a new guest could not answer
     const r = await trialService.ensureGhost()
     if (r.outcome === 'minted' || r.outcome === 'real') {
       // A store created before the mint still holds "nobody".
@@ -50,6 +51,7 @@ export default route(function () {
     if (to.meta.legal) return // the public legal pages sit outside the trail
     if (!sessionToken()) return
     forgetReturn() // a page opened with a session: the wait is over
+    if (to.meta.connect) return // its address holds a one-time request
 
     try {
       const navStore = useNavStore()

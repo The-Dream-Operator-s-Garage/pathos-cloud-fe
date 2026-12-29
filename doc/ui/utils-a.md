@@ -203,7 +203,7 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 
 **`threadNav.js`.** `gotoCommentThread(router, commentId)` opens the root of a comment's thread; the side viewer lists the comments beside it.
 
-**`signInReturn.js`.** The page someone was on their way to when they were sent to sign in, in `sessionStorage` under `pathos_signin_return` (it survives the Google round trip, and each tab has its own). `rememberReturn(path)` keeps only a path of this app, never `/auth`. `signInReturn()` answers it, or `/feed`. `forgetReturn()` drops it. `beginLogout()` drops it and refuses any later one until the page reloads, because the revoked session can still answer 401 to a request in flight.
+**`signInReturn.js`.** The page someone was on their way to when they were sent to sign in, in `sessionStorage` under `pathos_signin_return` (it survives the Google round trip, and each tab has its own). `rememberReturn(path)` keeps only a path of this app, never `/auth`. `signInReturn()` answers it, or `/feed`. `forgetReturn()` drops it. `beginLogout()` drops it and refuses any later one until the page reloads, because the revoked session can still answer 401 to a request in flight. `rememberGoogleReturn(path)` and `takeGoogleReturn()` are the same wait for a guest who links Google from `/connect`; `MainLayout` takes it.
 
 **`elementRoute.js`.** `ELEMENT_KINDS`, `ELEMENT_KEY` (a row id, or a hash of 32 or more hex characters) and `parseElementRoute(path)`, which returns `{ kind, key, id, hash }` or null. The router builds its records from the same two constants.
 

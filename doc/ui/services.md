@@ -346,6 +346,9 @@ Response interceptor:
 | Function | Request |
 |---|---|
 | `mine`() | GET /api/organizations |
+| `connectRequest`(request) | POST /api/organizations/pathos/request |
+| `connectApprove`(request, as) | POST /api/organizations/pathos/approve |
+| `connectDecline`(request) | POST /api/organizations/pathos/decline |
 | `create`({ name, bio, ceoTitle, maskDisplayName } = {}) | POST /api/organizations |
 | `get`(id) | GET /api/organizations/:id |
 | `members`(id) | GET /api/organizations/:id/members |

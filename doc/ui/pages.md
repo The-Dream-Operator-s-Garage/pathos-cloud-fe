@@ -11,6 +11,7 @@ Every route below is a hash route (`/#/feed`). Unless marked, a page mounts insi
 | Path | Route | Shows |
 |---|---|---|
 | `pages/AuthPage.vue` | `/auth` (auth layout) | The landing: wordmark, slogan and the sign-in / join / recover form. |
+| `pages/ConnectPage.vue` | `/connect` (auth layout) | An organization's application asks for the visitor's account: connect or cancel. |
 | `pages/FeedPage.vue` | `/feed`, and every element address: `/<kind>/:id` | The feed container and the side viewer. The home page, and where every element link lands. |
 | `pages/FeedPageLegacy.vue` | none | An earlier feed page; no route imports it. |
 | `pages/NodeExplorerPage.vue` | `/nodes` | A searchable list of nodes as cards. |
@@ -29,7 +30,11 @@ Every route below is a hash route (`/#/feed`). Unless marked, a page mounts insi
 
 ### `pages/AuthPage.vue`
 
-Mounts `AuthForm` (`components/auth/AuthForm.vue`) under a `FriezeBar`. Reads `?trial=`: `full` and `google` are passed to the form as its `reason`. After a sign-in it goes to `signInReturn()`, the address the visitor was sent here from, else `/feed`. A guest kept with Google whose address is for persons only (`meta.person`) goes to `/feed`. The root carries `data-typing="off"`, which keeps the typing recorder out of the page. The whole page is set in one typeface, the display font, by a rule on `.auth-page`.
+Mounts `AuthForm` (`components/auth/AuthForm.vue`) under a `FriezeBar`. Reads `?trial=`: `full`, `google` and `bound` are passed to the form as its `reason`. After a sign-in it goes to `signInReturn()`, the address the visitor was sent here from, else `/feed`. A guest kept with Google whose address is for persons only (`meta.person`) goes to `/feed`. The root carries `data-typing="off"`, which keeps the typing recorder out of the page. The whole page is set in one typeface, the display font, by a rule on `.auth-page`.
+
+### `pages/ConnectPage.vue`
+
+`?request=` is the one-time word of the request; it is sent in the body only (`orgService.connectRequest`, `connectApprove`, `connectDecline`) and kept nowhere but, for a guest on the way to sign in or to Google, `sessionStorage`. States (`data-state`): `loading`, `ask`, `gone` (spent, expired, or switched off), `framed`, `away`. Inside another site's frame it asks nothing and shows no buttons. `you.obstacle` replaces the connect button: `google` offers to link Google, `seat` leaves only cancel. A guest can also sign in to another account. An answer leaves with `location.replace`, so Back does not return to it. When another account signed in meanwhile the page shows that one and asks again. The root carries `data-typing="off"`.
 
 ### `pages/FeedPage.vue`
 

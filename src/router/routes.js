@@ -12,6 +12,17 @@ const routes = [
       { path: '', component: () => import('src/pages/AuthPage.vue') }
     ]
   },
+  // CONNECT AN ACCOUNT TO AN APPLICATION (pages/ConnectPage.vue): where an
+  // organization's application sends its visitor. `connect`: whoever is
+  // signed out signs in first (no guest is made for them), and the address,
+  // which holds the request, never enters the trail.
+  {
+    path: '/connect',
+    component: () => import('src/layouts/AuthLayout.vue'),
+    children: [
+      { path: '', component: () => import('src/pages/ConnectPage.vue'), meta: { requiresAuth: true, connect: true } }
+    ]
+  },
   {
     path: '/',
     component: () => import('src/layouts/MainLayout.vue'),

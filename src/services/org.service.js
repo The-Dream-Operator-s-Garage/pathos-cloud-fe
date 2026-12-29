@@ -83,6 +83,23 @@ export const orgService = {
     return data
   },
 
+  // AN APPLICATION ASKS FOR MY ACCOUNT (pages/ConnectPage.vue). `request` is
+  // the one-time word in the page's address; it travels in the body only.
+  // → { application: { name, host }, intent, you: { id, label, kind, obstacle } }
+  async connectRequest (request) {
+    const { data } = await api.post('/organizations/pathos/request', { request })
+    return data
+  },
+  // → { redirect }. `as`: the `you.id` that was on the page.
+  async connectApprove (request, as) {
+    const { data } = await api.post('/organizations/pathos/approve', { request, as })
+    return data
+  },
+  async connectDecline (request) {
+    const { data } = await api.post('/organizations/pathos/decline', { request })
+    return data
+  },
+
   // THE ROLE BADGE'S DOOR (2026-09-22): the ORG_MEMBER instance behind one
   // membership row → `{ skeleton: { id, path }, member }`, so a feed card's
   // badge can open the role's window by address. Metadata only — the
