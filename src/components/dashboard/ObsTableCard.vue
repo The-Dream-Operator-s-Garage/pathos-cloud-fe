@@ -161,7 +161,7 @@ export default defineComponent({
     // The four ways a read is turned away, each with what to do about it.
     const refusal = computed(() => {
       const { status, code } = refused.value
-      if (code === 40311) return { icon: 'masks', text: "Dream Operator's Garage admins read this table. Switch into your admin mask of the Garage (the identity chip), then refresh." }
+      if (code === 40311) return { icon: 'masks', text: 'Admins of the organization this table is about read it. Switch into your admin mask of it (the identity chip), then refresh.' }
       if (status === 403) return { icon: 'lock', text: 'This table is not shared with the identity you are acting as.' }
       if (status === 404) return { icon: 'visibility_off', text: 'Observability is not running on this server, or this address is not a table.' }
       if (!status) return { icon: 'cloud_off', text: 'The server did not answer. Refresh to try again.' }
