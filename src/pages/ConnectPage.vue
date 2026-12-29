@@ -1,6 +1,5 @@
 <template>
-  <!-- CONNECT AN ACCOUNT TO AN APPLICATION (docs/concepts/organizations.md
-       § A member connects a pathos.cloud account). An organization's
+  <!-- CONNECT AN ACCOUNT TO AN APPLICATION (docs/concepts/member-pathos-account.md). An organization's
        application sent its visitor here with a one-time request; they say
        yes or no, and go back.
 
