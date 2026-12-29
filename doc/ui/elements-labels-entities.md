@@ -19,9 +19,8 @@ A label is one name in a tree of categories. Its ancestry (root › … › leaf
 | `labels/LabelUnravel.vue` | The unravel viewer: the label as nested squares, with a bar that re-roots the view one parent up. Body of the card and of the filling mini. |
 | `labels/LabelSquares.vue` | One square per label, recursive: digging a square carves a pit holding its children as squares. |
 | `labels/LabelUsages.vue` | The right-hand panel of the label pages: every element that wears the selected label, grouped by kind, as minis. |
-| `labels/LabelBundleRail.vue` | The label rail every card, mini and viewer page mounts: labels grouped into plates by origin. |
-| `labels/LabelSlider.vue` | A horizontal scroller of an element's labels (a `LabelBundleRail` with a loading state). Used by the viewer pages and the profile card. |
-| `labels/LabelScroll.vue` | A wrapping `LabelBundleRail` for comment rows. |
+| `labels/LabelBundleRail.vue` | The label rail every card and mini mounts: labels grouped into plates by origin. |
+| `labels/LabelSlider.vue` | A horizontal scroller of an element's labels (a `LabelBundleRail` with a loading state).  |
 | `labels/NanoLabelSlider.vue` | Inert vertical stack of label names (`maxHeight` default `64px`). No navigation. Used by the maker's label box. |
 | `labels/LabelViewer.vue` | A two-chip slider over one label's chain (parent and child shown, chevrons step the pair). Used by the maker's label box. |
 | `labels/LabelChip.vue` | A plain label chip for the label explorer page; with `showAncestors` it reads the chain and prints it. |
@@ -99,9 +98,8 @@ An entity is anything that can own or author elements: a user, a bot, an organiz
 | `entities/EntityCard.vue` | The entity card: kind glyph and name in the cap, the entity's own identity in the byline, origin sky in the pit when it fills. |
 | `entities/EntityAvatar.vue` | An entity's face as a rounded-square tile. |
 | `entities/EntityName.vue` | Inline name (never a bare id or hash), gold with a star for the pioneer. No routing. |
-| `entities/EntityProfileCard.vue` | The profile page's main card: identity, profile-skeleton fields, labels, organization badge, platonic notes, backlinks, members. |
-| `entities/EntityAnchors.vue` | The profile page's side column: minting moment and profile skeleton; on one's own profile the wallet, invite minter, device sessions and secrets ledger. |
-| `entities/EntityContributions.vue` | The profile page's contributions band: the entity's skeletons, public posts and uploads. |
+| `entities/EntityAnchors.vue` | In the Details section: minting moment and profile skeleton; on one's own profile the wallet, invite minter, device sessions and secrets ledger. |
+| `entities/EntityContributions.vue` | The contributions band: the entity's skeletons, public posts and uploads. |
 | `entities/EntityOrganizations.vue` | Own-profile band: memberships, each with its mask (the org alter-ego) and the switch to act as it. |
 | `entities/EntityOrgPanel.vue` | For an organization entity: its member tree and sub-organizations, as far as the server grants. |
 | `entities/EntityPolls.vue` | Own-profile band: the access polls the viewer sits in, drawn with `chat/PollCard.vue`. |
@@ -112,7 +110,6 @@ An entity is anything that can own or author elements: a user, a bot, an organiz
 | `entities/AlterEgoPanel.vue` | The alter-ego tree of the viewer's own identity, with create and switch. |
 | `entities/AlterEgoTreeNode.vue` | One recursive row of that tree. |
 | `entities/OriginSky.vue` | The origin constellation: who invited whom, drawn as stars and a thread. |
-| `entities/OriginTree.vue` | The dialog that hosts `OriginSky` for the profile page's button. |
 
 ### Contracts
 
@@ -126,7 +123,6 @@ An entity is anything that can own or author elements: a user, a bot, an organiz
 
 **`EntityCard`** — props `entity` (required), `moment`, `labels`, `organization`, plus `CARD_PROPS`. Glyph and type word come from `entityGlyph` and `entityTypeLabel`; the handle from `entityHandle`.
 
-**`EntityProfileCard`** — props `entity` (required), `moment`, `labels`, `decoded`, `organization`, `orgAccess`, `seat`. `seat` marks the feed's guardian seat and forces the non-human note. Mounted by `dashboard/src/pages/EntityProfilePage.vue`.
 
 **`EntityAnchors`** — props `entity` (required), `moment`. The account sections (wallet through `walletService.get`, invite status through `authService.inviteStatus`, minting through `authService.generateSecret`, sessions through `authService.sessions` and `authService.revokeSession`, the ledger through `secretService.mine`) load only when the profile is the signed-in user's own and the session is not a ghost. On an invitee's profile the inviter sees the recovery mint (`authService.mintRecoverySecret`).
 
@@ -142,7 +138,7 @@ An entity is anything that can own or author elements: a user, a bot, an organiz
 
 **`AlterEgoPanel`** — prop `entityId` (required). Reads `entityService.alterEgos`, creates with `entityService.createAlterEgo`. `AlterEgoTreeNode` props `node` (required), `actingId`; emits `switch`.
 
-**`OriginSky`** — props `entityId` (required), `inline`; emits `close`. Reads `entityService.origin`; the owner can change what the sky discloses with `entityService.setOriginDisclosure`. **`OriginTree`** — props `entityId` (required), `modelValue`; emits `update:modelValue`. The dialog mounts its content on show, so the sky reloads each time it opens.
+**`OriginSky`** — props `entityId` (required), `inline`; emits `close`. Reads `entityService.origin`; the owner can change what the sky discloses with `entityService.setOriginDisclosure`.
 
 ### Display rules
 

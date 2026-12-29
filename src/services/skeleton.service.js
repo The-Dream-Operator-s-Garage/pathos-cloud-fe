@@ -17,7 +17,7 @@ export const skeletonService = {
     return data
   },
   // Paired (key, val) items by index-aligning the skeleton's two paths.
-  // Used by SkeletonPage for directory-shaped skeletons (PATHOS_DOCS) where
+  // For directory-shaped skeletons (PATHOS_DOCS) where
   // both keys and vals carry meaningful content (file path / body, etc.).
   async items (id) {
     const { data } = await api.get(`/skeletons/${id}/items`)

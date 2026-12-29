@@ -16,7 +16,6 @@ A skeleton is a structured record: an ordered list of slots, each a key (always 
 | `skeletons/SkeletonMini.vue` | The skeleton mini: head row (chip, name, lock, layout, labels, pin, trash, open), the grid as body, a schema foot. |
 | `skeletons/SkeletonCard.vue` | The skeleton card for non-post skeletons: the grid in the pit, lock and layout as cap acts. |
 | `skeletons/SkeletonInstanceEditor.vue` | The populate table on the skeleton page: one row per slot (key, accepted kind, content) with text, date and reference editing. |
-| `skeletons/SlotRenderer.vue` | One slot of the skeleton page's read view: picks node content, a mini or an info chip by the slot's kind and name. |
 | `skeletons/SkeletonSquares.vue` | One square per origin skeleton on the skeleton explorer; digging shows its instances. |
 | `skeletons/SkeletonInstanceList.vue` | The list of instances inside a dug square: one identifying row each, paged. |
 | `skeletons/SkeletonUsages.vue` | The explorer's right-hand panel: what the selected skeleton is, holds and leads to. |
@@ -73,7 +72,6 @@ Props: `skeleton`, `slots`, `refOrId`, `name`, plus `CARD_PROPS`. Cap acts: lock
 ### The skeleton page parts
 
 - **`SkeletonInstanceEditor`** — props `skeletonId` (required), `slots`; emits `changed`. A date slot (`expectedKind` `moments`) is edited with a date picker and bound to a moment through `momentService.ensure`; a text slot is edited inline; any slot accepts a reference dragged or picked from `maker/SlotRefPicker.vue`. Only `unlocked` slots can be edited or cleared. Elements created from its tools appear in a "just created" tray and are draggable onto a slot as `application/x-pathos-ref`.
-- **`SlotRenderer`** — prop `entry` (required; one slot row). A `CONTENT` slot bound to a node renders `nodes/NodeContentViewer.vue`; a `CONTENT` slot bound to a path, and any other resolved reference, renders `shared/ElementMini.vue`.
 - **`SkeletonSquares`** — props `skeleton` (required), `depth`, `selectedId`; emits `select`. **`SkeletonInstanceList`** — props `parentId` (required), `depth`, `selectedId`; emits `select`, `total`. Reads `skeletonService.listInstances` 30 at a time.
 - **`SkeletonUsages`** — prop `skeleton`. Reads `skeletonService.walk`, `skeletonService.labels` and `skeletonService.resolveRef`.
 
@@ -90,7 +88,6 @@ Props: `skeleton`, `slots`, `refOrId`, `name`, plus `CARD_PROPS`. Cap acts: lock
 | `posts/PostCard.vue` | The post as a card for the dispatcher: the feed card when a feed row exists, a family-grammar fallback otherwise. |
 | `posts/PostMini.vue` | The post mini: title in the head, a plain excerpt as body, author / age / fork mark in the foot. |
 | `posts/PostMicro.vue` | The post chip. Adds `icon`, `typeLabel`, `typeIcon`, `linked` to the micro wrapper props. |
-| `posts/PostCommentItem.vue` | One comment row on the post and node pages: votes, reply, fork, nested replies. |
 | `posts/FeedPostPanel.vue` | A detail panel for one feed item. Imported only by `dashboard/src/pages/FeedPageLegacy.vue`, a page no route mounts. |
 | `posts/AttachedSection.vue` | A post's attachments list (`postService.getAttachments`). Imported by no other file. |
 | `posts/VersionsSection.vue` | A post's version history (`postService.getVersions`). Imported by no other file. |
@@ -158,10 +155,6 @@ Props: `address`, `row`, `item`, `label`, plus `CARD_PROPS` with `thread` defaul
 
 - **`PostCard`** — props `item` (a feed row), `post` (a row from the post read), plus `CARD_PROPS`. With `item` it mounts `FeedStream` in embed mode and re-emits its doors in the card dialect; with only `post` it builds the card from the family chrome. Cap acts in the fallback: share, pin, trash, skeleton door, open.
 - **`PostMini`** — props `post` (required), `labels`, `to`. The excerpt goes through `MarkdownBody` in `plain` mode, so references inside a quoted post keep their chips and obey the render budget.
-
-### `PostCommentItem`
-
-Props: `child` (required; the comment's skeleton row), `depth`, `unravelPath`. Emits `reply-posted`. Votes with `skeletonService.vote` / `unvote`, replies through `CommentMaker`, forks through `nodes/ForkConfirmPanel.vue` and `skeletonService.forkOf`, children through `skeletonService.listChildren`. It injects `expandBottomPane` / `releaseBottomPane`, provided by the post and node pages, to grow the page's bottom pane while composing.
 
 ## Comments
 

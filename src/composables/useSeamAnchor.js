@@ -54,6 +54,11 @@ export const seamRails = ref(null)
 // mounting feed is settled once it stands still (FlyoutTopDock).
 export const seamHeld = ref(false)
 
+// THE FOLDED FEED: its two bars stand together at the screen's left end and
+// hand the header no rails (the row takes its free seats). All the header
+// needs is where they end, so the parked chain starts past them.
+export const seamStub = ref(null)
+
 // ── WHERE THE PARKED-WINDOW CHAIN STARTS (2026-12-23, user ask: "after the
 // right side feed container frieze bar instead of the left one") — the right
 // rail's outer edge on a whole pixel (the rail's box paints snapped, a
@@ -63,7 +68,7 @@ export const seamHeld = ref(false)
 // then keeps its first item clear (FeedStream `underlap`).
 const CHAIN_MIN_W = 240
 export function chainStart (rails, winW) {
-  const want = rails ? Math.round(rails.rr) : 0
+  const want = Math.round(rails ? rails.rr : (seamStub.value || 0))
   const x = Math.max(0, Math.min(want, winW - CHAIN_MIN_W))
   return { x, over: x < want }
 }
@@ -103,6 +108,7 @@ export function anchorSeam (x, handle, edge, rails) {
 export function releaseSeam () {
   grip = null
   seamHeld.value = false
+  seamStub.value = null
   if (seamAnchor.value !== null) seamAnchor.value = null
   if (seamEdge.value !== null) seamEdge.value = null
   if (seamRails.value !== null) {

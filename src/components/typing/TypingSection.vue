@@ -230,7 +230,7 @@ export default defineComponent({
   min-width: 0;
 }
 
-// The surround band's title line (ElementSurround `.surround-band-title`).
+// The surround band's title line (`.surround-band-title`).
 .typing-section__title {
   display: flex;
   align-items: center;

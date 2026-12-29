@@ -54,7 +54,7 @@
         ref="boxEl"
         class="feed-container"
         :class="[
-          { 'is-sizing': !!sizing },
+          { 'is-sizing': !!sizing, 'is-collapsed': collapsed, 'is-frozen': frozen },
           sizing ? 'is-sizing--' + sizing : null
         ]"
         :style="boxStyle"
@@ -84,6 +84,7 @@
           ref="railL"
           class="feed-container__rail feed-container__rail--l"
           :title="railTitle"
+          @click="onRailClick"
           @pointerdown="onRailDown($event, 'l')"
         >
           <!-- ⭐ `slim` SINCE 2026-08-27 (user ask: "exchange the frieze
@@ -96,7 +97,7 @@
                restate (width and the rules' 1px). -->
           <FriezeBarVertical lip="right" slim class="feed-container__edge" />
         </div>
-        <div class="feed-container__body">
+        <div id="feed-body" class="feed-container__body" :inert="collapsed">
           <!-- `pins-changed` is a PASS-THROUGH, not this page's business: a
                card's cap can pin a post, and the pins widget that has to
                reload lives in MainLayout. The page re-emits so the layout's
@@ -119,6 +120,7 @@
           ref="railR"
           class="feed-container__rail feed-container__rail--r"
           :title="railTitle"
+          @click="onRailClick"
           @pointerdown="onRailDown($event, 'r')"
         >
           <!-- slim WITH its mirror — the pattern exchange never touches the
@@ -126,6 +128,21 @@
                so the two edges still reflect (the ask's standing constraint). -->
           <FriezeBarVerticalB lip="left" slim class="feed-container__edge" />
         </div>
+        <!-- THE FOLD KEY: hangs off the right bar's outer side, in the gap
+             before the side viewer, so no wave of either bar is covered. -->
+        <button
+          v-if="!phone"
+          data-obs="feed.fold"
+          type="button"
+          class="feed-container__fold"
+          :aria-expanded="collapsed ? 'false' : 'true'"
+          aria-controls="feed-body"
+          :aria-label="collapsed ? 'Expand the feed' : 'Collapse the feed'"
+          :title="collapsed ? 'Expand the feed' : 'Collapse the feed'"
+          @click="toggleFold"
+        >
+          <q-icon :name="collapsed ? 'chevron_right' : 'chevron_left'" size="12px" />
+        </button>
       </div>
       <!-- ── THE SIDE VIEWER (2026-10-01, user ask) — the persistent grey
            window on the track's remaining width, right of the container:
@@ -145,7 +162,7 @@ import FriezeBarVertical from 'src/components/layout/FriezeBarVertical.vue'
 import FriezeBarVerticalB from 'src/components/layout/FriezeBarVerticalB.vue'
 import FeedStream from 'src/components/posts/FeedStream.vue'
 import SideViewer from 'src/components/viewer/SideViewer.vue'
-import { anchorSeam, releaseSeam, seamHeld } from 'src/composables/useSeamAnchor'
+import { anchorSeam, releaseSeam, seamHeld, seamStub } from 'src/composables/useSeamAnchor'
 import { phonePortrait } from 'src/composables/usePhonePortrait'
 
 // ── THE CONTAINER'S GEOMETRY (2026-08-18, user ask) ──────────────────────
@@ -177,6 +194,9 @@ const GAP = 8
 // card — stood here 2026-10-08 → 12-08; the phone's pane replaced the slide.)
 const MIN_VW = 0.25
 const STORE_KEY = 'pathos_feed_geometry'
+// A rail's box (2 + 13 + 2 of coat and frieze, 1 of rim) and the fold's motion.
+const RAIL_W = 18
+const FOLD_MS = 220
 
 export default defineComponent({
   name: 'FeedPage',
@@ -196,6 +216,7 @@ export default defineComponent({
     // store dedupes per element and fronts an existing window, and the
     // windows live in MainLayout's host across every route.
     const flyouts = useFlyoutViewersStore()
+    const route = useRoute()
 
     const onSelect = (item) => { flyouts.spawnPost(item) }
 
@@ -229,7 +250,6 @@ export default defineComponent({
     // element — the window picks the face per kind, and a ref that
     // resolves to a post steps forward to its card. Read on entry and on
     // in-place route changes.
-    const route = useRoute()
     watch(() => route.query.flyout, (v) => {
       if (v) flyouts.spawnRef(String(v))
     }, { immediate: true })
@@ -256,6 +276,42 @@ export default defineComponent({
     // it, which it will be for most of any real drag.
     const sizing = ref(null)
 
+    // ── THE FOLD. The feed closes to its two bars, held together at the
+    // screen's left end, and the side viewer takes the room. Two reasons to
+    // be folded: `folded`, the reader's own choice (kept with the geometry),
+    // and `linked`, an element link opened from outside (never kept: a link
+    // must not rearrange the reader's feed). A phone shows one pane at a
+    // time and folds nothing.
+    const folded = ref(false)
+    const linked = ref(!!route.meta.element || !!window.history.state?.feedFolded)
+    const collapsed = computed(() => !phone.value && (folded.value || linked.value))
+    // The feed's content keeps its open width while folded and in motion, so
+    // no card is re-measured at a width nobody reads it at.
+    const moving = ref(false)
+    const frozen = computed(() => collapsed.value || moving.value)
+    let foldTimer = null
+    watch(collapsed, () => {
+      moving.value = true
+      clearTimeout(foldTimer)
+      foldTimer = setTimeout(() => { moving.value = false }, FOLD_MS)
+      settle()
+    })
+    const toggleFold = () => {
+      const open = collapsed.value
+      folded.value = !open
+      linked.value = false
+      const st = window.history.state
+      if (st?.feedFolded) window.history.replaceState({ ...st, feedFolded: false }, '')
+      persist()
+    }
+    const onRailClick = () => { if (collapsed.value) toggleFold() }
+    // An element link folds the feed; going back to `/feed` unfolds it, except
+    // when the viewer itself let go of the link (SideViewer `letGo`).
+    watch(() => route.fullPath, () => {
+      if (route.meta.element) linked.value = true
+      else if (route.meta.feed && !window.history.state?.feedFolded) linked.value = false
+    })
+
     // ── PERSISTED, and for the same reason the head box's own offset is:
     // where you put the walls of a room is an ARRANGEMENT, not a lens you
     // look through, and coming back from a post to find the feed re-widened
@@ -269,7 +325,7 @@ export default defineComponent({
     const persist = () => {
       try {
         localStorage.setItem(STORE_KEY, JSON.stringify({
-          w: widthPct.value, l: leftPct.value
+          w: widthPct.value, l: leftPct.value, folded: folded.value
         }))
       } catch (_) { /* private mode — the arrangement is simply not remembered */ }
     }
@@ -280,6 +336,7 @@ export default defineComponent({
         if (!raw) return
         if (typeof raw.w === 'number') widthPct.value = raw.w
         if (typeof raw.l === 'number') leftPct.value = raw.l
+        folded.value = raw.folded === true
         // A snapshot from the fold's three days (2026-08-18 → 08-21) may
         // still carry `c` (folded) and `k` (the board's line). Both are
         // simply ignored: a browser that was left folded comes back OPEN,
@@ -319,9 +376,8 @@ export default defineComponent({
       const t = { left: el.getBoundingClientRect().left, w: el.clientWidth, right: html.clientWidth, cell: parseFloat(getComputedStyle(html).getPropertyValue('--media-tabs-check-cell')) || 6 }
       if (!track.value || Object.keys(t).some((k) => t[k] !== track.value[k])) track.value = t
     }
-    const boxStyle = computed(() => {
-      const st = {}
-      if (phonePortrait.value) return st
+    // The open box on the board's columns, folded or not: { l, r } in the track.
+    const openBox = computed(() => {
       const t = track.value
       if (t && !phone.value) {
         const col = (x) => t.right - t.left - Math.round((t.right - t.left - x) / t.cell) * t.cell
@@ -329,8 +385,17 @@ export default defineComponent({
         // the left rail keeps two cells to its left: its extension's arms
         const l = Math.max(col(l0 + RIM), col(2 * t.cell + t.cell / 2)) - RIM
         const r = col(l0 + (widthPct.value ?? 0.45) * t.w - RIM) + RIM
-        return { marginLeft: l + 'px', flex: `0 0 ${r - l}px` }
+        return { l, r }
       }
+      return null
+    })
+    const boxStyle = computed(() => {
+      const st = {}
+      if (phonePortrait.value) return st
+      const b = openBox.value
+      if (b) st['--feed-body-w'] = (b.r - b.l - 2 * RIM - 2 * RAIL_W) + 'px'
+      if (collapsed.value) return { ...st, marginLeft: '0px', flex: `0 0 ${2 * RAIL_W + 2 * RIM}px` }
+      if (b) return { ...st, marginLeft: b.l + 'px', flex: `0 0 ${b.r - b.l}px` }
       if (leftPct.value != null) st.marginLeft = (leftPct.value * 100).toFixed(3) + '%'
       if (widthPct.value != null) {
         st.flex = '0 0 ' + (widthPct.value * 100).toFixed(3) + '%'
@@ -338,7 +403,7 @@ export default defineComponent({
       return st
     })
 
-    const railTitle = computed(() => (phonePortrait.value ? null : 'Drag to resize the feed — the bar is the handle'))
+    const railTitle = computed(() => (phonePortrait.value ? null : collapsed.value ? 'Expand the feed' : 'Drag to resize the feed — the bar is the handle'))
 
     // ── The drag. Pointer Events with capture on the rail, the same hygiene
     // the head box and the media windows keep: one gesture at a time, the
@@ -442,6 +507,7 @@ export default defineComponent({
 
     const onRailDown = (e, side) => {
       if (pid != null || e.button !== 0) return
+      if (collapsed.value) return // a press opens it (onRailClick)
       if (phonePortrait.value) return // pinned at both edges on a phone (boxStyle note)
       const track = trackEl.value
       const box = boxEl.value
@@ -508,6 +574,12 @@ export default defineComponent({
       const el = railR.value
       if (!el) return
       const r = el.getBoundingClientRect()
+      if (collapsed.value) {
+        anchorSeam(null, seamGrip, null, null)
+        seamStub.value = Math.round(r.right)
+        return
+      }
+      seamStub.value = null
       const l = railL.value ? railL.value.getBoundingClientRect() : null
       // ⭐ 2026-10-08: BOTH rails' edges ride along — the top rail seats Back
       // and Forward on them and lays its glass between (useSeamAnchor paints
@@ -567,6 +639,7 @@ export default defineComponent({
       if (ro) ro.disconnect()
       ro = null
       cancelAnimationFrame(settleRaf)
+      clearTimeout(foldTimer)
       if (trackEl.value) trackEl.value.removeEventListener('scroll', publish)
       releaseSeam()
       teardown()
@@ -586,6 +659,10 @@ export default defineComponent({
       railL,
       boxStyle,
       sizing,
+      collapsed,
+      frozen,
+      toggleFold,
+      onRailClick,
       railTitle,
       onRailDown
     }
@@ -1435,6 +1512,47 @@ export default defineComponent({
 // HELD — the drag must track the pointer exactly, so the easing above comes
 // off for the length of the gesture.
 .feed-container.is-sizing { transition: none; }
+
+// ── THE FOLD ── the two bars side by side at the track's left end. The
+// stream keeps its open width inside the closing body, which clips it.
+.feed-container.is-frozen .feed-container__body {
+  flex-basis: 0;
+  > :deep(*) { width: var(--feed-body-w, 100%); }
+}
+.feed-container.is-collapsed .feed-container__body {
+  visibility: hidden;
+  transition: visibility 0s linear 0.18s;
+}
+.feed-container.is-collapsed .feed-container__rail { cursor: pointer; }
+
+.feed-container__fold {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  z-index: 2;
+  width: 12px;
+  height: 42px; // seven cells of the header's board
+  margin-top: -21px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--grey-8, #616161);
+  background: var(--plaque-flat, #f8f2e4);
+  border: 1px solid var(--grey-6, #9e9e9e);
+  border-left: 0;
+  border-radius: 0 3px 3px 0;
+  cursor: pointer;
+  // a thumb's worth of target round a slim key
+  &::before { content: ''; position: absolute; inset: -6px -2px -6px 0; }
+  &:hover { color: var(--indigo-10, #1a237e); border-color: var(--indigo-10, #1a237e); }
+  &:focus-visible { outline: 2px solid var(--indigo-6, #3949ab); outline-offset: 1px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed-container,
+  .feed-container.is-collapsed .feed-container__body { transition: none; }
+}
 
 // Mobile pass (Thread H item 1, 2026-07-31): under 600px the container
 // takes the whole track — the stack/pins rail is hidden, so the slot IS

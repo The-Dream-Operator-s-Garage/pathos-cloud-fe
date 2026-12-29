@@ -182,7 +182,7 @@ export default defineComponent({
     // (`icon type / hash ● ⤢`) is for a chip standing alone in prose or a
     // strip; a grid of keys is a COLUMN of these, and read as twenty
     // addresses. Orthogonal to `collapsed`; hosts: SkeletonTable's keys,
-    // SkeletonInstanceEditor's Field column, SkeletonPage's Fields table.
+    // SkeletonInstanceEditor's Field column.
     dense: { type: Boolean, default: false },
     // Show the type word in the EXTENDED state (default). Set false for a
     // hash-only chip; the collapsed state never shows it either way.

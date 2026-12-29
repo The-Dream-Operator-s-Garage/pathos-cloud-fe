@@ -347,7 +347,7 @@ export default defineComponent({
     // never a route change to the retired `/posts/:id` page. The side
     // door (`openInSideViewer`) falls back to a floating window where no
     // side viewer is mounted (another page, the phone), still no redirect.
-    // Exception: when a SkeletonPage is populating an instance, the fresh
+    // Exception: when SkeletonInstanceEditor is populating an instance, the fresh
     // post joins its "just created" tray instead (the page stays put so
     // the user can drag it into a slot).
     const onPostCreated = (created) => {

@@ -9,9 +9,6 @@
        holds — beside the moment it joined and the labels filed on it; the
        pit reads the face at a portrait's size, the handle, the kind word,
        the bio in full and the facts the read carries.
-       ⚠ Not `EntityProfileCard` (the /entities/:id subject panel, renamed
-       from `EntityCard` the day this family arrived) — that one is the
-       profile page's chrome; this one is the family's card.
        Acts: share · open (entities take no pins; comments and forks are
        refused by doctrine — 40007 — so the doors are not offered). -->
   <CardPanel kind="entities" :address="entity.path" :open="isOpen" :fill="fill">

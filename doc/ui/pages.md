@@ -11,21 +11,13 @@ Every route below is a hash route (`/#/feed`). Unless marked, a page mounts insi
 | Path | Route | Shows |
 |---|---|---|
 | `pages/AuthPage.vue` | `/auth` (auth layout) | The landing: wordmark, slogan and the sign-in / join / recover form. |
-| `pages/FeedPage.vue` | `/feed` | The feed container and the side viewer. The home page. |
+| `pages/FeedPage.vue` | `/feed`, and every element address: `/<kind>/:id` | The feed container and the side viewer. The home page, and where every element link lands. |
 | `pages/FeedPageLegacy.vue` | none | An earlier feed page; no route imports it. |
 | `pages/NodeExplorerPage.vue` | `/nodes` | A searchable list of nodes as cards. |
-| `pages/NodeDetailPage.vue` | `/nodes/:id`, `/nodes/path/:path` | One node: body, labels, versions, forks, comments, votes, access. |
 | `pages/NodeEditPage.vue` | `/nodes/:id/edit` | The note editor for one node. |
 | `pages/LabelExplorerPage.vue` | `/labels` | The label trees as dig-in squares, with search and a usages panel. |
-| `pages/LabelDetailPage.vue` | `/labels/:id` | One label: ancestry, children, usages, surround. |
-| `pages/PathViewerPage.vue` | `/paths/:id` | One path: its links in order, block by block. |
-| `pages/MomentViewerPage.vue` | `/moments/:id` | One moment. |
-| `pages/SecretViewerPage.vue` | `/secrets/:id` | One secret's public facts. |
-| `pages/LinkViewerPage.vue` | `/links/:id` | One link: target, parent path, neighbours. |
-| `pages/PostViewerPage.vue` | `/posts/:id` | One post, content first: body, thread, forks, versions, votes. |
-| `pages/SkeletonPage.vue` | `/skeletons`, `/skeletons/:id` | The skeleton explorer (no id) or one skeleton's structure (with id). |
+| `pages/SkeletonExplorerPage.vue` | `/skeletons` | Schemas and directories as dig-in squares, with a filter and a usages panel. |
 | `pages/FileTreePage.vue` | `/files`, `/files/:ownerHash` | The on-disk pathchain tree of the viewer or of another entity. |
-| `pages/EntityProfilePage.vue` | `/entities/:id` | One entity's profile. |
 | `pages/OrganizationsPage.vue` | `/organizations` | The viewer's organizations and invites. |
 | `pages/OrgDetailPage.vue` | `/organizations/:id` | One organization: members, structure, sharing. |
 | `pages/LegalPage.vue` | `/privacy`, `/terms`, `/assistance` (auth layout) | A legal or help document read from the API. |
@@ -49,19 +41,13 @@ Structure: `.feed-track` holds `.feed-container` (left rail `FriezeBarVertical`,
 - `?flyout=<address>` opens that address in a flyout window (`flyouts.spawnRef`). Integrity chips link here with that query to open a report.
 - The two rails are drag handles: left and right resize, the seam grip moves the container. Width and left offset are stored as fractions of the track in `localStorage` under `pathos_feed_geometry`. The minimum width is 25% of the window.
 - On desktop the container's edges snap to the top rail's cell grid (`--media-tabs-check-cell`). In phone portrait (`phonePortrait`) the stored geometry is ignored and the rails do not drag.
-- The page publishes the rails' positions through `anchorSeam` (`composables/useSeamAnchor.js`) so the top rail can align to them, and calls `releaseSeam` when it leaves.
+- **The fold.** The button hanging outside the right rail (`.feed-container__fold`) collapses the feed: the two rails stand together at the left edge of the screen and the side viewer takes the rest. A press on a rail opens it again. The body stays mounted at its open width (`--feed-body-w`) and is `inert`, so the windowed feed neither re-measures nor loses its place. The reader's choice is kept as `folded` in `pathos_feed_geometry`. On a phone (600 px or less) nothing folds: the feed and the viewer are panes.
+- **An element address** (`/nodes/12`, `/entities/<hash>`) mounts this same page with the feed folded and the element in the side viewer. That fold (`linked`) belongs to the visit and is never saved. When the reader moves on inside the viewer the address becomes `/feed` with `state.feedFolded`, and the fold stays as it stands.
+- The page publishes the rails' positions through `anchorSeam` (`composables/useSeamAnchor.js`) so the top rail can align to them (folded, it publishes only `seamStub`, the bars' right edge, where the parked-window chain starts), and calls `releaseSeam` when it leaves.
 
 ### `pages/NodeExplorerPage.vue`
 
 `nodeService.list` with a search box; results as `NodeCard`.
-
-### `pages/NodeDetailPage.vue`
-
-Loads by id (`nodeService.get`) or by address (`nodeService.getByPath`). States, in order: spinner, `AccessDeniedBanner` when the read is refused, `IntegrityBanner` when the API withholds the body, then the node.
-
-Built from `NodeContentViewer`, `LabelSlider`, `MomentInfo`, `ElementActions`, `ProvenanceBadge`, `FileContractBadge`, `AccessContractPanel`, `TypingPanel`, and a `BottomSplitter` whose panes list comments (`CommentItem`, `PostCommentItem`, `CommentMaker`) and forks (`NodeForkItem`, `ForkConfirmPanel`). Reads versions (`nodeService.getVersions`), children, origin, forks and interactions through `nodeService` and `nodeInteractionService`; votes with `nodeInteractionService.vote` / `unvote`.
-
-`?unravel=<ids>` is a comma-separated chain of comment skeleton ids; the page expands replies along it (`parseUnravel` in `utils/threadNav.js`). State holder: `useStateHolder({}, { targetType: 'node' })`.
 
 ### `pages/NodeEditPage.vue`
 
@@ -71,46 +57,13 @@ Built from `NodeContentViewer`, `LabelSlider`, `MomentInfo`, `ElementActions`, `
 
 `labelService.listRoots` and `labelService.search`. `LabelSquares` on the left, `LabelUsages` for the selected label. The state holder keeps `expanded`, `selectedId` and `selected`, so returning to the page reopens the same squares.
 
-### `pages/LabelDetailPage.vue`
+### `pages/SkeletonExplorerPage.vue`
 
-`labelService.get`, ancestry through `recoverAncestry` (`utils/labelChain.js`). `ElementActions`, `LabelSquares`, `LabelUsages`, and `ElementSurround` fed by `useElementSurround`.
-
-### `pages/PathViewerPage.vue`
-
-`pathService.byId`. The links are read in blocks of `PATH_BLOCK` through `useWindowedFeed`, so a long path mounts only a few blocks at a time. Each step renders the mini or micro of its target kind. `AccessDeniedBanner` on a refused read; `ElementSurround` for the band.
-
-### `pages/MomentViewerPage.vue`
-
-A page-sized wrapper around `MomentFace` (`components/moments/MomentFace.vue`), which reads the route param (id or hash) itself. The same face is what a moment's flyout window shows.
-
-### `pages/SecretViewerPage.vue`
-
-`secretService.get` or `secretService.getByHash` depending on the param. `EntityInfo`, `MomentInfo`, `InfoChip`, `LabelSlider`.
-
-### `pages/LinkViewerPage.vue`
-
-`linkService.get` or `linkService.getByHash`. `MicroChip`, `InfoChip`, `PathInfo`, `MomentInfo`, `LabelSlider`, `ElementSurround`; the target renders as the mini of its kind. `AccessDeniedBanner` on a refused read.
-
-### `pages/PostViewerPage.vue`
-
-`:id` is the skeleton id of a post. Reads `postService.get` and the skeleton walk (`skeletonService.walk`), labels, children, forks, versions and votes through `skeletonService`.
-
-Built from `AddressChain`, `MarkdownBody`, `HeldElsewhere` (when the body is on the author's own storage and cannot be read), `LabelSlider`, `MomentInfo`, `TypingPanel`, and a `BottomSplitter` with the comment thread (`PostCommentItem`, `CommentMaker`) and forks (`ForkConfirmPanel`). `AccessDeniedBanner` on a refused read. Honors `?unravel=` like the node page. The state holder tracks the content scroller with `trackContainer(contentEl, 'content')`.
-
-### `pages/SkeletonPage.vue`
-
-Two modes on one component:
-
-- List mode (no id): `SkeletonSquares` and `SkeletonUsages`, from `skeletonService.list`, `listInstances` and `items`. The state holder keeps `selected` and `query`.
-- Detail mode: the walk (`skeletonService.walk`) rendered slot by slot with `SlotRenderer`; `SkeletonInstanceEditor` for an instance the viewer can fill; `ElementActions`, `SkeletonRefLinks`, `ClaimBand`, `GithubPrCard`, `AccessContractPanel`, `TypingReadable`, `TypingPanel`. Fork, instantiate and deep export go through `skeletonService.forkOf`, `instantiateById` and `exportDeep`. It can hand a skeleton to the schema builder store.
+`skeletonService.list` for the squares (`SkeletonSquares`) and `SkeletonUsages` for the selected one. The state holder keeps `selected` and `query`. One skeleton opens in the side viewer.
 
 ### `pages/FileTreePage.vue`
 
 `fileService.getTree` (own tree) or `fileService.getTreeOf` (`:ownerHash`). Renders `FileTreeNode` recursively; navigation inside the tree is `createTreeNav` (`utils/treeNav.js`). `?reveal=<address>` opens the tree down to that element; without it the page reopens the last revealed element kept in the state holder (`lastReveal`). The holder is created with `trackScroll: false`.
-
-### `pages/EntityProfilePage.vue`
-
-`entityService.get`. Sections: `EntityProfileCard`, `OriginTree`, `EntityOrgPanel`, `AlterEgoPanel`, `EntityAnchors`, `EntityOrganizations`, `EntityPolls`, `EntityContributions`. There is no separate "my profile" page: the viewer's profile is this page with their own id.
 
 ### `pages/OrganizationsPage.vue`
 
@@ -134,15 +87,15 @@ A plain `div`, not a `q-page`, because the catch-all mounts outside any layout.
 
 ## Shared page behaviour
 
-- **State across navigation.** A page that wants its state back on Back / Forward creates a holder with `useStateHolder(defaults, opts)`, puts its restorable fields in `holder.state`, and calls `holder.restore()` after its data has rendered. Pages that use it: node detail, label explorer, label detail, post viewer, skeleton, file tree.
+- **State across navigation.** A page that wants its state back on Back / Forward creates a holder with `useStateHolder(defaults, opts)`, puts its restorable fields in `holder.state`, and calls `holder.restore()` after its data has rendered. Pages that use it: label explorer, skeleton explorer, file tree.
 - **Return focus.** Any link that leaves a page should carry `data-nav-focus="<target route>"`. On return, `restore()` scrolls the element whose attribute equals the route the reader came back from into view and gives it the `nav-return-halo` class for a few seconds. `MicroChip`, `InfoChip`, `HashLink` and `MiniPanel` set the attribute themselves.
 - **Naming the stop.** A page calls `holder.describe({ title, hash, targetType, targetId })` once it knows what it shows; the navigation stack displays that title instead of the generic "Node #12".
-- **Refused reads.** Viewer pages turn a refused read into `{ address }` with `lockedInfoFromError` (`utils/access.js`) and show `AccessDeniedBanner`.
+- **Refused reads.** The side viewer shows `AccessDeniedBanner` for an element the reader may not open, and a plain note for an address that names nothing.
 - **Bodies.** A node body is read with `bodyOf` (`utils/nodeContent.js`), never from `node.content`, and rendered only through `MarkdownBody`.
 
 ## Traps
 
-- `/posts/:id` and `/skeletons/:id` take the same id: a post is a skeleton. The post page shows content, the skeleton page shows structure.
-- A route param change on the same page component (node 5 to node 6) does not remount the page. The state holder rekeys itself on `route.fullPath`; the page must reload its data from a watcher on the param.
+- `/posts/:id` and `/skeletons/:id` take the same id: a post is a skeleton. Both open the same element.
+- `/feed` and the element addresses share one lazy component, so moving between them does not remount the feed. A state holder inside it must use the fixed key `/feed`, not the route.
 - `/paths` has no index page; it redirects to `/files`.
 - Search inputs on the explorer pages carry `data-typing-surface` and `data-typing-field`; keep them when editing those inputs, the typing recorder classifies fields by them.

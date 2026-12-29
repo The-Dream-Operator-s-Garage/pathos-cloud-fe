@@ -23,7 +23,7 @@ export function platonicLine (platonic) {
 }
 
 // The account address the entity was keyed from (its first key), if any.
-// A person's keys are their PAGE (shown by EntityReference), never an account.
+// A person's keys are their PAGE, never an account.
 const PAGE_SCHEMES = ['wikipedia', 'fandom', 'wikidata']
 export function platonicAccount (platonic) {
   return platonic?.keys?.find((k) => k.url && !PAGE_SCHEMES.includes(k.scheme))?.url || ''

@@ -4,7 +4,7 @@
        pull request can never render in an EmbedFrame — this card IS the
        embed: drawn from the record's own slots (walk textValues), one
        outbound link, no iframe, no fetch. Hosts hand it the walk's slot
-       rows; SkeletonMini and SkeletonPage both delegate here when the
+       rows; SkeletonMini and SkeletonTable both delegate here when the
        instance's schema name is GITHUB_PR. -->
   <component
     :is="url ? 'a' : 'div'"

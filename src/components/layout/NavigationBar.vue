@@ -1211,7 +1211,7 @@ export default defineComponent({
     // Parse the current route to determine what (if anything) is pinnable.
     // /nodes/:id, /nodes/:id/edit, /posts/:id, /labels/:id, /skeletons/:id
     const currentPinTarget = computed(() => {
-      const m = route.path.match(/^\/(nodes|posts|labels|skeletons)\/(\d+)/)
+      const m = route.path.match(/^\/(nodes|posts|labels|skeletons)\/(\d+)(?:\/|$)/)
       if (!m) return null
       let type = m[1].slice(0, -1) // strip trailing 's' → node/post/label/skeleton
       if (type === 'post') type = 'skeleton' // posts ARE skeletons (C1 migration)

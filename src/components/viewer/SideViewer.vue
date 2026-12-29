@@ -252,8 +252,15 @@
         :version="current.version || null"
         :label="current.label || ''"
       />
+      <!-- A link that names nothing here: said plainly, never a blank well. -->
+      <div v-else-if="!linking && current && current.section === 'missing'" class="side-viewer__empty" role="status" data-testid="side-missing">
+        <div>
+          <div>{{ current.note }}</div>
+          <button v-if="current.retry" type="button" class="side-viewer__history-clear" @click="openLink(current.retry)">Try again</button>
+        </div>
+      </div>
       <SideElementView
-        v-else-if="current && !current.pending"
+        v-else-if="!linking && current && !current.pending"
         :key="current.key"
         :item="current.item"
         :address="current.item ? '' : current.address"
@@ -284,6 +291,8 @@ import { refService } from 'src/services/ref.service'
 import { navService } from 'src/services/nav.service'
 import { useFlyoutViewersStore, installSideViewerSink, consumeSideArm } from 'src/stores/flyoutViewers'
 import { kindFor, isHash } from 'src/utils/kinds'
+import { parseElementRoute } from 'src/utils/elementRoute'
+import { useNavStore } from 'src/stores/navigation'
 import { useWindowsStore } from 'src/stores/windows'
 import { useAuthStore } from 'src/stores/auth'
 import { settleHeaderSlide } from 'src/composables/useHeaderSlide'
@@ -294,9 +303,6 @@ const MAX_STOPS = 60
 // The history's write is debounced so a burst of steps lands as ONE PUT, in
 // order (two racing PUTs could arrive reversed).
 const SAVE_DEBOUNCE_MS = 150
-// Element pages a plain link inside the viewer may name — the router guard
-// turns them into stops instead of leaving the feed.
-const ROUTE_RE = /^\/(posts|skeletons|nodes|labels|paths|links|secrets|moments|entities)\/([0-9a-zA-Z]+)\/?$/
 let stopSeq = 0
 
 export default defineComponent({
@@ -437,6 +443,72 @@ export default defineComponent({
       } catch (_) { return null }
     }
 
+    // ── AN ELEMENT LINK (`/nodes/12`, `/moments/<hash>` …) — the element has
+    // no page of its own: this viewer is where every link lands. `linking`
+    // holds the well while the first read is out; `linkedTo` is the element
+    // the address bar names, for as long as it is the one on screen.
+    const nav = useNavStore()
+    const linking = ref(false)
+    let linkedTo = null
+    let linkSeq = 0
+    const idOfStop = (s) => (s ? s.address || s.key : null)
+    const missingStop = (at, note, retry = null) => ({ item: null, address: '', kind: at.kind, label: 'Not found', section: 'missing', note, retry })
+    const stopOfLink = async (at) => {
+      const word = kindFor(at.kind).kind
+      const prefix = at.kind === 'posts' ? 'skeletons' : at.kind
+      let sum
+      try {
+        const r = at.hash ? await refService.summary(`${prefix}/${at.hash}`) : await refService.summaryById(at.kind, at.id)
+        sum = r?.summary
+      } catch (_) {
+        return missingStop(at, `This ${word} could not be read right now.`, at)
+      }
+      if (sum?.erased) return missingStop(at, `This ${word} was erased.`)
+      if (!sum?.hash || (sum.id == null && !sum.locked)) return missingStop(at, `There is no ${word} at this address.`)
+      // a locked element keeps its stop: SideElementView shows the request door
+      if (sum.locked) return { item: null, address: `${prefix}/${sum.hash}`, kind: at.kind, label: sum.primary || `Private ${word}` }
+      return stopOfAddress(`${prefix}/${sum.hash}`, sum.primary || '')
+    }
+    // `hold` empties the well while the read is out (a page opened by its link);
+    // a link followed inside the page leaves what is on screen until then.
+    const openLink = async (at, { hold = false } = {}) => {
+      const my = ++linkSeq
+      if (hold) linking.value = true
+      const stop = await stopOfLink(at)
+      if (my !== linkSeq) return
+      // a retry takes the place of the note it was pressed on
+      if (current.value?.section === 'missing') {
+        stops.value.splice(cursor.value, 1)
+        cursor.value = Math.min(cursor.value, stops.value.length) - 1
+      }
+      land(stop)
+      linking.value = false
+      return stop
+    }
+    const openRoute = async (route) => {
+      const at = parseElementRoute(route.path)
+      if (!at) return
+      linkedTo = null
+      const stop = await openLink(at, { hold: true })
+      if (!stop || router.currentRoute.value.fullPath !== route.fullPath) return
+      linkedTo = idOfStop(current.value)
+      if (!stop.address) return
+      // the navigation stack names the visit by the element, not its number
+      const hash = stop.address.split('/').pop()
+      nav.decorate(route.fullPath, { title: stop.label, hash })
+      nav.saveState(route.fullPath, { __title: stop.label, __hash: hash }, { targetType: kindFor(at.kind).kind, targetId: at.id })
+    }
+    // The reader moved on to another stop: the address bar lets go of the
+    // link, and the feed stays as it stands (`feedFolded`, FeedPage).
+    const letGo = () => {
+      if (!linkedTo || idOfStop(current.value) === linkedTo) return
+      linkedTo = null
+      if (!parseElementRoute(router.currentRoute.value.path)) return
+      router.replace({ path: '/feed', state: { feedFolded: true } }).catch(() => {})
+    }
+    watch(() => idOfStop(current.value), letGo)
+    watch(() => router.currentRoute.value.fullPath, () => { openRoute(router.currentRoute.value) })
+
     // THE NAVIGATOR: any flyout target the store's sink diverts here.
     const openTarget = async (t) => {
       if (!t) return
@@ -530,10 +602,13 @@ export default defineComponent({
     // cursor stands on it, the way a tray window re-spawns from its ref; any
     // other kind draws straight from its address.
     const hydrated = ref(false)
+    // The saved history could not be read: what is on screen is not it, and a
+    // save would replace it.
+    let unread = false
     let saveTimer = null
     const saveNow = () => {
       if (saveTimer) { clearTimeout(saveTimer); saveTimer = null }
-      if (!hydrated.value) return
+      if (!hydrated.value || unread) return
       // Only stops with an address are kept (the auth form has none); the
       // cursor is counted among those, on the last one at or behind it.
       const kept = stops.value.filter((s) => s.address)
@@ -571,16 +646,18 @@ export default defineComponent({
           // A door pressed while the read was out (a feed card's comment
           // tally) already pushed a stop: it stays the newest one.
           const live = stops.value
+          // a reloaded link is already the newest stop: not a second one
+          if (live[0]?.address && restored[restored.length - 1].address === live[0].address) restored.pop()
           stops.value = restored.concat(live).slice(-MAX_STOPS)
           cursor.value = live.length
             ? stops.value.length - 1
             : Math.min(Math.max(r.cursor ?? restored.length - 1, 0), restored.length - 1)
         }
-      } catch (_) { /* a viewer without its history still opens */ }
+      } catch (_) { unread = true /* a viewer without its history still opens */ }
       hydrated.value = true
       // The random post is the FIRST visit's showcase only — an empty
       // history has nothing to land on.
-      if (!stops.value.length) pick()
+      if (!stops.value.length && !linking.value) pick()
     }
 
     // A restored post stop re-reads its feed row when the cursor reaches it
@@ -717,8 +794,11 @@ export default defineComponent({
     // inside the viewer opens HERE. Two seams catch every door:
     //   · the window store's SINK — chips, minis, the entity / moment link
     //     doors all end in `flyouts.spawn`, which hands the target over;
-    //   · a ROUTER GUARD — plain links to element pages (`/labels/12`,
-    //     `/posts/7` …) that would have left the feed become stops.
+    //   · a ROUTER GUARD — any element link followed on this page
+    //     (`/labels/12`, `/posts/7` …) becomes a stop, and the page stays.
+    //     Back, Forward and a typed address are let through (the browser's
+    //     history has already moved: refusing one would undo the reader's
+    //     step); `openRoute` answers those.
     let removeSink = null
     let removeGuard = null
     // A move made in the debounce window before a reload still lands.
@@ -726,6 +806,7 @@ export default defineComponent({
     onMounted(() => {
       // the phone's rail reads this head's height (useHeaderSlide)
       settleHeaderSlide()
+      openRoute(router.currentRoute.value) // before hydrate: its first paint waits on `linking`
       hydrate()
       document.addEventListener('pointerdown', onOutside, true)
       window.addEventListener('pagehide', onPageHide)
@@ -735,9 +816,12 @@ export default defineComponent({
       }
       removeSink = installSideViewerSink(rootEl.value, openTarget)
       removeGuard = router.beforeEach((to) => {
-        const m = ROUTE_RE.exec(to.path || '')
-        if (!m || !consumeSideArm()) return true
-        stopOfKey(m[1], m[2]).then((stop) => { if (stop) land(stop) })
+        const at = parseElementRoute(to.path)
+        if (!at) return true
+        const moved = router.options.history.location
+        if (moved === to.fullPath || moved === to.redirectedFrom?.fullPath) return true
+        consumeSideArm()
+        openLink(at)
         return false
       })
     })
@@ -760,6 +844,7 @@ export default defineComponent({
     }
 
     const emptyNote = computed(() => {
+      if (linking.value) return 'Opening…'
       if (error.value) return error.value
       if (current.value?.section === 'auth') return ''
       if (current.value?.pending) return 'Opening ' + (current.value.label || 'the last item') + '…'
@@ -787,6 +872,8 @@ export default defineComponent({
       jump,
       clearHistory,
       emptyNote,
+      linking,
+      openLink,
       recent,
       toneStyle,
       onSelect,

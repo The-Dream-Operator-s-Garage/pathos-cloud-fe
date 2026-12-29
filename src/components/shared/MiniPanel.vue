@@ -250,8 +250,7 @@ export default defineComponent({
   // Restated on :hover to WIN, not to repeat itself. A Mini quoted into a post
   // body sits inside rendered prose, and every prose surface underlines its
   // links on hover — `.md-rendered a:hover` (css/_components.scss),
-  // `.post-square__md :deep(.markdown-body) a:hover` (FeedStream),
-  // `.post-md-rendered` (PostViewerPage). The panel IS that anchor, and because
+  // `.post-square__md :deep(.markdown-body) a:hover` (FeedStream). The panel IS that anchor, and because
   // the decoration is drawn by the anchor and propagates down its whole box
   // tree, hovering a panel struck a line under every run of text in it at once:
   // title, excerpt, chip, counts. An underline marks a word inside a sentence;

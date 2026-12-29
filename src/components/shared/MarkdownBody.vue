@@ -103,9 +103,6 @@ export default defineComponent({
       default: 'info',
       validator: v => ['info', 'mini', 'micro', 'auto'].includes(v)
     },
-    // Optional hook applied to the sanitized HTML string before display —
-    // used by callers that post-process links (e.g. doc-relative hrefs).
-    transformHtml: { type: Function, default: null },
     // Treat a single newline as a hard <br>. True platform-wide (chat and
     // comments are written that way); pass false for hard-wrapped prose so
     // paragraphs REFLOW to the container's width. See the marked defaults.
@@ -170,8 +167,7 @@ export default defineComponent({
         : marked.parse(parsed.value.text, { breaks: props.breaks })
       // Typeset AFTER sanitizing: KaTeX's markup is the library's own
       // (trust off, the source escaped), and DOMPurify would strip it.
-      const clean = renderMath(DOMPurify.sanitize(raw), parsed.value.math, katex.value)
-      return props.transformHtml ? props.transformHtml(clean) : clean
+      return renderMath(DOMPurify.sanitize(raw), parsed.value.math, katex.value)
     })
 
     // After the v-html lands, find the placeholder spans and teleport an

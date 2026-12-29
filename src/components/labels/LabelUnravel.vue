@@ -2,7 +2,7 @@
   <!-- THE UNRAVEL VIEWER (2026-10-07, user ask: "take that recursive
        unraveling viewer [the /labels/:id page's] and … implement it onto the
        mini viewers for labels … at the flyout viewers or the side viewer").
-       LabelDetailPage's body, lifted out whole: the ancestry recovered on
+       The ancestry recovered on
        mount, an UNRAVEL bar that re-roots the squares one parent up (the
        previous view lands carved INSIDE the parent square) or wraps back
        down, and `LabelSquares` in its GLASS form — every square and every
@@ -73,7 +73,7 @@ export default defineComponent({
     const chain = ref([]) // [root, …, label]
     const loading = ref(true)
     // How many ancestor levels are unravelled around the label (0 = the
-    // label itself is the outermost square) — LabelDetailPage's dial.
+    // label itself is the outermost square) — the unravel bar's dial.
     const outSteps = ref(0)
     const selectedId = ref(props.label.id)
 

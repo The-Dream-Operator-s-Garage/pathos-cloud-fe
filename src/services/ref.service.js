@@ -66,7 +66,7 @@ export const refService = {
   // THREADS (2026-10-07) — comments + forks of ANY element, read off the
   // one chain path the server's holder rule picks (threadService). Paged:
   // { total, offset, limit, order, supported, items }. Comment items are
-  // comment cards (PostCommentItem's `child` shape, `kind: 'skeletons'`);
+  // comment cards (`kind: 'skeletons'`);
   // fork items are cards for skeleton forks, ref summaries for node and
   // label forks.
   async comments (ref, { limit = 20, offset = 0 } = {}) {

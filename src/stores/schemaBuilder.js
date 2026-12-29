@@ -12,7 +12,7 @@ import { useNavStore } from './navigation'
 // Drafts survive reloads via localStorage; window flags live here, z-order
 // in windows.js.
 //
-// `populate` is a separate, page-driven channel: while the SkeletonPage is
+// `populate` is a separate channel: while SkeletonInstanceEditor is
 // filling an owned instance it registers the instance id here so a fresh
 // element created in the maker/uploader (Upload / Build buttons) is routed
 // back to the page's "just created" tray instead of navigating away.
@@ -64,7 +64,7 @@ export const useSchemaBuilderStore = defineStore('schemaBuilder', {
     drafts: [],
     activeId: null,
     // { skeletonId, fresh: [{ kind, address, primary }] } — an active
-    // inline populate session on a SkeletonPage instance viewer.
+    // inline populate session of SkeletonInstanceEditor.
     populate: null,
     _loaded: false
   }),
@@ -241,7 +241,7 @@ export const useSchemaBuilderStore = defineStore('schemaBuilder', {
       this.persist()
     },
 
-    // ── Populate channel (SkeletonPage-driven) ────────────────
+    // ── Populate channel (SkeletonInstanceEditor) ────────────────
     beginPopulate (skeletonId) {
       this.populate = { skeletonId, fresh: [] }
     },

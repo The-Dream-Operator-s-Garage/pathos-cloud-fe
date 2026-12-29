@@ -1,8 +1,8 @@
 <template>
   <q-page class="q-pa-md file-tree-page" :style-fn="pageStyleFn">
 
-    <!-- ft-panel — single container in the subject-panel family (see
-         PostViewerPage): one outer border + shadow, chrome-toned header
+    <!-- ft-panel — single container in the subject-panel family: one outer
+         border + shadow, chrome-toned header
          strip, hairline dividers between zones, white body. -->
     <div class="ft-panel">
 
@@ -246,8 +246,7 @@ export default defineComponent({
   overflow: hidden;
 }
 
-// ── ft-panel — member of the subject-panel family (PostViewerPage,
-//    NodeDetailPage): same chrome/body/rule tokens so the file tree
+// ── ft-panel — member of the subject-panel family : same chrome/body/rule tokens so the file tree
 //    reads as a sibling surface. Zones separated by hairline dividers.
 .ft-panel {
   --panel-chrome: #f4f7fb;

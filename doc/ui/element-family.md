@@ -69,7 +69,7 @@ A tier never re-implements the one below it: a mini's header carries a collapsed
 | dashboard | `shared/MicroChip.vue` with `kind="dashboards"` | `shared/InfoChip.vue` | `dashboard/DashboardMini.vue` | `dashboard/DashboardCard.vue` |
 | label | `labels/LabelMicro.vue` | `labels/LabelInfo.vue` | `labels/LabelMini.vue` | `labels/LabelCard.vue` |
 | entity | `entities/EntityMicro.vue` | `entities/EntityInfo.vue` | `entities/EntityMini.vue` | `entities/EntityCard.vue` |
-| path | `paths/PathMicro.vue` | `paths/PathInfo.vue` | `paths/PathMini.vue` | `paths/PathCard.vue` |
+| path | `paths/PathMicro.vue` | none | `paths/PathMini.vue` | `paths/PathCard.vue` |
 | moment | `moments/MomentMicro.vue` | `moments/MomentInfo.vue` | `moments/MomentMini.vue` | `moments/MomentCard.vue` |
 | link | `links/LinkMicro.vue` | `links/LinkInfo.vue` | `links/LinkMini.vue` | `links/LinkCard.vue` |
 | secret | `secrets/SecretMicro.vue` | `secrets/SecretInfo.vue` | `secrets/SecretMini.vue` | `secrets/SecretCard.vue` |
@@ -202,7 +202,7 @@ The surface tier is the `refDisplay` prop: `info`, `mini`, `micro` or `auto`. Fe
 
 `nodes/NodeRefAuto.vue` mounts the chip at once, reads the node, and replaces the chip with the mini when `isShowableNode` says the node carries an embed descriptor or an image, video or audio file. A text node stays a chip.
 
-Other `MarkdownBody` props: `plain` (the excerpt tier: one plain run cut at `maxChars` in which references keep their slots), `plainRefs` (the chip stage off, references stay literal text), `breaks`, `transformHtml`. Math (`$$…$$`, a `math` fence, inline `$…$`) is typeset with KaTeX, loaded on first use, and is not available in the `plain` and `plainRefs` tiers.
+Other `MarkdownBody` props: `plain` (the excerpt tier: one plain run cut at `maxChars` in which references keep their slots), `plainRefs` (the chip stage off, references stay literal text), `breaks`. Math (`$$…$$`, a `math` fence, inline `$…$`) is typeset with KaTeX, loaded on first use, and is not available in the `plain` and `plainRefs` tiers.
 
 To cut a body that may contain references, use `safeCut`; a plain `slice` can split a token and leave literal brackets on the card.
 
@@ -241,4 +241,4 @@ Use `elementTarget({ kind, id, path })` to build a target from a row. It returns
 - `ElementMini` and `ElementCard` each fetch. Passing a pre-resolved `element` avoids the read; passing a feed row as `item` to `ElementCard` avoids both the read and the post lookup.
 - A mini's body click is a door. Interactive content inside a body (a video, an audio player, a link) stops the click itself (`@click.stop`), otherwise pressing play opens the side viewer.
 - A component inside a card that wants the host's skeleton face must inject `cardSkeletonFace` before calling `useElementCard`, because the composable closes that injection for descendants.
-- `MarkdownBody` teleports components into rendered HTML. Anything that rewrites that HTML after render (through `transformHtml` or direct DOM edits) must keep the `data-pathos-ref` spans or the references vanish.
+- `MarkdownBody` teleports components into rendered HTML. Anything that rewrites that HTML after render (direct DOM edits) must keep the `data-pathos-ref` spans or the references vanish.

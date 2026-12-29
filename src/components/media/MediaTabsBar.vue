@@ -583,7 +583,7 @@ export default defineComponent({
     // stands at 0 and has nothing to flip.
     const phone = computed(() => windows.isMobile)
     const pane = computed(() => windows.mobilePane)
-    const paneable = computed(() => /^\/feed/.test(route.path || ''))
+    const paneable = computed(() => !!route.meta?.feed)
     // ⭐ T3 (2026-12-08): the open windows shrink back into the rail FIRST,
     // then the pane flips — the arrow never carries a window across.
     let flipping = false

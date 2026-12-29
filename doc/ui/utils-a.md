@@ -8,7 +8,7 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 
 | Path | Role |
 |---|---|
-| `dashboard/src/utils/access.js` | Detect a locked-element refusal in an API error |
+| `dashboard/src/utils/elementRoute.js` | The element kinds and the reading of an element address |
 | `dashboard/src/utils/brandIcons.js` | Colour brand marks for hosts and browsers |
 | `dashboard/src/utils/commentSubmit.js` | The one route a comment takes to the API |
 | `dashboard/src/utils/elementLabels.js` | Batched, cached labels of any element by address |
@@ -69,7 +69,6 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 | `safeCut(markdown, max)` | Cut at `max` characters without splitting a reference token |
 | `plainExcerptWithRefs(markdown, max = 400)` | `{ html, refs }`: escaped excerpt HTML with a placeholder per reference, and the references to mount there |
 
-**`access.js`.** `lockedInfoFromError(err)` returns `{ kind, hash, id, address }` when the error is a 403 with code 40310 carrying a locked stub, else null.
 
 ## Resolving elements
 
@@ -201,7 +200,9 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 
 **`commentSubmit.js`.** `submitComment(parent, { content, authorEntityId, labelIds, typing })` posts a comment. The parent is `{ kind, id, hash, address }`: a `node` goes to the node comment route, `post`, `comment` and `skeleton` to the skeleton comment route, any other kind to `POST /api/refs/comment` by address. On success it signals the maker store and records the act on the trail. `parentAddress(p)` is the parent's address.
 
-**`threadNav.js`.** `gotoCommentThread(router, commentId)` opens the root of a comment's thread with an `unravel` query listing the comment ids below the root. `parseUnravel(queryValue)` reads that query back into ids.
+**`threadNav.js`.** `gotoCommentThread(router, commentId)` opens the root of a comment's thread; the side viewer lists the comments beside it.
+
+**`elementRoute.js`.** `ELEMENT_KINDS`, `ELEMENT_KEY` (a row id, or a hash of 32 or more hex characters) and `parseElementRoute(path)`, which returns `{ kind, key, id, hash }` or null. The router builds its records from the same two constants.
 
 **`treeNav.js`.** `createTreeNav()` returns the file tree page's controller: `openIds`, `revealKey`, `revealTick`, `buildIndex`, `registerEl`, `registerFolder` and `reveal`. `reveal` locates an element through `fileService.locate`, opens its folder, pages leaves until it is loaded, and resolves `{ found, key }`. `folderKeyFor(owner, kind)` is the folder registry key.
 

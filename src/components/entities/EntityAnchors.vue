@@ -4,9 +4,8 @@
        the viewer's OWN profile, the account's furniture: the DOG Coin
        wallet, the invite secret minter with its doubling-wait status, the
        device sessions and the secrets ledger; on an INVITEE's profile the
-       inviter's recovery mint. Lived inline in EntityProfilePage until
-       2026-09-11, when the entity WINDOW needed the same column — so the
-       page and the window both mount this, and each block still gates
+       inviter's recovery mint. The side viewer's Details
+       section mounts it, and each block still gates
        itself on the viewer (`isSelf` / `isMyInvitee`); the server re-checks
        every write. -->
   <section class="anchor-panel">

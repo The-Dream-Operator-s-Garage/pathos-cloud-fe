@@ -375,7 +375,7 @@ export default defineComponent({
     // The current viewer's pin target, derived from the route once (same shape
     // the nav-bar tack computes). Reactive to route changes; no request.
     const currentTarget = computed(() => {
-      const m = route.path.match(/^\/(nodes|posts|labels|skeletons)\/(\d+)/)
+      const m = route.path.match(/^\/(nodes|posts|labels|skeletons)\/(\d+)(?:\/|$)/)
       if (!m) return null
       let type = m[1].slice(0, -1) // nodes→node, posts→post, …
       if (type === 'post') type = 'skeleton' // posts ARE skeletons (pins store the skeleton)

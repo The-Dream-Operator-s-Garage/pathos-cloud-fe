@@ -1,5 +1,7 @@
 import { defineStore } from 'pinia'
 import { navService } from 'src/services/nav.service'
+import { parseElementRoute } from 'src/utils/elementRoute'
+import { kindFor } from 'src/utils/kinds'
 import { actionLabel, DOCK_WINDOWS } from 'src/utils/navActions'
 
 // ⚠ `pathos_nav_position` IS GONE (2026-09-06). It held the user's index into
@@ -38,15 +40,12 @@ function entryFromRoute (route) {
   if (path === '/files') return { title: 'File Tree', type: 'explorer', id: null }
 
   if (p.id && path.startsWith('/nodes/') && path.endsWith('/edit')) { return { title: `Edit Node #${p.id}`, type: 'node_edit', id: parseInt(p.id) } }
-  if (p.id && path.startsWith('/nodes/')) { return { title: `Node #${p.id}`, type: 'node', id: parseInt(p.id) } }
-  if (p.id && path.startsWith('/labels/')) { return { title: `Label #${p.id}`, type: 'label', id: parseInt(p.id) } }
-  if (p.id && path.startsWith('/posts/')) { return { title: `Post #${p.id}`, type: 'post', id: parseInt(p.id) } }
-  if (p.id && path.startsWith('/entities/')) { return { title: `Entity #${p.id}`, type: 'entity', id: parseInt(p.id) } }
-  if (p.id && path.startsWith('/skeletons/')) { return { title: `Skeleton #${p.id}`, type: 'skeleton', id: parseInt(p.id) } }
-  if (p.id && path.startsWith('/paths/')) { return { title: `Path #${p.id}`, type: 'path', id: parseInt(p.id) } }
-  if (p.id && path.startsWith('/moments/')) { return { title: `Moment #${p.id}`, type: 'moment', id: parseInt(p.id) } }
-  if (p.id && path.startsWith('/secrets/')) { return { title: `Secret #${p.id}`, type: 'secret', id: parseInt(p.id) } }
-  if (p.id && path.startsWith('/links/')) { return { title: `Link #${p.id}`, type: 'link', id: parseInt(p.id) } }
+  const el = parseElementRoute(path)
+  if (el) {
+    const word = kindFor(el.kind).kind
+    const name = word.charAt(0).toUpperCase() + word.slice(1)
+    return { title: el.id ? `${name} #${el.id}` : `${name} ${el.hash.slice(0, 6)}`, type: word, id: el.id }
+  }
   if (p.ownerHash && path.startsWith('/files/')) { return { title: 'File Tree', type: 'explorer', id: null } }
 
   return { title: path, type: 'page', id: null }

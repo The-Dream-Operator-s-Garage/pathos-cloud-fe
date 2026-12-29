@@ -15,18 +15,14 @@ Paths are relative to `dashboard/src/`.
 | `components/shared/CardFoot.vue` | The card's bottom band: lead actions, the address chip with copy, stats, an end slot. |
 | `components/shared/ElementFlyout.vue` | One floating window showing one target: drag, resize, dock, minimize, maximize, the element and skeleton faces. |
 | `components/shared/ElementFlyoutHost.vue` | Mounts the top rail, the top dock and one `ElementFlyout` per open viewer. |
-| `components/shared/ElementSurround.vue` | The band of what surrounds an element: author, moment, labels, versions, forks, comments, scores. |
 | `components/shared/EmbedFrame.vue` | The platform's only `iframe`: renders an embed descriptor. |
 | `components/shared/HeldElsewhere.vue` | The note shown in place of a body kept on its author's own storage and not readable. |
 | `components/shared/LinkCatchList.vue` | The list of links and files caught while authoring, with add / use / dismiss actions. |
-| `components/shared/BottomSplitter.vue` | A draggable bottom pane with comment and fork tabs and a vote strip. |
-| `components/shared/AddressChain.vue` | A pathchain address drawn as linked `prefix/hash` segments. |
 | `components/shared/AccessDeniedBanner.vue` | The full-size surface shown instead of an element the viewer may not read. |
 | `components/shared/RequestAccessPanel.vue` | The small form that sends an access request to an element's owner. |
 | `components/shared/AccessContractPanel.vue` | The owner's list of who has access to an element, with revoke. |
 | `components/shared/ProvenanceBadge.vue` | The signature verdict badge for an address. |
 | `components/shared/HashInspection.vue` | The explanation of what an element's hash proves, shown by the provenance badge. |
-| `components/shared/IntegrityBanner.vue` | The banner shown when the API withholds a body over a failed integrity check. |
 | `components/shared/TalaveraToggle.vue` | A vertical toggle switch styled as a ceramic handle. |
 
 ## The card family
@@ -142,12 +138,6 @@ Geometry:
 
 Emits `pins-changed`. Mounted once by `layouts/MainLayout.vue`; see `dashboard/doc/ui/shell.md` for what else it installs.
 
-## `ElementSurround`
-
-Props: `sections` (the `sections` object of a surround read), `provenanceRef`, `accessRef`, `showAuthor`, `showMoment`, `showLabels`, `showScores` (all true by default), `bandsShown` (default `['versions', 'forks', 'comments']`).
-
-Data comes from `useElementSurround(address)`, one read of `GET /api/refs/surround`. Everything it shows is a reference routed to its own viewer: author as `InfoChip`, moment as `MomentInfo`, labels as `LabelBundleRail`, the bands as `HashLink` rows. `provenanceRef` adds a `ProvenanceBadge`; `accessRef` adds an `AccessContractPanel`. A page with its own UI for a section switches that section off with the props.
-
 ## `EmbedFrame`
 
 Props: `embed` (required descriptor), `caption` (true), `rimmed` (false). Emits `unavailable`. Slot: `cap-end`.
@@ -172,16 +162,6 @@ The descriptor is produced by the API (on a node as `node.embed`, or from `POST 
 
 Props: `catches` (rows from `useLinkCatch`). Emits `add`, `use`, `dismiss` with the row. A new link or file shows a highlighted row offering to add it; one that already exists in the author's pathchain shows a calm row offering to use the existing node.
 
-### `BottomSplitter`
-
-Props: `modelValue` (`comment` or `fork`, the active tab), `commentCount`, `forkCount`, `voteUp`, `voteDown`, `viewerVote`, `storageKey` (default `bottom-splitter-h`), `defaultCollapsed`. Emits `update:modelValue` and `vote`. Slots: `commentPane`, `forkPane`.
-
-It overlays the bottom of its container: collapsed, only the strip of tabs and votes shows; the grip drags the pane upward. The host must be `position: relative` and reserve bottom padding equal to the strip. Heights are kept in `localStorage` under `storageKey` and `storageKey` plus `:open`.
-
-### `AddressChain`
-
-Props: `path`, `routes` (a map from prefix to a route). Splits the path into `prefix/hash` pairs; a segment whose prefix has an entry in `routes` is a `router-link`.
-
 ### `HeldElsewhere`
 
 Props: `held` (`{ reason }`), `retry`. Emits `retry`. Reasons with their own sentence: `revoked`, `unreachable`, `checksum`, `missing`, `unlinked`. Test ids: `held-elsewhere`, `held-elsewhere-retry`.
@@ -192,11 +172,11 @@ Props: `modelValue` (Boolean), `label` (default `manual`), `title`. Emits `updat
 
 ## Access
 
-Elements are private unless shared. A refused read comes back from the API as an error the page turns into `{ address }` with `lockedInfoFromError` (`utils/access.js`).
+Elements are private unless shared. A summary read says `locked` for an element the reader may not open, and the side viewer shows the banner.
 
 | Component | Props / emits | Use |
 |---|---|---|
-| `AccessDeniedBanner` | `address`; emits `sent` | In place of a page's content. It checks `accessService.status(address)` so a viewer who already asked sees that, not the button again. |
+| `AccessDeniedBanner` | `address`; emits `sent` | In place of the element. It checks `accessService.status(address)` so a viewer who already asked sees that, not the button again. |
 | `RequestAccessPanel` | `address` (required); emits `sent` | The form itself: an optional message, sent with `accessService.request`. Used by the banner and inside the menus of `LockedChip` and a locked `InfoChip`. |
 | `AccessContractPanel` | `address` (required); emits `changed` | For the owner: lists the entries from `accessService.status` and revokes one with `accessService.revoke`. |
 
@@ -204,7 +184,6 @@ Elements are private unless shared. A refused read comes back from the API as an
 
 - `ProvenanceBadge` (prop `refPath`): calls `verifyService.verify(refPath)` and shows `verifying`, `verified`, `unsigned` or `invalid`; it hides itself for an address that cannot be verified or has no verdict. Clicking a verified badge downloads the proof bundle (`verifyService.downloadBundle`). It shows `HashInspection` for the reasoning.
 - `HashInspection` (props `inspection`, `checks`, `hash`): a summary sentence, then, for a derivable hash, the recomputation and whether it held.
-- `IntegrityBanner` (props `check`, `report`): shown by a page when the body is withheld; its button routes to `/feed?flyout=<report>`.
 
 ## Traps
 

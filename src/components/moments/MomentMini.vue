@@ -9,7 +9,7 @@
          HEAD  chip+copy │ Tue, 23 Jun 2026 · 4:01 AM │ open   (MiniHead)
          BODY  the thing itself, as a node shows its picture — the tiny
                WORLD MAP with its pin when the moment is located
-               (MomentFace's own map), else the raw UTC stamp
+               (MomentWorldMap), else the raw UTC stamp
          FOOT  🕓 Mexico City, MX · 3d ago                   (MiniFoot)
        All client-side moment formatting is UTC (the chips' rule). -->
   <MiniPanel kind="moments" :to="targetRoute">

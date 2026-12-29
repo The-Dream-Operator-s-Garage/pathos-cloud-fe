@@ -1,7 +1,7 @@
 <template>
   <!-- The CLAIM READER BAND (Thread D reader surface, docs/concepts/
-       claims.md) — mounted by SkeletonPage above a CLAIM instance's
-       structure view. The structure table stays the element's truth;
+       claims.md) — mounted by the side viewer's Details section
+       for a CLAIM instance. The structure table stays the element's truth;
        this band is the ARGUMENT read: statement + status, the author's
        stated confidence, the evidence tree, the live tally, and the
        stance controls (endorse free; dispute demands a ref — the form

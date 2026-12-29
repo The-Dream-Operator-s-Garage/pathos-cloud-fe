@@ -33,7 +33,6 @@ Paths are relative to `dashboard/src/`.
 | `composables/usePin.js` | Pin state and toggle for one element; the shared pin set. |
 | `composables/useTrash.js` | Throw-into-the-bin state and toggle for one element. |
 | `composables/useElementCard.js` | The shared logic of every element card: actions, thread stats, composer. |
-| `composables/useElementSurround.js` | One read of an element's surround. |
 | `composables/useRenderDepth.js` | The nesting budget for embedded previews. |
 | `composables/useWindowedFeed.js` | A windowed list: a few mounted blocks, spacers for the rest. |
 | `composables/useLinkCatch.js` | Detects links and files pasted while authoring and offers to add them. |
@@ -244,7 +243,7 @@ A preview can contain previews. The budget is a number provided down the compone
 
 ### `useWindowedFeed(options)`
 
-Reads a list as blocks of `FEED_BLOCK_SIZE` (10) items and keeps at most `FEED_LIVE_BLOCKS` (4) consecutive blocks mounted. Blocks above and below are replaced by two spacers sized from measured heights, so the scrollbar represents the whole list and any block can be jumped to. The host supplies `fetchBlock(index)` returning `{ items, total, filtered }`; a block shorter than the block size is the end. Used by `components/posts/FeedStream.vue` and `pages/PathViewerPage.vue`.
+Reads a list as blocks of `FEED_BLOCK_SIZE` (10) items and keeps at most `FEED_LIVE_BLOCKS` (4) consecutive blocks mounted. Blocks above and below are replaced by two spacers sized from measured heights, so the scrollbar represents the whole list and any block can be jumped to. The host supplies `fetchBlock(index)` returning `{ items, total, filtered }`; a block shorter than the block size is the end. Used by `components/posts/FeedStream.vue`.
 
 ### `useLinkCatch(options)`
 
@@ -253,10 +252,6 @@ Watches authored text for finished bare links and pasted files. For each catch i
 ### `useMadeByLens({ onChange })`
 
 The feed's filter by who made the content. Returns `{ shown, kept, on, mark, title, saving, save, toggle, KINDS, WORDS }`. Reads and saves the viewer's default through `feedService.getMadeBy` / `setMadeBy`. `shown` is false for a ghost session.
-
-### `useElementSurround(refSource, { limit })`
-
-Returns `{ surround, sections, skeleton, slots, element, loading, error, load, reload }`. `load()` calls `refService.surround(address, limit)`. Nothing loads until `load()` is called.
 
 ### `useTypingRecorder.js`
 
@@ -270,7 +265,7 @@ Returns `{ surround, sections, skeleton, slots, element, loading, error, load, r
 | `composables/useTopDock.js` | `railTop`, `railBottom`, `dockFloor`, `measureDock()`, `armTopDock()`, `overRail(y)`, `dockedRectOf(viewer)`, `clampDockX(x, w)`, `DOCK_MIN_H`, `UNDOCK_PX` | Where the rail is and how tall a docked window is by default (down to the side viewer's foot, else to the footer). |
 | `composables/useMediaArena.js` | `useMediaArena()` returning `{ arena, roam, measure, friezeH, crownBottom, footerH }` | `arena` is where a new window opens; `roam` is where a window may be dragged (the whole viewport). |
 | `composables/useMediaWindowGestures.js` | `useMediaWindowGestures({ viewer, store, roam, measure, friezeH, canDock })`, `HANDLES`, `DOCKED_HANDLES`, `FREE_MIN_H` | Returns `{ HANDLES, dragging, resizing, onBarPointerDown, onHandlePointerDown }` for `ElementFlyout`. |
-| `composables/useSeamAnchor.js` | `seamAnchor`, `seamEdge`, `seamRails`, `seamHeld`, `anchorSeam(x, handle, edge, rails)`, `releaseSeam()`, `shiftSeam(e)`, `chainStart(rails, winW)` | One writer (the feed page), many readers. `anchorSeam` also paints `--feed-rail-ll`, `--feed-rail-lr`, `--feed-rail-rl`, `--feed-rail-rr` and the class `is-feed-railed` on `<html>`. |
+| `composables/useSeamAnchor.js` | `seamAnchor`, `seamEdge`, `seamRails`, `seamHeld`, `seamStub`, `anchorSeam(x, handle, edge, rails)`, `releaseSeam()`, `shiftSeam(e)`, `chainStart(rails, winW)` | One writer (the feed page), many readers. `seamStub` is the folded feed's right edge. `anchorSeam` also paints `--feed-rail-ll`, `--feed-rail-lr`, `--feed-rail-rl`, `--feed-rail-rr` and the class `is-feed-railed` on `<html>`. |
 | `composables/usePieceDrag.js` | `usePieceDrag({ begin, cell, off, onDrag })` returning `{ down, move, up, key, click, cancel }` | A drag starts after 4 px of travel; arrow keys move a piece one cell, eight with Shift; `click(go)` runs `go` only if no drag happened. |
 | `composables/usePhonePortrait.js` | `phonePortrait`, `PHONE_PORTRAIT_Q` | True when the viewport is at most 600 px wide and upright. |
 | `composables/useNestedMediaBudget.js` | `useNestedMediaBudget(elRef)` | A ref with the pixels the enclosing `.mini-panel` chain spends on heads and feet, so nested media can shrink by that much. A `data-media-budget` ancestor ends the chain. |
@@ -285,4 +280,4 @@ Returns `{ surround, sections, skeleton, slots, element, loading, error, load, r
 - `navStore.push` decides Back versus Forward by comparing the route with the neighbouring cursor entries; two adjacent entries with the same route cannot be told apart.
 - `spawn` without `flyout: true` may be captured by the side viewer when the click came from inside it. Code that must open a floating window passes the flag.
 - A ghost session has `auth.may(word)` false for anything outside its grants; gate write doors with `joinDoor(word)` rather than hiding buttons.
-- `useElementSurround` and `useStateHolder` rely on being called in `setup`; `useStateHolder` registers route-leave and unmount hooks.
+- `useStateHolder` relies on being called in `setup`; it registers route-leave and unmount hooks.

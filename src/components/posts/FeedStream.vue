@@ -2157,9 +2157,11 @@ export default defineComponent({
     // so coming back from a post always landed at the top while the side
     // viewer held a postcard. In embed mode there is no holder at all: an
     // inert stand-in with the same face (state / restore / trackContainer).
+    const route = useRoute()
     const holder = props.embedItem
       ? { state: {}, restore: async () => {}, trackContainer: () => {}, describe: () => {}, recordInteraction: () => {}, flush: () => {} }
-      : useStateHolder({}, { trackScroll: false })
+      // (mounted by an element link, the reading spot is still the feed's)
+      : useStateHolder({}, { trackScroll: false, ...(route.meta?.element ? { key: '/feed' } : {}) })
     if (!props.embedItem) holder.trackContainer(wellEl, 'feed')
 
     // The cap's pin tack records its press like every other pin on the
@@ -2532,7 +2534,6 @@ export default defineComponent({
     // THE LABEL LENS state — `{ id, name }` or null. Shareable on purpose:
     // the id rides `/#/feed?label=` so a filtered feed is a link you can
     // hand someone (the name is re-resolved from the id on arrival).
-    const route = useRoute()
     const router = useRouter()
     const labelFilter = ref(null)
     const labelMenuOpen = ref(false)
@@ -7823,7 +7824,7 @@ $prose: ':where(:not(.pathos-ref-slot *))';
 // THE VERIFIED BADGE (2026-09-22 PM7, user ask: "Instead of the icon that is
 // hard to see, use a 'verified' material icon") — 12px in the plate's 14px
 // content box, the Material Icons LIGATURE the label pages already wear for
-// `system_label` (LabelSquares / LabelMini / LabelDetailPage), so a system
+// `system_label` (LabelSquares / LabelMini), so a system
 // tree is marked the same way everywhere. In the ENTITY family's ACCENT
 // (blue-grey-7), the same ask's "also make the icons that color" — the author
 // layer's glyph in the author layer's family; the ink (blue-grey-10) under

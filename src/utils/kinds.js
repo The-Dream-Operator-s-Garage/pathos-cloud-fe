@@ -2,11 +2,8 @@
 //
 // Keyed by the on-disk prefix (always plural: nodes/, labels/, …). Each entry
 // exposes the singular `kind` slug (used as a CSS class), the Material icon,
-// an accent color, and a route builder for kinds that have a viewer page.
-//
-// Both HashLink.vue and AddressChain.vue used to ship their own private map;
-// this module replaces both of them so the file tree, Micros, and Minis stay
-// in sync without manual upkeep.
+// an accent color, and a route builder (every element route opens the side
+// viewer). One map, so the file tree, Micros and Minis agree.
 //
 // ⭐ THE PALETTE IS THE PLATFORM'S NOW (2026-09-06, user ask: "recolor the
 // items on the stack so they're readable and also consistent with the color

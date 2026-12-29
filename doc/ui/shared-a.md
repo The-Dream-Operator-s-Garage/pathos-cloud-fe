@@ -40,7 +40,6 @@ The project rule is that markdown renders only through this component.
 |---|---|---|
 | `text` | String, `''` | The markdown source. |
 | `refDisplay` | `info` (default), `mini`, `micro`, `auto` | The tier for a reference whose author stated no preference. |
-| `transformHtml` | Function, null | Receives the sanitized HTML and returns the HTML to mount. |
 | `breaks` | Boolean, true | Single newlines become line breaks. |
 | `plainRefs` | Boolean, false | Leave reference syntax as literal text (no chips). |
 | `plain` | Boolean, false | Render a plain-text excerpt instead of markdown, keeping references as chips. |
@@ -55,7 +54,6 @@ Pipeline, in order:
 3. `marked.parse` with GitHub-flavoured markdown.
 4. `DOMPurify.sanitize`.
 5. `renderMath` fills the math placeholders.
-6. `transformHtml`, if given.
 7. After the HTML is in the DOM, each placeholder gets a component through a `teleport`.
 
 Reference syntax (`PATHOS_REF_RE`):
@@ -246,4 +244,4 @@ Props: `labels`. A horizontally scrolling `LabelBundleRail`; the classes `has-mo
 - Passing `integrity` to a chip stops its own lookup; a list that already has the integrity cards should pass them, and one that does not care should pass `verify` false.
 - `MiniPanel` is a flex column. A child that must fill the body needs a definite height from the body, not from the panel.
 - A mini inside a mini inside a mini is bounded by the render budget, not by the components. A new surface that hosts minis and wants its own limit must call `provideRenderDepth`.
-- `MarkdownBody` output is mounted with `v-html` after sanitizing; a `transformHtml` function runs after the sanitizer and must not add unsanitized markup.
+- `MarkdownBody` output is mounted with `v-html` after sanitizing.

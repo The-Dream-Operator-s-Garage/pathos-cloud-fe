@@ -1,6 +1,6 @@
 import api from './api'
 
-// Read-only node-side surface for the legacy NodeDetailPage viewer.
+// Read-only node-side surface of an element's comments and forks.
 // Authoring of new comments and forks is post-centric — see postService.commentOn / forkOf.
 export const nodeInteractionService = {
   async getInteractions (nodeId) {

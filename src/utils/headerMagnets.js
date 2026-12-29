@@ -235,7 +235,7 @@ const trimmed = (b, cap, grid) => {
 
 export function settleHeader () {
   if (useWindowsStore().isMobile || held) return false
-  if (!document.documentElement.classList.contains('is-feed-railed') && document.querySelector('.feed-container__rail--r')) return false
+  if (!document.documentElement.classList.contains('is-feed-railed') && document.querySelector('.feed-container:not(.is-collapsed) .feed-container__rail--r')) return false
   const measured = rowOf()
   if (!measured.bodies.length) return false
   let row, positions

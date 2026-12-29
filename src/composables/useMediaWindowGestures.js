@@ -5,7 +5,7 @@
 // rect straight through the store — a single reactive object per frame,
 // so the geometry keeps one source of truth and Vue stays comfortably
 // ahead of the pointer — and release / cancel / unmount all funnel into
-// one teardown. The hygiene is BottomSplitter's, restated for Pointer
+// one teardown. The hygiene is stated for Pointer
 // Events: body userSelect + cursor parked for the gesture and restored
 // after, listeners removed on release AND onBeforeUnmount, and the
 // gesture-state classes the shell wears kill its CSS transitions so the

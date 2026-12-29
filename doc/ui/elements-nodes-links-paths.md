@@ -19,8 +19,6 @@ A node is one piece of content: a text note, an uploaded file, or a link. A file
 | `nodes/NodeContentViewer.vue` | Renders a node's content in one of three modes (`full`, `excerpt`, `thumb`). |
 | `nodes/NodeRefAuto.vue` | A node reference that decides its own size: chip for text, mini for media and embeds. |
 | `nodes/NoteEditor.vue` | The platform's markdown editor (live and raw layouts). |
-| `nodes/CommentItem.vue` | One comment row on the node page, with votes. |
-| `nodes/NodeForkItem.vue` | One fork row in a node's fork tree; expands into that fork's own forks. |
 | `nodes/ForkConfirmPanel.vue` | The "fork this?" confirmation panel, shared by node, post and side-viewer fork flows. |
 | `nodes/ForkCard.vue` | A small card for one fork (hash link and facts). Imported by no other file. |
 | `nodes/OriginPanel.vue` | A panel showing what a node was forked from or is a comment on. Imported by no other file. |
@@ -60,7 +58,6 @@ The open corner spawns a window with `spawnNode`. A mini whose excerpt contains 
 
 **`ForkConfirmPanel`** — props `kind` (default `'post'`, used in the wording), `loading`. Emits `cancel`, `confirm`.
 
-**`CommentItem`** — prop `comment` (required). Votes through `nodeInteractionService.vote` / `unvote`. **`NodeForkItem`** — props `fork` (required), `depth`; children through `nodeInteractionService.getForks`.
 
 ### Display rules for node content
 
@@ -79,11 +76,9 @@ A path is an ordered chain of links; each link points at one target element and 
 | Path | Role |
 |---|---|
 | `paths/PathMicro.vue` | The path chip. |
-| `paths/PathInfo.vue` | Info-tier wrapper with `kind="paths"`. |
 | `paths/PathMini.vue` | The path mini: head with mode and layout switches, the lane as body, a members foot. |
 | `paths/PathCard.vue` | The path card: the lane at the pit's height, mode and layout as cap acts. |
 | `paths/PathLane.vue` | The lane itself: bond · member · bond · member along one axis. |
-| `paths/PathLinkConnector.vue` | The connector the path page draws between two members: the link's hash and its prev / next references. |
 | `links/LinkMicro.vue` | The link chip. |
 | `links/LinkInfo.vue` | Info-tier wrapper with `kind="links"`. Imported by no other file. |
 | `links/LinkMini.vue` | The link mini: `link #N → kind #M`, the target as a chip, the chain position in the foot. |
@@ -114,7 +109,6 @@ It shows at most `SHOW_MAX` (200) steps and a "+N more" button that reveals the 
 
 **`LinkMini`** — props `link` (required), `target`, `parentPath`, `to`. Chain position is derived from `prev_id` / `next_id`: sole link, chain head, chain tail or mid-chain. **`LinkCard`** — props `link` (required), `target`, `parentPath`, `prev`, `next`, `owner`, `moment`, plus `CARD_PROPS`.
 
-**`PathLinkConnector`** — prop `link`. Hashes whose kind has a viewer are links (`shared/HashLink.vue`); others are plain monospace text.
 
 ### Display rules
 
@@ -139,14 +133,12 @@ A moment is a timestamp minted on the chain, optionally with a place (latitude, 
 | `moments/MomentInfo.vue` | The moment info line: formats date, time and place from a row (`moment`, `human`) or resolves by `momentId`. |
 | `moments/MomentMini.vue` | The moment mini: date and time as the name, the world map (or the raw UTC stamp when there is no place) as body, place and age in the foot. |
 | `moments/MomentCard.vue` | The moment card: the map at figure size, the facts, and the elements minted at this moment as chips. |
-| `moments/MomentFace.vue` | The moment page's whole face, mounted by `dashboard/src/pages/MomentViewerPage.vue`. |
 | `moments/MomentWorldMap.vue` | The dotted world map with one pin. |
 | `moments/worldDots.js` | The generated land grid the map draws: 120 columns by 60 rows of 3° cells, `#` for land. Exports the rows and `COLS`, `ROWS`. |
 
 Contracts:
 
 - **`MomentMini`** — props `moment` (required), `human`, `to`. **`MomentCard`** — props `moment` (required), `human`, plus `CARD_PROPS`; reads the minted elements with `momentService.items` (`GET /api/moments/:id/items`). A moment card's cap acts are share, the skeleton door and open.
-- **`MomentFace`** — prop `id` (a database id or a hash; it picks `momentService.get` or `momentService.getByHash`). Emits `loaded` with the read. Its two-column layout switches on the width of its own box (a container query), not the viewport.
 - **`MomentWorldMap`** — props `lat`, `lon`, `city`, `country`, `place`. The pin is placed by a plain equirectangular projection; coordinates that are not finite, or exactly 0,0, draw no pin. The caption prefers `city, country`.
 
 ## Secrets

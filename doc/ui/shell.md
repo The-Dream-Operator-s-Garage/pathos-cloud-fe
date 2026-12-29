@@ -70,31 +70,24 @@ Children of `/` mount inside `layouts/MainLayout.vue` and carry `meta.requiresAu
 |---|---|---|
 | `/auth` | `pages/AuthPage.vue` in `layouts/AuthLayout.vue` | |
 | `/` | redirect to `/feed` | |
-| `/feed` | `pages/FeedPage.vue` | |
+| `/feed` | `pages/FeedPage.vue` | `feed` |
 | `/mercury-playground` | `pages/MercuryPlaygroundPage.vue` | `hideDrawer` |
 | `/dev/typing` | `pages/TypingFixturesPage.vue`, registered only when `process.env.DEV` is true | `hideDrawer` |
 | `/nodes` | `pages/NodeExplorerPage.vue` | |
-| `/nodes/path/:path` | `pages/NodeDetailPage.vue` | |
 | `/nodes/:id/edit` | `pages/NodeEditPage.vue` | |
-| `/nodes/:id` | `pages/NodeDetailPage.vue` | |
 | `/labels` | `pages/LabelExplorerPage.vue` | |
-| `/labels/:id` | `pages/LabelDetailPage.vue` | |
 | `/paths` | redirect to `/files` | |
-| `/paths/:id` | `pages/PathViewerPage.vue` | |
-| `/moments/:id` | `pages/MomentViewerPage.vue` | |
-| `/secrets/:id` | `pages/SecretViewerPage.vue` | |
-| `/links/:id` | `pages/LinkViewerPage.vue` | |
-| `/posts/:id` | `pages/PostViewerPage.vue` | |
-| `/skeletons`, `/skeletons/:id` | `pages/SkeletonPage.vue` | |
+| `/skeletons` | `pages/SkeletonExplorerPage.vue` | |
+| `/nodes/path/:path` | redirect to `/nodes/<hash>` | |
+| `/<kind>/:id` for `posts`, `nodes`, `labels`, `skeletons`, `paths`, `links`, `moments`, `secrets`, `entities` | `pages/FeedPage.vue`, the element in the side viewer | `feed`, `element` = the kind |
 | `/files`, `/files/:ownerHash` | `pages/FileTreePage.vue` | |
-| `/entities/:id` | `pages/EntityProfilePage.vue` | |
 | `/organizations` | `pages/OrganizationsPage.vue` | `person` |
 | `/organizations/:id` | `pages/OrgDetailPage.vue` | `person` |
 | `/tomato` | `beforeEnter` replaces the location with the static `/tomato/` and cancels | |
 | `/privacy`, `/terms`, `/assistance` | `pages/LegalPage.vue` in `layouts/AuthLayout.vue` | `legal` = `privacy`, `terms`, `assistance` |
 | anything else | `pages/ErrorNotFound.vue`, outside any layout | |
 
-For the moment, secret and link viewers `:id` is a row id or a 64-hex element hash. `/nodes/path/:path` must stay above `/nodes/:id`, and `/nodes/:id/edit` above `/nodes/:id`.
+For every kind `:id` is a row id or an element hash (`ELEMENT_KEY` in `utils/elementRoute.js`). `/nodes/:id/edit` stays above the element records. `meta.feed` is what the chrome asks to know that the feed and the side viewer are on screen.
 
 ## Layouts
 

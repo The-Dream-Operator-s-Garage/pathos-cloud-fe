@@ -2,8 +2,7 @@
   <!-- ── THE FAMILY'S VOTES (2026-11-04, user ask: "attach the voting section
        on the footer of the family … use thumbs up and down for voting icons
        instead of arrows"). Two thumbs at the foot's right end, each with its
-       own tally — the comment card's up / score / down panel
-       (PostCommentItem's `.vote-panel`), said in the foot's size. The
+       own tally — an up / score / down panel, said in the foot's size. The
        viewer's own vote is the FILLED thumb (`thumb_up` vs `thumb_up_off_alt`),
        tinted; a second press on it takes the vote back. Optimistic, rolled
        back on a refused write. Reads its tally itself (`GET /skeletons/:id/

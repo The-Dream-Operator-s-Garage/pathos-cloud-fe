@@ -15,6 +15,8 @@ Paths are relative to `dashboard/src/components/` unless they start with `dashbo
 | `viewer/SideReferences.vue` | The references column: every element the shown element holds, in reading order. |
 | `viewer/SideSkeletonFace.vue` | The skeleton face inside the side viewer: the element's grid in place of its card. |
 | `viewer/AgentSeat.vue` | The conversion band inside a file's card: offers, quote, accept, progress. |
+| `viewer/SideDetails.vue` | The Details tab: proofs, access, versions, edit and export acts, an entity's panels. |
+| `viewer/SideEntityFacts.vue` | Who answers under an entity's name, first in its Details. |
 | `media/MediaTabsBar.vue` | The top rail: Back / Forward pieces, the planet (home) piece, the chain of parked-window tabs, the rail lips. |
 | `media/FlyoutTopDock.vue` | One button on the rail per window docked to it. |
 
@@ -26,12 +28,13 @@ Mounting: `dashboard/src/pages/FeedPage.vue` mounts `SideViewer` beside the feed
 
 ### Stops
 
-The viewer keeps a list of stops and a cursor. A stop is `{ key, kind, address, label, section, item }`; `section` is `comments`, `forks`, `auth` or `typing`.
+The viewer keeps a list of stops and a cursor. A stop is `{ key, kind, address, label, section, item }`; `section` is `comments`, `forks`, `auth`, `typing` or `missing`.
 
 | What arrives | What the well mounts |
 |---|---|
 | a stop with `section: 'auth'` | `auth/AuthForm.vue` (sign in or join, without its own head) |
 | a stop with `section: 'typing'` | `typing/stack/TypingTraceView.vue` for the address |
+| a stop with `section: 'missing'` | a note: erased, nothing at this address, or a failed read with a retry |
 | any other resolved stop | `SideElementView` with the feed row (`item`) for a post or the `address` for anything else |
 | nothing yet | a one-line note |
 
@@ -58,11 +61,15 @@ The viewer installs itself as the sink of the viewers store (`installSideViewerS
 
 A `ref` the viewer cannot resolve is opened as a floating window instead.
 
-It also installs a router guard: a navigation to an element page (`/posts/…`, `/skeletons/…`, `/nodes/…`, `/labels/…`, `/paths/…`, `/links/…`, `/secrets/…`, `/moments/…`, `/entities/…`) that follows a click inside the viewer within the arm window is cancelled and opened as a stop. This is why plain `router-link`s inside a mini navigate the viewer and not the page.
+It also installs a router guard: a navigation to an element page (`/posts/…`, `/skeletons/…`, `/nodes/…`, `/labels/…`, `/paths/…`, `/links/…`, `/secrets/…`, `/moments/…`, `/entities/…`) is cancelled and opened as a stop, and the page stays. Back, Forward and a typed address are let through, because the browser has already moved: the guard recognises them by the router history's location being the target already.
+
+### Element links
+
+No element has a page of its own. An element address mounts the feed page, and `openRoute` reads the address (`parseElementRoute`, `utils/elementRoute.js`), asks `GET /api/refs/summary` for the element and lands it as the newest stop. While the address names the stop on screen the two stay together; when the reader moves to another stop `letGo` replaces the address with `/feed`.
 
 ### Persistence and first load
 
-- The stop list and cursor are saved with `navService.saveSideViewer` (`PUT /api/nav/side-viewer`), debounced 150 ms and flushed on page hide and unmount. They are restored with `navService.getSideViewer`. For a ghost (trial) session both go to the browser's storage.
+- The stop list and cursor are saved with `navService.saveSideViewer` (`PUT /api/nav/side-viewer`), debounced 150 ms and flushed on page hide and unmount. They are restored with `navService.getSideViewer`; when that read fails nothing is saved for the visit, so the kept list is not replaced. For a ghost (trial) session both go to the browser's storage.
 - Restored post stops are marked pending until their feed row is read again.
 - With nothing to restore, the viewer picks one random post from the feed (the trial feed for a ghost).
 - The viewer publishes the shown element's kind as `viewerKind` on the windows store; the rail uses it to tint the phone pane switch.
@@ -78,7 +85,7 @@ Prop: `recent` (recent stops, offered before typing). Emits `open({ address, lab
 
 ## `SideElementView`
 
-Props: `item` (a feed row; the face is the feed card), `address` (any other element; the face is `shared/ElementCard.vue`), `initialSection` (`comments` default, or `forks`). Emits `select`, `pins-changed`.
+Props: `item` (a feed row; the face is the feed card), `address` (any other element; the face is `shared/ElementCard.vue`), `initialSection` (`comments` default, or `forks`; an entity opens on Details). Emits `select`, `pins-changed`.
 
 ### Layout
 
@@ -96,10 +103,18 @@ Two draggable dividers set the shares (face / side column, thread / references).
 
 ### The thread
 
-- Tabs: Comments and Forks, each with its total. Lists are read with `refService.comments` / `refService.forks`, `THREAD_PAGE` (20) at a time, and drawn by `SideMiniList`.
+- Tabs: Comments and Forks, each with its total, and Details (`SideDetails`). Lists are read with `refService.comments` / `refService.forks`, `THREAD_PAGE` (20) at a time, and drawn by `SideMiniList`.
 - A kind the server reports as unsupported shows a note in place of the list.
 - "Comment" opens `comments/CommentMaker.vue` in the `fill` variant over the list. The list reloads after a post, and also when the maker store reports a comment posted on this element from elsewhere.
 - "Fork" is offered for skeletons (posts included), nodes and labels. It confirms through `nodes/ForkConfirmPanel.vue`, then calls `skeletonService.forkOf`, `nodeService.forkOfNode` or `labelService.fork`, and opens the new element as a window.
+
+### `SideDetails`
+
+Props: `el` (the resolved element), `post`. What an element offers beyond its card, each part shown only to a reader it applies to: the proof badges (`ProvenanceBadge`, `FileContractBadge`), edit / fork (`ElementActions`), new instance and export, `SkeletonInstanceEditor` for an instance of one's own, `ClaimBand`, `AccessContractPanel`, `LabelUsages`, versions, a schema's instances, a post's typing trace and its "use latest" act. For an entity: `SideEntityFacts`, then `EntityOrgPanel` or, on a press, `AlterEgoPanel` (one read per identity), `EntityAnchors` (on one's own profile, on a press), one's own organizations and polls, and `EntityContributions`.
+
+### `SideEntityFacts`
+
+Props: `entity` (required), `labels`, `organization`. Says what answers under the name (a platonic entity, a non-human seat, an alter-ego), with the public account, reference page and backlinks; an organization shows its facts and the link to its management page.
 
 ### `SideMiniList`
 
@@ -164,7 +179,7 @@ If the first page of an html embed cannot be read the frame emits `unavailable` 
 
 ## Traps
 
-- The side viewer exists only on the feed page. Elsewhere `openInSideViewer` opens a window, and a `typing` target is rewritten to a `ref` on the skeleton address. Do not assume the side viewer is there.
+- The side viewer exists only on the feed page, which every element address mounts. Elsewhere `openInSideViewer` opens a window, and a `typing` target is rewritten to a `ref` on the skeleton address. Do not assume the side viewer is there.
 - Anything inside the side viewer that must open a window has to say so (`spawn(target, { flyout: true })`); a plain `spawn` after a click inside the viewer is swallowed into a stop.
 - `SideElementView` is keyed by stop, so switching stops remounts it. State that must survive belongs on the stop, not in the view.
 - The thread lists are read by address. For a post the address is `skeletons/<hash>`; passing a `posts/` address reads nothing.

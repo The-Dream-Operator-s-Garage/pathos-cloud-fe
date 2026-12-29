@@ -101,6 +101,10 @@
            doors, its open doors spawning WINDOWS through the viewer
            (`window-host` → `select`), a filling kind (the label's unravel)
            asking for its full-height viewer through `resolved`. -->
+      <div v-else-if="lockedAt" class="side-element__locked">
+        <AccessDeniedBanner :address="lockedAt" />
+      </div>
+      <div v-else-if="unread" class="side-element__note" role="status">This element could not be read right now.</div>
       <div v-else-if="el" class="side-element__card-host">
         <ElementCard
           :key="'sev:' + el.address"
@@ -169,7 +173,7 @@
         >
           <q-icon :name="s.icon" size="13px" />
           <span class="side-element__tab-word">{{ s.word }}</span>
-          <span class="side-element__tab-n">{{ (s.key === 'references' ? refsTotal : totals[s.key]) ?? '·' }}</span>
+          <span v-if="s.key !== 'details'" class="side-element__tab-n">{{ (s.key === 'references' ? refsTotal : totals[s.key]) ?? '·' }}</span>
         </button>
         <span class="side-element__bar-fill" />
         <button
@@ -195,7 +199,10 @@
       <div v-if="composing && parent" class="side-element__compose">
         <CommentMaker variant="fill" :parent="parent" @posted="onPosted" @cancel="closeComposer" />
       </div>
-      <div v-show="!composing" ref="listEl" class="side-element__list">
+      <div v-if="section === 'details' && !composing" class="side-element__list">
+        <SideDetails :key="'det:' + el.address" :el="el" :post="!!card" />
+      </div>
+      <div v-show="!composing && section !== 'details'" ref="listEl" class="side-element__list">
         <div v-if="forkConfirm" class="side-element__composer">
           <ForkConfirmPanel :kind="kindWord" :loading="forking" @cancel="forkConfirm = false" @confirm="doFork" />
           <div v-if="forkError" class="side-element__note is-error">{{ forkError }}</div>
@@ -219,7 +226,7 @@
              (each member its Mini, a link chip on every bond, the family's
              own paging), the thumbs on every member's foot (MiniVotesScope).
              Keyed by the section's total, so a comment or fork landing here
-             re-walks it. The comment cards (PostCommentItem) left this box. -->
+             re-walks it. -->
         <!-- ⭐ 2026-11-06 — THE REFERENCES' LIST (user ask: "for the
              comments, please make sure we're using the same kind of viewer
              component as the ones we're using on the references section …
@@ -277,6 +284,8 @@ import CommentMaker from 'src/components/comments/CommentMaker.vue'
 import ForkConfirmPanel from 'src/components/nodes/ForkConfirmPanel.vue'
 import SideReferences from 'src/components/viewer/SideReferences.vue'
 import SideMiniList from 'src/components/viewer/SideMiniList.vue'
+import SideDetails from 'src/components/viewer/SideDetails.vue'
+import AccessDeniedBanner from 'src/components/shared/AccessDeniedBanner.vue'
 import SideSkeletonFace from 'src/components/viewer/SideSkeletonFace.vue'
 import TypingPanel from 'src/components/typing/TypingPanel.vue'
 import TypingReadable from 'src/components/typing/TypingReadable.vue'
@@ -289,7 +298,8 @@ import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 
 const SECTIONS = [
   { key: 'comments', word: 'Comments', icon: 'chat_bubble_outline' },
-  { key: 'forks', word: 'Forks', icon: 'alt_route' }
+  { key: 'forks', word: 'Forks', icon: 'alt_route' },
+  { key: 'details', word: 'Details', icon: 'tune' }
 ]
 // The narrow layout's FIRST tab (2026-12-08, mobile redesign T2): the
 // references box folded into the thread's bar — SideReferences' own glyph.
@@ -325,7 +335,7 @@ const pct = (f) => (Math.round(f * 10000) / 100) + '%'
 
 export default defineComponent({
   name: 'SideElementView',
-  components: { FeedStream, ElementCard, CommentMaker, ForkConfirmPanel, SideReferences, SideMiniList, SideSkeletonFace, TypingPanel, TypingReadable },
+  components: { FeedStream, ElementCard, CommentMaker, ForkConfirmPanel, SideReferences, SideMiniList, SideDetails, AccessDeniedBanner, SideSkeletonFace, TypingPanel, TypingReadable },
   props: {
     // A feed item (`GET /feed` row) — the element is that POST, drawn as
     // its postcard. Either this or `address`.
@@ -347,7 +357,12 @@ export default defineComponent({
     const blockAddress = computed(() => (/^skeletons\/[0-9a-f]{64}$/.test(el.value?.address || '') ? el.value.address : null))
     const typingAddress = computed(() => (/^(nodes|skeletons|posts)\/[0-9a-f]{64}$/.test(el.value?.address || '') ? el.value.address : null))
 
+    // The caller may not read it (the request door shows), or the read failed.
+    const lockedAt = ref('')
+    const unread = ref(false)
     const resolve = async () => {
+      lockedAt.value = ''
+      unread.value = false
       if (props.item) {
         const hash = String(props.item.skeleton_path || '').split('/').pop()
         el.value = { kind: 'skeletons', id: props.item.skeleton_id, hash, address: 'skeletons/' + hash, primary: props.item.title }
@@ -357,10 +372,11 @@ export default defineComponent({
       try {
         const r = await refService.summary(props.address)
         const s = r?.summary || r
+        if (s?.locked) { lockedAt.value = props.address; el.value = null; return }
         el.value = s?.kind
           ? { kind: s.kind, id: s.id, hash: s.hash, address: s.address || `${s.kind}/${s.hash}`, primary: s.primary }
           : null
-      } catch (_) { el.value = null }
+      } catch (_) { el.value = null; unread.value = true }
     }
 
     const kindWord = computed(() => (props.item ? 'post' : WORD[el.value?.kind]) || 'element')
@@ -426,6 +442,8 @@ export default defineComponent({
       supported.value = { comments: c?.supported !== false, forks: f?.supported !== false }
       pathRefs.value = { comments: c?.pathRef || null, forks: f?.pathRef || null }
       lists.value = { comments: c?.items || [], forks: f?.items || [] }
+      // an entity takes no comments: its own panels are what stands here
+      if (el.value?.kind === 'entities' && section.value === 'comments' && !supported.value.comments) section.value = 'details'
       if (!c && !f) listError.value = 'The thread could not be read'
       if (card.value) {
         card.value = { ...card.value, comment_count: totals.value.comments, fork_count: totals.value.forks }
@@ -450,7 +468,7 @@ export default defineComponent({
 
     const show = (slot) => {
       // References is a tab only where the side is stacked (`stacked`).
-      const next = slot === 'forks' ? 'forks' : (slot === 'references' && stacked.value ? 'references' : 'comments')
+      const next = slot === 'forks' || slot === 'details' ? slot : (slot === 'references' && stacked.value ? 'references' : 'comments')
       if (next === section.value) return
       section.value = next
       forkConfirm.value = false
@@ -687,6 +705,8 @@ export default defineComponent({
     }
 
     return {
+      lockedAt,
+      unread,
       typingAddress,
       blockAddress,
       layoutEl,
@@ -849,6 +869,13 @@ export default defineComponent({
   .side-element__card-host :deep(.element-card > :not(.element-card__cap)) { display: none; }
   .side-element__card :deep(.post-square),
   .side-element__card-host :deep(.element-card) { border-radius: 0; }
+}
+.side-element__locked {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  // the banner was sized to a page: here the face is its frame
+  > :deep(.octo-frame) { height: 100%; border: 0; border-radius: 0; box-shadow: none; }
 }
 .side-element__skeleton {
   flex: 1 1 auto;

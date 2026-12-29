@@ -1,12 +1,6 @@
 <template>
-  <!-- THE ORIGIN CONSTELLATION's sky itself (2026-07-30 as the body of
-       OriginTree's dialog; its own component since 2026-09-11, when the
-       entity WINDOW wanted the sky INLINE — a block in the window's side
-       column, no dialog). OriginTree is the dialog host that still mounts
-       it for the profile page's button; the family EntityCard mounts it bare
-       when it fills a window (EntityFace did until 2026-11-15). Same
-       stars, same thread, same disclosure switch; `inline` only changes
-       the box (full width, capped height, no close button). -->
+  <!-- THE ORIGIN CONSTELLATION's sky itself. The family EntityCard mounts
+       it `inline` when it fills its host; `inline` only changes the box (full width, capped height, no close button). -->
   <div class="origin-sky" :class="{ 'origin-sky--inline': inline }">
     <!-- drifting starfield — three parallax layers of pure CSS stars -->
     <div class="origin-sky__stars origin-sky__stars--far" />
@@ -259,14 +253,13 @@ export default defineComponent({
 // ⭐ RE-FAMILIED 2026-09-13 (user ask: "adjust its aesthetic to fit the general
 // color palette"). It was a NIGHT SKY — deep ink (#0d131b), white stars, a
 // mint thread, amber toggles — the one dark object in a window whose every
-// other panel is `EntityProfileCard`'s idiom: a white body, a `#f4f7fb` chrome
+// other panel is the subject panel's idiom: a white body, a `#f4f7fb` chrome
 // band, `#e2e6ed` rules, the `--radius-md` corner, inks off `--ink`. The sky
 // is that panel now. What SURVIVES of the night is the drawing — the three
 // drifting star layers (ink specks on paper instead of light on dark), the
 // bottom-up vine, the unravelling thread — and one warm accent: the pioneer
-// gold `#c79a00`, which is the window's own pioneer tint (`EntityProfileCard`'s
-// `.pioneer-tint`), on the invite thread, the pioneer's star and the self
-// ring. The tokens are `EntityProfileCard`'s, restated here because a scoped panel
+// gold `#c79a00`, which is the window's own pioneer tint (`.pioneer-tint`), on the invite thread, the pioneer's star and the self
+// ring. The tokens are the subject panel's, restated here because a scoped panel
 // cannot read a sibling's; keep the seven in step with `.subject-panel`.
 .origin-sky {
   --panel-chrome: #f4f7fb;
@@ -339,7 +332,7 @@ export default defineComponent({
   to   { transform: translate(120px, 80px); }
 }
 
-// The head is the panel's CHROME band — EntityProfileCard's own header recipe
+// The head is the panel's CHROME band — the subject panel's header recipe
 // (chrome coat, rule under it, ink-1), the title in small caps as before.
 .origin-sky__head {
   position: relative;

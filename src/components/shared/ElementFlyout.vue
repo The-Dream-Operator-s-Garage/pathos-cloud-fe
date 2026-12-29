@@ -22,7 +22,7 @@
   MomentCard · LinkCard · SecretCard through ElementCard, the postcard
   (FeedStream's embed), DashboardCard. The per-target notes below say what
   each face WAS where it differs (MediaViewerBody, EntityFace and LinkFace
-  were deleted that day; MomentFace is the moment PAGE's face only).
+  are gone).
 
   WHAT A WINDOW HOLDS — its TARGET, from `stores/flyoutViewers.js`:
   · node (NodeMini's corner, or a resolved nodes/ ref): element view =
@@ -196,8 +196,7 @@
            the X-Card ElementCard dispatches to. `fill` + `stretch` make any
            kind run the window's height; `window-host` keeps the open doors
            in windows. Retired from this window: MediaViewerBody (the node's
-           bare media), EntityFace / MomentFace / LinkFace (the pages in a
-           box) and the element's Mini. The window still READS the entity /
+           bare media), EntityFace / LinkFace and the element's Mini. The window still READS the entity /
            moment / link once (`faceRead`) to title itself. -->
       <div v-if="showing !== 'skeleton' && showing !== 'lane'" class="element-flyout__card">
         <!-- THE AUTH FORM (2026-12-27, free-trial T4): the side viewer's
@@ -331,7 +330,7 @@
         <button data-obs="window.page"
           v-if="pageRoute"
           type="button" class="dock-bar__action element-flyout__act"
-          :title="'Open this ' + kindWord + '\'s page'" @click.stop="goToPage"
+          :title="'Open this ' + kindWord + ' in the side viewer'" @click.stop="goToPage"
         >
           <q-icon :name="pageGlyph" size="13px" />
         </button>
@@ -1340,7 +1339,12 @@ export default defineComponent({
       }
     }
 
-    const goToPage = () => { if (pageRoute.value) router.push(pageRoute.value) }
+    // The element link lands in the side viewer; the window parks out of its way.
+    const goToPage = () => {
+      if (!pageRoute.value) return
+      router.push(pageRoute.value)
+      store.minimize(props.viewerId)
+    }
 
     const share = async () => {
       if (!pageRoute.value) return
