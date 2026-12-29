@@ -1,3 +1,5 @@
+import { rememberReturn, beginLogout } from 'src/utils/signInReturn'
+
 // ── THE SESSION ENDS WITH THE PAGE (2026-11-08, user ask: "im seein my tabs
 // after had logged out. i shouldnt be able to") ─────────────────────────────
 // A logout used to drop the token and hash-route to /auth, and every Pinia
@@ -14,8 +16,11 @@
 // (authService.logout), a 401 (the interceptor in services/api.js), and a
 // logout in ANOTHER tab (`watchSessionEnd`, mounted by App.vue).
 // `query` (2026-12-27, free trial T6): `'trial=full'` lands on the
-// turned-away notice.
-export function leaveToAuth (query = '') {
+// turned-away notice. `comeBack`: the session ran out under the reader, so
+// the next sign-in returns to this page; a logout never does.
+export function leaveToAuth (query = '', { comeBack = false } = {}) {
+  if (comeBack) rememberReturn(window.location.hash.slice(1))
+  else beginLogout()
   // A bare hash change is not a navigation — it never reloads (the old
   // `location.href = origin + '/#/auth'` was exactly that). So park the URL
   // on the landing route without telling the router, then boot afresh on it.

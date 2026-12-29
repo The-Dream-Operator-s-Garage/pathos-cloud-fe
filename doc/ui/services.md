@@ -57,7 +57,7 @@ Request interceptor:
 Response interceptor:
 
 - A successful `POST` by a ghost to `/posts`, `/posts/:id/comment`, `/posts/:id/fork`, `/nodes` or `/nodes/upload` calls `markGhostMade()`; the first one records the `first-post` door through `obs.door`.
-- A 401 from any route except the credential doors (`CREDENTIAL_DOORS`: login, register, recovery reset, Google sign-in) ends the session. For a real login it removes `pathos_token` and `pathos_user` and calls `leaveToAuth`. For a ghost request it first asks `trialService.ghostAlive()`: a live ghost stays; an ended one is cleared and the page reloads once per minute at most (`RENEW_KEY`), otherwise it leaves to the auth page with `trial=full`. A ghost kept with Google leaves with `trial=google`.
+- A 401 from any route except the credential doors (`CREDENTIAL_DOORS`: login, register, recovery reset, Google sign-in) ends the session. For a real login it removes `pathos_token` and `pathos_user` and calls `leaveToAuth` with `comeBack`, so the next sign-in returns to the page. For a ghost request it first asks `trialService.ghostAlive()`: a live ghost stays; an ended one is cleared and the page reloads once per minute at most (`RENEW_KEY`), otherwise it leaves to the auth page with `trial=full`. A ghost kept with Google leaves with `trial=google`.
 - A 507 with error code 50710 is a spent budget. With a `storage` object in the error it calls `raiseStorageWall` (an invited root past its tier). Without one it opens the auth form in the side viewer through `openAuthInSideViewer` with `reason: 'quota'` and offers the farewell through `offerFarewell`.
 - The rejection is always passed on to the caller.
 

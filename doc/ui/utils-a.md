@@ -39,6 +39,7 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 | `dashboard/src/utils/platonic.js` | The disclosure line of a platonic entity |
 | `dashboard/src/utils/roleBadges.js` | Glyph and title of an organization role badge |
 | `dashboard/src/utils/session.js` | The two browser credentials: login and ghost |
+| `dashboard/src/utils/signInReturn.js` | The page to open after a sign-in |
 | `dashboard/src/utils/showable.js` | Whether a node's preview is the thing itself |
 | `dashboard/src/utils/storageWall.js` | Signal that a storage tier refused a write |
 | `dashboard/src/utils/threadNav.js` | Navigate to a comment inside its thread |
@@ -182,7 +183,7 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 | `carriedGhost()` | The ghost a sign-in would bring along, read before the sign-in |
 | `noteClaim(notice)`, `takeClaimNotice()` | Leave and collect the one-time message about a claimed visit |
 
-**`leaveToAuth.js`.** `leaveToAuth(query)` reloads the page onto the auth route so no in-memory store outlives the session. `watchSessionEnd()` does the same in this tab when another tab removes the token.
+**`leaveToAuth.js`.** `leaveToAuth(query, { comeBack })` reloads the page onto the auth route so no in-memory store outlives the session. `comeBack: true` (a session that ran out) remembers the page for the next sign-in; without it (a logout) nothing is remembered. `watchSessionEnd()` does the same in this tab when another tab removes the token.
 
 **`joinDoor.js`.** `joinDoor(word)` returns true, and opens the auth form with the join notice, when a ghost lacks the grant `word`. A caller returns early on true.
 
@@ -201,6 +202,8 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 **`commentSubmit.js`.** `submitComment(parent, { content, authorEntityId, labelIds, typing })` posts a comment. The parent is `{ kind, id, hash, address }`: a `node` goes to the node comment route, `post`, `comment` and `skeleton` to the skeleton comment route, any other kind to `POST /api/refs/comment` by address. On success it signals the maker store and records the act on the trail. `parentAddress(p)` is the parent's address.
 
 **`threadNav.js`.** `gotoCommentThread(router, commentId)` opens the root of a comment's thread; the side viewer lists the comments beside it.
+
+**`signInReturn.js`.** The page someone was on their way to when they were sent to sign in, in `sessionStorage` under `pathos_signin_return` (it survives the Google round trip, and each tab has its own). `rememberReturn(path)` keeps only a path of this app, never `/auth`. `signInReturn()` answers it, or `/feed`. `forgetReturn()` drops it. `beginLogout()` drops it and refuses any later one until the page reloads, because the revoked session can still answer 401 to a request in flight.
 
 **`elementRoute.js`.** `ELEMENT_KINDS`, `ELEMENT_KEY` (a row id, or a hash of 32 or more hex characters) and `parseElementRoute(path)`, which returns `{ kind, key, id, hash }` or null. The router builds its records from the same two constants.
 

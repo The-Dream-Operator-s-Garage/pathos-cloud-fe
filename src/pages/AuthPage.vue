@@ -49,6 +49,8 @@ import { defineComponent, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import FriezeBar from 'src/components/layout/FriezeBar.vue'
 import AuthForm from 'src/components/auth/AuthForm.vue'
+import { signInReturn } from 'src/utils/signInReturn'
+import { isGhostSession } from 'src/utils/session'
 
 export default defineComponent({
   name: 'AuthPage',
@@ -62,17 +64,24 @@ export default defineComponent({
     const reason = computed(() => (route.query.trial === 'full' ? 'full' : route.query.trial === 'google' ? 'google' : ''))
     // A Google ticket REPLACES the entry (the ticket must not stay in the
     // history); the three forms push, as they always did.
+    // Both go to the page the visitor was on their way to, else the feed. A
+    // guest kept with Google is still a guest: a page for persons would send
+    // them straight back here.
+    const destination = () => {
+      const to = router.resolve(signInReturn())
+      return isGhostSession() && to.meta.person ? '/feed' : to.fullPath
+    }
     let entered = false
     const onAuthenticated = ({ method } = {}) => {
       entered = true
-      if (method === 'google') router.replace('/feed')
-      else router.push('/feed')
+      if (method === 'google') router.replace(destination())
+      else router.push(destination())
     }
     // The ticket (or the google_error) is spent either way — take it out of
-    // the address bar. After a success the guard sends /auth on to the feed.
+    // the address bar. After a success the guard sends /auth on to the same page.
     // A GUEST KEPT WITH GOOGLE (free trial T12) is a ghost session, and the
     // guard leaves a ghost on /auth (it is a guest's way in): after its
-    // sign-in this must not pull the page back from the feed.
+    // sign-in this must not pull the page back.
     const onTicketSpent = () => {
       if (entered) return
       router.replace({ path: '/auth', query: reason.value ? { trial: reason.value } : {} })

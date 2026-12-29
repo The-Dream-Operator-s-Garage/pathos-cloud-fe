@@ -29,7 +29,7 @@ Every route below is a hash route (`/#/feed`). Unless marked, a page mounts insi
 
 ### `pages/AuthPage.vue`
 
-Mounts `AuthForm` (`components/auth/AuthForm.vue`) under a `FriezeBar`. Reads `?trial=`: `full` and `google` are passed to the form as its `reason`. The root carries `data-typing="off"`, which keeps the typing recorder out of the page. The whole page is set in one typeface, the display font, by a rule on `.auth-page`.
+Mounts `AuthForm` (`components/auth/AuthForm.vue`) under a `FriezeBar`. Reads `?trial=`: `full` and `google` are passed to the form as its `reason`. After a sign-in it goes to `signInReturn()`, the address the visitor was sent here from, else `/feed`. A guest kept with Google whose address is for persons only (`meta.person`) goes to `/feed`. The root carries `data-typing="off"`, which keeps the typing recorder out of the page. The whole page is set in one typeface, the display font, by a rule on `.auth-page`.
 
 ### `pages/FeedPage.vue`
 

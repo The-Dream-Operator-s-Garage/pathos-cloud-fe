@@ -1,5 +1,6 @@
 import api from './api'
 import { leaveToAuth } from 'src/utils/leaveToAuth'
+import { beginLogout } from 'src/utils/signInReturn'
 import { clearGhost, storeGhost, ghostUser, sessionToken, isGhostSession, carriedGhost, noteClaim } from 'src/utils/session'
 import { sessionState } from 'src/utils/farewell'
 
@@ -278,6 +279,7 @@ export const authService = {
   // why): revoke, drop the token, reboot the app on /auth. Callers do not
   // route anywhere after it — the reload is the navigation.
   async logout () {
+    beginLogout() // the page being left is not one to come back to
     // Server-side revoke of THIS session before dropping the token — a
     // sid-less (legacy/driver) token is a server no-op. AWAITED now, since
     // the reload below would abort a request still in flight; capped, so a

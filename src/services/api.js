@@ -31,12 +31,12 @@ function ghostRefused () {
       const kept = ghostIsGoogle()
       clearGhost()
       if (kept) {
-        if (!window.location.hash.startsWith('#/auth')) leaveToAuth('trial=google')
+        if (!window.location.hash.startsWith('#/auth')) leaveToAuth('trial=google', { comeBack: true })
         return
       }
       const last = Number(sessionStorage.getItem(RENEW_KEY) || 0)
       if (Date.now() - last < 60000) {
-        if (!window.location.hash.startsWith('#/auth')) leaveToAuth('trial=full')
+        if (!window.location.hash.startsWith('#/auth')) leaveToAuth('trial=full', { comeBack: true })
         return
       }
       sessionStorage.setItem(RENEW_KEY, String(Date.now()))
@@ -95,7 +95,7 @@ api.interceptors.response.use(
         localStorage.removeItem(USER_KEY)
         // A RELOAD onto /auth (2026-11-08), not a hash change: the session's
         // in-memory state (window tray, trail, docks) must not outlive it.
-        if (!window.location.hash.startsWith('#/auth')) leaveToAuth(kept ? 'trial=google' : '')
+        if (!window.location.hash.startsWith('#/auth')) leaveToAuth(kept ? 'trial=google' : '', { comeBack: true })
       }
     }
     // ⭐ THE WALL (2026-12-27, free trial T6): the trial's budget ran out

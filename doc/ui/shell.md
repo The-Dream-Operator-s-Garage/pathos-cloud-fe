@@ -52,15 +52,17 @@ The dev server listens on port 8080 and proxies `/api` to `http://localhost:3000
 
 A session is either real (a token under `pathos_token`) or a ghost (a hosted trial visitor, token under `pathos_ghost_token`). The guard runs in this order:
 
-1. `realToken()` present: `/auth` redirects to `/feed`; everything else passes.
+1. `realToken()` present: `/auth` redirects to `signInReturn()`; everything else passes.
 2. Route without `meta.requiresAuth`: passes.
 3. `isGhostSession()`: a route with `meta.person` redirects to `/auth`; everything else passes.
 4. `lapsedGoogleGhost()`: redirects to `/auth?trial=google`.
 5. Otherwise `trialService.ensureGhost()` is awaited. Outcome `minted` or `real`: the auth store calls `adoptSession()` and the navigation continues (a freshly minted ghost on a `meta.person` route goes to `/auth`). Outcome `full`: `/auth?trial=full`. Any other outcome: `/auth`.
 
+Every branch that sends someone to `/auth` first calls `rememberReturn(to.fullPath)`, so the sign-in ends on the page they asked for (`utils/signInReturn.js`). With nothing remembered it ends on `/feed`.
+
 ### After each navigation
 
-`afterEach` calls `useNavStore().push(to)` unless the path is `/auth`, the route has `meta.legal`, or there is no session token. This is the only place page visits enter the navigation trail.
+`afterEach` calls `useNavStore().push(to)` unless the path is `/auth`, the route has `meta.legal`, or there is no session token. This is the only place page visits enter the navigation trail. The same visits call `forgetReturn()`: a page that opened with a session ends the wait.
 
 ### Route table (`router/routes.js`)
 

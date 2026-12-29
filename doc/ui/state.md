@@ -56,6 +56,7 @@ Session keys are owned by `utils/session.js` and must be read through it.
 |---|---|---|
 | `pathos_token`, `pathos_user` | `utils/session.js` | A real session. |
 | `pathos_ghost_token`, `pathos_ghost_user` | `utils/session.js` | A ghost (trial visitor) session. |
+| `pathos_signin_return` (`sessionStorage`) | `utils/signInReturn.js` | The page to open after the next sign-in. |
 | `pathos_windows` | `stores/windows.js` | Minimized / maximized flags of the stack and pins panels. |
 | `pathos_nav_trail` | `stores/windows.js` | Footer chip offsets plus a grid version. |
 | `pathos.winSize` | `stores/windows.js` | Per-dock width, height and melded flag. |

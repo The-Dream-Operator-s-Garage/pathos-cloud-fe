@@ -4,6 +4,7 @@ import routes from './routes'
 import { useNavStore } from 'src/stores/navigation'
 import { useAuthStore } from 'src/stores/auth'
 import { realToken, sessionToken, isGhostSession, lapsedGoogleGhost } from 'src/utils/session'
+import { rememberReturn, signInReturn, forgetReturn } from 'src/utils/signInReturn'
 import { trialService } from 'src/services/trial.service'
 
 export default route(function () {
@@ -18,21 +19,27 @@ export default route(function () {
   // going. With the trial off the mint answers 404 and this is the guard it
   // always was: everyone without a token goes to /auth. A real login is
   // never replaced, and /auth stays open to a ghost (it is their way in).
+  // Whoever is sent to /auth comes back to the page they asked for
+  // (utils/signInReturn.js).
   router.beforeEach(async (to) => {
-    if (realToken()) return to.path === '/auth' ? '/feed' : true
+    if (realToken()) return to.path === '/auth' ? signInReturn() : true
     if (!to.meta.requiresAuth) return true
-    if (isGhostSession()) return to.meta.person ? '/auth' : true
+    const signIn = (query = {}) => {
+      rememberReturn(to.fullPath)
+      return { path: '/auth', query }
+    }
+    if (isGhostSession()) return to.meta.person ? signIn() : true
     // A guest kept with Google whose session ran out signs in with Google
     // again; a fresh anonymous ghost would look like lost work (T12).
-    if (lapsedGoogleGhost()) return { path: '/auth', query: { trial: 'google' } }
+    if (lapsedGoogleGhost()) return signIn({ trial: 'google' })
     const r = await trialService.ensureGhost()
     if (r.outcome === 'minted' || r.outcome === 'real') {
       // A store created before the mint still holds "nobody".
       try { useAuthStore().adoptSession() } catch (_) { /* Pinia not up yet: the store reads storage itself */ }
-      return to.meta.person && r.outcome === 'minted' ? '/auth' : true
+      return to.meta.person && r.outcome === 'minted' ? signIn() : true
     }
-    if (r.outcome === 'full') return { path: '/auth', query: { trial: 'full' } }
-    return '/auth'
+    if (r.outcome === 'full') return signIn({ trial: 'full' })
+    return signIn()
   })
 
   // Sync push into nav store on every authenticated navigation.
@@ -42,6 +49,7 @@ export default route(function () {
     if (to.path === '/auth') return
     if (to.meta.legal) return // the public legal pages sit outside the trail
     if (!sessionToken()) return
+    forgetReturn() // a page opened with a session: the wait is over
 
     try {
       const navStore = useNavStore()
