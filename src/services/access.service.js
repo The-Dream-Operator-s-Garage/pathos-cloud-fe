@@ -28,6 +28,22 @@ export const accessService = {
     return data
   },
 
+  // The twin of publish: each element, every version of its own words, and
+  // the notes and files nothing else public shows. `dryRun` writes nothing.
+  // → { results: [{ ref, success, unpublished, closed[], kept[] }] };
+  // publishing [ref, ...closed] puts it all back.
+  async unpublish (refs, { dryRun = false } = {}) {
+    const { data } = await api.post('/access/unpublish', { refs, dryRun })
+    return data
+  },
+
+  // The caller's own posts a stranger can read (a root: its identities' too).
+  // → { items: [{ id, address, title, excerpt, owner_id, owner, comment, created_at }], total }
+  async mine (params = {}) {
+    const { data } = await api.get('/access/public', { params })
+    return data
+  },
+
   // The pre-publish reference tree of a draft body (or an existing ref).
   // → { tree: [{ address, kind, hash, id, summary, owned, public, gated, children[] }] }
   async tree ({ content = null, ref = null } = {}) {

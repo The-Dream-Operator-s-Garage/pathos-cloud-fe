@@ -71,7 +71,7 @@ No element has a page of its own. An element address mounts the feed page, and `
 
 - The stop list and cursor are saved with `navService.saveSideViewer` (`PUT /api/nav/side-viewer`), debounced 150 ms and flushed on page hide and unmount. They are restored with `navService.getSideViewer`; when that read fails nothing is saved for the visit, so the kept list is not replaced. For a ghost (trial) session both go to the browser's storage.
 - Restored post stops are marked pending until their feed row is read again.
-- With nothing to restore, the viewer picks one random post from the feed (the trial feed for a ghost).
+- With nothing to restore, the viewer picks one random post from the feed (the trial feed for a ghost). When the trial feed names a side post (`side.address`), a ghost's viewer opens on that instead.
 - The viewer publishes the shown element's kind as `viewerKind` on the windows store; the rail uses it to tint the phone pane switch.
 
 ### `SideSearchBoard`

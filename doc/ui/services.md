@@ -77,6 +77,8 @@ Response interceptor:
 | `grant`(ref, entityId) | POST /api/access/grant |
 | `revoke`(ref, entityId) | POST /api/access/revoke |
 | `publish`(refs) | POST /api/access/publish |
+| `unpublish`(refs, { dryRun }) | POST /api/access/unpublish |
+| `mine`({ page, limit }) | GET /api/access/public |
 | `tree`({ content = null, ref = null } = {}) | POST /api/access/tree |
 | `request`(ref, message) | POST /api/access/request |
 

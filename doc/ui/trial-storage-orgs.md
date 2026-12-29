@@ -14,6 +14,8 @@ Terms used here. A ghost is the anonymous identity a visitor gets when the free 
 | `dashboard/src/components/trial/PackageImport.vue` | Check and import a bag |
 | `dashboard/src/components/trial/TrialLensAsk.vue` | A guest's one-line question that returns a feed lens |
 | `dashboard/src/components/trial/FeedTemplatesPanel.vue` | Board cell: manage the feed templates trial guests are shown |
+| `dashboard/src/components/trial/FeedTemplateForm.vue` | The title and line of a feed: a new one, or a reworded one |
+| `dashboard/src/components/trial/PublicPostsShelf.vue` | The owner's public posts that are in no feed |
 | `dashboard/src/components/trial/GhostReviewPanel.vue` | Board cell: review and publish content made by guests |
 | `dashboard/src/components/storage/StorageTier.vue` | Usage against the storage tier, price, plans, the signed daily record |
 | `dashboard/src/components/storage/StorageMode.vue` | Where a tree's bytes live: mirrored, or moved to the user's own storage |
@@ -83,7 +85,11 @@ No props. Emits `lens` with `{ id, spec, say }`. It posts the question with `tri
 
 ### `FeedTemplatesPanel.vue`
 
-No props; a board cell. It manages the acting entity's `TRIAL_FEEDS` set: a skeleton instance whose `TEMPLATES` slot lists `FEED_TEMPLATE` instances and whose `ACTIVE` slot lists the ones in rotation. It finds the schema with `skeletonService.templateHead`, the instance with `skeletonService.listInstances`, and reads it with `skeletonService.walk`. Activating a template is `skeletonService.addSlotMember` on `ACTIVE`; deactivating is `skeletonService.removeSlotMember`; ordering posts inside a template is `skeletonService.orderSlotMembers`. A post is added with `SlotPicker`, and `accessService.status` shows whether each post is public.
+No props; a board cell. It manages the acting entity's `TRIAL_FEEDS` set: a skeleton instance whose `TEMPLATES` slot lists `FEED_TEMPLATE` instances and whose `ACTIVE` slot lists the ones in rotation. It finds the schema with `skeletonService.templateHead`, the instance with `skeletonService.listInstances`, and reads it with `skeletonService.walk`. Activating a template is `skeletonService.addSlotMember` on `ACTIVE`; deactivating is `skeletonService.removeSlotMember`; ordering posts inside a template is `skeletonService.orderSlotMembers`. A post is added with `SlotPicker`, and `accessService.status` shows whether each post is public; a private one has a two-press button that publishes it. `FeedTemplateForm` makes a feed or rewords one. The row "Side viewer opens on" binds the set's `OPENS_WITH` slot.
+
+### `PublicPostsShelf.vue`
+
+Sits at the foot of `FeedTemplatesPanel`. It lists `accessService.mine()` minus every post that is in a feed or named by `OPENS_WITH`. A row can be added to the open feed or made private with `accessService.unpublish`; Undo publishes the ref and its `closed` list again. "Make all private" first asks the server for a dry run and shows its numbers before it asks for confirmation.
 
 ### `GhostReviewPanel.vue`
 

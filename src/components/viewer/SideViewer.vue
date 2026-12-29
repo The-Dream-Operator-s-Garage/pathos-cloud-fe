@@ -771,12 +771,20 @@ export default defineComponent({
     const readOne = (params) => (isGhostSession()
       ? trialService.getFeed({ limit: 1, page: params.page || 1, full: 1 })
       : feedService.getPublic(params))
+    // The set may name the post it opens on (OPENS_WITH): the answer's `side`.
     const pick = async () => {
       try {
         const first = await readOne({ limit: 1, body: 'full' })
         if (!first?.success || !first.items?.length) {
           error.value = 'No posts to show yet.'
           return
+        }
+        if (first.side?.address) {
+          const stop = await stopOfAddress(first.side.address)
+          if (stop?.item) {
+            if (!stops.value.length) push(stop)
+            return
+          }
         }
         const total = Math.max(parseInt(first.total, 10) || 1, 1)
         const page = 1 + Math.floor(Math.random() * total)

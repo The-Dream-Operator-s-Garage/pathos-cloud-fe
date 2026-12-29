@@ -3,9 +3,11 @@
        docs/plans/free-trial.md § Feed templates; allegue: "control the trial
        feeds from a dashboard component"). The owner's `TRIAL_FEEDS` set: each
        `FEED_TEMPLATE` with its title, its blurb, an active switch and its
-       ordered posts. Every act is an existing slot route: add and remove a
-       member, reorder a list, and the switch is add / remove on the set's
-       `ACTIVE` list. Nothing here is behind the trial flag, so the feeds are
+       ordered posts. A feed is created and worded here (FeedTemplateForm); its
+       posts are added, removed and reordered by the slot routes, and the
+       switch is add / remove on the set's `ACTIVE` list. The set also names
+       the post the side viewer opens on (`OPENS_WITH`), and the shelf at the
+       foot (PublicPostsShelf) holds the owner's public posts in no feed. Nothing here is behind the trial flag, so the feeds are
        curated before the trial is turned on.
 
        THE BRIEF (specs/styling.md § Brief for a new component):
@@ -33,6 +35,9 @@
       <span v-if="state === 'ready'" class="feed-tpl__count mono" data-testid="feed-templates-count">{{ activeCount }} of {{ templates.length }} drawn</span>
       <span class="feed-tpl__fill" />
       <MicroChip v-if="set" class="feed-tpl__door" kind="skeleton" :id="set.id" :path="set.path" collapsed dense title="Open the set's skeleton" />
+      <button v-if="state === 'ready'" type="button" class="feed-tpl__btn" title="New feed" aria-label="New feed" data-obs="trial.feeds.new" data-testid="feed-templates-new" @click="editing = editing === 'new' ? null : 'new'">
+        <q-icon name="add" size="14px" />
+      </button>
       <button type="button" class="feed-tpl__btn" :disabled="loading" title="Read the set again" aria-label="Refresh" data-obs="trial.feeds.refresh" data-testid="feed-templates-refresh" @click="load">
         <q-icon name="refresh" size="13px" />
       </button>
@@ -51,6 +56,23 @@
 
       <template v-else>
         <div v-if="notice" class="feed-tpl__notice" role="status" data-testid="feed-templates-notice">{{ notice }}</div>
+
+        <!-- THE SIDE VIEWER'S OPENING POST, one for every feed. -->
+        <div class="feed-tpl__side" data-testid="feed-side">
+          <span class="feed-tpl__side-word">Side viewer opens on</span>
+          <template v-if="side && !sideEdit">
+            <MicroChip kind="skeleton" :id="side.id" :path="side.address" collapsed dense title="Open this post" />
+            <span class="feed-tpl__side-name" data-testid="feed-side-name">{{ side.title }}</span>
+            <span v-if="side.warning" class="feed-tpl__warn" :title="side.warning" data-testid="feed-side-warning"><q-icon name="visibility_off" size="11px" />not public</span>
+          </template>
+          <span v-else-if="!sideEdit" class="feed-tpl__side-name">a post of the feed</span>
+          <SlotPicker v-if="sideEdit" class="feed-tpl__side-pick" compact autofocus kind-hint="posts" placeholder="search a post by title, or paste its address" @pick="setSide" />
+          <button type="button" class="feed-tpl__btn" :disabled="busy" :title="sideEdit ? 'Keep it as it was' : 'Choose another post'" :aria-label="sideEdit ? 'Cancel' : 'Choose'" data-obs="trial.feeds.side" data-testid="feed-side-edit" @click="sideEdit = !sideEdit">
+            <q-icon :name="sideEdit ? 'close' : 'edit'" size="12px" />
+          </button>
+        </div>
+
+        <FeedTemplateForm v-if="editing === 'new'" fresh :busy="busy" @save="create" @cancel="editing = null" />
 
         <section
           v-for="t in templates"
@@ -78,7 +100,10 @@
               <q-icon name="visibility_off" size="11px" />{{ t.warned }}
             </span>
             <span class="feed-tpl__fill" />
-            <MicroChip class="feed-tpl__door" kind="skeleton" :id="t.id" :path="t.path" collapsed dense title="Open this feed's skeleton (title, blurb)" />
+            <button type="button" class="feed-tpl__btn" title="Change the title and the line under it" aria-label="Edit words" data-obs="trial.feeds.words" data-testid="feed-template-edit" @click="editing = editing === t.id ? null : t.id">
+              <q-icon name="edit" size="12px" />
+            </button>
+            <MicroChip class="feed-tpl__door" kind="skeleton" :id="t.id" :path="t.path" collapsed dense title="Open this feed's skeleton" />
             <!-- THE ACTIVE SWITCH: on = the template is on the set's ACTIVE
                  list and may be drawn for a visitor. -->
             <button
@@ -97,7 +122,8 @@
               <span class="feed-tpl__switch-word">{{ t.active ? 'drawn' : 'off' }}</span>
             </button>
           </header>
-          <p v-if="t.blurb" class="feed-tpl__blurb" data-testid="feed-template-blurb">{{ t.blurb }}</p>
+          <FeedTemplateForm v-if="editing === t.id" :title="t.title" :blurb="t.blurb" :busy="busy" @save="(w) => reword(t, w)" @cancel="editing = null" />
+          <p v-else-if="t.blurb" class="feed-tpl__blurb" data-testid="feed-template-blurb">{{ t.blurb }}</p>
 
           <div v-if="openId === t.id" class="feed-tpl__members">
             <div v-if="t.loading" class="feed-tpl__quiet"><q-spinner size="12px" color="indigo-8" /></div>
@@ -139,6 +165,7 @@
                   <div v-if="m.warning" class="feed-tpl__member-warn" data-testid="feed-member-warning">
                     <q-icon name="visibility_off" size="12px" />
                     <span>{{ m.warning }}</span>
+                    <button v-if="m.closed" type="button" class="feed-tpl__open" :disabled="busy" data-obs="trial.feeds.publish" data-testid="feed-member-publish" @click="makePublic(t, m)">{{ m.opens ? 'Yes, make them public' : 'Make public' }}</button>
                   </div>
                   <ElementMini :key="'tpl:' + m.address" :address="m.address" />
                 </div>
@@ -149,6 +176,8 @@
             </div>
           </div>
         </section>
+
+        <PublicPostsShelf ref="shelf" :listed="listed" :target="openTemplate ? openTemplate.title || 'this feed' : ''" :busy="busy" @add="(ref) => add(openTemplate, ref)" />
       </template>
     </div>
   </div>
@@ -158,6 +187,9 @@
 import { defineComponent, defineAsyncComponent, ref, computed, onMounted } from 'vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import SlotPicker from 'src/components/dashboard/SlotPicker.vue'
+import FeedTemplateForm from 'src/components/trial/FeedTemplateForm.vue'
+import PublicPostsShelf from 'src/components/trial/PublicPostsShelf.vue'
+import { refService } from 'src/services/ref.service'
 import { skeletonService } from 'src/services/skeleton.service'
 import { pathService } from 'src/services/path.service'
 import { accessService } from 'src/services/access.service'
@@ -170,6 +202,8 @@ export default defineComponent({
   components: {
     MicroChip,
     SlotPicker,
+    FeedTemplateForm,
+    PublicPostsShelf,
     // Async for the board's import ring (DashboardSlot explains it).
     ElementMini: defineAsyncComponent(() => import('src/components/shared/ElementMini.vue'))
   },
@@ -184,7 +218,13 @@ export default defineComponent({
     const openId = ref(null)
     const drag = ref(null)
     const over = ref(null)
+    const editing = ref(null) // the feed whose words are open: its id, or 'new'
+    const side = ref(null) // { id, address, title, warning }
+    const sideEdit = ref(false)
+    const shelf = ref(null)
 
+    const openTemplate = computed(() => templates.value.find((t) => t.id === openId.value) || null)
+    const listed = computed(() => templates.value.flatMap((t) => t.members.map((m) => m.address)))
     const activeCount = computed(() => templates.value.filter((t) => t.active).length)
     const say = (text) => { notice.value = text; if (text) setTimeout(() => { if (notice.value === text) notice.value = '' }, 6000) }
     const why = (e, fallback) => {
@@ -228,10 +268,11 @@ export default defineComponent({
       t.loading = true
       try {
         const steps = await stepsOf(t.itemsRef)
-        const members = steps.map((s) => ({ linkId: s.link.id, address: addressOf(s), kind: s.target?.kind || '', warning: '' }))
+        const members = steps.map((s) => ({ linkId: s.link.id, address: addressOf(s), kind: s.target?.kind || '', warning: '', closed: false, opens: null }))
         const seen = new Set()
         await Promise.all(members.map(async (m, i) => {
           m.warning = await warningOf(steps[i])
+          m.closed = _public.get(m.address) === false
         }))
         for (const m of members) {
           if (!m.warning && seen.has(m.address)) m.warning = 'Listed twice: it is drawn once.'
@@ -266,9 +307,22 @@ export default defineComponent({
       return t
     }
 
+    const readSide = async (address) => {
+      if (!address) { side.value = null; return }
+      const [sum, st] = await Promise.all([refService.summary(address).catch(() => null), accessService.status(address).catch(() => null)])
+      side.value = {
+        id: sum?.summary?.id ?? null,
+        address,
+        title: sum?.summary?.primary || address.split('/').pop().slice(0, 8),
+        warning: st && st.public !== true ? 'Not public: a visitor\'s side viewer opens on a post of the feed instead.' : ''
+      }
+    }
+
     const load = async () => {
       if (loading.value) return
       loading.value = true
+      _public.clear()
+      if (shelf.value) shelf.value.load()
       if (!templates.value.length) state.value = 'loading'
       try {
         // The set: the oldest TRIAL_FEEDS instance the acting entity owns
@@ -279,6 +333,7 @@ export default defineComponent({
         if (!mine) { set.value = null; templates.value = []; state.value = 'none'; loading.value = false; return }
         const walk = await skeletonService.walk(mine.id)
         set.value = { id: mine.id, path: mine.path, templatesRef: slotOf(walk, 'TEMPLATES')?.ref || '', activeRef: slotOf(walk, 'ACTIVE')?.ref || '' }
+        readSide(slotOf(walk, 'OPENS_WITH')?.ref || '')
         const [tSteps, aSteps] = await Promise.all([stepsOf(set.value.templatesRef), stepsOf(set.value.activeRef)])
         const activeByAddress = new Map(aSteps.map((s) => [addressOf(s), s.link.id]))
         const next = await Promise.all(tSteps.filter((s) => s.target?.kind === 'skeleton' && s.target.skeleton).map((s) => loadTemplate(s, activeByAddress)))
@@ -324,6 +379,63 @@ export default defineComponent({
       t.activeLinkId = null
       return r
     }, 'The switch could not be changed.')
+
+    const publishAll = async (refs) => {
+      const r = await accessService.publish(refs)
+      const bad = (r.results || []).find((x) => !x.success)
+      if (bad) throw Object.assign(new Error('refused'), { error: bad.error })
+    }
+
+    const setSide = (ref_) => act(
+      () => skeletonService.setSlot(set.value.id, 'OPENS_WITH', ref_),
+      'The side viewer\'s post could not be changed.',
+      async () => { sideEdit.value = false; await readSide(ref_) }
+    )
+
+    // A new feed is public (visitors read its words) and off: it is drawn
+    // when its owner switches it on.
+    const create = ({ title, blurb }) => act(async () => {
+      const r = await skeletonService.instantiate('FEED_TEMPLATE', { TITLE: { text: title }, ...(blurb ? { BLURB: { text: blurb } } : {}) })
+      if (!r.success) return r
+      const walk = await skeletonService.walk(r.skeleton.id)
+      await publishAll([r.skeleton.path, slotOf(walk, 'BLURB')?.ref].filter(Boolean))
+      const listed_ = await skeletonService.addSlotMember(set.value.id, 'TEMPLATES', r.skeleton.path)
+      return { ...listed_, made: r.skeleton.id }
+    }, 'The feed could not be created.', async (r) => {
+      editing.value = null
+      await load()
+      openId.value = r.made
+    })
+
+    // TITLE follows the skeleton's audience by itself; a new BLURB note is
+    // published here.
+    const reword = (t, { title, blurb }) => act(async () => {
+      if (title !== t.title) await skeletonService.setSlot(t.id, 'TITLE', { text: title })
+      if (blurb !== t.blurb) {
+        const r = await skeletonService.setSlot(t.id, 'BLURB', { text: blurb })
+        if (r.ref && blurb) await publishAll([r.ref])
+      }
+      t.title = title
+      t.blurb = blurb
+      editing.value = null
+    }, 'The words could not be saved.')
+
+    // Making a listed post public opens what it shows as well. When that is
+    // more than the post, the first press says so and the second does it.
+    const makePublic = (t, m) => act(async () => {
+      if (!m.opens) {
+        const r = await accessService.tree({ ref: m.address })
+        const inside = (r.tree || []).filter((n) => n.owned && n.gated && !n.public && n.kind === 'nodes').map((n) => n.address)
+        if (inside.length) {
+          m.opens = inside
+          m.warning = `This post shows ${inside.length} private ${inside.length === 1 ? 'thing' : 'things'} of yours. Make the post and ${inside.length === 1 ? 'it' : 'them'} public?`
+          return
+        }
+      }
+      await publishAll([m.address, ...(m.opens || [])])
+      _public.delete(m.address)
+      await loadMembers(t)
+    }, 'The post could not be made public.')
 
     const add = (t, ref_) => act(
       () => skeletonService.addSlotMember(t.id, 'ITEMS', ref_),
@@ -383,7 +495,7 @@ export default defineComponent({
       return reorder(t, next)
     }
 
-    return { state, loading, busy, notice, set, templates, openId, drag, over, activeCount, load, toggle, setActive, add, remove, move, onDragStart, onDragOver, onDragEnd, onDrop }
+    return { state, loading, busy, notice, set, templates, openId, drag, over, activeCount, editing, side, sideEdit, shelf, openTemplate, listed, load, setSide, create, reword, makePublic, toggle, setActive, add, remove, move, onDragStart, onDragOver, onDragEnd, onDrop }
   }
 })
 </script>
@@ -462,6 +574,36 @@ export default defineComponent({
   color: var(--indigo-10);
   background: var(--indigo-1);
   border-bottom: 1px solid var(--indigo-3);
+}
+
+.feed-tpl__side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 3px 4px 3px 8px;
+  font-size: 0.74em;
+  border-bottom: 1px solid var(--grey-5);
+}
+
+.feed-tpl__side-word { flex: none; color: var(--indigo-8); }
+.feed-tpl__side-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed-tpl__side-pick { flex: 1 1 auto; min-width: 0; }
+
+.feed-tpl__open {
+  flex: none;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--orange-8);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: 0.9em;
+  cursor: pointer;
+
+  &:focus-visible { outline: 1px solid var(--orange-10); outline-offset: 1px; }
+  &:disabled { opacity: 0.5; cursor: default; }
 }
 
 .feed-tpl__tpl {
