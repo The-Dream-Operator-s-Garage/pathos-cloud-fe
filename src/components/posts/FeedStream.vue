@@ -71,6 +71,11 @@
       @update:offset="setHeadY"
       @update:height="(h) => (headH = h)"
       @update:manual="manualMode = $event"
+      :agents="lensAgents"
+      :agent="lensAgent"
+      :answered="lensAnswered"
+      @pick-agent="pickAgent"
+      @refresh-agents="refreshAgents"
       @ask="onAsk"
       @open-chat="openLensChat"
       @sweep="sweepLane"
@@ -2633,6 +2638,9 @@ export default defineComponent({
     const eventsStore = useEventsStore()
     const chatStore = useChatStore()
     const seat = ref(null) // lens-context seat card (null = stub install)
+    const lensAgents = ref([]) // the seat's agents with their health
+    const lensAgent = ref(null) // the picked one's key
+    const lensAnswered = ref(null) // who answered the last ask, in words
     const digestNames = ref(new Map()) // label id → name (lane chip text)
     const lensChatId = ref(null)
     const lensSpec = ref(null) // the validated spec, or null
@@ -2702,13 +2710,33 @@ export default defineComponent({
         thinkTimer = setTimeout(() => {
           thinking.value = false
           live.value = false
-          showLine('fail', 'Talavero is resting — see the chat', 9000)
+          showLine('fail', `${agentName(lensAgent.value)} did not answer — try the other agent`, 9000)
+          refreshAgents()
         }, 30000)
       } catch (e) {
         const code = e?.response?.data?.error?.code
         if (code === 40311) showLine('fail', "your first ask is still waiting for Talavero — it's in the chat", 9000)
         else if (code === 40312) showLine('fail', "you declined Talavero's chat — accept it in ChatDock to ask again", 9000)
         else showLine('fail', 'could not reach the seat — try again', 8000)
+      }
+    }
+
+    const agentName = (key) => lensAgents.value.find((a) => a.key === key)?.name || 'Talavero'
+    const refreshAgents = async () => {
+      try {
+        const ctx = await feedService.getLensContext()
+        lensAgents.value = ctx.agents || []
+      } catch (_) { /* the last known states stand */ }
+    }
+    const pickAgent = async (key) => {
+      const was = lensAgent.value
+      lensAgent.value = key
+      try {
+        const r = await feedService.setLensAgent(key)
+        lensAgents.value = r.agents || lensAgents.value
+      } catch (_) {
+        lensAgent.value = was
+        showLine('fail', 'could not switch agents — try again')
       }
     }
 
@@ -2729,6 +2757,11 @@ export default defineComponent({
       clearTimeout(thinkTimer)
       live.value = true
       eventsStore.ack([ev.id])
+      // `match` = the seat matched the labels itself, no agent ran
+      const took = meta.ms >= 0 ? ` in ${(meta.ms / 1000).toFixed(1)} s` : ''
+      lensAnswered.value = meta.by === 'match'
+        ? 'Last ask: matched by name, no agent needed'
+        : meta.by ? `Last ask: ${agentName(meta.by)}${took}` : null
       if (meta.mode === 'filtered') {
         const stripped = applySpec(meta.spec || {}, meta.lane_labels || [], meta.receipt)
         // The say line stays honest when the trash vetoed part of the
@@ -2744,6 +2777,7 @@ export default defineComponent({
         showLine('song', '♪ ' + String(meta.verse || '').replace(/\n/g, ' · '), 9000)
       } else {
         showLine('fail', meta.say || "Talavero couldn't hear that one — try again.", 8000)
+        refreshAgents()
       }
     })
 
@@ -3253,6 +3287,8 @@ export default defineComponent({
       try {
         const ctx = await feedService.getLensContext()
         seat.value = ctx.seat || null
+        lensAgents.value = ctx.agents || []
+        lensAgent.value = ctx.agent || null
         allLabels.value = ctx.labels || []
         digestNames.value = new Map(allLabels.value.map((l) => [l.id, l.name]))
       } catch (_) { /* stub box */ }
@@ -3813,6 +3849,11 @@ export default defineComponent({
       live,
       line,
       onAsk,
+      lensAgents,
+      lensAgent,
+      lensAnswered,
+      pickAgent,
+      refreshAgents,
       openLensChat,
       SORT_OPTS,
       sortOrder,

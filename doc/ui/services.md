@@ -219,6 +219,7 @@ Response interceptor:
 | `getMadeBy`() | GET /api/feed/made-by |
 | `setMadeBy`(body) | PUT /api/feed/made-by |
 | `getLensContext`() | GET /api/feed/lens-context |
+| `setLensAgent`(agent) | PUT /api/feed/lens-agent |
 | `getMyFeed`(params = {}) | GET /api/feed/me |
 
 ### `file.service.js` — `fileService`

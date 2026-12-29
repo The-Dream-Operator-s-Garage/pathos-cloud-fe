@@ -267,6 +267,14 @@
           </div>
           <!-- Outside the line / field switch on purpose: the reply line
                borrows the field's slot, and the button must not go with it. -->
+          <LensAgentPicker
+            v-if="enabled && agents.length"
+            :agents="agents"
+            :agent="agent"
+            :answered="answered"
+            @pick="$emit('pick-agent', $event)"
+            @refresh="$emit('refresh-agents')"
+          />
           <button data-obs="feed.head.ask"
             type="button"
             class="feed-head__chat-send"
@@ -371,6 +379,7 @@ import FriezeBarVertical from 'src/components/layout/FriezeBarVertical.vue'
 import FriezeBarVerticalB from 'src/components/layout/FriezeBarVerticalB.vue'
 import TalaveraToggle from 'src/components/shared/TalaveraToggle.vue'
 import TrialLensAsk from 'src/components/trial/TrialLensAsk.vue'
+import LensAgentPicker from 'src/components/posts/LensAgentPicker.vue'
 
 // ── Geometry ────────────────────────────────────────────────────────
 // FLARE is how far a corner sweep reaches beyond the box — the fillets' R,
@@ -411,8 +420,12 @@ const SEAT_STUB = { id: null, display_name: 'Talavero', username: null, photo: n
 
 export default defineComponent({
   name: 'FeedHeadBox',
-  components: { FriezeBarVertical, FriezeBarVerticalB, TalaveraToggle, TrialLensAsk },
+  components: { FriezeBarVertical, FriezeBarVerticalB, TalaveraToggle, TrialLensAsk, LensAgentPicker },
   props: {
+    // The seat's agents with their health, and the picked one's key.
+    agents: { type: Array, default: () => [] },
+    agent: { type: String, default: null },
+    answered: { type: String, default: null },
     // Where the box stands, in px from the container's top edge. `null` is
     // "nobody has moved it" — the box resolves that to HOME itself, so the
     // holder above never has to know the resting geometry. ⚠ Since HOME went
@@ -445,7 +458,7 @@ export default defineComponent({
     // because only it knows all three regimes.
     lensLive: { type: Boolean, default: false }
   },
-  emits: ['update:offset', 'update:height', 'ask', 'open-chat', 'sweep', 'update:manual', 'join', 'trial-lens'],
+  emits: ['update:offset', 'update:height', 'ask', 'open-chat', 'sweep', 'update:manual', 'join', 'trial-lens', 'pick-agent', 'refresh-agents'],
   setup (props, { emit }) {
     const rootEl = ref(null)
     // `y` is only meaningful once the box is PLACED — see `boxStyle`. Until

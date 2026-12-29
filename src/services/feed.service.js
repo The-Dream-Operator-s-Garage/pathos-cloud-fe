@@ -37,6 +37,12 @@ export const feedService = {
     return data
   },
 
+  // Which of the Talavero seat's agents answers this person's asks.
+  async setLensAgent (agent) {
+    const { data } = await api.put('/feed/lens-agent', { agent })
+    return data
+  },
+
   async getLensContext () {
     const { data } = await api.get('/feed/lens-context')
     return data
