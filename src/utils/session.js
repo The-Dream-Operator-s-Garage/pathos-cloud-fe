@@ -29,6 +29,10 @@ export const GHOST_NAV_KEY = 'pathos_ghost_nav'
 // first writing is the funnel's `door.first-post`. Dropped with the ghost.
 export const GHOST_MADE_KEY = 'pathos_ghost_made'
 
+// The guest who has closed the landing notice, by entity address: a new guest
+// is told again. Dropped with the ghost.
+const GHOST_NOTICE_KEY = 'pathos_ghost_notice'
+
 const read = (k) => { try { return localStorage.getItem(k) } catch (_) { return null } }
 const parse = (s) => { try { return s ? JSON.parse(s) : null } catch (_) { return null } }
 
@@ -113,6 +117,7 @@ export function clearGhost () {
     localStorage.removeItem(GHOST_TEMPLATE_KEY)
     localStorage.removeItem(GHOST_NAV_KEY)
     localStorage.removeItem(GHOST_MADE_KEY)
+    localStorage.removeItem(GHOST_NOTICE_KEY)
   } catch (_) { /* storage refused: nothing to drop */ }
 }
 
@@ -130,6 +135,13 @@ export function markGhostMade () {
   if (!isGhostSession() || read(GHOST_MADE_KEY) === '1') return false
   try { localStorage.setItem(GHOST_MADE_KEY, '1') } catch (_) { return false }
   return true
+}
+
+// Is the landing notice (trial/GuestNotice.vue) still to be shown?
+const guestMark = () => String(ghostUser()?.path || ghostUser()?.id || '')
+export const guestNoticeDue = () => isGhostSession() && read(GHOST_NOTICE_KEY) !== guestMark()
+export function noteGuestNotice () {
+  try { localStorage.setItem(GHOST_NOTICE_KEY, guestMark()) } catch (_) { /* refused: it is shown again next time */ }
 }
 
 // ── THE VISIT THAT COMES ALONG (2026-12-27, free trial T16, ruling R10).

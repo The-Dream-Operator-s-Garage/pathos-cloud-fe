@@ -246,6 +246,8 @@
     <!-- The farewell (free trial T9): Talavero's bag, for a ghost that made
          something. It decides by itself when to show (utils/farewell.js). -->
     <FarewellBanner />
+    <!-- What a guest is told on arrival, once (session.guestNoticeDue). -->
+    <GuestNotice />
   </q-layout>
 </template>
 
@@ -264,6 +266,7 @@ import ChatDock from 'src/components/chat/ChatDock.vue'
 import DashboardDock from 'src/components/dashboard/DashboardDock.vue'
 import IdentityDock from 'src/components/identity/IdentityDock.vue'
 import FarewellBanner from 'src/components/trial/FarewellBanner.vue'
+import GuestNotice from 'src/components/trial/GuestNotice.vue'
 import ElementFlyoutHost from 'src/components/shared/ElementFlyoutHost.vue'
 import { useFlyoutViewersStore, openInSideViewer } from 'src/stores/flyoutViewers'
 import { pinsEpoch, reloadPins } from 'src/composables/usePin'
@@ -290,7 +293,7 @@ import { obs } from 'src/utils/obsClient'
 
 export default defineComponent({
   name: 'MainLayout',
-  components: { MakerDock, UploaderDock, CaptureDock, BugDock, SchemaBuilderDock, LabelMakerDock, ChatDock, DashboardDock, IdentityDock, FarewellBanner, ElementFlyoutHost, FriezeBar, NavigationBar, PinsDrawer, StackPanel, TypingPiece },
+  components: { GuestNotice, MakerDock, UploaderDock, CaptureDock, BugDock, SchemaBuilderDock, LabelMakerDock, ChatDock, DashboardDock, IdentityDock, FarewellBanner, ElementFlyoutHost, FriezeBar, NavigationBar, PinsDrawer, StackPanel, TypingPiece },
   setup () {
     const router = useRouter()
     const $q = useQuasar()
