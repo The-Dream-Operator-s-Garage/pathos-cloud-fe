@@ -7,9 +7,10 @@
 
        It stands at the bar's right end (the typing notice has the left) and
        steps aside while the farewell is open there. On a phone it hangs
-       under the header, clear of both. -->
+       under the header, and the typing notice waits until it is closed
+       (utils/guestNotice.js). -->
   <section
-    v-if="open && !farewell.open"
+    v-if="state.open && !farewell.open"
     class="guest-notice"
     role="region"
     aria-labelledby="guest-notice-title"
@@ -32,19 +33,22 @@
 </template>
 
 <script>
-import { defineComponent, ref } from 'vue'
+import { defineComponent } from 'vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import { farewell } from 'src/utils/farewell'
+import { guestNotice } from 'src/utils/guestNotice'
 import { guestNoticeDue, noteGuestNotice } from 'src/utils/session'
 
 export default defineComponent({
   name: 'GuestNotice',
   components: { FriezeChecker },
   setup () {
-    // A session change reloads the page, so once at mount is enough.
-    const open = ref(guestNoticeDue())
-    const close = () => { open.value = false; noteGuestNotice() }
-    return { open, farewell, close }
+    // A session change reloads the page, so once at mount is enough. No reset
+    // on unmount: when the layout is swapped the new copy is set up first, and
+    // the old one's cleanup would close it.
+    guestNotice.open = guestNoticeDue()
+    const close = () => { guestNotice.open = false; noteGuestNotice() }
+    return { state: guestNotice, farewell, close }
   }
 })
 </script>
