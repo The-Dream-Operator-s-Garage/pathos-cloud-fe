@@ -73,7 +73,7 @@
 
       <template #body>
         <div v-if="loading" class="path-mini__loading"><q-spinner size="12px" color="primary" /></div>
-        <div v-else-if="!walked.length" class="path-mini__empty">(empty path)<slot name="tail" /></div>
+        <div v-else-if="!walked.length" class="path-mini__empty">{{ $t('paths.empty') }}<slot name="tail" /></div>
         <PathLane
           v-else
           :steps="walked"
@@ -96,11 +96,11 @@
               class="path-mini__more mono"
               data-testid="path-more"
               :disabled="moreLoading"
-              :title="`Read the next ${Math.min(remaining, PATH_PREVIEW)} of ${remaining} more steps`"
+              :title="$t('paths.mini.moreTitle', { next: Math.min(remaining, PATH_PREVIEW), count: remaining }, remaining)"
               @click.stop="more"
             >
               <q-spinner v-if="moreLoading" size="10px" />
-              <span v-else>+{{ remaining }} more</span>
+              <span v-else>{{ $t('paths.more', { count: remaining }, remaining) }}</span>
             </button>
             <slot name="tail" />
           </template>
@@ -125,6 +125,7 @@ import PathLane from './PathLane.vue'
 import { pathService, PATH_PREVIEW } from 'src/services/path.service'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { hashOf, isHash } from 'src/utils/kinds'
+import { kindWord, t } from 'src/i18n'
 
 // The two preferences' keys — the flyout's `pathos_skeleton_layout` pattern,
 // one setting per surface for the top-level mini.
@@ -137,8 +138,6 @@ const readPref = (key, allowed, fallback) => {
   } catch (_) { return fallback }
 }
 const writePref = (key, v) => { try { localStorage.setItem(key, v) } catch (_) { /* preference only */ } }
-
-const PLURAL = { node: 'nodes', label: 'labels', entity: 'entities', path: 'paths', skeleton: 'skeletons', post: 'posts', moment: 'moments', secret: 'secrets', link: 'links' }
 
 export default defineComponent({
   name: 'PathMini',
@@ -234,11 +233,11 @@ export default defineComponent({
       moreLoading.value = false
     }
     const pathLabel = computed(() => {
-      const t = String(row.value?.title || '').trim()
-      if (t) return t
+      const title = String(row.value?.title || '').trim()
+      if (title) return title
       const id = row.value?.id
       const n = stepCount.value
-      return `path${id != null ? ' #' + id : ''} · ${n} ${n === 1 ? 'step' : 'steps'}`
+      return `${kindWord('path')}${id != null ? ' #' + id : ''} · ${t('paths.steps', { count: n }, n)}`
     })
     const nameTitle = computed(() => row.value?.path || pathLabel.value)
 
@@ -257,8 +256,8 @@ export default defineComponent({
     }
     const toggleLayout = () => setLayout(shownLayout.value === 'horizontal' ? 'vertical' : 'horizontal')
     const layoutTitle = computed(() => (shownLayout.value === 'horizontal'
-      ? 'Lay the path out vertically — the members down a column, scrolling down'
-      : 'Lay the path out horizontally — the members along a row, scrolling sideways'))
+      ? t('paths.mini.toVertical')
+      : t('paths.mini.toHorizontal')))
 
     // ── the mode ───────────────────────────────────────────────────────
     const localMode = ref(props.mode || (props.depth === 0 ? readPref(MODE_KEY, ['enriched', 'reference'], 'enriched') : 'reference'))
@@ -270,8 +269,8 @@ export default defineComponent({
     }
     const toggleMode = () => setMode(shownMode.value === 'enriched' ? 'reference' : 'enriched')
     const modeTitle = computed(() => (shownMode.value === 'enriched'
-      ? 'Show the members as references — their nano chips'
-      : 'Show the members enriched — their mini viewers'))
+      ? t('paths.switch.toReference')
+      : t('paths.switch.toEnriched')))
 
     // The head's two switch zones (MiniHead): the MODE, then the LAYOUT —
     // each wearing the glyph of what it OFFERS, `is-reference` /
@@ -307,13 +306,13 @@ export default defineComponent({
       }
       const parts = Object.entries(counts)
         .sort((a, b) => b[1] - a[1])
-        .map(([k, n]) => `${n} ${n === 1 ? k : (PLURAL[k] || k)}`)
+        .map(([k, n]) => `${n} ${kindWord(k, n)}`)
       return parts.join(' · ')
     })
-    const footTitle = computed(() => [row.value?.path, authorName.value && `by ${authorName.value}`, kindTally.value].filter(Boolean).join(' · '))
+    const footTitle = computed(() => [row.value?.path, authorName.value && t('paths.by', { name: authorName.value }), kindTally.value].filter(Boolean).join(' · '))
     const footFacts = computed(() => [
-      { text: `${stepCount.value} ${stepCount.value === 1 ? 'step' : 'steps'}`, mono: true },
-      authorName.value && `by ${authorName.value}`,
+      { text: t('paths.steps', { count: stepCount.value }, stepCount.value), mono: true },
+      authorName.value && t('paths.by', { name: authorName.value }),
       kindTally.value
     ])
 

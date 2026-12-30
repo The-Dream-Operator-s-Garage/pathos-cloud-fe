@@ -14,6 +14,7 @@
 import { defineComponent, computed } from 'vue'
 import { date } from 'quasar'
 import InfoChip from 'src/components/shared/InfoChip.vue'
+import { t } from 'src/i18n'
 
 // The moment flavor of the Info tier. Two input shapes:
 //   1. :moment="{...}" (+ optional :human="{datetime, place}") — API rows
@@ -41,7 +42,7 @@ export default defineComponent({
     // local-only, so shift by the tz offset first (same trick MomentMini
     // uses); this keeps the chip identical to server-resolved summaries.
     const fmtUtc = (d) =>
-      date.formatDate(new Date(d.getTime() + d.getTimezoneOffset() * 60000), 'ddd, D MMM YYYY · h:mm A')
+      date.formatDate(new Date(d.getTime() + d.getTimezoneOffset() * 60000), t('moments.stampMask'))
 
     const resolvedPrimary = computed(() => {
       if (props.human?.datetime) return props.human.datetime
