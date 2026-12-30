@@ -21,7 +21,6 @@ export default {
     hidePreview: 'hide preview',
     showDecoded: 'show decoded',
     hideDecoded: 'hide decoded',
-    loading: 'loading…',
     loadMore: 'load 10 more',
     empty: 'empty',
     loadFailed: 'load failed',

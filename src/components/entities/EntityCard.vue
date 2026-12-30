@@ -79,7 +79,7 @@ import EntityAvatar from './EntityAvatar.vue'
 import OriginSky from './OriginSky.vue'
 import EntityMicro from './EntityMicro.vue'
 import { entitySummary } from 'src/utils/entityDisplay'
-import { entityGlyph, entityTypeLabel, entityHandle } from 'src/utils/entityKind'
+import { entityGlyph, entityTypeWord, entityHandle } from 'src/utils/entityKind'
 import { timeAgo, absoluteTime } from 'src/utils/time'
 import { useElementCard, CARD_PROPS, CARD_EMITS } from 'src/composables/useElementCard'
 import { t } from 'src/i18n'
@@ -113,7 +113,7 @@ export default defineComponent({
     })
     const handle = computed(() => entityHandle(props.entity) || (props.entity.username ? '@' + props.entity.username : ''))
     const glyph = computed(() => entityGlyph(props.entity))
-    const kindWord = computed(() => (entityTypeLabel(props.entity) || t('vocab.kind.entity', 1)).toLowerCase())
+    const kindWord = computed(() => entityTypeWord(props.entity))
 
     // The byline's WHO is the entity itself — its face, its name, its seats.
     const identity = computed(() => ({

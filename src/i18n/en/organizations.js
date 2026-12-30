@@ -7,8 +7,6 @@ export default {
       DECLINED: 'declined'
     },
     asRole: 'as “{role}”',
-    accept: 'Accept — put on the mask',
-    decline: 'Decline',
     waiting: 'waiting for their answer…',
     acceptFailed: 'accept failed',
     declineFailed: 'decline failed'

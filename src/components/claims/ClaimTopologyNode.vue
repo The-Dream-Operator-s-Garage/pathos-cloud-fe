@@ -46,7 +46,7 @@
         :to="`/skeletons/${edge.via.id}`"
         class="topo-node__via"
         :title="$t('claims.topology.commentTitle')"
-      >{{ $t('claims.topology.comment') }}</router-link>
+      >{{ $t('vocab.kind.comment', 1) }}</router-link>
       <span v-if="edge.at" class="topo-node__when">{{ when }}</span>
     </div>
 

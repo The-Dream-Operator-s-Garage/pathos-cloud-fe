@@ -75,7 +75,7 @@
               :disabled="busy"
               @click="publish('none')"
             >
-              <b>{{ $t('typing.publish.none') }}</b>
+              <b>{{ $t('common.action.unpublish') }}</b>
               <span>{{ $t('typing.publish.noneHint') }}</span>
             </button>
             <p v-if="error" class="typing-publish__error" data-testid="typing-publish-error">{{ error }}</p>

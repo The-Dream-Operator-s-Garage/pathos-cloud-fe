@@ -39,11 +39,11 @@
             <span v-if="inv.inviter" class="org-invite-row__inviter">{{ $t('pages.orgs.inviteFrom', { name: inv.inviter.display_name }) }}</span>
             <span class="org-invite-row__spacer" />
             <q-btn
-              unelevated dense no-caps size="sm" color="positive" icon="theater_comedy" :label="$t('pages.orgs.accept')"
+              unelevated dense no-caps size="sm" color="positive" icon="theater_comedy" :label="$t('common.action.accept')"
               :loading="answering === inv.id" @click="acceptInvite(inv)"
             />
             <q-btn
-              outline dense no-caps size="sm" color="negative" :label="$t('pages.orgs.decline')"
+              outline dense no-caps size="sm" color="negative" :label="$t('common.action.decline')"
               :disable="answering === inv.id" @click="declineInvite(inv)"
             />
           </div>

@@ -19,7 +19,7 @@
       <span v-else-if="e.failed && !e.items.length" class="lsug__wait lsug__wait--failed">
         <q-icon name="error_outline" size="12px" />
         {{ e.failed === 'timeout' ? $t('labels.tray.timeout') : $t('labels.tray.failed') }}
-        <button type="button" class="lsug__retry" :title="$t('labels.tray.retryTip')" @click.stop="store.retry(e.id)">{{ $t('labels.tray.retry') }}</button>
+        <button type="button" class="lsug__retry" :title="$t('labels.tray.retryTip')" @click.stop="store.retry(e.id)">{{ $t('common.action.retry') }}</button>
       </span>
       <span v-else-if="!e.items.length" class="lsug__wait">{{ $t('labels.tray.empty') }}</span>
       <span

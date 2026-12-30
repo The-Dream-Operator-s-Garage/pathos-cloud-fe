@@ -47,8 +47,6 @@ export default {
     empty: 'No conversations yet — find an entity above and say hi.',
     contract: 'The contract — who sees what in this conversation',
     wantsToChat: '{name} wants to chat with you.',
-    accept: 'Accept',
-    decline: 'Decline',
     agentAway: '{name} is not available — free-tier quota resets in {wait}',
     thisAgent: 'This agent',
     aWhile: 'a while',

@@ -32,7 +32,6 @@ export default {
   eraseHint: 'Erase for good: the bytes go, the record of the erasure stays',
   eraseAsk: 'Erase for good?',
   eraseWarning: 'The bytes are destroyed and cannot be brought back. A signed record that it existed, and that you erased it, stays.',
-  more: '{count} more',
   // where an item stood: {name} is a list's, {door} is what threw it
   stoodIn: 'stood in {name}',
   stoodInMore: 'stood in {name} and {count} more',

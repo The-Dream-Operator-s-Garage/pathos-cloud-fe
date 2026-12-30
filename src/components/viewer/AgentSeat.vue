@@ -147,7 +147,7 @@
         >
           <q-icon name="check" size="12px" /> {{ $t('viewer.agent.accept', { amount: fmtDog(order.quote.total) }) }}
         </button>
-        <button type="button" class="agent-seat__act" :disabled="paying" data-test="agent-seat-decline" @click.stop="cancel">{{ $t('viewer.agent.decline') }}</button>
+        <button type="button" class="agent-seat__act" :disabled="paying" data-test="agent-seat-decline" @click.stop="cancel">{{ $t('common.action.decline') }}</button>
         <template v-if="short > 0">
           <span class="agent-seat__short">{{ $t('viewer.agent.short', { amount: fmtDog(short) }) }}</span>
           <button
@@ -227,7 +227,7 @@ export default defineComponent({
     const borrowing = ref(false)
     const failure = ref(null) // what the last act threw
     const error = computed(() => (failure.value
-      ? errorText(failure.value, { area: 'viewer', fallback: failure.value.message || t('viewer.agent.failed') })
+      ? errorText(failure.value, { area: 'viewer', fallback: failure.value.message || t('common.word.failed') })
       : ''))
     // The hearing's question: every language the seat can hear, the ones
     // this requester probably speaks, and the answer (nothing until picked).

@@ -57,7 +57,7 @@
     <div v-if="state === 'error'" class="typing-section__error" data-testid="typing-error">
       <q-icon name="cloud_off" size="12px" />
       <span>{{ $t('typing.section.unread') }}</span>
-      <button type="button" class="typing-section__retry" @click.stop.prevent="load">{{ $t('typing.retry') }}</button>
+      <button type="button" class="typing-section__retry" @click.stop.prevent="load">{{ $t('common.action.retry') }}</button>
     </div>
 
     <template v-else-if="response">

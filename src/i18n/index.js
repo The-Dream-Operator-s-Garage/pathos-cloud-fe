@@ -164,7 +164,15 @@ export function errorText (error, { area = '', fallback = '' } = {}) {
     const key = [area && `${area}.errors.${code}`, `errors.${code}`].filter(Boolean).find(has)
     if (key) return t(key)
   }
-  return message || fallback || t('common.error.unknown')
+  return ownWords(message || fallback) || t('common.error.unknown')
+}
+
+// The HTTP client's own English ("Network Error"), which a caller may hand
+// over as the reason: kept in English, said in the catalog's words otherwise.
+const CLIENT_SAID = /^(?:(Network Error|timeout of |timeout exceeded|Request aborted)|Request failed with status code )/
+export function ownWords (text) {
+  const said = currentLocale() !== SOURCE && CLIENT_SAID.exec(text || '')
+  return said ? t(said[1] ? 'common.error.connection' : 'common.error.unknown') : text
 }
 
 // ── platform words ─────────────────────────────────────────────────────────

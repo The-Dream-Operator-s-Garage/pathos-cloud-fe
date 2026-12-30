@@ -119,7 +119,7 @@
       :style="`--depth: ${depth};`"
     >
       <div v-if="miniLoading" class="ft-inline-status">
-        <q-spinner-dots size="16px" /> {{ $t('files.tree.loading') }}
+        <q-spinner-dots size="16px" /> {{ $t('common.word.loading') }}
       </div>
       <div v-else-if="miniError" class="ft-inline-status ft-inline-error">
         {{ miniError }}
@@ -152,7 +152,7 @@
         class="ft-batch-status"
         :style="`--depth: ${depth + 1};`"
       >
-        <q-spinner-dots size="14px" /> {{ $t('files.tree.loading') }}
+        <q-spinner-dots size="14px" /> {{ $t('common.word.loading') }}
       </div>
       <div
         v-else-if="folderError"
@@ -196,7 +196,8 @@ import { labelService } from 'src/services/label.service'
 import { entityService } from 'src/services/entity.service'
 import { fileService } from 'src/services/file.service'
 import { folderKeyFor } from 'src/utils/treeNav'
-import { errorText, t } from 'src/i18n'
+import { kindsWord } from 'src/utils/kinds'
+import { errorText, ownWords, t } from 'src/i18n'
 
 // Leaves page in from the API this many at a time.
 const BATCH = 10
@@ -356,7 +357,7 @@ export default defineComponent({
         if (!res.success) throw new Error(errorText(res, { fallback: t('files.tree.loadFailed') }))
         return res
       } catch (e) {
-        folderError.value = e.message || t('files.tree.loadFailed')
+        folderError.value = ownWords(e.message) || t('files.tree.loadFailed')
         return null
       } finally {
         folderLoading.value = false
@@ -431,7 +432,7 @@ export default defineComponent({
       const loader = MINI_BY_KIND[kind]
       const fetcher = MINI_FETCHERS[kind]
       if (!loader || !fetcher || !props.node.db?.id) {
-        miniError.value = t('files.tree.noPreview', { kind })
+        miniError.value = t('files.tree.noPreview', { kind: MINI_BY_KIND[kind] ? kindsWord(kind) : kind })
         return
       }
       miniLoading.value = true
@@ -443,7 +444,7 @@ export default defineComponent({
         miniComponent.value = markRaw(mod.default || mod)
         miniProps.value = propsObj
       } catch (e) {
-        miniError.value = e.message || t('files.tree.loadFailed')
+        miniError.value = ownWords(e.message) || t('files.tree.loadFailed')
       } finally {
         miniLoading.value = false
       }

@@ -250,7 +250,7 @@ export default defineComponent({
     const headerIcon = computed(() => {
       if (props.mode === 'fork') return 'call_split'
       if (props.mode === 'edit') return 'edit'
-      return { label: 'label', node: 'article', post: 'article', skeleton: 'view_module' }[props.targetType]
+      return { label: 'label', node: 'article', post: 'article', skeleton: 'view_module' }[props.targetType] // i18n-ok
     })
 
     const headerTitle = computed(() => {
@@ -263,14 +263,14 @@ export default defineComponent({
     })
 
     const submitIcon = computed(() => ({
-      label: 'add', node: 'add', post: 'add', skeleton: 'add'
+      label: 'add', node: 'add', post: 'add', skeleton: 'add' // i18n-ok
     }[props.targetType]))
 
     const submitLabel = computed(() => t(SUBMIT_KEYS[props.targetType]))
 
     const nodeTypeOptions = computed(() => NODE_TYPE_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value })))
     const nameRules = computed(() => {
-      const required = t('maker.element.required')
+      const required = t('common.word.required')
       return [v => !!v?.trim() || required]
     })
 

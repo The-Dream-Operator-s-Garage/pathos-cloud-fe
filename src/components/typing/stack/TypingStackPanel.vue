@@ -73,7 +73,7 @@
       <span v-if="state === 'loading' && !items.length" class="typing-pill is-quiet"><q-spinner-dots size="12px" /></span>
       <span v-else-if="state === 'error'" class="typing-pill is-quiet" data-testid="typing-items-error">
         <q-icon name="cloud_off" size="10px" />{{ $t('typing.stack.unread') }}
-        <button type="button" class="typing-pill__act" @click="reload">{{ $t('typing.retry') }}</button>
+        <button type="button" class="typing-pill__act" @click="reload">{{ $t('common.action.retry') }}</button>
       </span>
       <span v-else-if="state === 'ok' && !items.length && !unbound.length" class="typing-pill is-quiet" data-testid="typing-items-empty">
         <q-icon name="keyboard_hide" size="10px" />{{ $t('typing.stack.empty') }}
@@ -88,7 +88,7 @@
       </template>
 
       <button v-if="remaining > 0" type="button" class="typing-pill is-more" :disabled="state === 'loading'" data-testid="typing-items-more" @click="more">
-        <q-icon name="expand_more" size="12px" />{{ $t('typing.stack.more', { count: remaining }) }}
+        <q-icon name="expand_more" size="12px" />{{ $t('common.count.more', { count: remaining }) }}
       </button>
 
       <template v-if="unbound.length">

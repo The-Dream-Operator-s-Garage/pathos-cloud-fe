@@ -22,12 +22,12 @@
     <div v-if="canAnswer" class="invite-card__actions">
       <q-btn
         unelevated dense no-caps size="sm" color="positive" icon="theater_comedy"
-        :label="$t('organizations.invite.accept')" :loading="acting === 'accept'" :disable="!!acting"
+        :label="$t('common.action.accept')" :loading="acting === 'accept'" :disable="!!acting"
         @click="answer('accept')"
       />
       <q-btn
         outline dense no-caps size="sm" color="negative" icon="close"
-        :label="$t('organizations.invite.decline')" :loading="acting === 'decline'" :disable="!!acting"
+        :label="$t('common.action.decline')" :loading="acting === 'decline'" :disable="!!acting"
         @click="answer('decline')"
       />
     </div>

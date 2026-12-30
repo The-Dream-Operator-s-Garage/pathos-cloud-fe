@@ -57,7 +57,7 @@ import { useQuasar } from 'quasar'
 import JsonView from './JsonView.vue'
 import { fileService } from 'src/services/file.service'
 import { kindFor } from 'src/utils/kinds.js'
-import { errorText, t } from 'src/i18n'
+import { errorText, ownWords, t } from 'src/i18n'
 
 const PROTO_KEYWORDS = /\b(syntax|message|required|optional|repeated|string|int32|int64|float|double|bool|enum|true|false)\b/g
 
@@ -109,7 +109,7 @@ export default defineComponent({
         if (!res.success) throw new Error(errorText(res, { fallback: t('files.decoded.failed') }))
         decoded.value = res.decoded
       } catch (e) {
-        error.value = e.message || t('files.decoded.failed')
+        error.value = ownWords(e.message) || t('files.decoded.failed')
       } finally {
         loading.value = false
       }
@@ -124,7 +124,7 @@ export default defineComponent({
         if (!res.success) throw new Error(errorText(res, { fallback: t('files.decoded.schemaFailed') }))
         proto.value = res.source
       } catch (e) {
-        protoError.value = e.message || t('files.decoded.noSchema')
+        protoError.value = ownWords(e.message) || t('files.decoded.noSchema')
       } finally {
         protoLoading.value = false
       }

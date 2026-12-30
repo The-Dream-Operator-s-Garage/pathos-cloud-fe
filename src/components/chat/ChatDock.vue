@@ -188,11 +188,11 @@
               <q-icon name="waving_hand" size="15px" />
               <span>{{ $t('chat.dock.wantsToChat', { name: othersOf(activeChat) }) }}</span>
               <q-btn
-                unelevated dense no-caps size="sm" color="positive" :label="$t('chat.dock.accept')"
+                unelevated dense no-caps size="sm" color="positive" :label="$t('common.action.accept')"
                 :loading="consenting === 'accept'" @click="consent('accept')"
               />
               <q-btn
-                outline dense no-caps size="sm" color="negative" :label="$t('chat.dock.decline')"
+                outline dense no-caps size="sm" color="negative" :label="$t('common.action.decline')"
                 :loading="consenting === 'decline'" @click="consent('decline')"
               />
             </div>

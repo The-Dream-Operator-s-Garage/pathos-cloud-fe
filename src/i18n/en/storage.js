@@ -67,7 +67,6 @@ export default {
     loading: 'Counting what your tree holds…',
     unread: 'The storage tier could not be read.',
     elements: 'elements on this server',
-    usedOf: '{used} of {limit}',
     grandfathered: '{count} elements you already held are not counted. | {count} elements you already held are not counted.',
     packs: 'packs {size}',
     loose: 'loose {size}',

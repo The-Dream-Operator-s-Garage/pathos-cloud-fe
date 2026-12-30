@@ -3,7 +3,7 @@
     <div v-if="!compact" class="picker-label">
       <q-icon name="label" size="13px" class="q-mr-xs" />
       <span>{{ $t('maker.labelPicker.title') }}</span>
-      <span v-if="loading" class="text-dim q-ml-sm" style="font-size:.92em;">{{ $t('maker.labelPicker.loading') }}</span>
+      <span v-if="loading" class="text-dim q-ml-sm" style="font-size:.92em;">{{ $t('common.word.loading') }}</span>
     </div>
 
     <q-select

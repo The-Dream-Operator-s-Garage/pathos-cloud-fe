@@ -113,7 +113,7 @@ import FileTreeNode from 'src/components/files/FileTreeNode.vue'
 import { fileService } from 'src/services/file.service'
 import { createTreeNav } from 'src/utils/treeNav'
 import { useStateHolder } from 'src/composables/useStateHolder'
-import { t, errorText } from 'src/i18n'
+import { t, errorText, ownWords } from 'src/i18n'
 
 export default defineComponent({
   name: 'FileTreePage',
@@ -199,7 +199,7 @@ export default defineComponent({
         myHash.value = res.myHash || null
         nav.buildIndex(tree.value)
       } catch (e) {
-        failure.value = () => e.message || t('pages.files.treeFailed')
+        failure.value = () => ownWords(e.message) || t('pages.files.treeFailed')
       } finally {
         loading.value = false
       }

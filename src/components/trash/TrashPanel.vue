@@ -108,7 +108,7 @@
         </div>
       </div>
       <button v-if="items.length < total" type="button" class="trash-panel__btn trash-panel__btn--quiet" :disabled="loading" @click="more">
-        {{ $t('trash.more', { count: total - items.length }) }}
+        {{ $t('common.count.more', { count: total - items.length }) }}
       </button>
     </template>
 

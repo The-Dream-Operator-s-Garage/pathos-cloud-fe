@@ -13,6 +13,7 @@ export default {
     link: 'link | links',
     action: 'action | actions',
     comment: 'comment | comments',
+    fork: 'fork | forks',
     element: 'element | elements'
   },
   slot: {

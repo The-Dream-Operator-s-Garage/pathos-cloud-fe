@@ -24,10 +24,10 @@ import { t } from 'src/i18n'
 const LS_KEY = 'pathos_skeleton_builder'
 
 export const builderLabel = (d) => {
-  if (!d) return t('common.schemaBuilder.untitled')
+  if (!d) return t('common.word.untitled')
   if (d.mode === 'start') return t('common.schemaBuilder.blank')
   const own = (d.name || '').trim()
-  return own.length > 24 ? own.slice(0, 23) + '…' : (own || t('common.schemaBuilder.untitled'))
+  return own.length > 24 ? own.slice(0, 23) + '…' : (own || t('common.word.untitled'))
 }
 
 const newId = () =>

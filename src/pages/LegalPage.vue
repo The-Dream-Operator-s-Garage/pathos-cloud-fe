@@ -82,7 +82,7 @@ import { useRoute, useRouter } from 'vue-router'
 import api from 'src/services/api'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 import FriezeBar from 'src/components/layout/FriezeBar.vue'
-import { t, formatDate } from 'src/i18n'
+import { t, currentLocale, formatDate } from 'src/i18n'
 
 const DOCS = ['privacy', 'terms', 'assistance']
 const LANGS = ['en', 'es']
@@ -251,7 +251,9 @@ export default defineComponent({
     const doc = computed(() => (DOCS.includes(route.meta.legal) ? route.meta.legal : 'privacy'))
     const lang = computed(() => {
       const q = String(route.query.lang || '').toLowerCase()
-      return LANGS.includes(q) ? q : browserLang()
+      if (LANGS.includes(q)) return q
+      // the interface's language when the document exists in it
+      return LANGS.includes(currentLocale()) ? currentLocale() : browserLang()
     })
     const copy = computed(() => (lang.value === 'es'
       ? SPANISH

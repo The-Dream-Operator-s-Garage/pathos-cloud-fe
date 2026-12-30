@@ -27,7 +27,7 @@
     <template v-else>
       <div class="tier__row" :class="{ 'is-full': over, 'is-near': near }" data-testid="storage-tier-row" :data-used="el.charged" :data-limit="el.allowance">
         <span class="tier__name">{{ $t('storage.tier.elements') }}</span>
-        <span class="tier__num mono" data-testid="storage-tier-count">{{ $t('storage.tier.usedOf', { used: fmtInt(el.charged), limit: fmtInt(el.allowance) }) }}</span>
+        <span class="tier__num mono" data-testid="storage-tier-count">{{ $t('common.count.of', { used: fmtInt(el.charged), limit: fmtInt(el.allowance) }) }}</span>
         <span class="tier__bar" role="progressbar" :aria-valuemin="0" :aria-valuemax="el.allowance" :aria-valuenow="Math.min(el.charged, el.allowance)" :aria-label="$t('storage.tier.elements')">
           <span class="tier__bar-fill" :style="{ width: pct + '%' }" />
         </span>

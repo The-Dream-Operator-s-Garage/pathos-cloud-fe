@@ -126,7 +126,7 @@
       class="path-lane__more"
       :title="$t('paths.lane.moreTitle', { next: Math.min(hidden, SHOW_MAX), count: hidden }, hidden)"
       @click.stop.prevent="showMore"
-    >{{ $t('paths.more', { count: hidden }, hidden) }}</button>
+    >{{ $t('common.count.plusMore', { count: hidden }, hidden) }}</button>
 
     <slot name="tail" />
   </div>

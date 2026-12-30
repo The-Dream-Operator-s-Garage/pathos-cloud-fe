@@ -224,7 +224,6 @@ export default {
     titleRelease: '{title} — click to release this post, back to the stream',
     titleExpand: '{title} — click to expand this post, the feed shows it alone',
     noWords: '(no words — open the post)',
-    fork: 'fork',
     forkedFrom: 'forked from post #{id}'
   },
   attached: {

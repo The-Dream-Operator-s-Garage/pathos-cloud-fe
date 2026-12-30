@@ -144,7 +144,7 @@ export default defineComponent({
     const footFacts = computed(() => [
       author.value && t('shared.fact.by', { name: author.value }),
       when.value && { text: when.value, title: props.post.created_at || '' },
-      props.post.forked_from_id != null && { text: t('posts.card.fork'), title: t('posts.card.forkedFrom', { id: props.post.forked_from_id }) }
+      props.post.forked_from_id != null && { text: t('vocab.kind.fork', 1), title: t('posts.card.forkedFrom', { id: props.post.forked_from_id }) }
     ].filter(Boolean))
     const footTitle = computed(() => [
       props.post.path,

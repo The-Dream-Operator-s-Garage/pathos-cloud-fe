@@ -136,8 +136,6 @@ export default {
     forkFailed: 'The fork failed'
   },
   list: {
-    loading: 'loading…',
-    more: '+{count} more | +{count} more'
   },
   // What an element holds, and where in it each one stands.
   references: {
@@ -279,14 +277,12 @@ export default {
     held: 'Total held: {amount}',
     rate: 'at 1 DOG per {rate} GFLOP (provisional). Each step is charged its actual cost, never more than quoted; the rest returns.',
     accept: 'Accept and pay {amount} DOG',
-    decline: 'Decline',
     short: '{amount} DOG short',
     borrow: 'Borrow {amount} DOG (test loan)',
     loanHint: "A test loan from the treasury: an ordinary signed transfer, memo 'test loan'",
     working: 'working…',
     waiting: 'waiting',
     posted: 'posted in the comments',
-    failed: 'failed',
     notPriced: 'not priced',
     cost: '{name}: {cost} GFLOP predicted ({basis}), attestation {attestation}',
     costMeasured: '{name}: {cost} GFLOP predicted ({basis}), {seconds} s measured, attestation {attestation}',

@@ -27,6 +27,9 @@ export default {
     moveUp: 'Nach oben',
     moveDown: 'Nach unten'
   },
+  word: {
+    required: 'Erforderlich'
+  },
   window: {
     minimize: 'Minimieren',
     maximize: 'Maximieren',

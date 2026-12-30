@@ -91,7 +91,7 @@
                 data-testid="ghost-review-publish"
                 @click="publish(it)"
               >
-                {{ $t('trial.review.publish') }}
+                {{ $t('common.action.publish') }}
               </button>
               <button
                 v-else
@@ -103,7 +103,7 @@
                 data-testid="ghost-review-unpublish"
                 @click="unpublish(it)"
               >
-                {{ $t('trial.review.unpublish') }}
+                {{ $t('common.action.unpublish') }}
               </button>
             </div>
             <div class="ghost-review__mini">
@@ -185,8 +185,8 @@ export default defineComponent({
 
     const whatOf = (it) => {
       if (it.kind === 'node') return it.file ? t('trial.review.kind.file') : t('trial.review.kind.note')
-      if (it.is_comment || it.comment_of || it.parent) return t('trial.review.kind.comment')
-      if (it.forked_from_id || it.fork_of) return t('trial.review.kind.fork')
+      if (it.is_comment || it.comment_of || it.parent) return t('vocab.kind.comment', 1)
+      if (it.forked_from_id || it.fork_of) return t('vocab.kind.fork', 1)
       return t('trial.review.kind.post')
     }
     const stateOf = (it) => {

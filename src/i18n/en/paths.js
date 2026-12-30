@@ -1,6 +1,5 @@
 export default {
   steps: '{count} step | {count} steps',
-  more: '+{count} more | +{count} more',
   empty: '(empty path)',
   by: 'by {name}',
   switch: {

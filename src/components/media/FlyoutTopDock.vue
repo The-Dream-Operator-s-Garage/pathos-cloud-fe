@@ -55,6 +55,7 @@
 import { defineComponent, computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
+import { windowName } from 'src/utils/savedName'
 import { windowInk } from 'src/utils/kinds'
 import { dockedRectOf, clampDockX, measureDock } from 'src/composables/useTopDock'
 import { beginHeaderMove, dockCap, quietHeader, settleHeader, settleHeaderSoon } from 'src/utils/headerMagnets'
@@ -77,14 +78,14 @@ export default defineComponent({
         w: r.w,
         x: r.x,
         icon: v.icon || iconForTarget(v.target),
-        name: v.label || titleOfTarget(v.target),
+        name: windowName(v) || titleOfTarget(v.target),
         ink: windowInk(v.sig) // T3 (2026-12-08): its window's header ink
       }
     }))
 
     // A window just attached (or a reload brought one back docked) — the
     // rail and the side viewer may have moved since the last measure.
-    watch(() => docks.value.length, () => nextTick(() => measureDock()))
+    watch(() => docks.value.length, () => { nextTick(measureDock) })
 
     // ── ⭐ THE JIGSAW PLACE (2026-12-05 — _tokens.scss `--jig-shape-4`, the
     // asks there): each button is a whole number of board cells wide and its

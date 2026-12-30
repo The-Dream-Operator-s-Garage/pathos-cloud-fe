@@ -311,7 +311,7 @@ export default defineComponent({
     // Rebuilt when the language changes, so a message already drawn under a
     // field is written again (`reactive-rules`).
     const rules = computed(() => {
-      const required = t('auth.form.required')
+      const required = t('common.word.required')
       const minLength = t('auth.form.minLength')
       return {
         required: [v => !!v || required],

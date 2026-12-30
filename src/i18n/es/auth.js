@@ -1,7 +1,6 @@
 export default {
   form: {
     head: 'identidad',
-    required: 'Obligatorio',
     minLength: 'Mín. 8 caracteres'
   },
   enter: {

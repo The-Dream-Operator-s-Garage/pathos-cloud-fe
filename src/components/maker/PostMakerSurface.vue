@@ -221,7 +221,7 @@ import { gotoCommentThread } from 'src/utils/threadNav'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 import { errorText, kindWord, t } from 'src/i18n'
 
-const PARENT_ICONS = { post: 'article', comment: 'chat_bubble_outline', node: 'adjust', skeleton: 'sym_o_mitre', path: 'route', label: 'label', link: 'link' }
+const PARENT_ICONS = { post: 'article', comment: 'chat_bubble_outline', node: 'adjust', skeleton: 'sym_o_mitre', path: 'route', label: 'label', link: 'link' } // i18n-ok
 
 export default defineComponent({
   name: 'PostMakerSurface',

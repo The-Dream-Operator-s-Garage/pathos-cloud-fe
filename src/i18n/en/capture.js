@@ -89,7 +89,6 @@ export default {
     noTip: 'No transcript',
     away: 'in line · the transcriber is away',
     listening: 'listening…',
-    retry: 'retry',
     failOff: 'no transcriber here',
     failRequest: 'couldn\'t ask',
     failTimeout: 'no answer yet',

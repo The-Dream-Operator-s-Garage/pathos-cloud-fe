@@ -25,7 +25,23 @@ export default {
     back: 'Back',
     forward: 'Forward',
     moveUp: 'Move up',
-    moveDown: 'Move down'
+    moveDown: 'Move down',
+    accept: 'Accept',
+    decline: 'Decline',
+    publish: 'Publish',
+    unpublish: 'Unpublish',
+    retry: 'retry'
+  },
+  word: {
+    untitled: 'untitled',
+    loading: 'loading…',
+    failed: 'failed',
+    required: 'Required'
+  },
+  count: {
+    more: '{count} more',
+    plusMore: '+{count} more | +{count} more',
+    of: '{used} of {limit}'
   },
   window: {
     minimize: 'Minimize',
@@ -276,11 +292,34 @@ export default {
     refuse: 'No thanks'
   },
   maker: {
-    untitled: 'untitled',
     commentOn: 'comment on {kind} #{id}'
   },
+  // Names saved in English, made again for the eye (utils/savedName.js).
+  savedName: {
+    page: {
+      feed: 'Feed',
+      nodes: 'Node Explorer',
+      labels: 'Label Explorer',
+      paths: 'Path Explorer',
+      skeletons: 'Skeletons',
+      organizations: 'Organizations',
+      files: 'File Tree'
+    },
+    editNode: 'Edit Node #{id}'
+  },
+  entityKind: {
+    USER: 'user',
+    BOT: 'bot',
+    ORGANIZATION: 'organization',
+    ALTER_EGO: 'alter_ego',
+    COMMUNITY: 'community',
+    ENTITY: 'entity',
+    other: 'type {number}'
+  },
+  uploader: {
+    empty: 'empty'
+  },
   schemaBuilder: {
-    untitled: 'untitled',
     blank: 'new'
   },
   typing: {

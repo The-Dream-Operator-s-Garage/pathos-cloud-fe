@@ -2,14 +2,8 @@
 // typing components: what a status, a break, a cause and a count read as.
 // Shapes are docs/concepts/typing.md § 8.5 (GET /api/refs/typing) and § 4.
 
-import { watchEffect } from 'vue'
 import { date } from 'quasar'
 import { t } from 'src/i18n'
-
-// § 11, in one line. Every surface that shows a verdict states it.
-// A live binding: a component reads the chosen language's line when it is set up.
-export let TYPING_HONESTY = ''
-watchEffect(() => { TYPING_HONESTY = t('common.typingView.honesty') }, { flush: 'sync' })
 
 // § 4.3. `tone` picks the colour, `word` is what the surface says.
 export const TYPING_STATUS = {
@@ -139,9 +133,6 @@ export function fmtStamp (iso) {
   const two = (v) => String(v).padStart(2, '0')
   return `${d.getUTCDate()} ${monthName(d.getUTCMonth())} ${d.getUTCFullYear()} · ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())}`
 }
-
-// English only: a count shown to a person has its own message in the catalog.
-export const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? '' : 's'}`
 
 // ── the shapes ──────────────────────────────────────────────────────────
 // A block entry is a card, the house locked stub, or the § 4.6 stub of a

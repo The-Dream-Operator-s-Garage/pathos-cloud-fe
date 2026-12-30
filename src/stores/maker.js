@@ -17,12 +17,12 @@ const LS_KEY = 'pathos_maker_drafts'
 // drafts (parent set) fall back to a "comment on …" placeholder so the
 // tab reads as a reply even before any text exists.
 export const draftLabel = (d) => {
-  if (!d) return t('common.maker.untitled')
+  if (!d) return t('common.word.untitled')
   const own = (d.title || '').trim() ||
     (d.content || '').split('\n').map(s => s.replace(/^#+\s*/, '').trim()).find(Boolean) || ''
   const fallback = d.parent
     ? t('common.maker.commentOn', { kind: kindWord(d.parent.kind), id: d.parent.id })
-    : t('common.maker.untitled')
+    : t('common.word.untitled')
   return own.length > 24 ? own.slice(0, 23) + '…' : (own || fallback)
 }
 

@@ -27,14 +27,14 @@
         <ElementMini v-else :address="it.address" />
       </div>
     </MiniVotesScope>
-    <div v-if="loading" class="side-minis__note"><q-spinner size="14px" /> {{ $t('viewer.list.loading') }}</div>
+    <div v-if="loading" class="side-minis__note"><q-spinner size="14px" /> {{ $t('common.word.loading') }}</div>
     <div v-else-if="error" class="side-minis__note is-error">{{ error }}</div>
     <div v-else-if="!items.length && empty" class="side-minis__note">{{ empty }}</div>
     <button
       v-if="!loading && more > 0"
       type="button" class="side-minis__more" @click="$emit('more')"
     >
-      {{ $t('viewer.list.more', { count: more }, more) }}
+      {{ $t('common.count.plusMore', { count: more }, more) }}
     </button>
   </div>
 </template>

@@ -468,7 +468,7 @@
             data-testid="lens-made-by"
           >
             <q-icon name="how_to_reg" size="13px" />
-            <span class="feed-stream__lens-n nasalization" data-testid="lens-made-by-mark">{{ madeBy.mark.value }}</span>
+            <span class="feed-stream__lens-n nasalization" data-testid="lens-made-by-mark">{{ madeBy.markText.value }}</span>
             <q-menu anchor="bottom right" self="top right">
               <q-list dense class="feed-stream__sort-menu" data-testid="lens-made-by-menu">
                 <q-item v-close-popup clickable :class="{ 'is-current': !madeBy.on.value }" data-testid="made-by-all" @click="madeBy.save(madeBy.KINDS)">

@@ -22,7 +22,6 @@ export default {
     staysPrivate: 'stays private',
     empty: 'No references in this post — only its own visibility to decide.',
     send: 'Send',
-    publish: 'Publish',
     postPrivately: 'Post privately'
   },
   author: {
@@ -79,7 +78,6 @@ export default {
     forkPost: 'Fork post',
     forkSkeleton: 'Fork skeleton',
     forking: 'Forking {id} — a new owned copy. Comments, sub-forks and attachments come along tagged as inherited. Votes start at 0.',
-    required: 'Required',
     labelName: 'Label name',
     parentLabel: 'Parent label (optional)',
     parentPlaceholder: 'Search for parent…',
@@ -157,7 +155,6 @@ export default {
   },
   labelPicker: {
     title: 'Add label',
-    loading: 'loading…',
     search: 'Search labels…',
     noMatch: 'No matching labels'
   },

@@ -51,7 +51,7 @@
       <span v-if="sub.state === 'loading'" class="typing-pill is-quiet"><q-spinner-dots size="12px" /></span>
       <span v-else-if="note" class="typing-pill is-quiet" data-testid="typing-item-note">
         <q-icon :name="note.icon" size="10px" />{{ $t(note.textKey) }}
-        <button v-if="note.retry" type="button" class="typing-pill__act" @click="load">{{ $t('typing.retry') }}</button>
+        <button v-if="note.retry" type="button" class="typing-pill__act" @click="load">{{ $t('common.action.retry') }}</button>
       </span>
 
       <div

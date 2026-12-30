@@ -554,6 +554,7 @@ import { backDx, beginHeaderMove, fwdDx, planetDx, savePlanetDx, setHomeSnap, se
 import { usePieceDrag } from 'src/composables/usePieceDrag'
 import { headerY, slideTo, rememberSlide, maxSlide, engageHeaderSlide, releaseHeaderSlide } from 'src/composables/useHeaderSlide'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
+import { windowName } from 'src/utils/savedName'
 import { kindFor, windowInk } from 'src/utils/kinds'
 import { useWindowsStore } from 'src/stores/windows'
 import FriezeBarVertical from 'src/components/layout/FriezeBarVertical.vue'
@@ -992,7 +993,7 @@ export default defineComponent({
       return list.map((v) => ({
         key: v.id,
         icon: v.icon || iconForTarget(v.target),
-        name: v.label || titleOfTarget(v.target),
+        name: windowName(v) || titleOfTarget(v.target),
         ink: windowInk(v.sig), // T3: the window's own header ink (kinds.js)
         restore: () => store.restore(v.id)
       }))

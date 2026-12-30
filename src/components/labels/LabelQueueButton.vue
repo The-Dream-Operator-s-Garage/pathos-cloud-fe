@@ -89,7 +89,7 @@ import LabelRefactorList from 'src/components/labels/LabelRefactorList.vue'
 // The pushes that move a job: the seat answered, or an upload asked.
 const JOB_KINDS = ['labels.suggested', 'labels.refactor']
 const SEAT_KEYS = { ready: 'labels.queue.seatReady', away: 'labels.queue.seatAway', failing: 'labels.queue.seatFailing', off: 'labels.queue.seatOff' }
-const STATUS_KEYS = { queued: 'labels.queue.queued', running: 'labels.queue.running', done: 'labels.queue.done', failed: 'labels.queue.failed' }
+const STATUS_KEYS = { queued: 'labels.queue.queued', running: 'labels.queue.running', done: 'labels.queue.done', failed: 'common.word.failed' }
 const STAGE_KEYS = { entities: 'labels.queue.stagePeople', evolve: 'labels.queue.stageReview' }
 // A code this file knows, in the reader's words; any other as it came.
 const word = (keys, code) => (keys[code] ? t(keys[code]) : code)
@@ -178,7 +178,7 @@ export default defineComponent({
 
     const stateWord = (j) => {
       if (j.status === 'done') return j.result || t('labels.queue.done')
-      if (j.status === 'failed') return j.error || t('labels.queue.failed')
+      if (j.status === 'failed') return j.error || t('common.word.failed')
       if (j.status === 'running') return j.tries > 1 ? t('labels.queue.readingTry', { count: j.tries }) : t('labels.queue.reading')
       return word(STATUS_KEYS, j.status)
     }

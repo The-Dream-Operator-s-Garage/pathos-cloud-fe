@@ -29,7 +29,7 @@
       <span v-else-if="e.state === 'failed'" class="tsc__wait tsc__wait--failed">
         <q-icon name="error_outline" size="12px" />
         {{ failText(e.error) }}
-        <button v-if="e.error !== 'off'" type="button" class="tsc__retry" @click.stop="store.accept(e.id)">{{ $t('capture.transcript.retry') }}</button>
+        <button v-if="e.error !== 'off'" type="button" class="tsc__retry" @click.stop="store.accept(e.id)">{{ $t('common.action.retry') }}</button>
       </span>
 
       <template v-else-if="e.state === 'done' && e.transcription">

@@ -100,7 +100,7 @@
               @click.stop="more"
             >
               <q-spinner v-if="moreLoading" size="10px" />
-              <span v-else>{{ $t('paths.more', { count: remaining }, remaining) }}</span>
+              <span v-else>{{ $t('common.count.plusMore', { count: remaining }, remaining) }}</span>
             </button>
             <slot name="tail" />
           </template>

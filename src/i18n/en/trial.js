@@ -15,7 +15,6 @@ export default {
       dog: 'DOG',
       records: 'room in your tree'
     },
-    spent: '{used} of {limit}',
     left: '{left} of {limit} left',
     percent: '{percent}% used',
     capBoth: 'A file can be up to {size}, a recording up to {minutes} minutes.',
@@ -241,8 +240,6 @@ export default {
     unread: 'Your public posts could not be read. Refresh to try again.',
     empty: 'Every public post of yours is in a feed.',
     openPost: 'Open this post',
-    comment: 'comment',
-    untitled: 'untitled',
     by: 'by {name}',
     add: 'Add to {feed}',
     addHint: 'Put this post at the end of {feed}',
@@ -277,8 +274,6 @@ export default {
     kind: {
       file: 'file',
       note: 'note',
-      comment: 'comment',
-      fork: 'fork',
       post: 'post'
     },
     state: {
@@ -286,10 +281,8 @@ export default {
       published: 'published',
       publishedOn: 'published {when}'
     },
-    publish: 'Publish',
     publishHint: 'Publish: the Garage co-holds this piece and everyone can read it',
     publishFailed: 'This piece could not be published.',
-    unpublish: 'Unpublish',
     unpublishHint: 'Take the publication back: only the ghost and the Garage read it again',
     unpublishFailed: 'The publication could not be taken back.',
     count: '{shown} of {total}',

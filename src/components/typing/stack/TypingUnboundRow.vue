@@ -28,7 +28,7 @@
       <span v-if="state === 'loading'" class="typing-pill is-quiet"><q-spinner-dots size="12px" /></span>
       <span v-else-if="state === 'error'" class="typing-pill is-quiet">
         <q-icon name="cloud_off" size="10px" />{{ $t('typing.unbound.unread') }}
-        <button type="button" class="typing-pill__act" @click="load">{{ $t('typing.retry') }}</button>
+        <button type="button" class="typing-pill__act" @click="load">{{ $t('common.action.retry') }}</button>
       </span>
       <div class="typing-ver__blocks">
         <TypingBlockRow v-for="b in blocks" :key="b.ref || b.id" :block="b" @opened="$emit('opened')" />

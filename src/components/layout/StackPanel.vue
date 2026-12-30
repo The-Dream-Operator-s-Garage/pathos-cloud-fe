@@ -274,6 +274,7 @@ import { typeIcon, chipKind } from './navTypeIcons'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import { actionIcon, actionLabel } from 'src/utils/navActions'
 import { kindFor, prefixFor } from 'src/utils/kinds'
+import { stopName } from 'src/utils/savedName'
 import { refService } from 'src/services/ref.service'
 import { stackDx as sharedStackDx, saveStackDx, beginHeaderMove, settleHeaderSoon } from 'src/utils/headerMagnets'
 import { navService } from 'src/services/nav.service'
@@ -372,12 +373,12 @@ export default defineComponent({
         icon: entry.id ? null : typeIcon(entry.type),
         hash: entry.hash || '',
         display: entry.hash ? '' : (entry.id ? '#' + entry.id : ''),
-        title: entry.title,
+        title: stopName(entry),
         subLabel: act.label,
         subIcon: act.icon,
         time: entry.lastAt || entry.timestamp,
         current: here,
-        tooltip: entry.title + (act.label ? ' — ' + act.label : '') + (here ? ' — ' + t('shell.stack.here') : '')
+        tooltip: stopName(entry) + (act.label ? ' — ' + act.label : '') + (here ? ' — ' + t('shell.stack.here') : '')
       }
     }
 

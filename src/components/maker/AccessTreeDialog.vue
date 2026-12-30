@@ -100,7 +100,7 @@
         <q-btn flat dense no-caps :label="$t('common.action.cancel')" @click="cancel" />
         <q-btn
           unelevated dense no-caps color="primary" icon="send"
-          :label="share ? $t('maker.access.send') : (rootPublic ? $t('maker.access.publish') : $t('maker.access.postPrivately'))"
+          :label="share ? $t('maker.access.send') : (rootPublic ? $t('common.action.publish') : $t('maker.access.postPrivately'))"
           @click="confirm"
         />
       </q-card-actions>

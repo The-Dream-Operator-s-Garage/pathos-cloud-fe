@@ -27,6 +27,9 @@ export default {
     moveUp: 'Sposta su',
     moveDown: 'Sposta giù'
   },
+  word: {
+    required: 'Obbligatorio'
+  },
   window: {
     minimize: 'Riduci a icona',
     maximize: 'Ingrandisci',

@@ -37,7 +37,6 @@ export default {
     supportedBy: 'supported by',
     locked: 'locked claim',
     unresolved: '(evidence unresolved)',
-    commentTitle: 'the dispute comment — the edge\'s on-chain carrier',
-    comment: 'comment'
+    commentTitle: 'the dispute comment — the edge\'s on-chain carrier'
   }
 }

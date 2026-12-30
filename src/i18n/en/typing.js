@@ -1,6 +1,5 @@
 export default {
   // ── said in several places ──
-  retry: 'retry',
   private: 'private',
   emptyText: '(empty)',
   lastTyped: 'last typed {when}',
@@ -79,7 +78,6 @@ export default {
     verdictHint: 'The counts, the timing, the hashes and the status. The typed and deleted text stays private.',
     replay: 'Publish the full replay…',
     replayHint: 'The verdict, and the keystrokes themselves.',
-    none: 'Unpublish',
     noneHint: 'Only you read this trace again.',
     unavailable: 'publishing is not available on this server yet',
     failed: 'the trace was not published'
@@ -206,7 +204,6 @@ export default {
     privateHint: 'A typing trace is private until you publish it yourself',
     unread: 'your typing paths could not be read',
     empty: 'nothing typed yet',
-    more: '{count} more',
     unbound: 'bound to nothing',
     unboundHint: 'typing that produced no node: search boxes, chat lines, drafts never saved',
     refresh: 'Read again',

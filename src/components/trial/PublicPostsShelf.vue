@@ -45,7 +45,7 @@
         <li v-for="r in rows" :key="r.address" class="shelf__row" :data-address="r.address" data-testid="public-shelf-row">
           <MicroChip kind="skeleton" :id="r.id" :path="r.address" collapsed dense :title="$t('trial.shelf.openPost')" />
           <span class="shelf__words" :title="r.excerpt || ''">
-            <b>{{ r.title || (r.comment ? $t('trial.shelf.comment') : $t('trial.shelf.untitled')) }}</b>
+            <b>{{ r.title || (r.comment ? $t('vocab.kind.comment', 1) : $t('common.word.untitled')) }}</b>
             <span v-if="r.owner_id !== me" class="shelf__by">{{ $t('trial.shelf.by', { name: r.owner || '#' + r.owner_id }) }}</span>
             <span class="shelf__excerpt">{{ gist(r) }}</span>
           </span>

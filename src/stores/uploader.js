@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { useWindowsStore } from './windows'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 import { useNavStore } from './navigation'
+import { t } from 'src/i18n'
 
 // The uploader's in-progress state — sibling of stores/maker.js. Every
 // unsubmitted upload is a tab in the UploaderDock; note text (links ride
@@ -20,15 +21,15 @@ const LS_KEY = 'pathos_uploader_drafts'
 // (The link section — and the host it labelled a tab by — folded into the
 // note's link catch on 2026-10-12.)
 export const uploadLabel = (u) => {
-  if (!u) return 'empty'
-  let t = ''
+  if (!u) return t('common.uploader.empty')
+  let own = ''
   if (u.staged.length) {
-    t = u.staged[0]?.name || ''
-    if (u.staged.length > 1) t += ` +${u.staged.length - 1}`
+    own = u.staged[0]?.name || ''
+    if (u.staged.length > 1) own += ` +${u.staged.length - 1}`
   } else {
-    t = (u.noteText || '').split('\n').map(s => s.replace(/^#+\s*/, '').trim()).find(Boolean) || ''
+    own = (u.noteText || '').split('\n').map(s => s.replace(/^#+\s*/, '').trim()).find(Boolean) || ''
   }
-  return t.length > 24 ? t.slice(0, 23) + '…' : (t || 'empty')
+  return own.length > 24 ? own.slice(0, 23) + '…' : (own || t('common.uploader.empty'))
 }
 
 const newId = () =>
