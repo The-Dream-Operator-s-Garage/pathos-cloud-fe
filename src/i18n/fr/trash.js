@@ -1,1 +1,42 @@
-export default {}
+export default {
+  title: 'Corbeille',
+  reading: 'Lecture de vos corbeilles…',
+  empty: 'Rien n’a été jeté. Le bouton corbeille d’une publication, d’un nœud, d’une liste ou d’un lien l’envoie ici ; rien n’est effacé tant que vous ne le demandez pas, depuis l’intérieur d’une corbeille.',
+  silent: 'la corbeille n’a pas répondu',
+  // ── the bins ──
+  root: 'Corbeille',
+  rootHint: 'La corbeille',
+  nameNew: 'une nouvelle corbeille',
+  namePicked: 'nouveau nom, ou une corbeille à l’intérieur',
+  add: 'Nouvelle corbeille',
+  addHint: 'Une nouvelle corbeille dans celle choisie',
+  renameHint: 'Renommer la corbeille choisie',
+  // the act: to empty a bin
+  emptyBin: 'Vider',
+  emptyBinHint: 'Effacer définitivement tout ce que contiennent cette corbeille et celles qui sont à l’intérieur',
+  emptyBinAsk: 'Vider {name} ?',
+  emptyRootAsk: 'Vider la corbeille ?',
+  emptyBinWarning: 'Tout ce qu’elle contient, et ce que contiennent les corbeilles à l’intérieur, est détruit et ne peut pas être récupéré. Ce sur quoi d’autres personnes ont construit est refusé et reste. Une trace signée de chaque effacement reste.',
+  emptyBinWarningSize: 'Tout ce qu’elle contient ({size}), et ce que contiennent les corbeilles à l’intérieur, est détruit et ne peut pas être récupéré. Ce sur quoi d’autres personnes ont construit est refusé et reste. Une trace signée de chaque effacement reste.',
+  eraseAll: 'Tout effacer',
+  refused: '{count} élément n’a pas pu être effacé : {reason} | {count} éléments n’ont pas pu être effacés : {reason}',
+  refusedReason: 'refusé',
+  // ── a bin's items ──
+  binEmpty: 'Cette corbeille est vide.',
+  gone: 'disparu',
+  restore: 'Restaurer',
+  restoreHint: 'Le remettre exactement à sa place',
+  move: 'Déplacer vers…',
+  moveHint: 'Déplacer dans une autre corbeille',
+  erase: 'Effacer',
+  eraseHint: 'Effacer définitivement : les octets disparaissent, la trace de l’effacement reste',
+  eraseAsk: 'Effacer définitivement ?',
+  eraseWarning: 'Les octets sont détruits et ne peuvent pas être récupérés. Une trace signée de son existence, et du fait que vous l’avez effacé, reste.',
+  // where an item stood: {name} is a list's, {door} is what threw it
+  stoodIn: 'était dans {name}',
+  stoodInMore: 'était dans {name} et {count} de plus',
+  stoodInLists: 'était dans {count} liste | était dans {count} listes',
+  withParts: 'avec {count} partie | avec {count} parties',
+  thrownThrough: 'jeté depuis {door}',
+  thrownByOwner: 'jeté par son propriétaire'
+}
