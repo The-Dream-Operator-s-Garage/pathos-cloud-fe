@@ -38,7 +38,7 @@
             <tr v-for="st in shown" :key="st.n" :class="`is-${st.action}`" data-testid="typing-readable-step">
               <td class="typing-readable__num">{{ st.n }}</td>
               <td class="typing-readable__at" :title="stamp(st.at)">{{ offset(st.at) }}</td>
-              <td><span :class="`typing-readable__act typing-tag--${st.cause}`">{{ st.action }}</span></td>
+              <td><span :class="`typing-readable__act typing-tag--${st.cause}`">{{ actionWord(st.action) }}</span></td>
               <td class="typing-readable__what">
                 <del v-if="st.removed.text || st.removed.unknown" class="typing-readable__gone">{{ show(st.removed.text) }}<span v-if="st.removed.unknown" class="typing-readable__gap" :title="$t('typing.readable.wasThere', { count: st.removed.unknown })">⋯{{ st.removed.unknown }}⋯</span></del>
                 <span v-if="(st.removed.text || st.removed.unknown) && st.ins" class="typing-readable__arrow">→</span>
@@ -62,7 +62,7 @@ import { defineComponent, ref, computed, watch } from 'vue'
 import { copyToClipboard } from 'quasar'
 import api from 'src/services/api'
 import { isGhostSession } from 'src/utils/session'
-import { readableBlock, fmtOffset, showText, stepsMarkdown } from 'src/utils/typingReadable'
+import { readableBlock, fmtOffset, showText, stepsMarkdown, actionWord } from 'src/utils/typingReadable'
 import { TYPING_TAGS, fmtDuration, fmtStamp } from 'src/utils/typingView'
 
 const PAGE = 200
@@ -132,7 +132,7 @@ export default defineComponent({
       } catch (e) { /* the clipboard said no */ }
     }
 
-    return { state, readable, reason, view, shown, limit, PAGE, metaLine, copied, copy, stamp, tagTitle, offset: fmtOffset, show: showText }
+    return { state, readable, reason, view, shown, limit, PAGE, metaLine, copied, copy, stamp, tagTitle, actionWord, offset: fmtOffset, show: showText }
   }
 })
 </script>

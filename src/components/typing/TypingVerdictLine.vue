@@ -44,14 +44,14 @@
         :style="{ flexGrow: c.n }"
       />
     </div>
-    <div v-if="verdict" class="typing-verdict__honesty" data-testid="typing-honesty">{{ honesty }}</div>
+    <div v-if="verdict" class="typing-verdict__honesty" data-testid="typing-honesty">{{ $t('common.typingView.honesty') }}</div>
   </div>
 </template>
 
 <script>
 import { defineComponent, computed } from 'vue'
 import {
-  TYPING_HONESTY, statusMeta, verdictCounts, fmtDuration, fmtStamp
+  statusMeta, verdictCounts, fmtDuration, fmtStamp
 } from 'src/utils/typingView'
 import { t } from 'src/i18n'
 
@@ -103,7 +103,7 @@ export default defineComponent({
       ].filter(Boolean).join('\n')
     })
 
-    return { tone, statusIcon, statusWord, statusTitle, counts, bar, facts, factsTitle, honesty: TYPING_HONESTY }
+    return { tone, statusIcon, statusWord, statusTitle, counts, bar, facts, factsTitle }
   }
 })
 </script>
