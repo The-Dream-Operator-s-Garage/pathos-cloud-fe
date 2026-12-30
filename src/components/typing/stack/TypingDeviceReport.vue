@@ -12,40 +12,40 @@
        phone; no new token. -->
   <div class="typing-device" data-testid="typing-device" data-obs="typing.device">
     <p class="typing-device__note">
-      Kept on this device only. Ask for a report and the server replays these blocks once: it stores nothing.
+      {{ $t('typing.device.note') }}
     </p>
 
     <span v-if="!fields.length" class="typing-pill is-quiet" data-testid="typing-device-empty">
-      Nothing typed yet. Write a post or a comment, then come back.
+      {{ $t('typing.device.empty') }}
     </span>
 
     <div v-for="f in fields" :key="f.key" class="typing-device__field" :data-field="f.key" data-testid="typing-device-field">
       <div class="typing-device__row">
         <q-icon name="keyboard" size="12px" />
         <span class="typing-device__name">{{ f.label }}</span>
-        <span class="typing-pill is-quiet mono" data-testid="typing-device-blocks">{{ plural(f.blocks.length, 'block') }}</span>
+        <span class="typing-pill is-quiet mono" data-testid="typing-device-blocks">{{ $t('typing.count.blocks', { count: f.blocks.length }, f.blocks.length) }}</span>
         <span class="typing-device__when mono">{{ fmtStamp(f.last) }}</span>
         <span class="typing-device__fill" />
         <button
           type="button"
           class="typing-pill is-more"
           :disabled="busy === f.key"
-          :title="f.blocks.length > MAX ? 'The first ' + MAX + ' blocks are replayed' : 'Replay these blocks and read the verdict'"
+          :title="f.blocks.length > MAX ? $t('typing.device.firstOnly', { count: MAX }) : $t('typing.device.reportHint')"
           data-obs="typing.device.report"
           data-testid="typing-device-ask"
           @click="ask(f)"
         >
           <q-spinner-dots v-if="busy === f.key" size="12px" />
-          <span v-else>{{ results[f.key] ? 'Report again' : 'Report' }}</span>
+          <span v-else>{{ results[f.key] ? $t('typing.device.reportAgain') : $t('typing.device.report') }}</span>
         </button>
       </div>
 
       <template v-if="results[f.key]">
-        <p v-if="results[f.key].error" class="typing-device__error" role="alert" data-testid="typing-device-error">{{ results[f.key].error }}</p>
+        <p v-if="results[f.key].error" class="typing-device__error" role="alert" data-testid="typing-device-error">{{ results[f.key].error() }}</p>
         <template v-else>
           <TypingVerdictLine v-if="results[f.key].verdict" :verdict="results[f.key].verdict" :total-blocks="results[f.key].sent" data-testid="typing-device-verdict" />
           <p class="typing-device__counts mono" data-testid="typing-device-counts">
-            {{ results[f.key].counts }}{{ results[f.key].verdict ? '' : ' · the field is no longer on the page, so there is no text to compare with' }}
+            {{ countsOf(results[f.key]) }}{{ results[f.key].verdict ? '' : ' · ' + $t('typing.device.fieldGone') }}
           </p>
         </template>
       </template>
@@ -59,7 +59,8 @@ import api from 'src/services/api'
 import TypingVerdictLine from 'src/components/typing/TypingVerdictLine.vue'
 import { typingDeviceBlocks, typingStreamText } from 'src/composables/useTypingRecorder'
 import { useTypingStore } from 'src/stores/typing'
-import { fmtStamp, plural } from 'src/utils/typingView'
+import { fmtStamp } from 'src/utils/typingView'
+import { t, has, errorText } from 'src/i18n'
 
 const MAX = 30 // the report door's ceiling, and a guest's blocks for the day
 
@@ -91,7 +92,7 @@ export default defineComponent({
         f.last = Math.max(f.last, b.at)
       }
       return [...by.values()]
-        .map((f) => ({ ...f, blocks: f.blocks.sort((x, y) => x.body.seq - y.body.seq), last: new Date(f.last).toISOString(), label: [String(f.surface || '').toLowerCase(), f.field].filter(Boolean).join(' · ') || 'a field' }))
+        .map((f) => ({ ...f, blocks: f.blocks.sort((x, y) => x.body.seq - y.body.seq), last: new Date(f.last).toISOString(), label: [String(f.surface || '').toLowerCase(), f.field].filter(Boolean).join(' · ') || t('typing.device.someField') }))
         .sort((a, b) => (a.last < b.last ? 1 : -1))
     })
 
@@ -100,15 +101,20 @@ export default defineComponent({
     const textOf = (f) => typingStreamText(f.key)
 
     const why = (e) => {
-      const err = e?.response?.data?.error || {}
-      const code = Number(err.code)
-      if (code === 50710) return 'You have used today\'s typing reports. They come back tomorrow.'
-      if (code === 40340) return 'This field is never recorded, so it has no report.'
-      if (code === 40341) return 'These blocks were typed by another identity.'
-      if (code === 41310) return 'One of these blocks is too large to replay.'
-      if (!e?.response) return 'The server did not answer. Try again.'
-      return err.message || 'The report could not be made.'
+      // These codes have their own words here, English included.
+      const own = `typing.device.errors.${e?.response?.data?.error?.code}`
+      if (has(own)) return t(own)
+      if (!e?.response) return t('typing.device.silent')
+      return errorText(e, { fallback: t('typing.device.failed') })
     }
+    const countsOf = (r) => [
+      r.total > r.sent
+        ? t('typing.device.blocksOf', { count: r.sent, total: r.total }, r.sent)
+        : t('typing.count.blocks', { count: r.sent }, r.sent),
+      t('typing.device.typed', { count: r.typed }),
+      t('typing.device.pasted', { count: r.pasted }),
+      t('typing.device.deleted', { count: r.deleted })
+    ].join(' · ')
 
     const ask = async (f) => {
       if (busy.value) return
@@ -125,16 +131,19 @@ export default defineComponent({
           [f.key]: {
             verdict: data.verdict || null,
             sent: sent.length,
-            counts: `${plural(sent.length, 'block')}${f.blocks.length > MAX ? ' of ' + f.blocks.length : ''} · ${sum('typed')} typed · ${sum('pasted')} pasted · ${sum('deleted')} deleted`
+            total: f.blocks.length,
+            typed: sum('typed'),
+            pasted: sum('pasted'),
+            deleted: sum('deleted')
           }
         }
       } catch (e) {
-        results.value = { ...results.value, [f.key]: { error: why(e) } }
+        results.value = { ...results.value, [f.key]: { error: () => why(e) } }
       }
       busy.value = ''
     }
 
-    return { typing, fields, busy, results, ask, MAX, fmtStamp, plural }
+    return { typing, fields, busy, results, ask, countsOf, MAX, fmtStamp }
   }
 })
 </script>

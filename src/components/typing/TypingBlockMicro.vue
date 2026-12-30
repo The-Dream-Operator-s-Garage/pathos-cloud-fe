@@ -8,7 +8,7 @@
   <MicroChip
     kind="skeletons"
     icon="keyboard"
-    type-label="typing"
+    :type-label="$t('typing.block.chip')"
     :id="block.id"
     :path="block.ref || ''"
     :full-address="block.ref || ''"

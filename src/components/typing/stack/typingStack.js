@@ -25,12 +25,13 @@ const SPACE_MARK = { ' ': '␣', '\n': '↵', '\r': '↵', '\t': '⇥' }
 //            character at once (one composed character shows as itself,
 //            `composed: true`: phone keyboards type that way)
 //   program  the page changed the text itself
+// `title` is a name for tests and readers of the code: nothing draws it.
 const FACES = {
-  delete: { icon: 'backspace', title: 'deleted' },
-  paste: { icon: 'content_paste', title: 'pasted' },
-  drop: { icon: 'download', title: 'dropped in' },
-  compose: { icon: 'translate', title: 'composed (an input method, autocorrect or dictation)' },
-  program: { icon: 'bolt', title: 'changed by the page' }
+  delete: { icon: 'backspace', title: 'deleted' }, // i18n-ok
+  paste: { icon: 'content_paste', title: 'pasted' }, // i18n-ok
+  drop: { icon: 'download', title: 'dropped in' }, // i18n-ok
+  compose: { icon: 'translate', title: 'composed (an input method, autocorrect or dictation)' }, // i18n-ok
+  program: { icon: 'bolt', title: 'changed by the page' } // i18n-ok
 }
 
 export function pulseFace (pulse) {
@@ -44,7 +45,7 @@ export function pulseFace (pulse) {
       icon: '',
       space: !!mark,
       composed: !!pulse.composed,
-      title: mark ? 'whitespace' : (pulse.composed ? 'typed through an input method' : 'typed')
+      title: mark ? 'whitespace' : (pulse.composed ? 'typed through an input method' : 'typed') // i18n-ok
     }
   }
   const f = FACES[pulse.kind]

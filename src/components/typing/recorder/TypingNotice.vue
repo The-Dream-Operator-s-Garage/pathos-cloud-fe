@@ -24,32 +24,24 @@
       aria-describedby="typing-notice-text"
       data-typing="off"
     >
-      <button type="button" class="typing-notice__close" aria-label="Close without answering" title="Close without answering — it will ask again" @click="typing.dismissNotice()">
+      <button type="button" class="typing-notice__close" :aria-label="$t('typing.notice.close')" :title="$t('typing.notice.closeHint')" @click="typing.dismissNotice()">
         <q-icon name="close" size="14px" />
       </button>
-      <p id="typing-notice-title" class="typing-notice__title">pathos records what you type here.</p>
+      <p id="typing-notice-title" class="typing-notice__title">{{ $t('typing.notice.title') }}</p>
       <!-- A guest's recorder keeps its blocks in this browser only (typing
            § 17.3): a different promise, so a different sentence. -->
       <p v-if="typing.device" id="typing-notice-text" class="typing-notice__text" data-testid="typing-notice-device">
-        As a guest, what you type in this dashboard is kept on this device
-        only, so you can ask for a typing report of your own text. Nothing
-        is stored on the server. Passwords, keys, invites and sign-in fields
-        are never recorded. You can switch it off or on at any time with the
-        keyboard chip in the top bar.
-        <a class="typing-notice__link" href="/#/privacy" target="_blank" rel="noopener">What is recorded</a>
+        {{ $t('typing.notice.textDevice') }}
+        <a class="typing-notice__link" href="/#/privacy" target="_blank" rel="noopener">{{ $t('typing.notice.policy') }}</a>
       </p>
       <p v-else id="typing-notice-text" class="typing-notice__text">
-        Everything you type in this dashboard is kept as a private typing
-        trace. Only you can read it, and nothing in it is ever published
-        unless you publish it yourself. Passwords, keys, invites and sign-in
-        fields are never recorded. You can switch it off or on at any time
-        with the keyboard chip in the top bar.
-        <a class="typing-notice__link" href="/#/privacy" target="_blank" rel="noopener">What is recorded</a>
+        {{ $t('typing.notice.text') }}
+        <a class="typing-notice__link" href="/#/privacy" target="_blank" rel="noopener">{{ $t('typing.notice.policy') }}</a>
       </p>
-      <p v-if="failed" class="typing-notice__error" role="alert">That did not go through ({{ typing.error }}). Nothing is recorded yet.</p>
+      <p v-if="failed" class="typing-notice__error" role="alert">{{ $t('typing.notice.failed', { error: typing.error }) }}</p>
       <div class="typing-notice__actions">
-        <button type="button" class="typing-notice__btn" :disabled="typing.busy" data-typing-answer="off" @click="answer(false)">Turn it off</button>
-        <button type="button" class="typing-notice__btn typing-notice__btn--primary" :disabled="typing.busy" data-typing-answer="on" @click="answer(true)">Keep it on</button>
+        <button type="button" class="typing-notice__btn" :disabled="typing.busy" data-typing-answer="off" @click="answer(false)">{{ $t('typing.notice.off') }}</button>
+        <button type="button" class="typing-notice__btn typing-notice__btn--primary" :disabled="typing.busy" data-typing-answer="on" @click="answer(true)">{{ $t('typing.notice.on') }}</button>
       </div>
     </div>
   </Teleport>

@@ -20,7 +20,7 @@
     :class="{ 'is-phone': windows.isMobile }"
     :style="seat"
     role="dialog"
-    aria-label="Typing trace"
+    :aria-label="$t('typing.stack.label')"
     data-testid="typing-stack-panel"
     data-typing="off"
     tabindex="-1"
@@ -28,7 +28,7 @@
   >
     <header class="side-head typing-stack-panel__head">
       <q-icon name="keyboard" size="13px" class="side-head__glyph" />
-      <span class="side-head__title nasalization"><span class="side-head__label">Typing</span></span>
+      <span class="side-head__title nasalization"><span class="side-head__label">{{ $t('typing.stack.title') }}</span></span>
       <span class="typing-pill" :class="'is-face-' + face" data-testid="typing-state" :title="stateTitle">{{ stateWord }}</span>
       <button
         type="button"
@@ -44,7 +44,7 @@
       >
         <span class="typing-switch__knob" aria-hidden="true" />
       </button>
-      <button type="button" class="side-head__open" title="Close" aria-label="Close the typing section" data-testid="typing-panel-close" @click="$emit('close')">
+      <button type="button" class="side-head__open" :title="$t('common.action.close')" :aria-label="$t('typing.stack.close')" data-testid="typing-panel-close" @click="$emit('close')">
         <q-icon name="close" size="13px" />
       </button>
     </header>
@@ -57,7 +57,7 @@
         kind="moments"
         dense
         :display="since"
-        :full-address="`the recorder has been ${face === 'on' ? 'on' : 'off'} since ${typing.since}`"
+        :full-address="face === 'on' ? $t('typing.stack.onSince', { when: typing.since }) : $t('typing.stack.offSince', { when: typing.since })"
         :verify="false"
         :expand="false"
       />
@@ -72,11 +72,11 @@
     <div v-else ref="listEl" class="typing-stack-panel__list" data-testid="typing-items">
       <span v-if="state === 'loading' && !items.length" class="typing-pill is-quiet"><q-spinner-dots size="12px" /></span>
       <span v-else-if="state === 'error'" class="typing-pill is-quiet" data-testid="typing-items-error">
-        <q-icon name="cloud_off" size="10px" />your typing paths could not be read
-        <button type="button" class="typing-pill__act" @click="reload">retry</button>
+        <q-icon name="cloud_off" size="10px" />{{ $t('typing.stack.unread') }}
+        <button type="button" class="typing-pill__act" @click="reload">{{ $t('typing.retry') }}</button>
       </span>
       <span v-else-if="state === 'ok' && !items.length && !unbound.length" class="typing-pill is-quiet" data-testid="typing-items-empty">
-        <q-icon name="keyboard_hide" size="10px" />nothing typed yet
+        <q-icon name="keyboard_hide" size="10px" />{{ $t('typing.stack.empty') }}
       </span>
       <span v-if="partialNote" class="typing-pill is-quiet" data-testid="typing-items-partial" :title="partialNote.title">
         <q-icon name="info" size="10px" />{{ partialNote.text }}
@@ -88,12 +88,12 @@
       </template>
 
       <button v-if="remaining > 0" type="button" class="typing-pill is-more" :disabled="state === 'loading'" data-testid="typing-items-more" @click="more">
-        <q-icon name="expand_more" size="12px" />{{ remaining }} more
+        <q-icon name="expand_more" size="12px" />{{ $t('typing.stack.more', { count: remaining }) }}
       </button>
 
       <template v-if="unbound.length">
         <div class="typing-stack-panel__group" data-testid="typing-unbound-head">
-          <span class="typing-pill is-ord" title="typing that produced no node: search boxes, chat lines, drafts never saved"><q-icon name="link_off" size="10px" />bound to nothing</span>
+          <span class="typing-pill is-ord" :title="$t('typing.stack.unboundHint')"><q-icon name="link_off" size="10px" />{{ $t('typing.stack.unbound') }}</span>
         </div>
         <TypingUnboundRow v-for="u in unbound" :key="u.key" :group="u" @opened="onOpened" />
       </template>
@@ -102,7 +102,7 @@
     <footer v-if="!typing.device" class="typing-stack-panel__foot">
       <span class="typing-stack-panel__meta mono" data-testid="typing-items-count">{{ footWords }}</span>
       <span class="typing-stack-panel__fill" />
-      <button type="button" class="side-head__open" title="Read again" aria-label="Read the typing paths again" :disabled="state === 'loading'" @click="reload">
+      <button type="button" class="side-head__open" :title="$t('typing.stack.refresh')" :aria-label="$t('typing.stack.refreshLabel')" :disabled="state === 'loading'" @click="reload">
         <q-icon name="refresh" size="14px" />
       </button>
     </footer>
@@ -119,7 +119,8 @@ import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import TypingItemRow from './TypingItemRow.vue'
 import TypingDeviceReport from './TypingDeviceReport.vue'
 import TypingUnboundRow from './TypingUnboundRow.vue'
-import { fmtStamp, plural } from 'src/utils/typingView'
+import { fmtStamp } from 'src/utils/typingView'
+import { t } from 'src/i18n'
 import { fetchItems, ITEMS_PAGE } from './typingStack'
 
 const MIN_W = 340
@@ -175,20 +176,20 @@ export default defineComponent({
     // ── the head: state and switch ──────────────────────────────────────
     const face = computed(() => typing.face)
     const stateWord = computed(() => {
-      if (face.value === 'on') return 'recording'
-      if (face.value === 'off') return 'off'
-      return typing.loaded ? 'waiting for your answer' : 'not read yet'
+      if (face.value === 'on') return t('typing.stack.stateOn')
+      if (face.value === 'off') return t('typing.stack.stateOff')
+      return typing.loaded ? t('typing.stack.stateWaiting') : t('typing.stack.stateUnread')
     })
     const stateTitle = computed(() => {
-      if (face.value === 'on') return 'Everything you type in this dashboard is kept as a private typing trace'
-      if (face.value === 'off') return 'Nothing you type is recorded'
-      if (typing.loaded) return 'Nothing is recorded until you answer the notice'
-      return 'The recorder\'s state has not been read' + (typing.error ? ` (${typing.error})` : '')
+      if (face.value === 'on') return t('typing.stack.stateOnHint')
+      if (face.value === 'off') return t('typing.stack.stateOffHint')
+      if (typing.loaded) return t('typing.stack.stateWaitingHint')
+      return typing.error ? t('typing.stack.stateUnreadError', { error: typing.error }) : t('typing.stack.stateUnreadHint')
     })
     const switchLabel = computed(() => {
-      if (face.value === 'on') return 'Typing trace: recording. Switch it off'
-      if (face.value === 'off') return 'Typing trace: off. Switch it on'
-      return typing.loaded ? 'Read the notice and answer it' : 'Read the recorder\'s state again'
+      if (face.value === 'on') return t('typing.stack.switchOff')
+      if (face.value === 'off') return t('typing.stack.switchOn')
+      return typing.loaded ? t('typing.stack.switchNotice') : t('typing.stack.switchRead')
     })
     const onSwitch = () => {
       if (face.value === 'waiting') {
@@ -203,11 +204,11 @@ export default defineComponent({
     const facts = computed(() => {
       const out = []
       // A device-kept recorder never sends a block (§ 17.3): it keeps them.
-      if (typing.queued > 0 && typing.device) out.push({ key: 'queued', icon: 'smartphone', cls: 'is-quiet', text: `${plural(typing.queued, 'block')} kept on this device`, title: 'closed blocks kept in this browser for a report; nothing is sent to the server' })
-      else if (typing.queued > 0) out.push({ key: 'queued', icon: 'schedule_send', cls: 'is-quiet', text: `${plural(typing.queued, 'block')} waiting to be sent`, title: 'closed blocks of typing on this device that the server has not taken yet' })
-      if (typing.dropped > 0) out.push({ key: 'dropped', icon: 'report', cls: 'is-bad', text: `${plural(typing.dropped, 'block')} refused`, title: 'blocks of typing the server refused for good this session: each is a recorder bug or a refused field' })
-      if (typing.error) out.push({ key: 'error', icon: 'cloud_off', cls: 'is-bad', text: typing.error, title: 'the last call about the recorder\'s state failed' })
-      if (!out.length && since.value) out.push({ key: 'private', icon: 'lock', cls: 'is-quiet', text: 'only you can read it', title: 'A typing trace is private until you publish it yourself' })
+      if (typing.queued > 0 && typing.device) out.push({ key: 'queued', icon: 'smartphone', cls: 'is-quiet', text: t('typing.stack.kept', { count: typing.queued }, typing.queued), title: t('typing.stack.keptHint') })
+      else if (typing.queued > 0) out.push({ key: 'queued', icon: 'schedule_send', cls: 'is-quiet', text: t('typing.stack.queued', { count: typing.queued }, typing.queued), title: t('typing.stack.queuedHint') })
+      if (typing.dropped > 0) out.push({ key: 'dropped', icon: 'report', cls: 'is-bad', text: t('typing.stack.refused', { count: typing.dropped }, typing.dropped), title: t('typing.stack.refusedHint') })
+      if (typing.error) out.push({ key: 'error', icon: 'cloud_off', cls: 'is-bad', text: typing.error, title: t('typing.stack.errorHint') })
+      if (!out.length && since.value) out.push({ key: 'private', icon: 'lock', cls: 'is-quiet', text: t('typing.stack.private'), title: t('typing.stack.privateHint') })
       return out
     })
 
@@ -256,14 +257,14 @@ export default defineComponent({
     const partialNote = computed(() => {
       if (source.value !== 'blocks' || state.value !== 'ok') return null
       return {
-        text: partial.value ? `grouped from your newest ${partial.value.seen} of ${partial.value.total} blocks` : 'grouped from your blocks',
-        title: 'The grouped list is not served yet: this one is made here from your own blocks, without titles, versions or statuses'
+        text: partial.value ? t('typing.stack.groupedNewest', { seen: partial.value.seen, total: partial.value.total }) : t('typing.stack.grouped'),
+        title: t('typing.stack.groupedHint')
       }
     })
     const footWords = computed(() => {
-      if (state.value === 'loading' && !items.value.length) return 'reading…'
+      if (state.value === 'loading' && !items.value.length) return t('typing.stack.reading')
       const n = source.value === 'items' ? Math.max(total.value, items.value.length) : items.value.length
-      return [plural(n, 'item'), unbound.value.length ? `${unbound.value.length} unbound` : ''].filter(Boolean).join(' · ')
+      return [t('typing.stack.items', { count: n }, n), unbound.value.length ? t('typing.stack.unboundCount', { count: unbound.value.length }) : ''].filter(Boolean).join(' · ')
     })
 
     // A phone has one pane: what was opened is behind this sheet.

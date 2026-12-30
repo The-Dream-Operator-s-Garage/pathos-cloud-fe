@@ -26,10 +26,10 @@
         v-if="canOpen"
         type="button"
         class="typing-panel__open"
-        title="Read the events and show the replay of this trace"
+        :title="$t('typing.panel.openHint')"
         data-testid="typing-panel-open"
         @click="opened = true"
-      ><q-icon name="play_arrow" size="12px" />show the replay</button>
+      ><q-icon name="play_arrow" size="12px" />{{ $t('typing.panel.open') }}</button>
     </div>
     <div class="typing-panel__body">
       <TypingSection

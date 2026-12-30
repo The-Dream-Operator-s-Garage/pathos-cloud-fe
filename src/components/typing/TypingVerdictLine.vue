@@ -51,8 +51,9 @@
 <script>
 import { defineComponent, computed } from 'vue'
 import {
-  TYPING_HONESTY, statusMeta, verdictCounts, fmtDuration, fmtStamp, plural
+  TYPING_HONESTY, statusMeta, verdictCounts, fmtDuration, fmtStamp
 } from 'src/utils/typingView'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'TypingVerdictLine',
@@ -68,9 +69,9 @@ export default defineComponent({
     const meta = computed(() => (props.verdict ? statusMeta(props.verdict.status) : null))
     const tone = computed(() => meta.value?.tone || 'private')
     const statusIcon = computed(() => meta.value?.icon || 'lock')
-    const statusWord = computed(() => meta.value?.word || 'private')
+    const statusWord = computed(() => meta.value?.word || t('typing.private'))
     const statusTitle = computed(() => meta.value?.title ||
-      'a typing trace is attached to this text; its author has not published it to you')
+      t('typing.verdict.privateHint'))
 
     const counts = computed(() => verdictCounts(props.verdict))
     const bar = computed(() => counts.value.filter((c) => c.n > 0))
@@ -78,26 +79,27 @@ export default defineComponent({
     const facts = computed(() => {
       const v = props.verdict
       if (!v) {
-        const n = plural(props.totalBlocks, 'block')
-        return props.state === 'mixed'
-          ? `typing trace attached · ${n} · published in part`
-          : `typing trace attached · ${n}`
+        return [
+          t('typing.verdict.attached'),
+          t('typing.count.blocks', { count: props.totalBlocks }, props.totalBlocks),
+          props.state === 'mixed' ? t('typing.section.partial') : ''
+        ].filter(Boolean).join(' · ')
       }
       return [
-        plural(v.versions, 'version'),
-        plural(v.blocks, 'block'),
-        `${fmtDuration(v.active_ms)} of typing`,
-        v.late_blocks ? `${v.late_blocks} late` : ''
+        t('typing.count.versions', { count: v.versions }, Number(v.versions)),
+        t('typing.count.blocks', { count: v.blocks }, Number(v.blocks)),
+        t('typing.verdict.active', { duration: fmtDuration(v.active_ms) }),
+        v.late_blocks ? t('typing.verdict.late', { count: v.late_blocks }) : ''
       ].filter(Boolean).join(' · ')
     })
     const factsTitle = computed(() => {
       const v = props.verdict
-      if (!v) return 'no counts are shown for a trace you may not read'
+      if (!v) return t('typing.verdict.noCounts')
       return [
-        v.first_started_at ? `first key ${fmtStamp(v.first_started_at)} UTC` : '',
-        v.last_ended_at ? `last key ${fmtStamp(v.last_ended_at)} UTC` : '',
-        `${v.length} characters in the final text`,
-        v.late_blocks ? `${plural(v.late_blocks, 'block')} reached the server more than two minutes off their own clock` : ''
+        v.first_started_at ? t('typing.verdict.firstKey', { when: fmtStamp(v.first_started_at) }) : '',
+        v.last_ended_at ? t('typing.verdict.lastKey', { when: fmtStamp(v.last_ended_at) }) : '',
+        t('typing.verdict.length', { count: v.length }),
+        v.late_blocks ? t('typing.verdict.lateHint', { count: v.late_blocks }, Number(v.late_blocks)) : ''
       ].filter(Boolean).join('\n')
     })
 

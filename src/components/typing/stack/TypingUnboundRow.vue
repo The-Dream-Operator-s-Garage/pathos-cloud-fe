@@ -11,29 +11,29 @@
         type="button"
         class="typing-row__caret"
         :aria-expanded="open ? 'true' : 'false'"
-        :aria-label="open ? 'Hide its blocks' : 'Show its blocks'"
+        :aria-label="open ? $t('typing.unbound.hide') : $t('typing.unbound.show')"
         @click="toggle"
       >
         <q-icon :name="open ? 'expand_more' : 'chevron_right'" size="14px" />
       </button>
-      <button type="button" class="typing-row__body" :title="open ? 'Hide its blocks' : 'Show its blocks'" @click="toggle">
-        <MicroChip kind="labels" dense :display="group.surface" :full-address="`typed on the ${group.surface} surface`" :verify="false" :expand="false" />
-        <span v-if="group.field" class="typing-pill is-ord mono" :title="`field ${group.field}`">{{ group.field }}</span>
+      <button type="button" class="typing-row__body" :title="open ? $t('typing.unbound.hide') : $t('typing.unbound.show')" @click="toggle">
+        <MicroChip kind="labels" dense :display="group.surface" :full-address="$t('typing.unbound.surface', { surface: group.surface })" :verify="false" :expand="false" />
+        <span v-if="group.field" class="typing-pill is-ord mono" :title="$t('typing.unbound.field', { field: group.field })">{{ group.field }}</span>
         <MicroChip kind="skeletons" icon="keyboard" dense :display="countWords" :verify="false" :expand="false" />
-        <MicroChip v-if="ago" kind="moments" dense :display="ago" :full-address="`last typed ${group.last}`" :verify="false" :expand="false" />
+        <MicroChip v-if="ago" kind="moments" dense :display="ago" :full-address="$t('typing.lastTyped', { when: group.last })" :verify="false" :expand="false" />
       </button>
     </div>
 
     <div v-if="open" class="typing-item__sub">
       <span v-if="state === 'loading'" class="typing-pill is-quiet"><q-spinner-dots size="12px" /></span>
       <span v-else-if="state === 'error'" class="typing-pill is-quiet">
-        <q-icon name="cloud_off" size="10px" />its blocks could not be read
-        <button type="button" class="typing-pill__act" @click="load">retry</button>
+        <q-icon name="cloud_off" size="10px" />{{ $t('typing.unbound.unread') }}
+        <button type="button" class="typing-pill__act" @click="load">{{ $t('typing.retry') }}</button>
       </span>
       <div class="typing-ver__blocks">
         <TypingBlockRow v-for="b in blocks" :key="b.ref || b.id" :block="b" @opened="$emit('opened')" />
-        <span v-if="state === 'ok' && !blocks.length" class="typing-pill is-quiet"><q-icon name="keyboard_hide" size="10px" />none in the newest {{ seen }}</span>
-        <span v-if="more" class="typing-pill is-quiet" :title="`${more} older blocks of this field are not listed here`">{{ more }} older</span>
+        <span v-if="state === 'ok' && !blocks.length" class="typing-pill is-quiet"><q-icon name="keyboard_hide" size="10px" />{{ $t('typing.unbound.none', { count: seen }) }}</span>
+        <span v-if="more" class="typing-pill is-quiet" :title="$t('typing.unbound.olderHint', { count: more })">{{ $t('typing.unbound.older', { count: more }) }}</span>
       </div>
     </div>
   </div>
@@ -44,7 +44,7 @@ import { defineComponent, ref, computed } from 'vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import TypingBlockRow from './TypingBlockRow.vue'
 import { timeAgo } from 'src/utils/time'
-import { plural } from 'src/utils/typingView'
+import { t } from 'src/i18n'
 import { fetchBlocks } from './typingStack'
 
 const PAGE = 50
@@ -64,7 +64,7 @@ export default defineComponent({
     const seen = ref(0)
     const total = ref(0)
 
-    const countWords = computed(() => plural(props.group.blocks, 'block'))
+    const countWords = computed(() => t('typing.count.blocks', { count: props.group.blocks }, props.group.blocks))
     const ago = computed(() => (props.group.last ? timeAgo(props.group.last) : ''))
 
     const load = async () => {

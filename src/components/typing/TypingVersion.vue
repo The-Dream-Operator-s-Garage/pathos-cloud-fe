@@ -19,7 +19,7 @@
     :data-status="version.locked ? 'locked' : (version.status || '')"
   >
     <header class="typing-version__head">
-      <span class="typing-version__ord mono" :title="`version ${index + 1} of this text`">v{{ index + 1 }}</span>
+      <span class="typing-version__ord mono" :title="$t('typing.version.ordinal', { number: index + 1 })">v{{ index + 1 }}</span>
       <LockedChip v-if="version.locked" :address="version.ref" class="typing-version__locked" />
       <MicroChip v-else kind="nodes" :path="version.ref" collapsed :verify="verify" :expand="doors" />
       <MicroChip
@@ -27,7 +27,7 @@
         kind="moments"
         dense
         :display="created"
-        :full-address="`this version was created ${version.created_at}`"
+        :full-address="$t('typing.version.created', { when: version.created_at })"
         :expand="false"
         :verify="false"
       />
@@ -45,14 +45,14 @@
 
     <div class="typing-version__spine">
       <!-- the same text as the version before: nothing was typed, nothing is missing -->
-      <div v-if="unchanged" class="typing-step is-quiet" data-testid="typing-unchanged" title="this version has the same text as the one before it: a rename or a re-save minted it">
+      <div v-if="unchanged" class="typing-step is-quiet" data-testid="typing-unchanged" :title="$t('typing.version.unchangedHint')">
         <q-icon name="drag_handle" size="12px" />
-        <span class="typing-step__why">text unchanged (renamed or re-saved)</span>
+        <span class="typing-step__why">{{ $t('typing.version.unchanged') }}</span>
       </div>
       <!-- the unaccounted step -->
       <div v-if="untraced" class="typing-step is-gap" data-testid="typing-untraced" :title="untraced.title">
         <q-icon name="keyboard_hide" size="12px" />
-        <span class="typing-step__what">unaccounted step</span>
+        <span class="typing-step__what">{{ $t('typing.version.unaccounted') }}</span>
         <span class="typing-step__why">{{ untraced.why }}</span>
       </div>
 
@@ -69,7 +69,7 @@
           <MicroChip
             kind="skeletons"
             :icon="b.block.erased ? 'delete_forever' : 'delete'"
-            :type-label="b.block.erased ? 'erased block' : 'block in the bin'"
+            :type-label="b.block.erased ? $t('typing.version.erasedBlock') : $t('typing.version.binnedBlock')"
             :id="b.block.id"
             :path="b.address"
             :expand="false"
@@ -113,6 +113,7 @@ import TypingReplay from './TypingReplay.vue'
 import {
   statusMeta, breakLine, fmtStamp, isStub, isGone, stubAddress, REPLAY_REASON
 } from 'src/utils/typingView'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'TypingVersion',
@@ -148,8 +149,8 @@ export default defineComponent({
       if (!br && !(none && props.version.status === 'untraced')) return null
       const line = breakLine(br || { kind: 'untraced' })
       return {
-        why: line.reason || 'no typing trace',
-        title: 'this version\'s text has no typing behind it: it counts as unaccounted'
+        why: line.reason || t('typing.version.noTrace'),
+        title: t('typing.version.noTraceHint')
       }
     })
     const breakLines = computed(() => breaks.value

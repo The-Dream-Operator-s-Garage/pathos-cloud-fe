@@ -4,7 +4,7 @@
        section's title row; its menu holds the three grants:
          verdict   the counts, the timing, the hashes and the status
          replay    the events files too — asked for TWICE: the second step
-                   states what a replay shows before it is granted
+                   states what a replay shows before it is granted (§ 8.6)
          none      withdraw both
        and "publish again" when a later edit left the trace published in
        part (blocks attached after a publish stay private until then).
@@ -17,19 +17,19 @@
       class="typing-publish__btn typing-publish__btn--again"
       data-testid="typing-publish-again"
       :disabled="busy"
-      :title="'Blocks typed after the last publish are private. Publish the trace again, ' + againWord + '.'"
+      :title="againTitle"
       @click.stop.prevent="again"
-    >publish again</button>
+    >{{ $t('typing.publish.again') }}</button>
     <button
       type="button"
       class="typing-publish__btn"
       data-testid="typing-publish-open"
       :disabled="busy"
-      title="Who else may read this typing trace"
+      :title="$t('typing.publish.hint')"
       @click.stop.prevent
     >
       <q-spinner v-if="busy" size="10px" />
-      <span>{{ held === 'none' && !partial ? 'publish' : 'sharing' }}</span>
+      <span>{{ held === 'none' && !partial ? $t('typing.publish.publish') : $t('typing.publish.sharing') }}</span>
       <q-icon name="expand_more" size="12px" />
       <q-menu
         v-model="open"
@@ -42,11 +42,11 @@
           <template v-if="confirming">
             <p class="typing-publish__warn" data-testid="typing-publish-warning">
               <q-icon name="warning_amber" size="14px" />
-              <span>{{ REPLAY_WARNING }}</span>
+              <span>{{ $t('typing.publish.warning') }}</span>
             </p>
             <div class="typing-publish__row">
-              <button type="button" class="typing-publish__act" data-testid="typing-publish-cancel" @click="confirming = false">Back</button>
-              <button type="button" class="typing-publish__act typing-publish__act--go" data-testid="typing-publish-replay-confirm" :disabled="busy" @click="publish('replay')">Publish the full replay</button>
+              <button type="button" class="typing-publish__act" data-testid="typing-publish-cancel" @click="confirming = false">{{ $t('typing.publish.back') }}</button>
+              <button type="button" class="typing-publish__act typing-publish__act--go" data-testid="typing-publish-replay-confirm" :disabled="busy" @click="publish('replay')">{{ $t('typing.publish.replayConfirm') }}</button>
             </div>
           </template>
           <template v-else>
@@ -57,8 +57,8 @@
               :disabled="busy || (held === 'verdict' && !partial)"
               @click="publish('verdict')"
             >
-              <b>{{ held === 'replay' ? 'Verdict only' : 'Publish the verdict' }}</b>
-              <span>The counts, the timing, the hashes and the status. The typed and deleted text stays private.</span>
+              <b>{{ held === 'replay' ? $t('typing.publish.verdictOnly') : $t('typing.publish.verdict') }}</b>
+              <span>{{ $t('typing.publish.verdictHint') }}</span>
             </button>
             <button
               type="button" class="typing-publish__choice" data-testid="typing-publish-replay"
@@ -66,8 +66,8 @@
               :disabled="busy || (held === 'replay' && !partial)"
               @click="confirming = true"
             >
-              <b>Publish the full replay…</b>
-              <span>The verdict, and the keystrokes themselves.</span>
+              <b>{{ $t('typing.publish.replay') }}</b>
+              <span>{{ $t('typing.publish.replayHint') }}</span>
             </button>
             <button
               v-if="held !== 'none' || partial"
@@ -75,8 +75,8 @@
               :disabled="busy"
               @click="publish('none')"
             >
-              <b>Unpublish</b>
-              <span>Only you read this trace again.</span>
+              <b>{{ $t('typing.publish.none') }}</b>
+              <span>{{ $t('typing.publish.noneHint') }}</span>
             </button>
             <p v-if="error" class="typing-publish__error" data-testid="typing-publish-error">{{ error }}</p>
           </template>
@@ -89,9 +89,7 @@
 <script>
 import { defineComponent, ref, computed } from 'vue'
 import api from 'src/services/api'
-
-// § 8.6: the answer to "publish the replay?" must show this.
-export const REPLAY_WARNING = 'A full replay gives the reader the events files, so every abandoned draft and deleted word: text you typed and then deleted is shown.'
+import { t, errorText } from 'src/i18n'
 
 export default defineComponent({
   name: 'TypingPublish',
@@ -111,30 +109,31 @@ export default defineComponent({
     const open = ref(false)
     const confirming = ref(false)
     const busy = ref(false)
-    const error = ref('')
+    const failure = ref(null) // what went wrong, as a function that says it
+    const error = computed(() => (failure.value ? failure.value() : ''))
 
     const nowLine = computed(() => {
-      if (props.partial) return 'Published in part: what you typed after the last publish is still private.'
-      if (props.held === 'verdict') return 'Everybody may read the verdict. The text stays private.'
-      if (props.held === 'replay') return 'Everybody may replay this trace.'
-      return 'Private: only you can read this trace.'
+      if (props.partial) return t('typing.publish.nowPartial')
+      if (props.held === 'verdict') return t('typing.publish.nowVerdict')
+      if (props.held === 'replay') return t('typing.publish.nowReplay')
+      return t('typing.publish.nowPrivate')
     })
-    const againWord = computed(() => (props.covered === 'replay' ? 'as a full replay' : 'as a verdict'))
+    const againTitle = computed(() => (props.covered === 'replay' ? t('typing.publish.againReplay') : t('typing.publish.againVerdict')))
 
     const publish = async (grant) => {
       if (busy.value || !props.address) return
       busy.value = true
-      error.value = ''
+      failure.value = null
       try {
         const { data } = await api.post('/typing/publish', { ref: props.address, grant })
-        if (!data?.success) throw new Error(data?.error?.message || 'the trace was not published')
+        if (!data?.success) throw Object.assign(new Error(data?.error?.message || ''), { error: data?.error })
         confirming.value = false
         open.value = false
         emit('published', data)
       } catch (e) {
-        error.value = e?.response?.status === 404 && !e?.response?.data?.error
-          ? 'publishing is not available on this server yet'
-          : (e?.response?.data?.error?.message || e?.message || 'the trace was not published')
+        failure.value = () => (e?.response?.status === 404 && !e?.response?.data?.error
+          ? t('typing.publish.unavailable')
+          : errorText(e, { fallback: e?.message || t('typing.publish.failed') }))
         confirming.value = false
         open.value = true
         emit('error', e)
@@ -151,7 +150,7 @@ export default defineComponent({
       publish('verdict')
     }
 
-    return { open, confirming, busy, error, nowLine, againWord, publish, again, REPLAY_WARNING }
+    return { open, confirming, busy, error, nowLine, againTitle, publish, again }
   }
 })
 </script>

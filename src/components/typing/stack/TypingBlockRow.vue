@@ -6,7 +6,7 @@
        threw away or erased is its § 4.6 stub, which opens nothing. -->
   <LockedChip v-if="locked" :address="address" data-testid="typing-block-locked" />
   <span v-else-if="gone" class="typing-pill is-gap" data-testid="typing-block-gone" :title="address">
-    <q-icon name="delete_outline" size="10px" />{{ block.erased ? 'a block erased by its owner' : 'a block in its owner\'s bin' }}
+    <q-icon name="delete_outline" size="10px" />{{ block.erased ? $t('typing.block.erased') : $t('typing.block.binned') }}
   </span>
   <button
     v-else
@@ -14,12 +14,12 @@
     class="typing-row__body typing-block-row"
     data-typing-open="block"
     :data-block="block.ref"
-    :title="`Open this typing block in the side viewer (${words})`"
+    :title="$t('typing.block.open', { summary: words })"
     @click="open"
   >
     <TypingBlockMicro :block="block" :verify="false" :expand="false" />
-    <MicroChip v-if="started" kind="moments" dense :display="started" :full-address="`started ${block.started_at} (the client's clock)`" :verify="false" :expand="false" />
-    <span v-if="block.late" class="typing-pill is-gap" title="the block's own clock and the server's receipt are more than two minutes apart">late</span>
+    <MicroChip v-if="started" kind="moments" dense :display="started" :full-address="$t('typing.block.started', { when: block.started_at })" :verify="false" :expand="false" />
+    <span v-if="block.late" class="typing-pill is-gap" :title="$t('typing.block.lateHint')">{{ $t('typing.block.late') }}</span>
   </button>
 </template>
 
