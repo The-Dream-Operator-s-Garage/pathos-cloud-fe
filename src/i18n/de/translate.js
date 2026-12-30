@@ -83,6 +83,7 @@ export default {
     signIn: 'Melde dich an, um zu übersetzen.',
     often: 'Zu viele Übersetzungen in einer Minute. Warte ein wenig.',
     gone: 'Dieser Text ist nicht mehr lesbar.',
+    changed: 'Der Text wurde während der Übersetzung bearbeitet. Übersetze ihn noch einmal.',
     network: 'Keine Verbindung. Versuche es erneut.',
     failed: 'Die Übersetzung ist fehlgeschlagen.'
   }

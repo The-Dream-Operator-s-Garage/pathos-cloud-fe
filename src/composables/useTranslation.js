@@ -184,6 +184,7 @@ const PROBLEM_KEYS = {
   sign_in: 'translate.problem.signIn',
   often: 'translate.problem.often',
   gone: 'translate.problem.gone',
+  changed: 'translate.problem.changed',
   network: 'translate.problem.network',
   failed: 'translate.problem.failed'
 }
@@ -302,7 +303,7 @@ async function ask (s, wait) {
     if (face.status === 'done') {
       s.open = null
       s.summary = null // the balance moved
-      settle(s, face)
+      if (face.changed) { s.problem = { code: 'changed', values: {} }; s.say = 'failed'; remember(s) } else settle(s, face)
       return
     }
     if (face.status === 'failed') {

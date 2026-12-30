@@ -111,8 +111,9 @@ export default defineComponent({
       return cap == null ? t('identity.agentKey.spent', { amount }) : t('identity.agentKey.spentOf', { amount, ceiling: usd(cap) })
     })
     const typedCeiling = () => {
-      const s = String(ceiling.value).trim().replace(',', '.')
-      return s === '' ? null : Number(s)
+      // a decimal comma, never a thousands one: "1,000" is refused, not read as 1
+      const s = String(ceiling.value).trim()
+      return s === '' ? null : /^\d+([.,]\d{1,2})?$/.test(s) ? Number(s.replace(',', '.')) : NaN
     }
     const ceilingChanged = computed(() => typedCeiling() !== (key.value?.ceiling_usd ?? null))
 

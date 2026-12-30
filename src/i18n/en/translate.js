@@ -83,6 +83,7 @@ export default {
     signIn: 'Sign in to translate.',
     often: 'Too many translations in a minute. Wait a little.',
     gone: 'This text cannot be read any more.',
+    changed: 'The text was edited while it was being translated. Translate it again.',
     network: 'No connection. Try again.',
     failed: 'The translation failed.'
   }

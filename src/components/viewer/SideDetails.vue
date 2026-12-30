@@ -48,7 +48,7 @@
       <!-- fill in an instance of your own: dates, references, a search -->
       <SkeletonInstanceEditor
         v-if="isInstance && isOwner && editable"
-        :skeleton-id="el.id" :slots="slots" @changed="load(true)"
+        :skeleton-id="el.id" :slots="slots" @changed="edited"
       />
 
       <AccessContractPanel :address="el.address" />
@@ -104,6 +104,7 @@
 
 <script>
 import { defineComponent, ref, computed, watch } from 'vue'
+import { forgetTranslation } from 'src/composables/useTranslation'
 import { useRouter } from 'vue-router'
 import ElementActions from 'src/components/maker/ElementActions.vue'
 import AccessContractPanel from 'src/components/shared/AccessContractPanel.vue'
@@ -291,7 +292,10 @@ export default defineComponent({
     })
     const onForked = (made) => { if (made?.id) router.push(`/${props.el.kind}/${made.id}`) }
 
-    return { loading, busy, error, row, slots, file, provable, isInstance, versions, instances, instancesTotal, newerBody, egosOpen, anchorsOpen, entity, entityLabels, moment, organization, orgAccess, isOwner, isSelf, isGhost, isSchema, isClaim, editable, acts, load, loadInstances, useLatest, onForked }
+    // a translation was of the text before this edit
+    const edited = () => { forgetTranslation(props.el?.address); load(true) }
+
+    return { edited, loading, busy, error, row, slots, file, provable, isInstance, versions, instances, instancesTotal, newerBody, egosOpen, anchorsOpen, entity, entityLabels, moment, organization, orgAccess, isOwner, isSelf, isGhost, isSchema, isClaim, editable, acts, load, loadInstances, useLatest, onForked }
   }
 })
 </script>

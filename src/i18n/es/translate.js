@@ -83,6 +83,7 @@ export default {
     signIn: 'Inicia sesión para traducir.',
     often: 'Demasiadas traducciones en un minuto. Espera un poco.',
     gone: 'Este texto ya no se puede leer.',
+    changed: 'El texto se editó mientras se traducía. Tradúcelo de nuevo.',
     network: 'Sin conexión. Inténtalo de nuevo.',
     failed: 'No se pudo traducir.'
   }
