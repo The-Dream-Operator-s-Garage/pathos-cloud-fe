@@ -180,7 +180,7 @@ No props. It has two faces.
 | Identities and organizations | Switch to another identity or an organization mask | `auth.switchIdentity`, `identity.organizations` |
 | Storage | Linked storage backend, sync, usage, then `StorageMode`, `StorageTier` and, when the API reports root packages, `RootPackage` | `loadStorage`, `linkGoogle`, `unlinkGoogle`, `syncStorage` |
 | Delegations | Given and received delegations | `loadDelegations`, `revokeDelegation` |
-| Keys | Capability keys: list, mint, set pin scope, revoke. A new key's token is shown once | `loadKeys`, `newChromeKey`, `newPublishKey`, `setKeyPins`, `revokeKey` |
+| Keys | Capability keys: list, mint, set pin scope, revoke. A new key's token is shown once. The Translate key is offered only when the API says it would reach the agents | `loadKeys`, `newChromeKey`, `newPublishKey`, `newTranslateKey`, `setKeyPins`, `revokeKey` |
 | Bag import | `PackageImport` | |
 | Trash | `TrashPanel` | |
 | Badges | Role badges per organization, each with a show switch | `badges`, `toggleBadge` |
