@@ -118,7 +118,7 @@ import {
 } from 'src/utils/elementLabels'
 
 // What answers a press itself — the panel's door stands aside for it.
-const OWN_DOORS = 'a[href], button, input, textarea, select, summary, label, video, audio, iframe, ' +
+const OWN_DOORS = 'a[href], button, input, textarea, select, summary, label, video, audio, iframe, ' + // i18n-ok: a selector
   '[role="button"], [role="link"], [contenteditable=""], [contenteditable="true"], .mini-panel'
 
 // A seed is drawn only if it already says who attached each label (the

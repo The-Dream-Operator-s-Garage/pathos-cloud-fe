@@ -14,22 +14,23 @@
   <div class="held" data-testid="held-elsewhere" :data-reason="held?.reason || 'unknown'" role="note">
     <q-icon name="cloud_off" size="16px" class="held__glyph" />
     <div class="held__text">
-      <span class="held__what">Held elsewhere</span>
+      <span class="held__what">{{ $t('shared.held.title') }}</span>
       <span class="held__why">{{ why }}</span>
     </div>
-    <button v-if="retry" type="button" class="held__retry" data-testid="held-elsewhere-retry" @click.stop.prevent="$emit('retry')">Try again</button>
+    <button v-if="retry" type="button" class="held__retry" data-testid="held-elsewhere-retry" @click.stop.prevent="$emit('retry')">{{ $t('common.action.tryAgain') }}</button>
   </div>
 </template>
 
 <script>
 import { defineComponent, computed } from 'vue'
+import { t } from 'src/i18n'
 
 const WHY = {
-  revoked: 'Its author keeps this on their own storage and has taken this server\'s access away. It shows again if they link it again.',
-  unreachable: 'Its author keeps this on their own storage, which is not answering right now.',
-  checksum: 'Its author keeps this on their own storage, and what is there now is not what was recorded. It is not shown.',
-  missing: 'Its author keeps this on their own storage, and it is no longer there.',
-  unlinked: 'Its author kept this on their own storage, which is no longer linked.'
+  revoked: 'shared.held.revoked',
+  unreachable: 'shared.held.unreachable',
+  checksum: 'shared.held.checksum',
+  missing: 'shared.held.missing',
+  unlinked: 'shared.held.unlinked'
 }
 
 export default defineComponent({
@@ -41,8 +42,7 @@ export default defineComponent({
   },
   emits: ['retry'],
   setup (props) {
-    const why = computed(() => WHY[props.held?.reason] ||
-      'Its author keeps this on their own storage. It could not be read just now.')
+    const why = computed(() => t(WHY[props.held?.reason] || 'shared.held.unread'))
     return { why }
   }
 })

@@ -17,17 +17,17 @@
     <router-link
       :to="'/skeletons/' + id"
       class="ref-link ref-skeleton"
-      title="Open structure (skeleton viewer)"
+      :title="$t('shared.refs.structure')"
       @click.stop
-    >sk #{{ id }}</router-link>
+    >sk #{{ id }}</router-link><!-- an address: i18n-ok -->
     <template v-if="post">
       <span class="ref-sep" aria-hidden="true">·</span>
       <router-link
         :to="'/posts/' + id"
         class="ref-link ref-post"
-        title="Open content (post viewer)"
+        :title="$t('shared.refs.content')"
         @click.stop
-      >post/{{ id }}</router-link>
+      >post/{{ id }}</router-link><!-- an address: i18n-ok -->
     </template>
   </span>
 </template>

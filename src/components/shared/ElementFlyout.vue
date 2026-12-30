@@ -108,19 +108,19 @@
       <div class="traffic">
         <button data-obs="window.close"
           type="button" class="traffic__dot traffic__dot--red"
-          title="Close" @click.stop="store.close(viewer.id)"
+          :title="$t('common.action.close')" @click.stop="store.close(viewer.id)"
         >
           <q-icon name="close" />
         </button>
         <button data-obs="window.minimize"
           type="button" class="traffic__dot traffic__dot--yellow"
-          title="Minimize to the top strip" @click.stop="store.minimize(viewer.id)"
+          :title="$t('shared.window.minimize')" @click.stop="store.minimize(viewer.id)"
         >
           <q-icon name="remove" />
         </button>
         <button data-obs="window.maximize"
           type="button" class="traffic__dot traffic__dot--green"
-          :title="viewer.maximized ? 'Restore size' : 'Full screen'"
+          :title="viewer.maximized ? $t('common.window.restoreSize') : $t('shared.window.fullScreen')"
           @click.stop="store.toggleMaximize(viewer.id)"
         >
           <q-icon :name="viewer.maximized ? 'close_fullscreen' : 'open_in_full'" />
@@ -330,7 +330,7 @@
         <button data-obs="window.page"
           v-if="pageRoute"
           type="button" class="dock-bar__action element-flyout__act"
-          :title="'Open this ' + kindWord + ' in the side viewer'" @click.stop="goToPage"
+          :title="$t('shared.window.openSide', { kind: wordOf(kindWord) })" @click.stop="goToPage"
         >
           <q-icon :name="pageGlyph" size="13px" />
         </button>
@@ -340,14 +340,14 @@
         <button data-obs="window.share"
           v-if="pageRoute"
           type="button" class="dock-bar__action element-flyout__act"
-          :title="shared ? 'Link copied' : 'Copy link'" @click.stop="share"
+          :title="shared ? $t('shared.window.linkCopied') : $t('shared.window.copyLink')" @click.stop="share"
         >
           <q-icon :name="shared ? 'check' : 'ios_share'" size="13px" />
         </button>
         <button data-obs="window.copy-path"
           v-if="elementPath"
           type="button" class="dock-bar__action element-flyout__act"
-          :title="copied ? 'Path copied' : 'Copy the pathchain path'" @click.stop="copyPath"
+          :title="copied ? $t('shared.window.pathCopied') : $t('shared.window.copyPath')" @click.stop="copyPath"
         >
           <q-icon :name="copied ? 'check' : 'content_copy'" size="13px" />
         </button>
@@ -355,7 +355,7 @@
           v-if="pinTarget"
           type="button" class="dock-bar__action element-flyout__act"
           :class="{ 'is-on': pinned }"
-          :title="pinned ? 'Unpin' : 'Pin this ' + kindWord" @click.stop="togglePin"
+          :title="pinned ? $t('shared.window.unpin') : $t('shared.window.pin', { kind: wordOf(kindWord) })" @click.stop="togglePin"
         >
           <q-icon name="push_pin" size="13px" />
         </button>
@@ -382,20 +382,20 @@
           <span class="element-flyout__act-rule" aria-hidden="true" />
           <button data-obs="window.skeleton.comment"
             type="button" class="dock-bar__action element-flyout__act"
-            title="Comment on this skeleton" @click.stop="commentOnSkeleton"
+            :title="$t('shared.window.commentSkeleton')" @click.stop="commentOnSkeleton"
           >
             <q-icon name="chat_bubble_outline" size="13px" />
           </button>
           <button data-obs="window.skeleton.fork"
             type="button" class="dock-bar__action element-flyout__act"
-            :title="skelBusy === 'fork' ? 'Forking…' : 'Fork — a working copy with your own keys'"
+            :title="skelBusy === 'fork' ? $t('shared.window.forking') : $t('shared.window.fork')"
             :disabled="!!skelBusy" @click.stop="forkSkeleton"
           >
             <q-icon name="call_split" size="13px" />
           </button>
           <button data-obs="window.skeleton.share"
             type="button" class="dock-bar__action element-flyout__act"
-            :title="skelBusy === 'share' ? 'Sealing…' : (canSeal ? 'Share to a conversation — seals a snapshot first' : 'Share to a conversation')"
+            :title="skelBusy === 'share' ? $t('shared.window.sealing') : (canSeal ? $t('shared.window.shareSeal') : $t('shared.window.share'))"
             :disabled="!!skelBusy" @click.stop="shareSkeleton"
           >
             <q-icon name="forum" size="13px" />
@@ -403,7 +403,7 @@
           <button data-obs="window.skeleton.seal"
             v-if="canSeal"
             type="button" class="dock-bar__action element-flyout__act"
-            :title="skelBusy === 'seal' ? 'Sealing…' : 'Seal a version — a frozen snapshot listed under versions'"
+            :title="skelBusy === 'seal' ? $t('shared.window.sealing') : $t('shared.window.seal')"
             :disabled="!!skelBusy" @click.stop="sealSkeleton"
           >
             <q-icon name="verified" size="13px" />
@@ -412,18 +412,18 @@
             <button data-obs="window.versions"
               type="button" class="dock-bar__action element-flyout__act"
               :class="{ 'is-on': versionsOpen }"
-              title="Versions — sealed snapshots of this skeleton" @click.stop="toggleVersions"
+              :title="$t('shared.window.versions')" @click.stop="toggleVersions"
             >
               <q-icon name="history" size="13px" />
             </button>
             <div v-if="versionsOpen" class="element-flyout__versions" @click.stop>
-              <div class="element-flyout__versions-title">sealed versions</div>
+              <div class="element-flyout__versions-title">{{ $t('shared.window.versionsHead') }}</div>
               <div v-if="versionsLoading" class="element-flyout__versions-line"><q-spinner size="10px" /></div>
-              <div v-else-if="!versions.length" class="element-flyout__versions-line">(none sealed yet)</div>
+              <div v-else-if="!versions.length" class="element-flyout__versions-line">{{ $t('shared.window.versionsNone') }}</div>
               <button data-obs="window.versions.open"
                 v-for="v in versions" :key="v.ref || v.address || v.id"
                 type="button" class="element-flyout__versions-line element-flyout__versions-item"
-                :title="'open ' + (v.ref || v.address)"
+                :title="$t('shared.window.openVersion', { address: v.ref || v.address })"
                 @click.stop="openVersion(v)"
               >
                 <q-icon name="verified" size="10px" />
@@ -439,7 +439,7 @@
         <button data-obs="window.vote.up"
           type="button" class="element-flyout__vote"
           :class="{ 'is-up': viewerVote === 'UP' }"
-          :title="viewerVote === 'UP' ? 'Take back your up vote' : 'Vote up'"
+          :title="viewerVote === 'UP' ? $t('shared.votes.takeBackUp') : $t('shared.votes.voteUp')"
           @click.stop="castVote('UP')"
         >
           <q-icon name="thumb_up" size="10px" />{{ votes.up || 0 }}
@@ -447,7 +447,7 @@
         <button data-obs="window.vote.down"
           type="button" class="element-flyout__vote"
           :class="{ 'is-down': viewerVote === 'DOWN' }"
-          :title="viewerVote === 'DOWN' ? 'Take back your down vote' : 'Vote down'"
+          :title="viewerVote === 'DOWN' ? $t('shared.votes.takeBackDown') : $t('shared.votes.voteDown')"
           @click.stop="castVote('DOWN')"
         >
           <q-icon name="thumb_down" size="10px" />{{ votes.down || 0 }}
@@ -518,6 +518,7 @@ import AuthForm from 'src/components/auth/AuthForm.vue'
 import { entityGlyph, entityHandle } from 'src/utils/entityKind'
 import { BRANDS } from 'src/utils/brandIcons'
 import { entitySummary } from 'src/utils/entityDisplay'
+import { t, kindWord as wordOf } from 'src/i18n'
 
 // Fullscreen rides ABOVE the drawer (3120) — a maximized viewer is the
 // one thing meant to cover everything; normal z comes from windows.order.
@@ -795,8 +796,8 @@ export default defineComponent({
     }
     const toggleLayout = () => setLayout(layout.value === 'horizontal' ? 'vertical' : 'horizontal')
     const layoutTitle = computed(() => layout.value === 'horizontal'
-      ? 'Lay the skeleton out vertically — keys down the first column, lists as columns'
-      : 'Lay the skeleton out horizontally — keys across the top, lists flowing left to right')
+      ? t('skeletons.layout.vertical')
+      : t('skeletons.layout.horizontal'))
 
     const resolvedInfo = ref(null) // ref-door walk answer
     // A CHROME_HISTORY instance has TWO faces (2026-11-03, allegue: "the
@@ -1036,10 +1037,12 @@ export default defineComponent({
     const headIcon = computed(() =>
       showing.value === 'skeleton' ? skeletonGlyph.value : elementGlyph.value
     )
-    const title = computed(() => {
-      if (target.value?.kind === 'auth') return target.value.reason === 'quota' ? 'Keep going' : 'Sign in'
+    // One rule, two readings: `title` in the reader's language for the bar,
+    // `tabName` in English for the name the parked tab saves.
+    const nameIn = (words) => {
+      if (target.value?.kind === 'auth') return target.value.reason === 'quota' ? words.keepGoing() : words.signIn()
       if (targetNode.value) return titleOf(targetNode.value)
-      if (targetItem.value) return targetItem.value.title || ('post #' + targetItem.value.skeleton_id)
+      if (targetItem.value) return targetItem.value.title || (words.kind('post') + ' #' + targetItem.value.skeleton_id)
       // An entity window is named by its HANDLE (user ask: the parked tab
       // carries "an entity icon and the handle"; bar and tab are one name).
       if (targetEntity.value) return entityHandle(entityInfo.value?.entity || targetEntity.value)
@@ -1047,23 +1050,37 @@ export default defineComponent({
       // name, the moment's date, the path's / link's / secret's line.
       if (targetElement.value) {
         const sum = targetElement.value.summary
-        return sum?.primary || (kindFor(elementPrefix.value).kind + ' · ' + String(targetElement.value.address).split('/').pop().slice(0, 10))
+        return sum?.primary || (words.kind(kindFor(elementPrefix.value).kind) + ' · ' + String(targetElement.value.address).split('/').pop().slice(0, 10))
       }
       // A skeleton that carries a TITLE note is named by it (the NAVIGATION
       // PATH_VIEW reads "My navigation path", not "PATH_VIEW Skeleton" —
       // 2026-09-06 PM, the stack's skeleton door).
       if (resolvedInfo.value?.title) return resolvedInfo.value.title
       const name = resolvedInfo.value?.name
-      return name ? `${name} Skeleton` : 'Skeleton'
-    })
+      return name ? words.skeletonOf(name) : words.skeleton()
+    }
+    const title = computed(() => nameIn({
+      kind: (k) => wordOf(k),
+      keepGoing: () => t('shared.window.keepGoing'),
+      signIn: () => t('shared.window.signIn'),
+      skeleton: () => t('shared.window.skeleton'),
+      skeletonOf: (name) => t('shared.window.skeletonOf', { name })
+    }))
+    const tabName = computed(() => nameIn({
+      kind: (k) => k,
+      keepGoing: () => 'Keep going', // i18n-ok: saved with the tab
+      signIn: () => 'Sign in', // i18n-ok: saved with the tab
+      skeleton: () => 'Skeleton', // i18n-ok: saved with the tab
+      skeletonOf: (name) => `${name} Skeleton` // i18n-ok: saved with the tab
+    }))
     const swapIcon = computed(() =>
       view.value === 'element' ? skeletonGlyph.value : elementGlyph.value
     )
     const swapTitle = computed(() => {
-      if (view.value === 'element') return targetEntity.value ? 'Show the profile skeleton' : 'Show the skeleton'
-      if (targetItem.value) return 'Show the post'
-      if (isLaneTarget.value) return 'Show the visits'
-      return targetEntity.value ? 'Show the entity' : 'Show the element'
+      if (view.value === 'element') return targetEntity.value ? t('shared.window.showProfileSkeleton') : t('shared.window.showSkeleton')
+      if (targetItem.value) return t('shared.window.showPost')
+      if (isLaneTarget.value) return t('shared.window.showVisits')
+      return targetEntity.value ? t('shared.window.showEntity') : t('shared.window.showElement')
     })
 
     // The parked tab draws label + icon from the store — mirrored as the
@@ -1071,9 +1088,9 @@ export default defineComponent({
     // ICON mirrored is the ELEMENT's (the tab names what restoring gives
     // you, not which face happened to be up when it parked).
     const describeTab = () => {
-      if (viewer.value) store.describe(viewer.value.id, title.value, elementGlyph.value)
+      if (viewer.value) store.describe(viewer.value.id, tabName.value, elementGlyph.value)
     }
-    watch([title, elementGlyph], describeTab, { immediate: true })
+    watch([tabName, elementGlyph], describeTab, { immediate: true })
 
     // ── FIT: place a fresh window ───────────────────────────────────────
     // Node targets get the real media probe; the other faces get their
@@ -1608,6 +1625,7 @@ export default defineComponent({
       onBarPointerDown,
       onHandlePointerDown,
       kindWord,
+      wordOf,
       pageGlyph,
       pageRoute,
       elementPath,

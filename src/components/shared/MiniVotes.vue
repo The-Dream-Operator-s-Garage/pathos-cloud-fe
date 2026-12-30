@@ -15,7 +15,7 @@
       class="mini-votes__btn is-up"
       :class="{ 'is-on': mine === 'UP' }"
       :aria-pressed="mine === 'UP'"
-      :aria-label="mine === 'UP' ? 'Take back your thumbs up' : 'Thumbs up'"
+      :aria-label="mine === 'UP' ? $t('shared.votes.takeBackThumbUp') : $t('shared.votes.thumbUp')"
       :disabled="busy"
       @click.stop.prevent="cast('UP')"
     >
@@ -27,7 +27,7 @@
       class="mini-votes__btn is-down"
       :class="{ 'is-on': mine === 'DOWN' }"
       :aria-pressed="mine === 'DOWN'"
-      :aria-label="mine === 'DOWN' ? 'Take back your thumbs down' : 'Thumbs down'"
+      :aria-label="mine === 'DOWN' ? $t('shared.votes.takeBackThumbDown') : $t('shared.votes.thumbDown')"
       :disabled="busy"
       @click.stop.prevent="cast('DOWN')"
     >
@@ -40,6 +40,7 @@
 <script>
 import { defineComponent, ref, computed, watch, onMounted } from 'vue'
 import { skeletonService } from 'src/services/skeleton.service'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'MiniVotes',
@@ -94,8 +95,8 @@ export default defineComponent({
       busy.value = false
     }
 
-    const title = computed(() => `${up.value} up · ${down.value} down` +
-      (mine.value ? ` · you voted ${mine.value === 'UP' ? 'up' : 'down'}` : ''))
+    const title = computed(() => t('shared.votes.up', { count: up.value }, up.value) + ' · ' + t('shared.votes.down', { count: down.value }, down.value) +
+      (mine.value ? ' · ' + t(mine.value === 'UP' ? 'shared.votes.youUp' : 'shared.votes.youDown') : ''))
 
     return { up, down, mine, busy, cast, title }
   }

@@ -121,7 +121,7 @@ export default defineComponent({
     // A COMMENT or a FORK keeps the tiny marks (2026-10-18 — the ask names
     // them as the tiny ones); every other card's mark is big. Read off the
     // origin clause, the one place every card already says it.
-    const relational = computed(() => props.origins.some((o) => o && (o.word === 'Comment on' || o.word === 'Fork of')))
+    const relational = computed(() => props.origins.some((o) => o && o.relation))
     const onTitle = () => { if (props.titleDoor) emit('title') }
     const press = (a) => { if (!a.disabled && a.onClick) a.onClick() }
     return { shownIcons, shownActs, relational, palette, onTitle, press }

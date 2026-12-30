@@ -24,19 +24,19 @@
       <q-btn
         v-if="c.existing"
         unelevated dense no-caps size="sm" icon="link"
-        class="link-catch__use" label="Use it"
-        :title="`Put node #${c.existing.id}'s pill here — nothing new is minted`"
+        class="link-catch__use" :label="$t('shared.catch.use')"
+        :title="$t('shared.catch.useHint', { id: c.existing.id })"
         @click="$emit('use', c)"
       />
       <q-btn
         v-else-if="!c.error"
         unelevated dense no-caps size="sm" :icon="c.kind === 'link' ? 'add_link' : 'upload_file'"
-        class="link-catch__add" :label="c.kind === 'link' ? 'Add link' : 'Add file'"
+        class="link-catch__add" :label="c.kind === 'link' ? $t('shared.catch.addLink') : $t('shared.catch.addFile')"
         :loading="c.busy" @click="$emit('add', c)"
       />
       <button
         type="button" class="link-catch__x"
-        :title="c.kind === 'link' ? 'Keep it as plain text' : 'Leave the file out'"
+        :title="c.kind === 'link' ? $t('shared.catch.keepText') : $t('shared.catch.leaveFile')"
         :disabled="c.busy" @click="$emit('dismiss', c)"
       >
         <q-icon name="close" size="12px" />
@@ -47,6 +47,7 @@
 
 <script>
 import { defineComponent } from 'vue'
+import { t } from 'src/i18n'
 
 const FILE_GLYPH = [
   [/^image\//, 'image'], [/^video\//, 'movie'], [/^audio\//, 'music_note'], [/pdf$/, 'picture_as_pdf'], [/^text\//, 'description']
@@ -70,10 +71,10 @@ export default defineComponent({
     const metaOf = (c) => {
       if (c.error) return c.error
       const what = c.kind === 'link' ? (c.embed?.provider || '') : sizeOf(c.size || 0)
-      if (c.existing) return `${what ? what + ' — ' : ''}already in your pathchain · node #${c.existing.id}`
+      if (c.existing) return what ? t('shared.catch.existingWhat', { what, id: c.existing.id }) : t('shared.catch.existing', { id: c.existing.id })
       return c.kind === 'link'
-        ? (what ? `${what} — add it as a link pill?` : 'add it as a link pill?')
-        : `${what} — add it to your pathchain?`
+        ? (what ? t('shared.catch.linkWhat', { what }) : t('shared.catch.link'))
+        : t('shared.catch.file', { what })
     }
     return { glyphOf, metaOf }
   }

@@ -43,11 +43,11 @@
     :class="{ 'is-on': modelValue }"
     role="switch"
     :aria-checked="modelValue ? 'true' : 'false'"
-    :aria-label="label + (modelValue ? ' — on' : ' — off')"
-    :title="title || label"
+    :aria-label="$t(modelValue ? 'shared.toggle.on' : 'shared.toggle.off', { name: label || $t('shared.toggle.manual') })"
+    :title="title || label || $t('shared.toggle.manual')"
     @click="$emit('update:modelValue', !modelValue)"
   >
-    <span class="tala-toggle__word" aria-hidden="true">{{ label }}</span>
+    <span class="tala-toggle__word" aria-hidden="true">{{ label || $t('shared.toggle.manual') }}</span>
     <span class="tala-toggle__track">
       <span class="tala-toggle__sleeve" aria-hidden="true" />
       <span class="tala-toggle__knob" aria-hidden="true" />
@@ -64,7 +64,7 @@ export default defineComponent({
     modelValue: { type: Boolean, default: false },
     // The vertical caption. One short word — the track is exactly one word
     // tall on the bands this control is built for.
-    label: { type: String, default: 'manual' },
+    label: { type: String, default: '' },
     title: { type: String, default: '' }
   },
   emits: ['update:modelValue']

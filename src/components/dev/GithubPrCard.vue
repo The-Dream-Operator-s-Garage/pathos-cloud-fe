@@ -16,7 +16,7 @@
   >
     <div class="github-pr-card__head">
       <q-icon name="call_merge" size="15px" class="github-pr-card__merge-icon" />
-      <span class="github-pr-card__repo mono">{{ repo || 'unknown repo' }}</span>
+      <span class="github-pr-card__repo mono">{{ repo || $t('skeletons.pullRequest.noRepo') }}</span>
       <span v-if="number" class="github-pr-card__number mono">#{{ number }}</span>
       <q-space />
       <span class="github-pr-card__pill" :class="'is-' + (state || 'merged')">
@@ -24,7 +24,7 @@
       </span>
     </div>
 
-    <div class="github-pr-card__title">{{ title || '(untitled pull request)' }}</div>
+    <div class="github-pr-card__title">{{ title || $t('skeletons.pullRequest.untitled') }}</div>
 
     <div class="github-pr-card__facts">
       <span v-if="author" class="github-pr-card__fact">

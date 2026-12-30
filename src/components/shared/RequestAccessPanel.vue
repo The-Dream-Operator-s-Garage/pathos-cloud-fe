@@ -9,38 +9,37 @@
     <img
       class="req-access__talavero"
       :src="talavero"
-      alt="Talavero, the porcelain octopus, guarding this private element"
+      :alt="$t('shared.locked.guardThis')"
     >
     <div class="req-access__head">
       <q-icon name="lock" size="14px" />
-      <span>Private element</span>
+      <span>{{ $t('shared.locked.title') }}</span>
       <span class="req-access__hash mono">{{ shortHash }}</span>
     </div>
 
     <template v-if="!sent">
       <div class="req-access__note">
-        You can see this element's hashname, but its content belongs to
-        someone else. Ask its owner to grant you access.
+        {{ $t('shared.locked.note') }}
       </div>
       <q-input
         v-model="message"
         type="textarea" outlined dense autogrow :dark="false"
         :input-style="{ minHeight: '48px' }"
-        placeholder="Why do you need access? (optional message)"
+        :placeholder="$t('shared.locked.why')"
       />
       <div class="req-access__foot">
         <span v-if="errorMsg" class="req-access__err">{{ errorMsg }}</span>
         <q-space />
         <q-btn
           unelevated dense no-caps size="sm" color="primary" icon="vpn_key"
-          label="Request permission" :loading="sending" @click="send"
+          :label="$t('shared.locked.send')" :loading="sending" @click="send"
         />
       </div>
     </template>
 
     <div v-else class="req-access__sent">
       <q-icon name="mark_chat_read" size="16px" />
-      Request sent — the owner received your message and an access poll.
+      {{ $t('shared.locked.sent') }}
     </div>
   </div>
 </template>
@@ -49,6 +48,7 @@
 import { defineComponent, ref, computed } from 'vue'
 import { accessService } from 'src/services/access.service'
 import talavero from 'src/assets/access-octopus-gray.png'
+import { t, errorText } from 'src/i18n'
 
 export default defineComponent({
   name: 'RequestAccessPanel',
@@ -61,7 +61,13 @@ export default defineComponent({
     const message = ref('')
     const sending = ref(false)
     const sent = ref(false)
-    const errorMsg = ref('')
+    const failure = ref(null) // the refusal, or what the request threw
+    const errorMsg = computed(() => {
+      const e = failure.value
+      if (!e) return ''
+      if (e.response?.status === 404) return t('shared.locked.noChannel')
+      return errorText(e, { area: 'shared', fallback: e.message || t('shared.locked.failed') })
+    })
 
     const shortHash = computed(() => {
       const h = (props.address || '').split('/').pop() || ''
@@ -71,19 +77,17 @@ export default defineComponent({
     const send = async () => {
       if (sending.value) return
       sending.value = true
-      errorMsg.value = ''
+      failure.value = null
       try {
         const r = await accessService.request(props.address, message.value.trim())
         if (r.success) {
           sent.value = true
           emit('sent')
         } else {
-          errorMsg.value = r.error?.message || 'Request failed'
+          failure.value = r
         }
       } catch (e) {
-        errorMsg.value = e?.response?.status === 404
-          ? 'The request channel ships with chats — ask the owner directly for now.'
-          : (e?.response?.data?.error?.message || e?.message || 'Request failed')
+        failure.value = e
       } finally { sending.value = false }
     }
 
