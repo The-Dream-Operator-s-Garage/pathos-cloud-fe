@@ -185,7 +185,7 @@ if (process.env.PATHOS_TOKEN) {
 // Not counted: part 3's own refusal, pictures of the local data that a plain
 // file server does not hold, the development server's build notes, and what an
 // embedded video player and the browser say about that player.
-const loud = errors.filter((e) => !/status of 401/.test(e) && !/webpack-dev-server/.test(e) && !/https:\/\/www\.youtube\.com\/embed\//.test(e) && !/Unrecognized feature: 'web-share'/.test(e) && !/status of 404.*\/(api|uploads)\//.test(e))
+const loud = errors.filter((e) => !/status of 401/.test(e) && !/webpack-dev-server/.test(e) && !/https:\/\/www\.youtube\.com\/embed\/|Allow attribute will take precedence/.test(e) && !/Unrecognized feature: 'web-share'/.test(e) && !/status of 404.*\/(api|uploads)\//.test(e))
 check(!loud.length, 'the console is clean', [...new Set(loud)].slice(0, 6).join(' | '))
 await browser.close()
 console.log(failed ? `\n${failed} failed` : '\nall passed')

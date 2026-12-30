@@ -303,7 +303,7 @@ async function ask (s, wait) {
     if (face.status === 'done') {
       s.open = null
       s.summary = null // the balance moved
-      if (face.changed) { s.problem = { code: 'changed', values: {} }; s.say = 'failed'; remember(s) } else settle(s, face)
+      if (face.changed) { s.problem = { code: 'changed', values: {}, run: true }; s.say = 'failed'; remember(s) } else settle(s, face)
       return
     }
     if (face.status === 'failed') {

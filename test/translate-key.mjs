@@ -134,7 +134,8 @@ const serve = async (route) => {
   const o = m && S.orders.get(Number(m[1]))
   if (!o || (m[2] && o.status !== 'done')) return json(route, 404, no(40400, 'Not found'))
   if (!m[2] && o.status === 'asked' && o.left-- <= 0) { o.status = S.fail ? 'failed' : 'done'; o.error = S.fail }
-  return json(route, 200, { success: true, translation: face(o) })
+  const edited = !m[2] && S.edited && o.status === 'done' ? { fields: null, changed: true } : {}
+  return json(route, 200, { success: true, translation: { ...face(o), ...edited } })
 }
 
 const browser = await chromium.launch()
@@ -490,6 +491,14 @@ await part('states', async () => {
   S.fail = null
   await page.locator(T(postAt, ' [data-testid="translate-line-again"]')).click()
   check(await lookIs(page, T(postAt, ` ${KEY}`), 'shown') || (await page.locator(T(postAt, ' [data-testid="translate-line"]')).innerText()).includes('already'), 'failed run: Try again works')
+
+  // the text was edited while the run was on
+  await see('edited meanwhile', (s) => { s.edited = true; s.polls = 0 }, 'idle', /0\.1/)
+  await page.locator('[data-testid="translate-act-go"]').click()
+  check(await lookIs(page, T(postAt, ` ${KEY}`), 'failed'), 'edited meanwhile: the key is marked')
+  const meanwhile = await page.locator(T(postAt, ' [data-testid="translate-line"]')).innerText()
+  check(/was edited while/.test(meanwhile) && !/No DOG/.test(meanwhile), `edited meanwhile: ${meanwhile.replace(/\s+/g, ' ')}`)
+  check((await page.locator(T(postAt, ' .post-square__pit')).innerText()).includes('The boats'), 'edited meanwhile: the original stands')
 
   // already in that language
   await see('same', (s) => { s.source = 'en'; s.polls = 0 }, 'idle', /0\.1/)
