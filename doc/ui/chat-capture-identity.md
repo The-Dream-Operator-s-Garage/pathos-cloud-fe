@@ -22,6 +22,7 @@ All three windows are docks: they share the chrome hooks listed in `dashboard/do
 | `dashboard/src/components/capture/captureMedia.js` | Shared media helpers and the one upload function |
 | `dashboard/src/components/identity/IdentityChip.vue` | The footer's left-end chip: avatar, name, role badges; opens the window |
 | `dashboard/src/components/identity/LanguageSwitch.vue` | The interface's language: six tiles, one radio group; also on the sign-in page (`dashboard/doc/ui/i18n.md`) |
+| `dashboard/src/components/identity/AgentKeyWell.vue` | The person's own Anthropic API key, which pays for their translations |
 | `dashboard/src/components/identity/IdentityDock.vue` | The identity window: profile, organizations, storage, delegations, keys, bag import, trash, sign out |
 
 `ChatDock`, `CaptureDock` and `IdentityDock` are mounted once by `dashboard/src/layouts/MainLayout.vue`; `ChatStrip` and `IdentityChip` by the navigation bar.
@@ -184,6 +185,7 @@ No props. It has two faces.
 | Storage | Linked storage backend, sync, usage, then `StorageMode`, `StorageTier` and, when the API reports root packages, `RootPackage` | `loadStorage`, `linkGoogle`, `unlinkGoogle`, `syncStorage` |
 | Delegations | Given and received delegations | `loadDelegations`, `revokeDelegation` |
 | Keys | Capability keys: list, mint, set pin scope, revoke. A new key's token is shown once | `loadKeys`, `newChromeKey`, `newPublishKey`, `setKeyPins`, `revokeKey` |
+| Anthropic API key (`AgentKeyWell`) | Save, last four characters, state, monthly limit and spending, delete. Drawn when a key is saved or the server takes keys; never for a ghost | `agentKey.service.js` |
 | Bag import | `PackageImport` | |
 | Trash | `TrashPanel` | |
 | Badges | Role badges per organization, each with a show switch | `badges`, `toggleBadge` |
@@ -196,6 +198,7 @@ The window opens on its own when the API refuses a write for storage (`raiseStor
 
 - A chat message's shared refs are a grant. Never send with `chatService.send` without passing the composer text through `AccessTreeDialog` first, or referenced elements stay unreadable to the other members.
 - `ConversationPicker` only writes a draft. Code that expects the share to be sent must wait for the user.
+- `AgentKeyWell` reads the key from its password input at the moment of saving and empties the input. Never bind that input to state, never keep a save error (it holds the request), and keep `data-typing="off"` on the well.
 - Feed items are not all messages. A new item kind needs a branch in `ChatDock` (and in the agent row if it can appear there).
 - `uploadCapture` returns a failure object instead of throwing; check `success`.
 - A blob over `UPLOAD_CAP` is refused in the browser before any request.

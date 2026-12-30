@@ -36,6 +36,7 @@ export default defineComponent({
   25% { transform: scaleX(-1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .is-turning g { animation: none; }
+  .is-turning .translate-glyph__near,
+  .is-turning .translate-glyph__far { animation: none; }
 }
 </style>

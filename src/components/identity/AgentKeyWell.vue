@@ -98,6 +98,8 @@ export default defineComponent({
     const wrong = ref('') // a catalog key: the text follows the language
     const told = ref('')
 
+    let release = null
+
     const has = computed(() => !!key.value && key.value.state !== 'none')
     const shown = computed(() => !!key.value && (has.value || open.value))
     const failure = computed(() => (wrong.value ? t(wrong.value) : ''))
@@ -174,10 +176,28 @@ export default defineComponent({
       if (!here) return
       identity.spot = ''
       await nextTick()
-      root.value?.scrollIntoView({ block: 'center' })
+      const show = () => root.value?.scrollIntoView({ block: 'center' })
+      show()
       input.value?.focus({ preventScroll: true })
+      // The wells above are still filling: hold the place until they are
+      // done or the person moves.
+      const body = root.value?.parentElement
+      if (!body) return
+      const grown = new ResizeObserver(show)
+      for (const el of body.children) grown.observe(el)
+      const added = new MutationObserver(() => { for (const el of body.children) grown.observe(el); show() })
+      added.observe(body, { childList: true })
+      release = () => {
+        grown.disconnect()
+        added.disconnect()
+        clearTimeout(timer)
+        for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) body.removeEventListener(e, release)
+        release = null
+      }
+      const timer = setTimeout(() => release?.(), 6000)
+      for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) body.addEventListener(e, release, { passive: true })
     }, { immediate: true })
-    onBeforeUnmount(wipe)
+    onBeforeUnmount(() => { wipe(); release?.() })
 
     return { root, input, key, open, busy, replacing, asking, ceiling, ceilingChanged, has, shown, spent, failure, said, save, saveCeiling, remove, uid: 'agent-ceiling-' + useId() }
   }

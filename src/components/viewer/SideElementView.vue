@@ -873,8 +873,9 @@ export default defineComponent({
 // pit takes the face's remaining height, on the frame like the other two
 // sections' pits. The card stays mounted under the fold.
 .side-element__face.is-skeleton {
+  // `height`: the embedded stream is 100% tall, which would push the grid out
   .side-element__card,
-  .side-element__card-host { flex: 0 0 auto; }
+  .side-element__card-host { flex: 0 0 auto; height: auto; }
   .side-element__card :deep(.feed-stream__well),
   .side-element__card :deep(.feed-stream),
   .side-element__card :deep(.feed-stream__block),

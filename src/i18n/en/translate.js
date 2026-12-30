@@ -77,6 +77,8 @@ export default {
     tooLong: 'Too long: {chars} characters. The most is {max}.',
     tooMany: 'Too many text fields to translate at once.',
     noWay: 'You need your own Anthropic API key to translate.',
+    // Where this server takes no keys: nothing to be done about it here.
+    closed: 'You cannot translate with this account yet.',
     signIn: 'Sign in to translate.',
     often: 'Too many translations in a minute. Wait a little.',
     gone: 'This text cannot be read any more.',

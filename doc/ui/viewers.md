@@ -126,7 +126,7 @@ Props: `address` (required), `kindWord`, `headless` (no bar; used when Reference
 
 ### `SideSkeletonFace`
 
-Props: `item`, `address`. A post or a skeleton address draws its own grid with `skeletons/SkeletonTable.vue`; any other element draws its surround walk, read with `refService.surround` (`GET /api/refs/surround`). The layout preference is the shared `pathos_skeleton_layout`.
+Props: `item`, `address`. A post or a skeleton address draws its own grid with `skeletons/SkeletonTable.vue`; any other element draws its surround walk, read with `refService.surround` (`GET /api/refs/surround`). The layout preference is the shared `pathos_skeleton_layout`. A translation of the element is drawn in its own grid, with a `TranslateLine` on top; the key is in the card's cap, which stays above the grid.
 
 ### `AgentSeat`
 

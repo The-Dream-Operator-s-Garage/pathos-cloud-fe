@@ -22,7 +22,7 @@ A skeleton is a structured record: an ordered list of slots, each a key (always 
 
 ### `SkeletonTable`
 
-Props: `skeleton` and `slots` (a pre-walked head and its slot rows; skips the read), or `refOrId` (an id or address to walk), `name`, `depth`, `visited`, `readonly`, `layout`, `enriched`, `grid`. Emits `resolved(head)`, `changed`, `update:layout`.
+Props: `skeleton` and `slots` (a pre-walked head and its slot rows; skips the read), or `refOrId` (an id or address to walk), `name`, `depth`, `visited`, `readonly`, `layout`, `enriched`, `grid`, `translated` (`{ fields, lang }`: drawn over the rows; no cell or key can be edited while it is given). Emits `resolved(head)`, `changed`, `update:layout`.
 
 Without pre-walked data it resolves an address to an id through the reference summary and reads `skeletonService.walk`.
 
@@ -67,7 +67,7 @@ Props: `skeleton` + `slots` or `refOrId`, `name`, `depth`, `visited`, `layout`, 
 
 ### `SkeletonCard`
 
-Props: `skeleton`, `slots`, `refOrId`, `name`, plus `CARD_PROPS`. Cap acts: lock, layout, share, pin, trash, skeleton door, open. Reads labels with `skeletonService.labels`.
+Props: `skeleton`, `slots`, `refOrId`, `name`, plus `CARD_PROPS`. Cap acts: lock, layout, translate (a populated grid with a text), share, pin, trash, skeleton door, open. Reads labels with `skeletonService.labels`.
 
 ### The skeleton page parts
 
@@ -125,7 +125,7 @@ Rows with a `skeleton_id` are posts and render the post card; rows without one r
 
 The asked lens: the ask line sends the text as a chat message to the feed's seat (`chatService.open`, `chatService.send`). The answer arrives as a `feed.lens` event on the events store; a `filtered` answer carries a validated spec that `applySpec` turns into chips and query parameters, a `song` answer is shown as a line, anything else as a failure line. If no answer arrives in 30 seconds the head shows a resting notice.
 
-**The post card.** Structure, top to bottom: cap (`.post-square__cap`: origin clauses, kind marks, title, acts), byline (author, moment, label plates), the viewer's related-entities and suggestion rows, the pit (`.post-square__pit`: the body through `MarkdownBody` with `ref-display="auto"`), the foot (`.post-square__foot`: references door, the post chip with copy, the comment and fork doors, vote tallies), and the inline comment composer when open.
+**The post card.** Structure, top to bottom: cap (`.post-square__cap`: origin clauses, kind marks, title, acts), byline (author, moment, label plates), the viewer's related-entities and suggestion rows, the translation's line when there is one, the pit (`.post-square__pit`: the body through `MarkdownBody` with `ref-display="auto"`), the foot (`.post-square__foot`: references door, the post chip with copy, the comment and fork doors, vote tallies), and the inline comment composer when open.
 
 - The title is a door. In the feed it focuses the stream on that one post (a hash lens) and again to release it; under a `threadHost` it emits `thread(item, 'comments')`; in embed mode it does nothing.
 - The comment door toggles the inline `comments/CommentMaker.vue`; the fork door and the references door emit `select(item)`. Under a `threadHost` both thread doors emit `thread`.

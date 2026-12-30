@@ -13,7 +13,7 @@
 import { reactive, shallowReactive, ref, computed, effectScope, watch, onMounted, onBeforeUnmount, unref } from 'vue'
 import { translationService } from 'src/services/translation.service'
 import { useAuthStore } from 'src/stores/auth'
-import { t, currentLocale, intlTag, LANGUAGES } from 'src/i18n'
+import { t, currentLocale, intlTag, formatNumber, LANGUAGES } from 'src/i18n'
 import { fmtDog } from 'src/utils/dog'
 
 const MEMORY_KEY = 'pathos_translate'
@@ -168,7 +168,9 @@ const PROBLEM_KEYS = {
 }
 export const problemText = (p) => {
   if (!p) return ''
-  const text = t(PROBLEM_KEYS[p.code] || PROBLEM_KEYS.failed, { ...p.values, agent: agentName(p.values?.agent) })
+  const values = { ...p.values, agent: agentName(p.values?.agent) }
+  for (const k of ['chars', 'max']) if (values[k] != null) values[k] = formatNumber(values[k])
+  const text = t(PROBLEM_KEYS[p.code] || PROBLEM_KEYS.failed, values)
   return p.run && p.dog ? `${text} ${t('translate.problem.noCharge')}` : text
 }
 

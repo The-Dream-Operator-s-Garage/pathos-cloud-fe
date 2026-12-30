@@ -33,6 +33,7 @@ Paths are relative to `dashboard/src/`.
 | `composables/usePin.js` | Pin state and toggle for one element; the shared pin set. |
 | `composables/useTrash.js` | Throw-into-the-bin state and toggle for one element. |
 | `composables/useElementCard.js` | The shared logic of every element card: actions, thread stats, composer. |
+| `composables/useTranslation.js` | The translation of one element: what it costs, the order, the finished text, which one shows. |
 | `composables/useRenderDepth.js` | The nesting budget for embedded previews. |
 | `composables/useWindowedFeed.js` | A windowed list: a few mounted blocks, spacers for the rest. |
 | `composables/useLinkCatch.js` | Detects links and files pasted while authoring and offers to add them. |
@@ -185,7 +186,7 @@ All share `isOpen`, `isMinimized`, `isMaximized` and `open`, `close`, `minimize`
 | `stores/bugs.js` (`useBugsStore`) | `kind`, `draft`, `meta`, `receipts` | `open(kind)`, `toggle`, `setKind`, `patch`, `addRef`, `removeRef`, `pushShot`, `settleShot`, `removeShot`, `resetDraft`, `pushReceipt`; getter `hasWork`; exports `BUG_KINDS`, `KIND_META`, `bugLabel`. |
 | `stores/chat.js` (`useChatStore`) | `activeChatId`, `drafts`, `chats`, `chatsLoaded` | `setActive`, `loadChats` (one request in flight at a time), `markRead`, `draftFor`, `setDraft`, `clearDraft`; getter `standing` (open and not minimized). |
 | `stores/dashboard.js` (`useDashboardStore`) | `isEditing`, `tabs`, `activeId` | `openTab({ skeletonId, name, path })`, `closeTab`, `select`, `nameTab`, `setEditing`; getter `activeTab`. |
-| `stores/identity.js` (`useIdentityStore`) | `organizations`, `delegations`, `storage`, `keys`, `badgePrefs`, loaded flags | `toggle`, `load(force)`, `loadKeys`, `revokeKey`, `setKeyPins`, `newChromeKey`, `newPublishKey`, `loadStorage`, `linkGoogle`, `redeemGoogleLink`, `unlinkGoogle`, `setStorageMode`, `syncStorage`, `loadDelegations`, `revokeDelegation`, `toggleBadge`; getters `actingOrg`, `badges`, `shownBadgeIds`, `shownBadges`. |
+| `stores/identity.js` (`useIdentityStore`) | `organizations`, `delegations`, `storage`, `keys`, `badgePrefs`, loaded flags | `toggle`, `openAt(spot)` (open on one section; that section scrolls itself into view and clears `spot`), `load(force)`, `loadKeys`, `revokeKey`, `setKeyPins`, `newChromeKey`, `newPublishKey`, `loadStorage`, `linkGoogle`, `redeemGoogleLink`, `unlinkGoogle`, `setStorageMode`, `syncStorage`, `loadDelegations`, `revokeDelegation`, `toggleBadge`; getters `actingOrg`, `badges`, `shownBadgeIds`, `shownBadges`. |
 
 The populate hand-off: while a skeleton instance is being filled, `beginPopulate` sets `populate`. A post, upload or capture created meanwhile is offered to `deliverFresh`, which returns true when it took the element (the instance editor then lists it as a fresh candidate) and false when nothing is being populated.
 
@@ -231,11 +232,22 @@ holder.restore()
 
 ### `useElementCard(props, emit, spec)`
 
-Called by every kind's card. `spec` returns `{ kind, id, address, label, ownerId, target }`. Exports `CARD_PROPS` and `CARD_EMITS`, which every card spreads into its own props and emits.
+Called by every kind's card. `spec` returns `{ kind, id, address, label, ownerId, target, text }`; `text` says the card draws text that can be translated. Exports `CARD_PROPS` and `CARD_EMITS`, which every card spreads into its own props and emits.
 
-Returns ready-made action objects for `CardCap` (`openAct`, `shareAct`, `skeletonAct`, `pinAct`, `trashAct`), plus `isOwner`, `isOpen` (a window showing this element is open), `openWindow`, `openSkeleton`, `share`, `totals` and `threadStats` (comment and fork counts, read with `refService.comments` / `refService.forks` unless the host passed `thread`), `onStat`, and the inline composer state (`composing`, `commentParent`, `closeComposer`, `onCommented`).
+Returns ready-made action objects for `CardCap` (`openAct`, `shareAct`, `skeletonAct`, `pinAct`, `trashAct`, `translateAct`), `translated` (`{ fields, lang }` or null), plus `isOwner`, `isOpen` (a window showing this element is open), `openWindow`, `openSkeleton`, `share`, `totals` and `threadStats` (comment and fork counts, read with `refService.comments` / `refService.forks` unless the host passed `thread`), `onStat`, and the inline composer state (`composing`, `commentParent`, `closeComposer`, `onCommented`).
 
 It injects `cardShare` from `CardPanel` and `cardSkeletonFace` from a host that can flip to the skeleton face in place; without the latter, the skeleton action opens a window with `view: 'skeleton'`.
+
+### `useTranslation.js`
+
+`useTranslation(address)` gives a component the shared state of one address: `state`, `view` (`loading`, `idle`, `ready`, `working`, `have`, `same`, `problem`, `empty`, `too_long`, `no_way`, `offline`, `funds`), `reason`, the picks (`lang`, `agent`, `way`) and the acts (`press`, `pickLang`, `pickAgent`, `pickWay`, `order`, `show`, `toggle`, `stopWaiting`, `retry`, `dismiss`).
+
+- Nothing is requested until `press`. The default language is the interface's.
+- An open order is read again after 1 second, then 1.4 times slower each time up to 6 seconds; reading stops while the page is hidden or nobody draws the address, and goes on when it is seen.
+- `sessionStorage` `pathos_translate` keeps ids and choices per address, never text, for the signed-in owner; a reload takes an open order up again and shows a shown translation again. `pathos_translate_off` remembers that the server does not translate.
+- A 404 means either "off" or "no such element"; a summary request without `ref` tells them apart (404 or 400).
+- `pay` is always sent, so what the panel said is what is charged.
+- Module functions for whoever only draws: `translatedOf(address)`, `showOriginal(address)`, `forgetTranslation(address)` (after an edit), `translatableAddress(address)`, `translationsOff`.
 
 ### `useRenderDepth.js`
 

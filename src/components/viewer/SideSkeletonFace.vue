@@ -21,7 +21,7 @@
        flips it). -->
   <div class="side-skeleton" :aria-label="$t('shared.window.skeleton')">
     <!-- the key stands in the card's cap over this face; its line comes here -->
-    <TranslateLine v-if="tableRef != null" class="side-skeleton__line" :address="at" :kind="prefix" />
+    <TranslateLine v-if="tableRef != null" class="side-skeleton__line" :address="at" :kind="item ? 'posts' : prefix" />
     <SkeletonTable
       v-if="walk"
       :skeleton="walk.skeleton"

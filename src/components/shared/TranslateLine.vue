@@ -131,7 +131,8 @@ export default defineComponent({
 .translate-line__x { color: var(--grey-8); padding: 0 5px; }
 .is-same .translate-line__x { margin-left: auto; }
 @media (max-width: 600px) {
-  .translate-line { height: 28px; font-size: 11px; }
+  .translate-line { height: auto; min-height: 28px; font-size: 11px; }
+  .translate-line__text { padding: 4px 7px; line-height: 1.25; white-space: normal; }
   .translate-line__mark { flex-basis: 28px; }
 }
 </style>

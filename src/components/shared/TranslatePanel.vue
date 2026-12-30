@@ -66,7 +66,7 @@
           <span v-if="state.summary.balance != null && !state.summary.remote" class="translate-panel__purse">{{ $t('translate.panel.balance', { amount: fmtDog(state.summary.balance) }) }}</span>
         </template>
         <template v-else>
-          <q-icon name="error_outline" size="14px" /><span>{{ guest && noWay ? $t('translate.problem.signIn') : problemText(reason) }}</span>
+          <q-icon name="error_outline" size="14px" /><span>{{ why }}</span>
         </template>
       </div>
 
@@ -130,7 +130,11 @@ export default defineComponent({
 
     // The door to where a key is saved, once this server takes keys.
     const noWay = computed(() => ['no_way', 'key_refused', 'sign_in'].includes(reason.value?.code))
-    const saving = ref(false)
+    const saving = ref(null) // null until the server has said
+    const why = computed(() => {
+      if (guest && noWay.value) return t('translate.problem.signIn')
+      return reason.value?.code === 'no_way' && saving.value === false ? t('translate.problem.closed') : problemText(reason.value)
+    })
     watch(noWay, async (no) => { if (no && !guest) saving.value = await agentKeyService.savingOpen() }, { immediate: true })
     const toKeyWell = () => { useIdentityStore().openAt('agent-key'); emit('close') }
     const signIn = () => { openAuthInSideViewer(); emit('close') }
@@ -171,7 +175,7 @@ export default defineComponent({
     })
     const sourceName = computed(() => languageName(state.value?.texts[`${state.value.lang}/${agent.value}`]?.source || ''))
     return {
-      ...tr, agents, otherWay, act, guest, noWay, ink, sourceName, LANGUAGES, languageName, agentName, problemText, fmtDog, group: 'tr-' + useId()
+      ...tr, agents, otherWay, act, why, ink, sourceName, LANGUAGES, languageName, agentName, fmtDog, group: 'tr-' + useId()
     }
   }
 })

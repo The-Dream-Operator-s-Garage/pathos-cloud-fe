@@ -40,8 +40,8 @@
       v-model="open"
       no-parent-event
       class="translate-menu"
-      anchor="bottom right"
-      self="top right"
+      anchor="bottom middle"
+      self="top middle"
       :offset="[0, 5]"
       :max-width="'min(300px, calc(100vw - 16px))'"
       transition-duration="120"
