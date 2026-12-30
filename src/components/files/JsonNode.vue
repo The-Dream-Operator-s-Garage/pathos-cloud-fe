@@ -50,6 +50,7 @@
 import { defineComponent, computed, ref } from 'vue'
 import RefChip from './RefChip.vue'
 import { parseRef } from 'src/utils/kinds'
+import { t } from 'src/i18n'
 
 const COLLAPSE_AT_DEPTH = 4
 
@@ -90,7 +91,7 @@ export default defineComponent({
     const summary = computed(() => {
       const n = entries.value.length
       if (n === 0) return ''
-      return ` ${n} ${kind.value === 'array' ? 'item' : 'key'}${n === 1 ? '' : 's'} `
+      return ` ${kind.value === 'array' ? t('files.json.items', { count: n }, n) : t('files.json.keys', { count: n }, n)} `
     })
 
     const display = computed(() => {

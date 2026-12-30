@@ -8,7 +8,7 @@
   <span
     class="ref-chip"
     role="link"
-    :title="`reveal ${ref.address}`"
+    :title="$t('files.ref.reveal', { address: ref.address })"
     @click="onClick"
   >
     <MicroChip :kind="ref.prefix" :hash-str="ref.hash" show-type :open-on-click="false" />

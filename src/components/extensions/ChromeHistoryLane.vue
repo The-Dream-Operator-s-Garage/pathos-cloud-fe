@@ -30,15 +30,15 @@
   <div class="chrome-lane" data-testid="chrome-history-lane">
     <div class="chrome-lane__head">
       <q-icon :name="BRANDS.chrome" size="14px" data-testid="chrome-history-mark" />
-      <span class="chrome-lane__name nasalization">Chrome history</span>
+      <span class="chrome-lane__name nasalization">{{ $t('files.chrome.title') }}</span>
       <!-- ⭐ 2026-11-03 (allegue: "add a refresh button next to the
            title"): re-reads the newest page — visits the extension
            flushed since the lane opened land on top, the paging resets. -->
       <button
         type="button"
         class="chrome-lane__refresh"
-        title="Refresh"
-        aria-label="Refresh the history"
+        :title="$t('common.action.refresh')"
+        :aria-label="$t('files.chrome.refresh')"
         data-testid="chrome-history-refresh"
         :disabled="loading"
         @click="refresh"
@@ -46,12 +46,12 @@
         <q-spinner v-if="loading" size="11px" />
         <q-icon v-else name="refresh" size="13px" />
       </button>
-      <span class="chrome-lane__meta mono" data-testid="chrome-history-total">{{ total }} visit{{ total === 1 ? '' : 's' }}<template v-if="profile"> · {{ profile }}</template></span>
+      <span class="chrome-lane__meta mono" data-testid="chrome-history-total">{{ $t('files.chrome.visits', { count: total }, total) }}<template v-if="profile"> · {{ profile }}</template></span>
     </div>
 
     <div v-if="loading && !visits.length" class="chrome-lane__empty"><q-spinner size="14px" /></div>
     <div v-else-if="error" class="chrome-lane__empty">{{ error }}</div>
-    <div v-else-if="!visits.length" class="chrome-lane__empty">No visits yet — the extension's first flush lands here.</div>
+    <div v-else-if="!visits.length" class="chrome-lane__empty">{{ $t('files.chrome.empty') }}</div>
 
     <!-- one card per visit — ChromeHistoryVisit (its head band, its pin,
          the node's reference line, the object when there is one) -->
@@ -67,16 +67,17 @@
       @click="more"
     >
       <q-spinner v-if="loading" size="11px" />
-      <span v-else>Older visits</span>
+      <span v-else>{{ $t('files.chrome.older') }}</span>
     </button>
   </div>
 </template>
 
 <script>
-import { defineComponent, ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { defineComponent, ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { extensionService } from 'src/services/extension.service'
 import ChromeHistoryVisit from 'src/components/extensions/ChromeHistoryVisit.vue'
 import { BRANDS } from 'src/utils/brandIcons'
+import { errorText, t } from 'src/i18n'
 
 const PAGE = 20
 
@@ -92,23 +93,29 @@ export default defineComponent({
     const total = ref(0)
     const nextBefore = ref(null)
     const loading = ref(false)
-    const error = ref('')
+    // What went wrong, as a function that says it: the line follows a change of
+    // language while it stands.
+    const failure = ref(null)
+    const error = computed(() => (failure.value ? failure.value() : ''))
+    const failWith = (e) => {
+      failure.value = () => errorText(e, { fallback: t('files.chrome.failed') })
+    }
     const sentinel = ref(null)
     let observer = null
 
     const load = async (before = null) => {
       if (loading.value) return
       loading.value = true
-      error.value = ''
+      failure.value = null
       try {
         const r = await extensionService.history(props.skeletonId, { before, limit: PAGE })
         if (r.success) {
           visits.value = before ? [...visits.value, ...r.visits] : r.visits
           total.value = r.total
           nextBefore.value = r.next_before
-        } else error.value = r.error?.message || 'could not read the history'
+        } else failWith(r)
       } catch (e) {
-        error.value = e?.response?.data?.error?.message || 'could not read the history'
+        failWith(e)
       } finally { loading.value = false }
     }
     const more = () => { if (nextBefore.value) load(nextBefore.value) }
