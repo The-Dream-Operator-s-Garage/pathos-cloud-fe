@@ -55,6 +55,8 @@
 // no Quasar family, so the moment's and the
 // pioneer's ink is the carved gold's own (`.pioneer-gold`'s text). Read by
 // MicroChip / InfoChip through the inline `--kind-ink` custom property.
+import { kindWord } from 'src/i18n'
+
 export const KINDS = {
   // ⭐ BLUE-GREY since 2026-09-22 PM (user ask: "map out all author/entity
   // components everywhere and help me re-coloring them all on blue-grey
@@ -182,7 +184,7 @@ export function kindFor (prefixOrKind) {
 export function windowInk (prefixOrKind) {
   if (!prefixOrKind) return null
   const k = kindFor(prefixOrKind)
-  return k.kind === 'unknown' ? null : `color-mix(in srgb, ${k.ink} 67%, #000)`
+  return k.kind === 'unknown' ? null : `color-mix(in srgb, ${k.ink} 67%, #000)` // i18n-ok
 }
 
 // The on-disk plural prefix for a slug or prefix ('entity' → 'entities',
@@ -195,6 +197,9 @@ export function prefixFor (prefixOrKind) {
   }
   return prefixOrKind
 }
+
+// The kind's word for the eye, plural, off either form: 'nodes' → "nodes".
+export const kindsWord = (prefixOrKind) => kindWord(kindFor(prefixOrKind).kind, 2)
 
 // Parse a full pathchain address like 'files/<h>/nodes/<h>' into ordered segments.
 // Each segment carries the resolved kind metadata for direct rendering.

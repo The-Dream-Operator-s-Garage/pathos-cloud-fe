@@ -1,14 +1,37 @@
+import { t } from 'src/i18n'
+
 // THE AUTHOR KINDS (free trial T11, docs/concepts/labels.md § The
 // author-kind lens). The five partition every element; the API validates
 // the words, this is how the dashboard says them.
 export const MADE_BY_KINDS = ['original', 'alter_ego', 'agent', 'ghost', 'other']
 
+// `word` and `title` are read in the chosen language each time.
 export const MADE_BY = {
-  original: { word: 'original', icon: 'person', title: 'Made by an invited person, as themselves' },
-  alter_ego: { word: 'alter ego', icon: 'theater_comedy', title: 'Made by an alter ego or an organization mask' },
-  agent: { word: 'agent', icon: 'smart_toy', title: 'Made by an agent' },
-  ghost: { word: 'ghost', icon: 'blur_on', title: 'Made by a trial visitor (a hosted ghost)' },
-  other: { word: 'other', icon: 'help_outline', title: 'Made by an organization or another kind of entity' }
+  original: {
+    icon: 'person',
+    get word () { return t('common.madeBy.original.word') },
+    get title () { return t('common.madeBy.original.title') }
+  },
+  alter_ego: {
+    icon: 'theater_comedy',
+    get word () { return t('common.madeBy.alterEgo.word') },
+    get title () { return t('common.madeBy.alterEgo.title') }
+  },
+  agent: {
+    icon: 'smart_toy',
+    get word () { return t('common.madeBy.agent.word') },
+    get title () { return t('common.madeBy.agent.title') }
+  },
+  ghost: {
+    icon: 'blur_on',
+    get word () { return t('common.madeBy.ghost.word') },
+    get title () { return t('common.madeBy.ghost.title') }
+  },
+  other: {
+    icon: 'help_outline',
+    get word () { return t('common.madeBy.other.word') },
+    get title () { return t('common.madeBy.other.title') }
+  }
 }
 
 // A stored default ({ include, exclude } | null) → the set of kinds kept.
@@ -26,10 +49,19 @@ export function bodyFor (kept) {
   return drop.length <= keep.length ? { excludeMadeBy: drop } : { madeBy: keep }
 }
 
-// What the lens button says for a set of kept kinds.
+// A set of kept kinds in one short mark, English in every language: the feed's
+// menu compares it. `markText` is the same mark for the eye.
+const plainWord = (kind) => kind.replace('_', ' ')
+const leftOut = (kept) => MADE_BY_KINDS.find((k) => !kept.includes(k))
 export function markFor (kept) {
   if (kept.length === MADE_BY_KINDS.length) return 'all'
-  if (kept.length === 1) return MADE_BY[kept[0]].word
-  if (kept.length === MADE_BY_KINDS.length - 1) return 'no ' + MADE_BY[MADE_BY_KINDS.find((k) => !kept.includes(k))].word
+  if (kept.length === 1) return plainWord(kept[0])
+  if (kept.length === MADE_BY_KINDS.length - 1) return 'no ' + plainWord(leftOut(kept))
   return `${kept.length}/${MADE_BY_KINDS.length}`
+}
+export function markText (kept) {
+  if (kept.length === MADE_BY_KINDS.length) return t('common.madeBy.all')
+  if (kept.length === 1) return MADE_BY[kept[0]].word
+  if (kept.length === MADE_BY_KINDS.length - 1) return t('common.madeBy.without', { kind: MADE_BY[leftOut(kept)].word })
+  return markFor(kept)
 }

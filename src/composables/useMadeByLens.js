@@ -1,7 +1,8 @@
 import { ref, computed, onMounted } from 'vue'
 import { feedService } from 'src/services/feed.service'
 import { isGhostSession } from 'src/utils/session'
-import { MADE_BY, MADE_BY_KINDS, keptKinds, bodyFor, markFor } from 'src/utils/madeBy'
+import { MADE_BY, MADE_BY_KINDS, keptKinds, bodyFor, markFor, markText as textOfMark } from 'src/utils/madeBy'
+import { t } from 'src/i18n'
 
 // ── THE AUTHOR-KIND LENS (2026-12-27, free trial T11) ───────────────────────
 // The feed's saved default: which kinds of author it keeps. The server
@@ -16,10 +17,11 @@ export function useMadeByLens ({ onChange } = {}) {
   const saving = ref(false)
 
   const on = computed(() => kept.value.length !== MADE_BY_KINDS.length)
-  const mark = computed(() => markFor(kept.value))
+  const mark = computed(() => markFor(kept.value)) // compared by the menu
+  const markText = computed(() => textOfMark(kept.value)) // drawn on the button
   const title = computed(() => (on.value
-    ? `Author lens: this feed keeps ${kept.value.map((k) => MADE_BY[k].word).join(', ')}. Saved for every feed you read`
-    : 'Author lens: keep or drop content by who made it (originals, alter egos, agents, trial ghosts)'))
+    ? t('common.useMadeByLens.keeps', { kinds: kept.value.map((k) => MADE_BY[k].word).join(', ') })
+    : t('common.useMadeByLens.open')))
 
   onMounted(async () => {
     if (!shown) return
@@ -49,5 +51,5 @@ export function useMadeByLens ({ onChange } = {}) {
   }
   const toggle = (k) => save(kept.value.includes(k) ? kept.value.filter((x) => x !== k) : [...kept.value, k])
 
-  return { shown, kept, on, mark, title, saving, save, toggle, KINDS: MADE_BY_KINDS, WORDS: MADE_BY }
+  return { shown, kept, on, mark, markText, title, saving, save, toggle, KINDS: MADE_BY_KINDS, WORDS: MADE_BY }
 }

@@ -23,6 +23,8 @@
 // at 10px (flow-feed-card-rows asserts the glyph box is glyph-sized).
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { t } from 'src/i18n'
+
 export function roleBadgeGlyph (badge) {
   if (!badge) return 'sym_o_person'
   if (badge.is_admin || badge.role === 'ADMIN') return 'sym_o_shield_person'
@@ -34,8 +36,9 @@ export function roleBadgeGlyph (badge) {
 // does not already say so.
 export function roleBadgeTitle (org, badge) {
   const admin = !!(badge?.is_admin || badge?.role === 'ADMIN')
-  const title = badge?.role_title || (admin ? 'Admin' : 'Member')
+  const title = badge?.role_title || (admin ? t('common.roleBadges.admin') : t('common.roleBadges.member'))
   const parts = [title]
   if (org?.name) parts.push(org.name)
-  return parts.join(' · ') + (admin && badge?.role_title ? ' (admin)' : '')
+  const line = parts.join(' · ')
+  return admin && badge?.role_title ? t('common.roleBadges.asAdmin', { badge: line }) : line
 }

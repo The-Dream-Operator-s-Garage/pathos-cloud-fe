@@ -11,7 +11,9 @@ export default {
     pioneer: 'pioneer | pioneers',
     secret: 'secret | secrets',
     link: 'link | links',
-    action: 'action | actions'
+    action: 'action | actions',
+    comment: 'comment | comments',
+    element: 'element | elements'
   },
   slot: {
     TITLE: 'TITLE',

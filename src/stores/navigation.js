@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { navService } from 'src/services/nav.service'
 import { parseElementRoute } from 'src/utils/elementRoute'
 import { kindFor } from 'src/utils/kinds'
-import { actionLabel, DOCK_WINDOWS } from 'src/utils/navActions'
+import { actionName, DOCK_WINDOWS } from 'src/utils/navActions'
 import { adoptAccountLanguage } from 'src/i18n/account'
 
 // ⚠ `pathos_nav_position` IS GONE (2026-09-06). It held the user's index into
@@ -26,28 +26,29 @@ const _devLog = (...args) => {
   } catch (_) { /* ignore */ }
 }
 
-// Infer display info from a Vue Router route object
+// Infer display info from a Vue Router route object. The titles are English in
+// every language: they are saved with the visit.
 function entryFromRoute (route) {
   const path = route.path
   const p = route.params
 
-  if (path === '/feed') return { title: 'Feed', type: 'feed', id: null }
-  if (path === '/nodes') return { title: 'Node Explorer', type: 'explorer', id: null }
-  if (path === '/labels') return { title: 'Label Explorer', type: 'explorer', id: null }
-  if (path === '/paths') return { title: 'Path Explorer', type: 'explorer', id: null }
-  if (path === '/skeletons') return { title: 'Skeletons', type: 'explorer', id: null }
-  if (path === '/organizations') return { title: 'Organizations', type: 'explorer', id: null }
+  if (path === '/feed') return { title: 'Feed', type: 'feed', id: null } // i18n-ok
+  if (path === '/nodes') return { title: 'Node Explorer', type: 'explorer', id: null } // i18n-ok
+  if (path === '/labels') return { title: 'Label Explorer', type: 'explorer', id: null } // i18n-ok
+  if (path === '/paths') return { title: 'Path Explorer', type: 'explorer', id: null } // i18n-ok
+  if (path === '/skeletons') return { title: 'Skeletons', type: 'explorer', id: null } // i18n-ok
+  if (path === '/organizations') return { title: 'Organizations', type: 'explorer', id: null } // i18n-ok
 
-  if (path === '/files') return { title: 'File Tree', type: 'explorer', id: null }
+  if (path === '/files') return { title: 'File Tree', type: 'explorer', id: null } // i18n-ok
 
-  if (p.id && path.startsWith('/nodes/') && path.endsWith('/edit')) { return { title: `Edit Node #${p.id}`, type: 'node_edit', id: parseInt(p.id) } }
+  if (p.id && path.startsWith('/nodes/') && path.endsWith('/edit')) { return { title: `Edit Node #${p.id}`, type: 'node_edit', id: parseInt(p.id) } } // i18n-ok
   const el = parseElementRoute(path)
   if (el) {
     const word = kindFor(el.kind).kind
     const name = word.charAt(0).toUpperCase() + word.slice(1)
     return { title: el.id ? `${name} #${el.id}` : `${name} ${el.hash.slice(0, 6)}`, type: word, id: el.id }
   }
-  if (p.ownerHash && path.startsWith('/files/')) { return { title: 'File Tree', type: 'explorer', id: null } }
+  if (p.ownerHash && path.startsWith('/files/')) { return { title: 'File Tree', type: 'explorer', id: null } } // i18n-ok
 
   return { title: path, type: 'page', id: null }
 }
@@ -638,7 +639,7 @@ export const useNavStore = defineStore('navigation', {
         // without ever learning the vocabulary (the server keeps knowing
         // one fact about it: NAV_CODES). `windowKey` names the NAV_WINDOW
         // leaf a creation-window act targets (a window is not an element).
-        actionLabel: opts.actionLabel || actionLabel(eventType),
+        actionLabel: opts.actionLabel || actionName(eventType),
         windowKey: opts.windowKey || null
       })
     },

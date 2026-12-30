@@ -1,4 +1,4 @@
-// A TYPING BLOCK, READABLE (docs/concepts/typing.md § 16). Pure, no imports.
+// A TYPING BLOCK, READABLE (docs/concepts/typing.md § 16). Pure but for its words.
 // Turns the events of one block into what a person reads: the steps in the
 // order they happened (runs of keystrokes joined into the words they made)
 // and the text the block ended with.
@@ -10,6 +10,8 @@
 // known. Then the block is replayed on a run of unknown characters just long
 // enough for every event to fit: what the block wrote is exact, what was
 // already there reads as a gap.
+
+import { t } from 'src/i18n'
 
 // A pause this long starts a new row, so the table shows where the hand stopped.
 export const PAUSE_MS = 4000
@@ -115,16 +117,19 @@ export function fmtOffset (ms) {
 // a tab as ⇥, so nothing typed is invisible in a table cell.
 export const showText = (s) => String(s || '').replace(/\n/g, '↵\n').replace(/\t/g, '⇥')
 
+// A step's action for the eye (`action` itself is a class name and a value).
+export const actionWord = (action) => t(`common.typingReadable.action.${action}`)
+
 // The steps as a Markdown table (the "copy" button).
 export function stepsMarkdown (steps) {
   const cell = (s) => String(s || '').replace(/\|/g, '\\|').replace(/\n/g, '↵').replace(/\t/g, '⇥')
   const what = (st) => {
     const gone = st.removed.text || st.removed.unknown
-      ? `~~${cell(st.removed.text)}${st.removed.unknown ? ` (+${st.removed.unknown} earlier)` : ''}~~`
+      ? `~~${cell(st.removed.text)}${st.removed.unknown ? ` (${t('common.typingReadable.earlier', { count: st.removed.unknown }, st.removed.unknown)})` : ''}~~`
       : ''
     return [gone, cell(st.ins)].filter(Boolean).join(' → ')
   }
-  return ['| # | at | action | text |', '|---|---|---|---|']
-    .concat(steps.map((st) => `| ${st.n} | ${fmtOffset(st.at)} | ${st.action} | ${what(st)} |`))
+  return [`| # | ${['at', 'action', 'text'].map((c) => t(`common.typingReadable.column.${c}`)).join(' | ')} |`, '|---|---|---|---|']
+    .concat(steps.map((st) => `| ${st.n} | ${fmtOffset(st.at)} | ${actionWord(st.action)} | ${what(st)} |`))
     .join('\n')
 }
