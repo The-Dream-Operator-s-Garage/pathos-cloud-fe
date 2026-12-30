@@ -14,8 +14,8 @@
     <div class="auth-hero">
       <div class="auth-wordmark nasalization">pathos.cloud</div>
       <div class="auth-slogan">
-        <span class="auth-slogan__rest">Set your mind at rest.</span>
-        <span class="auth-slogan__blaze">Set your heart ablaze.</span>
+        <span class="auth-slogan__rest">{{ $t('auth.page.sloganRest') }}</span>
+        <span class="auth-slogan__blaze">{{ $t('auth.page.sloganBlaze') }}</span>
       </div>
     </div>
 
@@ -30,16 +30,20 @@
       <FriezeBar slim />
     </div>
 
+    <!-- THE LANGUAGE (doc/ui/i18n.md): a tile of its own on the canvas, in
+         the plaque's cream. The page changes in place. -->
+    <LanguageSwitch class="auth-language" />
+
     <!-- ── THE LEGAL DOORS (2026-10-31) — doors, not help text (the
          no-floating-text rule keeps doors): Google's OAuth review requires
          the homepage to link the privacy policy, and these hrefs are the
          exact clean URLs its consent screen names (public/privacy/ +
          public/terms/ forward to LegalPage). 2026-11-02: + assistance, the
          support URL the extension's store listing names. -->
-    <nav class="auth-legal" aria-label="Legal">
-      <a href="/privacy/">privacy</a>
-      <a href="/terms/">terms</a>
-      <a href="/assistance/">assistance</a>
+    <nav class="auth-legal" :aria-label="$t('auth.page.legal')">
+      <a href="/privacy/">{{ $t('auth.page.privacy') }}</a>
+      <a href="/terms/">{{ $t('auth.page.terms') }}</a>
+      <a href="/assistance/">{{ $t('auth.page.assistance') }}</a>
     </nav>
   </q-page>
 </template>
@@ -49,12 +53,13 @@ import { defineComponent, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import FriezeBar from 'src/components/layout/FriezeBar.vue'
 import AuthForm from 'src/components/auth/AuthForm.vue'
+import LanguageSwitch from 'src/components/identity/LanguageSwitch.vue'
 import { signInReturn } from 'src/utils/signInReturn'
 import { isGhostSession } from 'src/utils/session'
 
 export default defineComponent({
   name: 'AuthPage',
-  components: { FriezeBar, AuthForm },
+  components: { FriezeBar, AuthForm, LanguageSwitch },
   setup () {
     const router = useRouter()
     const route = useRoute()
@@ -174,6 +179,12 @@ export default defineComponent({
   border-radius: var(--radius-sm);
   overflow: hidden;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.42);
+}
+
+// The language tile: narrower than the plaque, on the canvas under it.
+.auth-language {
+  width: min(660px, 96vw);
+  margin-top: -14px;
 }
 
 // The legal doors under the plaque — the toggle's quiet type, on the canvas.
