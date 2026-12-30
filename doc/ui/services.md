@@ -579,6 +579,8 @@ Response interceptor:
 | `transfer`({ toEntityId, amount, memo, forRef }) | POST /api/wallet/transfer |
 | `testLoan`(amount) | POST /api/wallet/test-loan |
 
+Amounts and balances are plain numbers with at most four decimals. A transfer is at least 0.1; a test loan is a whole number. Draw them with `fmtDog` (`dashboard/src/utils/dog.js`).
+
 ## Notes per service
 
 **`auth.service.js`.** `login`, `register`, `resetPassword` and `googleLogin` read `carriedGhost()` before the request. On success they store `pathos_token` and `pathos_user`, claim the carried ghost (`claimCarried`; `register` sends `ghostToken` in its own body instead), record the outcome with `noteClaim` and call `clearGhost`. After a `register` whose claim succeeded, `carryWindows` writes the visit's open windows and side-viewer history to the new account, capped at 3 seconds. `googleLogin` has a second outcome: an answer with `kind: 'ghost'` (a guest kept with Google) is stored with `storeGhost` instead of as a login. `switchIdentity` stores the token it receives and clears any ghost; `switchToken` makes the same request and only returns the token. `mintCapability` accepts a second argument, a token sent as an explicit `Authorization` header for that one request. `logout` revokes the server session (capped at 2 seconds), removes both keys and calls `leaveToAuth`. `getUser` returns the stored login entity, else the ghost user; `isAuthenticated` is `sessionToken()` as a boolean. `googleLoginUrl` builds a URL for a full-page navigation and sends nothing.

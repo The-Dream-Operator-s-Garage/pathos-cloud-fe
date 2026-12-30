@@ -46,7 +46,7 @@
       <p v-else-if="!usage.wall.enabled" class="tier__note" data-testid="storage-tier-off">{{ $t('storage.tier.notEnforced') }}</p>
 
       <p class="tier__note" data-testid="storage-tier-card">
-        {{ $t('storage.tier.price', { dog: card.dog, elements: fmtInt(card.elements), days: card.days }) }}
+        {{ $t('storage.tier.price', { dog: fmtDog(card.dog), elements: fmtInt(card.elements), days: card.days }) }}
         {{ $t('storage.tier.free', { count: fmtInt(card.free_elements) }, card.free_elements) }}
         <span class="tier__soft">{{ card.source === 'card' ? $t('storage.tier.signedCard') : $t('storage.tier.defaultCard') }}</span>
       </p>
@@ -58,13 +58,13 @@
       <div v-if="usage.wall.plans_on_sale" class="tier__acts">
         <button v-if="!confirming" type="button" class="tier__btn" data-testid="storage-tier-buy" :disabled="busy" @click="confirming = true">
           <q-icon name="add" size="11px" />
-          <span>{{ $t('storage.tier.buy', { count: fmtInt(card.elements), dog: card.dog }) }}</span>
+          <span>{{ $t('storage.tier.buy', { count: fmtInt(card.elements), dog: fmtDog(card.dog) }) }}</span>
         </button>
         <template v-else>
           <button type="button" class="tier__btn tier__btn--pay" data-testid="storage-tier-pay" :disabled="busy" @click="buy">
             <q-spinner v-if="busy" size="10px" />
             <q-icon v-else name="check" size="11px" />
-            <span>{{ $t('storage.tier.pay', { dog: card.dog }) }}</span>
+            <span>{{ $t('storage.tier.pay', { dog: fmtDog(card.dog) }) }}</span>
           </button>
           <button type="button" class="tier__btn tier__btn--quiet" :disabled="busy" @click="confirming = false">{{ $t('common.action.notNow') }}</button>
         </template>
@@ -93,6 +93,7 @@ import { defineComponent, ref, computed, onMounted, watch } from 'vue'
 import { storageService } from 'src/services/storage.service'
 import { storageWall } from 'src/utils/storageWall'
 import { errorText, formatNumber, t } from 'src/i18n'
+import { fmtDog } from 'src/utils/dog'
 
 const fmtInt = (n) => formatNumber(n)
 const fmtBytes = (n) => {
@@ -147,7 +148,7 @@ export default defineComponent({
       said.value = null
       try {
         const r = await storageService.buyPlan({ units: 1, periods: 1 })
-        said.value = () => t('storage.tier.bought', { elements: fmtInt(r.order.elements), day: day(r.plan.until), balance: fmtInt(r.balance) })
+        said.value = () => t('storage.tier.bought', { elements: fmtInt(r.order.elements), day: day(r.plan.until), balance: fmtDog(r.balance) })
         noticeBad.value = false
         confirming.value = false
         await load()
@@ -155,7 +156,7 @@ export default defineComponent({
         const err = e?.response?.data?.error || {}
         noticeBad.value = true
         said.value = () => (Number(err.code) === 40920
-          ? t('storage.tier.notEnough', { cost: card.value.dog, balance: fmtInt(err.balance) })
+          ? t('storage.tier.notEnough', { cost: fmtDog(card.value.dog), balance: fmtDog(err.balance) })
           : errorText(err, { area: 'storage', fallback: t('storage.tier.buyFailed') }))
         confirming.value = false
       } finally { busy.value = false }
@@ -177,7 +178,7 @@ export default defineComponent({
       } finally { checking.value = false }
     }
 
-    return { state, usage, card, el, pct, over, near, walled, busy, confirming, notice, noticeBad, checking, checked, load, buy, check, endsSoon, fmtInt, fmtBytes, day }
+    return { state, usage, card, el, pct, over, near, walled, busy, confirming, notice, noticeBad, checking, checked, load, buy, check, endsSoon, fmtInt, fmtDog, fmtBytes, day }
   }
 })
 </script>

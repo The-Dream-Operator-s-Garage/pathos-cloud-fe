@@ -51,7 +51,7 @@
         </button>
       </template>
       <span v-if="wallet.balance != null" class="agent-seat__purse mono" :title="$t('viewer.agent.balance')" data-test="agent-seat-balance">
-        {{ wallet.balance }} DOG
+        {{ fmtDog(wallet.balance) }} DOG
       </span>
     </header>
 
@@ -69,7 +69,7 @@
       <span v-if="order.status === 'refused'">{{ $t('viewer.agent.cannot', { name: seat.agent?.name || $t('viewer.agent.theAgent'), reason: order.error }) }}</span>
       <span v-else-if="order.status === 'expired'">{{ $t('viewer.agent.expired') }}</span>
       <span v-else>
-        {{ $t('viewer.agent.stopped', { reason: order.error }) }}<template v-if="order.paid.held"> · {{ $t('viewer.agent.chargedReturned', { charged: order.paid.charged, returned: order.paid.returned }) }}</template>
+        {{ $t('viewer.agent.stopped', { reason: order.error }) }}<template v-if="order.paid.held"> · {{ $t('viewer.agent.chargedReturned', { charged: fmtDog(order.paid.charged), returned: fmtDog(order.paid.returned) }) }}</template>
       </span>
     </div>
 
@@ -89,7 +89,7 @@
           </span>
           <span class="agent-seat__basis" :class="'is-' + s.basis" :title="basisTitle(s)">{{ basisWord(s) }}</span>
           <span class="agent-seat__cost mono" :title="s.note || ''">{{ s.ceiling_gflop ? '≤ ' + gflop(s.ceiling_gflop) : '—' }}</span>
-          <span class="agent-seat__price mono">{{ s.price }} DOG</span>
+          <span class="agent-seat__price mono">{{ fmtDog(s.price) }} DOG</span>
         </li>
       </ol>
       <!-- THE QUESTION (2026-12-06, user ask: "make sure the transcription is
@@ -135,7 +135,7 @@
       <div class="agent-seat__total">
         <span>
           <i18n-t keypath="viewer.agent.held" scope="global">
-            <template #amount><b class="mono">{{ order.quote.total }} DOG</b></template>
+            <template #amount><b class="mono">{{ fmtDog(order.quote.total) }} DOG</b></template>
           </i18n-t>
           <span class="agent-seat__fine">{{ $t('viewer.agent.rate', { rate: order.quote.rate.gflop_per_dog }) }}</span>
         </span>
@@ -145,11 +145,11 @@
           type="button" class="agent-seat__act agent-seat__act--go"
           :disabled="paying || short > 0 || (asksLanguage && !language)" data-test="agent-seat-accept" @click.stop="accept"
         >
-          <q-icon name="check" size="12px" /> {{ $t('viewer.agent.accept', { amount: order.quote.total }) }}
+          <q-icon name="check" size="12px" /> {{ $t('viewer.agent.accept', { amount: fmtDog(order.quote.total) }) }}
         </button>
         <button type="button" class="agent-seat__act" :disabled="paying" data-test="agent-seat-decline" @click.stop="cancel">{{ $t('viewer.agent.decline') }}</button>
         <template v-if="short > 0">
-          <span class="agent-seat__short">{{ $t('viewer.agent.short', { amount: short }) }}</span>
+          <span class="agent-seat__short">{{ $t('viewer.agent.short', { amount: fmtDog(short) }) }}</span>
           <button
             v-if="wallet.test_loans" type="button" class="agent-seat__act agent-seat__act--loan"
             :disabled="borrowing" :title="$t('viewer.agent.loanHint')"
@@ -175,7 +175,7 @@
           <template v-if="order.steps[i]">
             <MicroChip v-if="order.steps[i].operation" kind="skeletons" :path="order.steps[i].operation" type-icon="receipt_long" collapsed />
             <span v-if="order.steps[i].predicted_gflop != null" class="agent-seat__cost mono" :title="costTitle(order.steps[i], c)">{{ gflop(order.steps[i].predicted_gflop) }}</span>
-            <span class="agent-seat__price mono">{{ order.steps[i].price }} DOG</span>
+            <span class="agent-seat__price mono">{{ fmtDog(order.steps[i].price) }} DOG</span>
           </template>
           <span v-else class="agent-seat__does">{{ stepState(i) === 'running' ? $t('viewer.agent.working') : $t('viewer.agent.waiting') }}</span>
         </li>
@@ -187,7 +187,7 @@
           <MicroChip v-if="order.result?.transcription" kind="skeletons" :path="order.result.transcription" collapsed />
         </span>
         <span class="agent-seat__fine">
-          {{ $t('viewer.agent.posted') }} · {{ order.paid.returned ? $t('viewer.agent.chargedReturned', { charged: order.paid.charged, returned: order.paid.returned }) : $t('viewer.agent.charged', { charged: order.paid.charged }) }}
+          {{ $t('viewer.agent.posted') }} · {{ order.paid.returned ? $t('viewer.agent.chargedReturned', { charged: fmtDog(order.paid.charged), returned: fmtDog(order.paid.returned) }) : $t('viewer.agent.charged', { charged: fmtDog(order.paid.charged) }) }}
         </span>
       </div>
     </template>
@@ -200,6 +200,7 @@ import MicroChip from 'src/components/shared/MicroChip.vue'
 import { conversionService } from 'src/services/conversion.service'
 import { walletService } from 'src/services/wallet.service'
 import { t, errorText } from 'src/i18n'
+import { fmtDog } from 'src/utils/dog'
 
 const MOVING = ['quoting', 'paid', 'running']
 const POLL_MS = 2000
@@ -416,6 +417,7 @@ export default defineComponent({
       borrow,
       stepState,
       gflop,
+      fmtDog,
       basisWord,
       basisTitle,
       costTitle

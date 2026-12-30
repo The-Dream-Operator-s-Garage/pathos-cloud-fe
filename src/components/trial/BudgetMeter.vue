@@ -49,6 +49,7 @@
 import { defineComponent, ref, computed, onMounted } from 'vue'
 import { trialService } from 'src/services/trial.service'
 import { t } from 'src/i18n'
+import { fmtDog } from 'src/utils/dog'
 
 const mb = (b) => (b / 1048576 >= 10 ? Math.round(b / 1048576) : (b / 1048576).toFixed(1)) + ' MB'
 // The counters a guest spends, in the order the plan states them. `records`
@@ -102,7 +103,7 @@ export default defineComponent({
           pct,
           full: used >= limit,
           near: used < limit && pct >= 80,
-          text: bytes ? t('trial.budget.spent', { used: mb(used), limit: mb(limit) }) : purse ? t('trial.budget.left', { left: limit - used, limit }) : c.counter === 'records' ? t('trial.budget.percent', { percent: pct }) : t('trial.budget.spent', { used, limit })
+          text: bytes ? t('trial.budget.spent', { used: mb(used), limit: mb(limit) }) : purse ? t('trial.budget.left', { left: fmtDog(limit - used), limit: fmtDog(limit) }) : c.counter === 'records' ? t('trial.budget.percent', { percent: pct }) : t('trial.budget.spent', { used, limit })
         }
       }))
 
