@@ -14,10 +14,10 @@ export default {
   },
   recover: {
     title: 'wiederherstellen',
-    vouch: 'Eine Bürgschaft der Person, die dich eingeladen hat',
+    vouch: 'Wer dich eingeladen hat, bürgt für dich',
     secret: 'Wiederherstellungsgeheimnis',
     newPassword: 'Neues Passwort',
-    submit: 'Wiederherstellen & anmelden',
+    submit: 'Zurücksetzen & anmelden',
     back: 'zurück zur Anmeldung',
     failed: 'Wiederherstellung fehlgeschlagen'
   },
@@ -87,7 +87,7 @@ export default {
     },
     bound: {
       title: 'Dieses Google-Konto hat bereits eine pathos-Identität.',
-      note: 'Mach mit Google weiter, um dich damit anzumelden. Ein eingeladenes Konto nimmt diesen Besuch als Alter Ego mit. Ein mit Google behaltener Besuch tut das nicht: Lade zuerst deine Tasche herunter, wenn du diesen mitnehmen willst.'
+      note: 'Mach mit Google weiter, um dich damit anzumelden. Ein eingeladenes Konto nimmt diesen Besuch als Alter Ego mit. Ein mit Google behaltener Besuch tut das nicht: Lade zuerst deine Tasche herunter, falls du diesen mitnehmen willst.'
     },
     join: {
       title: 'Tritt bei, um das zu nutzen.',

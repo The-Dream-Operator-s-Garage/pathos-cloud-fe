@@ -1,1 +1,110 @@
-export default {}
+export default {
+  contract: {
+    loading: 'liest den Vertrag…',
+    public: 'öffentlich: Die ganze Welt steht auf dem Pfad',
+    history: 'Verlauf der Freigaben: der ACCESS-Pfad in der Kette',
+    empty: 'Noch liegt nichts auf dem Tisch: Verweise, die du sendest, öffnen sich hier und zeigen, wer sie lesen kann.',
+    seat: 'Platz: {status}',
+    joined: 'beigetreten {when}',
+    owner: 'besitzt es',
+    cannotRead: 'kann dieses Element nicht lesen',
+    publicElement: 'öffentliches Element',
+    canRead: 'kann lesen',
+    granted: 'freigegeben',
+    grantedBy: 'freigegeben von {name}'
+  },
+  seat: {
+    PENDING: 'offen',
+    ACCEPTED: 'angenommen',
+    DECLINED: 'abgelehnt'
+  },
+  attention: {
+    title: 'Lesebestätigungen',
+    withdraw: 'Einwilligung zurückziehen: beendet die Bestätigungen für alle',
+    consent: 'einwilligen: Bestätigungen fließen, sobald alle Plätze eingewilligt haben',
+    consented: 'eingewilligt',
+    notConsenting: 'nicht eingewilligt',
+    consents: 'willigt ein',
+    off: 'aus',
+    attended: '{count}-mal beachtet, zuletzt {when} | {count}-mal beachtet, zuletzt {when}',
+    notAttended: 'in diesem Fenster nicht beachtet',
+    mutual: 'Gegenseitig: Bestätigungen erscheinen hier, sobald Verweise auf den Tisch kommen.',
+    needsAll: 'Bestätigungen fließen nur, solange {every} Platz einwilligt: gegenseitig, pro Chat, widerrufbar. Was vor der letzten Einwilligung beachtet wurde, wird nie geteilt.',
+    every: 'jeder'
+  },
+  connectedNow: 'jetzt verbunden',
+  dock: {
+    title: 'Chats',
+    count: '{count} Chat | {count} Chats',
+    minimize: 'In die Leiste minimieren',
+    listClose: 'Zurück zum Chat',
+    listOpen: 'Kontakte ausklappen: suchen und auswählen',
+    listTitle: 'Chats',
+    start: 'Einen Chat beginnen',
+    find: 'Entität suchen…',
+    invitation: 'Einladung',
+    declined: 'abgelehnt',
+    empty: 'Noch keine Chats: Such oben eine Entität und sag Hallo.',
+    contract: 'Der Vertrag: wer in diesem Chat was sieht',
+    wantsToChat: '{name} möchte mit dir chatten.',
+    agentAway: '{name} ist nicht verfügbar: Das Gratis-Kontingent erneuert sich in {wait}',
+    thisAgent: 'Dieser Agent',
+    aWhile: 'einer Weile',
+    waitHours: '{hours} h {minutes} min',
+    waitMinutes: '{minutes} min',
+    noMessages: 'Noch keine Nachrichten: Der Chat beginnt mit dir.',
+    pickFace: 'Wähle links ein Gesicht oder klapp die Kontakte aus, um einen Chat zu beginnen.',
+    pick: 'Wähle einen Chat oder beginne einen mit dem + oben.',
+    hintDeclined: 'Du hast diesen Chat abgelehnt',
+    hintTheyDeclined: 'Die andere Seite hat diesen Chat abgelehnt',
+    hintWaiting: 'Warten auf Zustimmung der anderen Seite…',
+    hint: 'Nachricht: [[pathos:kind/hash]]-Verweise erscheinen als Minis',
+    seen: 'gesehen',
+    seenBy: 'gesehen von {names}'
+  },
+  justYou: 'nur du',
+  errors: {
+    40311: 'die andere Seite muss diesen Chat erst annehmen',
+    40312: 'du hast diesen Chat abgelehnt',
+    40313: 'die andere Seite hat diesen Chat abgelehnt'
+  },
+  strip: {
+    title: 'Chats: private Unterhaltungen',
+    stretch: 'Ziehen, um die Chat-Blase zu verlängern',
+    face: '{names}: {count} Nachricht | {names}: {count} Nachrichten',
+    new: '{count} neu | {count} neu'
+  },
+  picker: {
+    title: 'In einem Chat teilen',
+    empty: 'Noch keine Chats: Beginne zuerst einen in einem Profil oder im Chatfenster.',
+    numbered: 'Chat #{id}'
+  },
+  poll: {
+    kindLabel: 'Label-Vorschlag',
+    kindApproval: 'Freigabe',
+    kindAccess: 'Zugriffsabstimmung',
+    status: {
+      pending: 'offen',
+      granted: 'gewährt',
+      denied: 'verweigert',
+      approved: 'genehmigt',
+      declined: 'abgelehnt',
+      accepted: 'angenommen'
+    },
+    yesLabel: 'Ja, Label hinzufügen',
+    yesApprove: 'Ja, genehmigen',
+    yesGrant: 'Ja, Zugriff gewähren',
+    no: 'Nein',
+    modify: 'Ändern',
+    apply: 'Umwandlung anwenden',
+    applied: 'angewendet ✓',
+    reverseRevoke: 'Umkehren: Zugriff entziehen',
+    reverseGrant: 'Umkehren: Zugriff gewähren',
+    waitingDecision: 'warten auf die Entscheidung…',
+    waitingOwner: 'warten auf Antwort der anderen Seite…',
+    voteFailed: 'Abstimmen fehlgeschlagen',
+    reverseFailed: 'Umkehren fehlgeschlagen',
+    applyFailed: 'Anwenden fehlgeschlagen',
+    modifyFailed: 'Ändern fehlgeschlagen'
+  }
+}

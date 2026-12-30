@@ -11,15 +11,18 @@ export default {
     pioneer: 'Pionier | Pioniere',
     secret: 'Geheimnis | Geheimnisse',
     link: 'Link | Links',
-    action: 'Aktion | Aktionen'
+    action: 'Aktion | Aktionen',
+    comment: 'Kommentar | Kommentare',
+    fork: 'Fork | Forks',
+    element: 'Element | Elemente'
   },
   slot: {
     TITLE: 'TITEL',
-    AUTHOR: 'AUTOR',
+    AUTHOR: 'VON',
     CONTENT: 'INHALT',
     NAME: 'NAME',
     DESCRIPTION: 'BESCHREIBUNG',
-    SUBJECT: 'BETREFF',
+    SUBJECT: 'THEMA',
     NOTE: 'NOTIZ',
     COMMENT: 'KOMMENTAR',
     DATE: 'DATUM',
