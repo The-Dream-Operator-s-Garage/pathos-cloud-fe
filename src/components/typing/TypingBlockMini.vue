@@ -36,7 +36,7 @@
           kind="moments"
           dense
           :display="started"
-          :full-address="$t('typing.block.started', { when: block.started_at })"
+          :full-address="$t('typing.block.started', { when: whenText(block.started_at) })"
           :expand="false"
           :verify="false"
           class="typing-block-mini__start"
@@ -67,7 +67,7 @@ import MiniHead from 'src/components/shared/MiniHead.vue'
 import MiniFoot from 'src/components/shared/MiniFoot.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import TypingBlockMicro from './TypingBlockMicro.vue'
-import { fmtDuration, fmtStamp } from 'src/utils/typingView'
+import { fmtDuration, fmtStamp, surfaceWord, whenText } from 'src/utils/typingView'
 import { t, has } from 'src/i18n'
 
 // How a block fails to replay, by utils/typingReplay.js `kind`.
@@ -100,10 +100,10 @@ export default defineComponent({
   setup (props) {
     const duration = computed(() => fmtDuration(props.block.duration_ms))
     const headline = computed(() =>
-      [props.block.surface, props.block.field, duration.value].filter(Boolean).join(' · '))
+      [surfaceWord(props.block.surface), props.block.field, duration.value].filter(Boolean).join(' · '))
     const nameTitle = computed(() => (props.block.field
-      ? t('typing.block.whereField', { surface: props.block.surface, field: props.block.field, duration: duration.value })
-      : t('typing.block.where', { surface: props.block.surface, duration: duration.value })))
+      ? t('typing.block.whereField', { surface: surfaceWord(props.block.surface), field: props.block.field, duration: duration.value })
+      : t('typing.block.where', { surface: surfaceWord(props.block.surface), duration: duration.value })))
     const started = computed(() => fmtStamp(props.block.started_at))
 
     const counts = computed(() => {
@@ -123,7 +123,7 @@ export default defineComponent({
         t('typing.count.events', { count: b.counts?.events ?? 0 }, b.counts?.events ?? 0),
         { text: t('typing.block.seq', { number: b.seq }), mono: true, title: t('typing.block.seqHint', { number: b.seq, stream: b.stream }) },
         b.editing ? { text: t('typing.block.edit'), title: t('typing.block.editHint', { address: b.editing }) } : '',
-        received && { text: t('typing.block.received', { time: received.split(' · ')[1] }), title: t('typing.block.receivedHint', { when: b.received_at }) },
+        received && { text: t('typing.block.received', { time: new Date(b.received_at).toISOString().slice(11, 19) }), title: t('typing.block.receivedHint', { when: whenText(b.received_at) }) },
         b.late ? { text: t('typing.block.late'), warn: true, title: t('typing.block.lateHint') } : '',
         props.replay && !props.replay.ok && REPLAY_WORD[props.replay.kind]
           ? { text: t(REPLAY_WORD[props.replay.kind]), warn: true }
@@ -134,7 +134,7 @@ export default defineComponent({
       ].filter(Boolean)
     })
 
-    return { headline, nameTitle, started, counts, footFacts }
+    return { headline, whenText, nameTitle, started, counts, footFacts }
   }
 })
 </script>

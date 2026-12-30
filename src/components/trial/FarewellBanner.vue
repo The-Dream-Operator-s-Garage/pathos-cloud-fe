@@ -112,9 +112,9 @@ import { ghostUser as sessionUser } from 'src/utils/session'
 import { BRANDS } from 'src/utils/brandIcons'
 import { openAuthInSideViewer } from 'src/stores/flyoutViewers'
 import bag from 'src/assets/talavero/talavero-bag.webp'
-import { t } from 'src/i18n'
+import { t, sizeText } from 'src/i18n'
 
-const size = (bytes) => (bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB')
+const size = (bytes) => (bytes >= 1048576 ? sizeText(bytes / 1048576, 1, 'MB') : sizeText(Math.max(1, Math.round(bytes / 1024)), 0, 'KB'))
 
 export default defineComponent({
   name: 'FarewellBanner',

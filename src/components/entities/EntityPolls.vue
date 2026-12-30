@@ -29,7 +29,7 @@
           <span class="poll-cell__role" :class="'role--' + p.role">
             {{ p.role === 'decider' ? $t('entities.polls.youDecide') : $t('entities.polls.yourRequest') }}
           </span>
-          <span v-if="p.moment" class="poll-cell__when">{{ p.moment.human }}</span>
+          <span v-if="p.moment" class="poll-cell__when">{{ momentText(p.moment.human) }}</span>
         </div>
         <PollCard
           :item="p"
@@ -46,6 +46,7 @@
 import { defineComponent, ref, computed, onMounted } from 'vue'
 import { useAuthStore } from 'src/stores/auth'
 import { pollService } from 'src/services/poll.service'
+import { momentText } from 'src/utils/time'
 import PollCard from 'src/components/chat/PollCard.vue'
 
 export default defineComponent({
@@ -71,7 +72,7 @@ export default defineComponent({
     }
     onMounted(load)
 
-    return { polls, loading, viewerIds, load }
+    return { polls, loading, viewerIds, load, momentText }
   }
 })
 </script>

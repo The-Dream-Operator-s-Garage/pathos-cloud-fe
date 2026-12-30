@@ -127,6 +127,12 @@ export function formatDate (input, how) {
 
 export const formatNumber = (n, options) => (Number(n) || 0).toLocaleString(intlTag(), options)
 
+// `toFixed` in the reader's language: 1.5 → "1,5" in German.
+export const formatFixed = (n, digits = 1) => formatNumber(n, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false })
+
+// A size already divided, with its unit: "1.5 MB", "1,5 Mo" in French.
+export const sizeText = (n, digits, unit) => `${formatFixed(n, digits)} ${t(`common.unit.${unit}`)}`
+
 // Milliseconds → "3m ago"; thirty days and older → the date.
 export function relativeTime (ms, now = Date.now()) {
   const absolute = () => formatDate(ms, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })

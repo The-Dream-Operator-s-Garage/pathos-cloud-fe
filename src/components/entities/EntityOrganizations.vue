@@ -31,7 +31,7 @@
           <q-chip v-if="o.mask.acting" dense size="sm" color="accent" text-color="white">{{ $t('entities.mask.acting') }}</q-chip>
           <q-btn
             v-else
-            unelevated dense no-caps size="sm" color="primary" icon="login" :label="$t('entities.mask.putOn')"
+            unelevated dense no-caps no-wrap size="sm" color="primary" icon="login" :label="$t('entities.mask.putOn')"
             :loading="switching === o.mask.id"
             @click="wearMask(o.mask)"
           />

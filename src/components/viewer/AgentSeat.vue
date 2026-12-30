@@ -199,7 +199,7 @@ import { defineComponent, ref, computed, watch, onBeforeUnmount } from 'vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import { conversionService } from 'src/services/conversion.service'
 import { walletService } from 'src/services/wallet.service'
-import { t, errorText } from 'src/i18n'
+import { t, errorText, formatFixed } from 'src/i18n'
 import { fmtDog } from 'src/utils/dog'
 
 const MOVING = ['quoting', 'paid', 'running']
@@ -388,7 +388,7 @@ export default defineComponent({
       name: c.title,
       cost: step.predicted_gflop,
       basis: basisName(c.basis),
-      seconds: (step.wall_ms / 1000).toFixed(1),
+      seconds: formatFixed(step.wall_ms / 1000),
       attestation: step.attestation || t('viewer.agent.asserted')
     })
 

@@ -1960,7 +1960,8 @@ import TranslateLine from 'src/components/shared/TranslateLine.vue'
 import { translatedOf, showOriginal, translationsOff, translatableAddress } from 'src/composables/useTranslation'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 import ConversationPicker from 'src/components/chat/ConversationPicker.vue'
-import { t, has, kindWord, formatDate } from 'src/i18n'
+import { t, has, kindWord, formatDate, formatFixed, currentLocale } from 'src/i18n'
+import { SOURCE } from 'src/i18n/languages'
 // (`utils/labelRoots.js` — the root-MARK registry, the PATHCHAIN planet on
 // the rail's plates — was imported here 2026-08-10 → 2026-09-22 PM7 and
 // deleted with its one consumer: the plate's head states the tree's ORIGIN
@@ -2673,7 +2674,7 @@ export default defineComponent({
       if (!a) return null
       if (a.by === 'match') return t('posts.ask.lastMatched')
       const name = agentName(a.by)
-      return a.ms >= 0 ? t('posts.ask.lastIn', { name, seconds: (a.ms / 1000).toFixed(1) }) : t('posts.ask.last', { name })
+      return a.ms >= 0 ? t('posts.ask.lastIn', { name, seconds: formatFixed(a.ms / 1000) }) : t('posts.ask.last', { name })
     })
     const digestNames = ref(new Map()) // label id → name (lane chip text)
     const lensChatId = ref(null)
@@ -3621,7 +3622,10 @@ export default defineComponent({
     // inventing one would say less than its address does.
     const originName = (target) => {
       if (!target || target.kind !== 'posts') return ''
-      return target.title || `${kindWord('post')} #${target.id}`
+      if (target.title) return target.title
+      // The chip's type word says the kind already; a longer one than "post"
+      // would push the number out of the chip.
+      return currentLocale() === SOURCE ? `${kindWord('post')} #${target.id}` : `#${target.id}`
     }
 
     // And the MARK it wears: the card's own post glyph, so the clause and
@@ -6407,6 +6411,14 @@ export default defineComponent({
     max-width: 100%;
     :deep(.micro-chip__hash) { min-width: 0; }
   }
+}
+
+// Other languages have longer words for the kinds: a cut one says so.
+html:not([lang^='en']) .post-square__cap-chip :deep(.micro-chip__type) {
+  flex-shrink: 1;
+  min-width: 4ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .post-square__cap-sep {

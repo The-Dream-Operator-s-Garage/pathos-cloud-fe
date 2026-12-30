@@ -45,10 +45,10 @@ export default {
     missing: 'El archivo de este nodo no está en el disco ({address}).'
   },
   editor: {
-    live: 'En vivo',
+    live: 'Vivo',
     raw: 'Código',
     words: '{count} palabra | {count} palabras',
-    chars: '{count} carácter | {count} caracteres',
+    chars: '{count} car. | {count} car.',
     placeholder: 'Escribe en markdown…',
     bold: 'Negrita',
     italic: 'Cursiva',

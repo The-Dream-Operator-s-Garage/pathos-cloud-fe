@@ -9,7 +9,7 @@ export default {
     systemTip: 'Un’etichetta di sistema: il vocabolario della piattaforma',
     system: 'sistema',
     childOf: 'Figlia di',
-    depth: 'profondità {count}',
+    depth: 'livello {count}',
     root: 'radice'
   },
   field: {
@@ -36,7 +36,7 @@ export default {
     rootLabel: 'etichetta radice',
     by: 'di {name}',
     system: 'sistema',
-    depth: 'profondità {count}',
+    depth: 'livello {count}',
     root: 'radice'
   },
   maker: {

@@ -2,7 +2,7 @@ export default {
   untitled: '(senza titolo)',
   untitledBoard: '(dashboard senza titolo)',
   slots: '{count} campo | {count} campi',
-  depth: 'profondità {depth}',
+  depth: 'livello {depth}',
   by: 'di {name}',
   instanceOf: 'istanza di {name}',
   cuentista: {

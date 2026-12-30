@@ -47,6 +47,8 @@ export default {
   storage: {
     title: 'Storage',
     headDrive: 'drive · {mode}',
+    modes: { mirror: 'mirror', outsourced: 'outsourced' },
+    state: { revoked: 'revoked', unreachable: 'unreachable', checksum_mismatch: 'checksum_mismatch' },
     thisServer: 'this server',
     loading: 'Reading where your bytes live…',
     on: 'Stored on {place}',
@@ -95,7 +97,9 @@ export default {
     runningSince: 'A mirror pass has run since {when} — a first pass can take minutes',
     running: 'A mirror pass is running',
     ok: 'Synced to Google Drive — every segment matches',
+    // {state}: one of the words under `state`
     ended: 'The sync ended with {state}',
+    state: { revoked: 'revoked', unreachable: 'unreachable', checksum_mismatch: 'checksum mismatch' },
     accepted: 'Uploading to Google Drive — a first pass can take minutes; the bar in the well follows it',
     done: 'Synced: {uploaded} uploaded · {updated} updated · {unchanged} unchanged',
     doneFailed: 'Synced: {uploaded} uploaded · {updated} updated · {unchanged} unchanged · {failed} failed',

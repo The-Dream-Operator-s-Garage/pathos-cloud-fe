@@ -97,9 +97,9 @@ import { defineComponent, ref, computed } from 'vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import { packageService, packageErrorText } from 'src/services/package.service'
 import { navService } from 'src/services/nav.service'
-import { t, formatDate, formatNumber } from 'src/i18n'
+import { t, formatDate, formatNumber, sizeText } from 'src/i18n'
 
-const size = (bytes) => (bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB')
+const size = (bytes) => (bytes >= 1048576 ? sizeText(bytes / 1048576, 1, 'MB') : sizeText(Math.max(1, Math.round(bytes / 1024)), 0, 'KB'))
 const n = (v) => formatNumber(v)
 // What each identity in the bag is on this server, by the API's word for it.
 const ID_STANDING = { absent: 'trial.bag.identity.absent', mine: 'trial.bag.identity.mine', husk: 'trial.bag.identity.husk', already: 'trial.bag.identity.already' }

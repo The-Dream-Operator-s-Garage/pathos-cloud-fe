@@ -40,8 +40,8 @@
             >{{ s.summary.primary }}</router-link>
             <span v-else class="contract-share__name">{{ (s.summary && s.summary.primary) || shortHash(s.ref) }}</span>
             <q-icon v-if="s.public" name="public" size="12px" class="contract-share__globe" :title="$t('chat.contract.public')" />
-            <span v-if="s.first_shared && s.first_shared.at" class="contract-share__when" :title="s.first_shared.at.human">
-              {{ s.first_shared.at.human }}
+            <span v-if="s.first_shared && s.first_shared.at" class="contract-share__when" :title="momentText(s.first_shared.at.human)">
+              {{ momentText(s.first_shared.at.human) }}
             </span>
             <router-link
               v-if="s.access_path_id"
@@ -146,6 +146,7 @@ import { defineComponent, ref, watch, computed } from 'vue'
 import { chatService } from 'src/services/chat.service'
 import { kindFor, shortHash } from 'src/utils/kinds'
 import { formatDate, has, t } from 'src/i18n'
+import { momentText } from 'src/utils/time'
 
 export default defineComponent({
   name: 'ChatContractBand',
@@ -201,7 +202,7 @@ export default defineComponent({
 
     const seatTitle = (m) => {
       const bits = [t('chat.contract.seat', { status: seatWord(m.status) })]
-      if (m.joined?.human) bits.push(t('chat.contract.joined', { when: m.joined.human }))
+      if (m.joined?.human) bits.push(t('chat.contract.joined', { when: momentText(m.joined.human) }))
       if (m.online) bits.push(t('chat.connectedNow'))
       return bits.join(' · ')
     }
@@ -215,7 +216,7 @@ export default defineComponent({
         const granted = e.granted_by_username
           ? t('chat.contract.grantedBy', { name: e.granted_by_username })
           : t('chat.contract.granted')
-        const at = e.moment?.human ? ` · ${e.moment.human}` : ''
+        const at = e.moment?.human ? ` · ${momentText(e.moment.human)}` : ''
         return `${granted}${at}`
       }
       return s.public ? t('chat.contract.publicElement') : t('chat.contract.canRead')
@@ -233,6 +234,7 @@ export default defineComponent({
       seatTitle,
       seatWord,
       formatDate,
+      momentText,
       viewerTitle
     }
   }

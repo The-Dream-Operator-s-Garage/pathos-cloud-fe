@@ -1547,6 +1547,8 @@ export default defineComponent({
   // — `display: block !important` on the label span; tight words fit.)
   .method__plates { right: 5px; bottom: 5px; gap: 4px; }
   .method__submit { padding: 3px 5px; }
+  // The longer words of the other languages take the room of the marks.
+  html:not([lang^='en']) .method__plates .method__submit :deep(.q-icon) { display: none; }
   .note-box,
   .note-preview { padding-bottom: 32px; }
 }

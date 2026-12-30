@@ -135,7 +135,7 @@ export default {
   orgs: {
     title: 'Organizaciones',
     // to found (create) one
-    found: 'Fundar una organización',
+    found: 'Fundar organización',
     foundConfirm: 'Fundarla',
     foundFailed: 'no se pudo crear',
     new: 'nueva organización',

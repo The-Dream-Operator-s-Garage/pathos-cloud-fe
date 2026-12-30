@@ -54,7 +54,7 @@ export default {
     title: 'Étiquettes',
     search: 'Chercher une étiquette…',
     results: 'Résultats : cliquez pour creuser jusqu’à l’un d’eux',
-    system: 'Étiquettes système : creusez dans un carré pour découvrir sa descendance',
+    system: 'Étiquettes système : ouvrez un carré pour découvrir sa descendance',
     unread: 'Impossible de charger les étiquettes : {reason}',
     unknownError: 'erreur inconnue',
     empty: 'Aucune étiquette système. Lancez le script d’initialisation :'
@@ -91,7 +91,7 @@ export default {
   skeletons: {
     title: 'Squelettes',
     filter: 'Filtrer les squelettes…',
-    roots: 'Modèles et répertoires : creusez dans un carré pour découvrir ses instances',
+    roots: 'Modèles et répertoires : ouvrez un carré pour découvrir ses instances',
     empty: 'Aucun squelette. Lancez les scripts d’initialisation :'
   },
   // OrgDetailPage

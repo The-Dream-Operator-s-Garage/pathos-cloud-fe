@@ -271,7 +271,7 @@
           <div class="identity-dock__well-head nasalization">
             <q-icon :name="storage?.google?.linked ? 'cloud' : 'dns'" size="13px" />
             <span>{{ $t('identity.storage.title') }}</span>
-            <span v-if="storage" class="identity-dock__count mono" data-testid="identity-storage-backend">{{ storage.google?.linked ? $t('identity.storage.headDrive', { mode: storage.mode }) : $t('identity.storage.thisServer') }}</span>
+            <span v-if="storage" class="identity-dock__count mono" data-testid="identity-storage-backend">{{ storage.google?.linked ? $t('identity.storage.headDrive', { mode: modeWord }) : $t('identity.storage.thisServer') }}</span>
             <button type="button" class="identity-dock__refresh" :title="$t('common.action.refresh')" @click="identity.loadStorage(); identity.loadDelegations()">
               <q-icon name="refresh" size="12px" />
             </button>
@@ -285,7 +285,7 @@
                 <div class="identity-dock__storage-text">
                   <span class="identity-dock__storage-line" data-testid="identity-storage-line">
                     <template v-if="storage.google.linked">
-                      <i18n-t keypath="identity.storage.on" scope="global"><template #place><b>Google Drive</b></template></i18n-t> · {{ storage.mode }}<template v-if="storage.google.email"> · <span class="mono">{{ storage.google.email }}</span></template>
+                      <i18n-t keypath="identity.storage.on" scope="global"><template #place><b>Google Drive</b></template></i18n-t> · {{ modeWord }}<template v-if="storage.google.email"> · <span class="mono">{{ storage.google.email }}</span></template>
                     </template>
                     <template v-else>
                       <i18n-t keypath="identity.storage.on" scope="global"><template #place><b>{{ $t('identity.storage.thisServer') }}</b></template></i18n-t><template v-if="storage.packed"> · {{ $t('identity.storage.packed') }}</template>
@@ -296,7 +296,7 @@
                   </span>
                   <span v-else-if="storage.google.linked && storage.google.own" class="identity-dock__storage-meta mono">
                     <template v-if="syncing">{{ $t('identity.storage.uploading') }}<template v-if="sync.total != null"> · {{ $t('identity.storage.filesDone', { done: sync.done, total: sync.total }) }}</template></template>
-                    <template v-else>{{ storage.google.state === 'ok' ? $t('identity.storage.mirror') : storage.google.state }}<template v-if="storage.google.last_sync_at"> · {{ $t('identity.storage.synced', { when: ago(storage.google.last_sync_at) }) }}</template><template v-else> · {{ $t('identity.storage.notSynced') }}</template></template>
+                    <template v-else>{{ storage.google.state === 'ok' ? $t('identity.storage.mirror') : stateWord('identity.storage.state', storage.google.state) }}<template v-if="storage.google.last_sync_at"> · {{ $t('identity.storage.synced', { when: ago(storage.google.last_sync_at) }) }}</template><template v-else> · {{ $t('identity.storage.notSynced') }}</template></template>
                     <template v-if="storage.google.folder_url"> · <a :href="storage.google.folder_url" target="_blank" rel="noopener noreferrer" class="identity-dock__storage-folder" data-testid="identity-storage-folder" :title="$t('identity.storage.openTitle')"><q-icon :name="BRANDS.googleDrive" size="11px" />{{ $t('identity.storage.open') }}</a></template>
                   </span>
                 </div>
@@ -406,7 +406,7 @@
             <div class="identity-dock__deleg-who">
               <span class="identity-dock__deleg-name">{{ whoName(d.grantee) }}</span>
               <span class="identity-dock__deleg-meta mono">
-                {{ d.kinds || $t('identity.delegations.everything') }}<template v-if="d.moment?.human"> · {{ $t('identity.delegations.since', { when: d.moment.human }) }}</template>
+                {{ d.kinds || $t('identity.delegations.everything') }}<template v-if="d.moment?.human"> · {{ $t('identity.delegations.since', { when: momentText(d.moment.human) }) }}</template>
               </span>
             </div>
             <span
@@ -442,7 +442,7 @@
               <div class="identity-dock__deleg-who">
                 <span class="identity-dock__deleg-name">{{ whoName(d.grantor) }}</span>
                 <span class="identity-dock__deleg-meta mono">
-                  {{ d.kinds || $t('identity.delegations.everything') }}<template v-if="d.moment?.human"> · {{ $t('identity.delegations.since', { when: d.moment.human }) }}</template>
+                  {{ d.kinds || $t('identity.delegations.everything') }}<template v-if="d.moment?.human"> · {{ $t('identity.delegations.since', { when: momentText(d.moment.human) }) }}</template>
                 </span>
               </div>
               <button
@@ -698,7 +698,8 @@ import AuthForm from 'src/components/auth/AuthForm.vue'
 import AgentKeyWell from './AgentKeyWell.vue'
 import LanguageSwitch from 'src/components/identity/LanguageSwitch.vue'
 import { BRANDS } from 'src/utils/brandIcons'
-import { errorText, formatNumber, t } from 'src/i18n'
+import { errorText, formatNumber, has, t, sizeText } from 'src/i18n'
+import { momentText } from 'src/utils/time'
 
 export default defineComponent({
   name: 'IdentityDock',
@@ -755,6 +756,9 @@ export default defineComponent({
       if (s.total) return Math.min(100, Math.round((s.done / s.total) * 1000) / 10)
       return null
     })
+    // The server's word for a state or a mode; one it does not know is shown as sent.
+    const stateWord = (group, word) => (has(`${group}.${word}`) ? t(`${group}.${word}`) : String(word || '').replace(/_/g, ' '))
+    const modeWord = computed(() => stateWord('identity.storage.modes', storage.value?.mode))
     const syncText = computed(() => {
       const s = sync.value
       if (!s) return ''
@@ -774,7 +778,7 @@ export default defineComponent({
         if (before) {
           const st = storage.value?.google?.state
           if (st === 'ok') $q.notify({ type: 'positive', message: t('identity.sync.ok'), icon: 'cloud_done' })
-          else if (st) $q.notify({ type: 'negative', message: t('identity.sync.ended', { state: String(st).replace(/_/g, ' ') }) })
+          else if (st) $q.notify({ type: 'negative', message: t('identity.sync.ended', { state: stateWord('identity.sync.state', st) }) })
         }
       }
     }, { immediate: true })
@@ -782,10 +786,10 @@ export default defineComponent({
     const fmtInt = (n) => formatNumber(n)
     const fmtBytes = (n) => {
       const b = Number(n) || 0
-      if (b < 1024) return b + ' B'
-      if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB'
-      if (b < 1024 * 1024 * 1024) return (b / 1024 / 1024).toFixed(1) + ' MB'
-      return (b / 1024 / 1024 / 1024).toFixed(2) + ' GB'
+      if (b < 1024) return sizeText(b, 0, 'B')
+      if (b < 1024 * 1024) return sizeText(b / 1024, 1, 'KB')
+      if (b < 1024 * 1024 * 1024) return sizeText(b / 1024 / 1024, 1, 'MB')
+      return sizeText(b / 1024 / 1024 / 1024, 2, 'GB')
     }
     const ago = (iso) => {
       const ms = Date.now() - new Date(iso).getTime()
@@ -977,6 +981,9 @@ export default defineComponent({
     const openKeyHistory = (k) => { flyouts.spawnRef(k.skeleton.path || String(k.skeleton.id), { flyout: true }) }
 
     return {
+      momentText,
+      stateWord,
+      modeWord,
       identity,
       windows,
       switching,

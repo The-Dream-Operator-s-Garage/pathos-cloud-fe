@@ -35,7 +35,7 @@ export default {
     mailed: 'Enviado por correo',
     notMailed: 'No salió el correo: la publicación sí quedó hecha',
     filedCount: '{count} en esta sesión | {count} en esta sesión',
-    metaPublic: 'público · va por correo',
+    metaPublic: 'público · correo',
     metaPrivate: 'privado · va por correo',
     shotsFull: 'un reporte lleva {count} capturas como máximo',
     uploadFailed: 'No se pudo subir',

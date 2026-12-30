@@ -45,10 +45,10 @@ export default {
     missing: 'Il file dietro questo nodo manca su disco ({address}).'
   },
   editor: {
-    live: 'Dal vivo',
+    live: 'Live',
     raw: 'Sorgente',
     words: '{count} parola | {count} parole',
-    chars: '{count} carattere | {count} caratteri',
+    chars: '{count} car. | {count} car.',
     placeholder: 'Scrivi in markdown…',
     bold: 'Grassetto',
     italic: 'Corsivo',

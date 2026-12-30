@@ -1,5 +1,5 @@
 import { nodeService } from 'src/services/node.service'
-import { errorOf, t } from 'src/i18n'
+import { errorOf, t, sizeText } from 'src/i18n'
 
 // Shared by the capture window's camera and recorder faces (2026-10-11):
 // which container the browser can record, what extension the platform
@@ -76,10 +76,10 @@ export const fmtClock = (ms) => {
 }
 
 export const fmtBytes = (n) => {
-  if (!n) return '0 B'
+  if (!n) return sizeText(0, 0, 'B')
   const u = ['B', 'KB', 'MB', 'GB']
   const i = Math.min(Math.floor(Math.log(n) / Math.log(1024)), u.length - 1)
-  return `${(n / Math.pow(1024, i)).toFixed(i ? 1 : 0)} ${u[i]}`
+  return sizeText(n / Math.pow(1024, i), i ? 1 : 0, u[i])
 }
 
 export const stopStream = (stream) => {

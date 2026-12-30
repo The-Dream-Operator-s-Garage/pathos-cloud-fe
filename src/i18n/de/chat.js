@@ -58,7 +58,7 @@ export default {
     hintDeclined: 'Du hast diesen Chat abgelehnt',
     hintTheyDeclined: 'Die andere Seite hat diesen Chat abgelehnt',
     hintWaiting: 'Warten auf Zustimmung der anderen Seite…',
-    hint: 'Nachricht: [[pathos:kind/hash]]-Verweise erscheinen als Minis',
+    hint: 'Nachricht: [[pathos:kind/hash]] erscheint als Mini',
     seen: 'gesehen',
     seenBy: 'gesehen von {names}'
   },

@@ -18,7 +18,7 @@
     @click="open"
   >
     <TypingBlockMicro :block="block" :verify="false" :expand="false" />
-    <MicroChip v-if="started" kind="moments" dense :display="started" :full-address="$t('typing.block.started', { when: block.started_at })" :verify="false" :expand="false" />
+    <MicroChip v-if="started" kind="moments" dense :display="started" :full-address="$t('typing.block.started', { when: whenText(block.started_at) })" :verify="false" :expand="false" />
     <span v-if="block.late" class="typing-pill is-gap" :title="$t('typing.block.lateHint')">{{ $t('typing.block.late') }}</span>
   </button>
 </template>
@@ -28,7 +28,7 @@ import { defineComponent, computed } from 'vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import LockedChip from 'src/components/shared/LockedChip.vue'
 import TypingBlockMicro from 'src/components/typing/TypingBlockMicro.vue'
-import { isStub, isGone, stubAddress, blockSummary, fmtStamp } from 'src/utils/typingView'
+import { isStub, isGone, stubAddress, blockSummary, fmtStamp, whenText } from 'src/utils/typingView'
 import { openTypingBlock } from './typingStack'
 
 export default defineComponent({
@@ -46,7 +46,7 @@ export default defineComponent({
     const words = computed(() => blockSummary(props.block))
     const started = computed(() => fmtStamp(props.block.started_at))
     const open = () => { if (openTypingBlock(props.block.ref)) emit('opened') }
-    return { gone, locked, address, words, started, open }
+    return { gone, locked, whenText, address, words, started, open }
   }
 })
 </script>

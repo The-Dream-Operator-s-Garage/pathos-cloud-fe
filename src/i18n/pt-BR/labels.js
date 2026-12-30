@@ -9,7 +9,7 @@ export default {
     systemTip: 'Uma etiqueta do sistema — o vocabulário da própria plataforma',
     system: 'sistema',
     childOf: 'Filha de',
-    depth: 'profundidade {count}',
+    depth: 'nível {count}',
     root: 'raiz'
   },
   field: {
@@ -36,7 +36,7 @@ export default {
     rootLabel: 'etiqueta raiz',
     by: 'por {name}',
     system: 'sistema',
-    depth: 'profundidade {count}',
+    depth: 'nível {count}',
     root: 'raiz'
   },
   maker: {
@@ -136,7 +136,7 @@ export default {
   tree: {
     children: 'Filhas',
     noChildren: 'Sem filhas — etiqueta folha',
-    search: 'Buscar etiquetas — ou explorar as árvores',
+    search: 'Buscar etiquetas ou ver as árvores',
     noMatch: 'Nenhuma etiqueta corresponde.',
     system: 'sist.',
     yours: 'sua',

@@ -160,7 +160,8 @@ const open = async ({ width = 1440, height = 900, lang = '', motion = 'no-prefer
   await page.route(/\/api\/translations|\/api\/identity\/agent-key/, serve)
   // the boot check says whether this person can order: it decides the keys
   await page.route('**/api/identity/verify', async (r) => {
-    const real = await r.fetch()
+    // the API may have just closed the connection this one reuses
+    const real = await r.fetch({ maxRetries: 3 })
     return r.fulfill({ response: real, json: { ...(await real.json()), translate: S.offered !== false } })
   })
   await page.route('**/witness-blank', (r) => r.fulfill({ contentType: 'text/html', body: '<p>blank</p>' }))

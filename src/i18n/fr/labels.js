@@ -9,7 +9,7 @@ export default {
     systemTip: 'Une étiquette système : le vocabulaire de la plateforme',
     system: 'système',
     childOf: 'Enfant de',
-    depth: 'profondeur {count}',
+    depth: 'niveau {count}',
     root: 'racine'
   },
   field: {
@@ -36,7 +36,7 @@ export default {
     rootLabel: 'étiquette racine',
     by: 'par {name}',
     system: 'système',
-    depth: 'profondeur {count}',
+    depth: 'niveau {count}',
     root: 'racine'
   },
   maker: {
@@ -136,7 +136,7 @@ export default {
   tree: {
     children: 'Enfants',
     noChildren: 'Pas d’enfants : étiquette feuille',
-    search: 'Cherchez des étiquettes, ou parcourez les arbres',
+    search: 'Chercher, ou parcourir les arbres',
     noMatch: 'Aucune étiquette ne correspond.',
     system: 'sys',
     yours: 'à vous',

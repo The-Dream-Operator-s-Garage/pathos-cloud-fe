@@ -57,7 +57,7 @@
         kind="moments"
         dense
         :display="since"
-        :full-address="face === 'on' ? $t('typing.stack.onSince', { when: typing.since }) : $t('typing.stack.offSince', { when: typing.since })"
+        :full-address="face === 'on' ? $t('typing.stack.onSince', { when: whenText(typing.since) }) : $t('typing.stack.offSince', { when: whenText(typing.since) })"
         :verify="false"
         :expand="false"
       />
@@ -119,7 +119,7 @@ import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import TypingItemRow from './TypingItemRow.vue'
 import TypingDeviceReport from './TypingDeviceReport.vue'
 import TypingUnboundRow from './TypingUnboundRow.vue'
-import { fmtStamp } from 'src/utils/typingView'
+import { fmtStamp, whenText } from 'src/utils/typingView'
 import { t } from 'src/i18n'
 import { fetchItems, ITEMS_PAGE } from './typingStack'
 
@@ -271,6 +271,7 @@ export default defineComponent({
     const onOpened = () => { if (windows.isMobile) emit('close') }
 
     return {
+      whenText,
       typing,
       windows,
       rootEl,

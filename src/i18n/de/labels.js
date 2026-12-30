@@ -136,7 +136,7 @@ export default {
   tree: {
     children: 'Kinder',
     noChildren: 'Keine Kinder: ein Blatt-Label',
-    search: 'Labels suchen oder die Bäume durchsehen',
+    search: 'Labels suchen, Bäume durchsehen',
     noMatch: 'Kein passendes Label.',
     system: 'Sys',
     yours: 'deins',

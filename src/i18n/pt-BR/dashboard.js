@@ -2,7 +2,7 @@ export default {
   untitled: '(sem título)',
   untitledBoard: '(painel sem título)',
   slots: '{count} espaço | {count} espaços',
-  depth: 'profundidade {depth}',
+  depth: 'nível {depth}',
   by: 'por {name}',
   instanceOf: 'instância de {name}',
   cuentista: {

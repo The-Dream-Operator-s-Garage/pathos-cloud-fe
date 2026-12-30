@@ -48,7 +48,7 @@ export default {
     live: 'Visual',
     raw: 'Código',
     words: '{count} palavra | {count} palavras',
-    chars: '{count} caractere | {count} caracteres',
+    chars: '{count} car. | {count} car.',
     placeholder: 'Escreva em markdown…',
     bold: 'Negrito',
     italic: 'Itálico',

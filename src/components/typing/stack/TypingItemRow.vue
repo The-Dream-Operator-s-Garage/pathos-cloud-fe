@@ -40,7 +40,7 @@
         />
         <MicroChip v-if="kindLabel" kind="labels" dense :display="kindLabel" :verify="false" :expand="false" />
         <MicroChip kind="skeletons" icon="keyboard" dense :display="countWords" :verify="false" :expand="false" />
-        <MicroChip v-if="ago" kind="moments" dense :display="ago" :full-address="$t('typing.lastTyped', { when: item.last })" :verify="false" :expand="false" />
+        <MicroChip v-if="ago" kind="moments" dense :display="ago" :full-address="$t('typing.lastTyped', { when: whenText(item.last) })" :verify="false" :expand="false" />
         <span v-if="status" class="typing-pill" :class="'is-' + status.tone" :title="status.title">
           <q-icon :name="status.icon" size="10px" />{{ status.word }}
         </span>
@@ -73,7 +73,7 @@
             @click="openVersion(v)"
           >
             <MicroChip kind="nodes" :path="v.ref" collapsed :verify="false" :expand="false" />
-            <MicroChip v-if="v.created_at" kind="moments" dense :display="stamp(v.created_at)" :full-address="$t('typing.version.created', { when: v.created_at })" :verify="false" :expand="false" />
+            <MicroChip v-if="v.created_at" kind="moments" dense :display="stamp(v.created_at)" :full-address="$t('typing.version.created', { when: whenText(v.created_at) })" :verify="false" :expand="false" />
             <span v-if="statusOf(v)" class="typing-pill" :class="'is-' + statusOf(v).tone" :title="statusOf(v).title">
               <q-icon :name="statusOf(v).icon" size="10px" />{{ statusOf(v).word }}
             </span>
@@ -98,7 +98,7 @@ import MicroChip from 'src/components/shared/MicroChip.vue'
 import LockedChip from 'src/components/shared/LockedChip.vue'
 import TypingBlockRow from './TypingBlockRow.vue'
 import { timeAgo } from 'src/utils/time'
-import { statusMeta, fmtStamp } from 'src/utils/typingView'
+import { statusMeta, fmtStamp, whenText } from 'src/utils/typingView'
 import { t } from 'src/i18n'
 import { openTypingTrace, fetchSubPaths } from './typingStack'
 
@@ -157,7 +157,7 @@ export default defineComponent({
       if (openTypingTrace(sub.head || props.item.ref, { version: v.ref, label: props.item.title })) emit('opened')
     }
 
-    return { open, sub, hash, countWords, ago, kindLabel, status, statusOf, stamp, note, load, toggle, openItem, openVersion }
+    return { open, sub, whenText, hash, countWords, ago, kindLabel, status, statusOf, stamp, note, load, toggle, openItem, openVersion }
   }
 })
 </script>

@@ -7,9 +7,9 @@ export default {
   },
   // Where the link stands in its path.
   chain: {
-    head: 'inizio della catena',
+    head: 'inizio catena',
     here: 'questo link',
-    tail: 'fine della catena',
+    tail: 'fine catena',
     sole: 'unico link',
     middle: 'a metà catena',
     prev: 'prec.: {id}',

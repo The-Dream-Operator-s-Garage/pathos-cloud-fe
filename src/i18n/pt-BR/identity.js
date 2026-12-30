@@ -47,6 +47,8 @@ export default {
   storage: {
     title: 'Armazenamento',
     headDrive: 'drive · {mode}',
+    modes: { mirror: 'espelhada', outsourced: 'movida' },
+    state: { revoked: 'acesso revogado', unreachable: 'sem resposta', checksum_mismatch: 'somas de verificação diferentes' },
     thisServer: 'este servidor',
     loading: 'Lendo onde ficam os seus bytes…',
     on: 'Armazenado em {place}',
@@ -95,7 +97,9 @@ export default {
     runningSince: 'Um espelhamento está em andamento, iniciado {when} — o primeiro pode levar minutos',
     running: 'Um espelhamento está em andamento',
     ok: 'Sincronizado com o Google Drive — todos os segmentos conferem',
-    ended: 'A sincronização terminou com {state}',
+    // {state}: one of the words under `state`
+    ended: 'A sincronização terminou: {state}',
+    state: { revoked: 'acesso revogado', unreachable: 'sem resposta', checksum_mismatch: 'somas de verificação diferentes' },
     accepted: 'Enviando para o Google Drive — a primeira vez pode levar minutos; a barra acompanha',
     done: 'Sincronizado: {uploaded} enviados · {updated} atualizados · {unchanged} sem mudança',
     doneFailed: 'Sincronizado: {uploaded} enviados · {updated} atualizados · {unchanged} sem mudança · {failed} com falha',

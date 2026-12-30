@@ -27,7 +27,7 @@
         kind="moments"
         dense
         :display="created"
-        :full-address="$t('typing.version.created', { when: version.created_at })"
+        :full-address="$t('typing.version.created', { when: whenText(version.created_at) })"
         :expand="false"
         :verify="false"
       />
@@ -111,7 +111,7 @@ import LockedChip from 'src/components/shared/LockedChip.vue'
 import TypingBlockMini from './TypingBlockMini.vue'
 import TypingReplay from './TypingReplay.vue'
 import {
-  statusMeta, breakLine, fmtStamp, isStub, isGone, stubAddress, REPLAY_REASON
+  statusMeta, breakLine, fmtStamp, whenText, isStub, isGone, stubAddress, REPLAY_REASON
 } from 'src/utils/typingView'
 import { t } from 'src/i18n'
 
@@ -165,7 +165,7 @@ export default defineComponent({
       return holdsEvents ? (REPLAY_REASON[e.reason] || '') : ''
     })
 
-    return { created, status, blocks, unchanged, untraced, breakLines, noReplay }
+    return { created, status, whenText, blocks, unchanged, untraced, breakLines, noReplay }
   }
 })
 </script>

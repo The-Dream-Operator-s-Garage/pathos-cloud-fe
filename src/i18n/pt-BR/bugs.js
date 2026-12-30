@@ -35,7 +35,7 @@ export default {
     mailed: 'Enviado por e-mail',
     notMailed: 'E-mail não enviado — o post está registrado',
     filedCount: '{count} registrado nesta sessão | {count} registrados nesta sessão',
-    metaPublic: 'público · por e-mail',
+    metaPublic: 'público · e-mail',
     metaPrivate: 'privado · por e-mail',
     shotsFull: 'Um relato leva no máximo {count} capturas de tela',
     uploadFailed: 'O envio falhou',

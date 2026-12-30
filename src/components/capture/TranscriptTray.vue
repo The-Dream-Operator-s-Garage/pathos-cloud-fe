@@ -49,7 +49,7 @@
 import { defineComponent, computed } from 'vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import { useTranscriptsStore } from 'src/stores/transcripts'
-import { formatNumber, t } from 'src/i18n'
+import { formatFixed, formatNumber, t } from 'src/i18n'
 
 // The seat's reasons, as it sends them.
 const FAIL_KEYS = {
@@ -70,7 +70,7 @@ export default defineComponent({
     const store = useTranscriptsStore()
     const entries = computed(() => store.entriesFor(props.nodeIds))
     const gflop = (n) => (n == null ? '—' : `${formatNumber(Math.round(n))} GFLOP`)
-    const secs = (ms) => (ms == null ? '—' : `${(ms / 1000).toFixed(1)} s`)
+    const secs = (ms) => (ms == null ? '—' : `${formatFixed(ms / 1000)} s`)
     const costTitle = (o) => [
       t('capture.transcript.predicted', { cost: gflop(o.predicted_gflop) }),
       t('capture.transcript.measured', { wall: secs(o.wall_ms), cpu: secs(o.cpu_ms), memory: o.peak_mb ?? '—' }),

@@ -41,7 +41,7 @@ export default {
     joinedWhen: 'ingreso: {when}'
   },
   pioneerName: 'Entidad pionera',
-  pioneerMark: 'entidad pionera',
+  pioneerMark: 'pionera',
   anchors: {
     title: 'Anclas',
     mintedAt: 'creación',

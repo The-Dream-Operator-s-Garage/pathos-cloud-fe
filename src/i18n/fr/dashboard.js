@@ -1,8 +1,8 @@
 export default {
   untitled: '(sans titre)',
   untitledBoard: '(tableau sans titre)',
-  slots: '{count} emplacement | {count} emplacements',
-  depth: 'profondeur {depth}',
+  slots: '{count} case | {count} cases',
+  depth: 'niveau {depth}',
   by: 'par {name}',
   instanceOf: 'instance de {name}',
   cuentista: {
@@ -16,10 +16,10 @@ export default {
   },
   board: {
     nameTitle: 'Le nom du tableau, une donnée du squelette ; appuyez sur Entrée ou quittez le champ',
-    hint: 'divisez un emplacement · tirez la poignée d’un séparateur · déposez des éléments',
+    hint: 'divisez une case · tirez la poignée d’un séparateur · déposez des éléments',
     saveTemplate: 'Enregistrer comme modèle',
-    saveTemplateTitle: 'Enregistrer cette disposition comme modèle : un composant par emplacement, l’arbre avec des emplacements pour feuilles',
-    saveTemplateNote: 'Le nom du schéma : un composant par emplacement, avec cette disposition.',
+    saveTemplateTitle: 'Enregistrer cette disposition comme modèle : un composant par case, l’arbre avec des cases pour feuilles',
+    saveTemplateNote: 'Le nom du schéma : un composant par case, avec cette disposition.',
     unreadable: 'ce tableau n’est pas lisible ici',
     layoutFailed: 'la disposition n’a pas été enregistrée',
     renameFailed: 'le changement de nom a été refusé',
@@ -29,12 +29,12 @@ export default {
     kind: 'Un tableau de bord : un tableau d’éléments',
     depthTitle: 'nombre de niveaux de division',
     origin: 'Instance de',
-    arrange: 'Organiser ce tableau : diviser, redimensionner, remplir ses emplacements',
+    arrange: 'Organiser ce tableau : diviser, redimensionner, remplir ses cases',
     arrangeDone: 'Terminer'
   },
   composer: {
     name: 'nommer ce tableau (facultatif)',
-    templateTitle: 'Le modèle : DASHBOARD est un seul emplacement libre ; un modèle liste ses composants',
+    templateTitle: 'Le modèle : DASHBOARD est une seule case libre ; un modèle liste ses composants',
     components: '{count} composant | {count} composants',
     findKind: {
       entity: 'trouver une entité pour {slot}',
@@ -53,7 +53,7 @@ export default {
     firstSlot: 'LE PREMIER EMPLACEMENT',
     clear: 'vider',
     create: 'Créer le tableau',
-    needsFirst: 'un tableau a besoin d’un premier élément, dans l’emplacement racine ; divisez-le une fois créé',
+    needsFirst: 'un tableau a besoin d’un premier élément, dans la case racine ; divisez-le une fois créé',
     needsOne: 'remplissez au moins un composant du modèle, sur {count} | remplissez au moins un composant du modèle, sur {count}',
     failed: 'le tableau n’a pas été créé'
   },
@@ -79,16 +79,16 @@ export default {
     splitSide: 'Diviser côte à côte',
     splitStacked: 'Diviser en haut et en bas',
     openWindow: 'Ouvrir dans une fenêtre',
-    clear: 'Vider cet emplacement',
+    clear: 'Vider cette case',
     drop: 'ou déposez un élément ici',
     feeds: 'gestion des feeds d’essai',
-    feedsTitle: 'Placer la gestion des feeds d’essai dans cet emplacement',
+    feedsTitle: 'Placer la gestion des feeds d’essai dans cette case',
     review: 'examen du contenu fantôme',
-    reviewTitle: 'Placer l’examen du contenu créé par des fantômes dans cet emplacement (seule l’identité du Garage peut le lire)',
+    reviewTitle: 'Placer l’examen du contenu créé par des fantômes dans cette case (seule l’identité du Garage peut le lire)',
     emptyNamed: '{slot} : vide',
-    empty: 'emplacement vide',
-    template: 'emplacement de modèle {slot}',
-    templateTakes: 'emplacement de modèle {slot} : accepte des {kind}'
+    empty: 'case vide',
+    template: 'case de modèle {slot}',
+    templateTakes: 'case de modèle {slot} : accepte des {kind}'
   },
   split: {
     drag: 'Faites glisser pour redimensionner',

@@ -79,14 +79,14 @@
 <script>
 import { defineComponent, ref, computed } from 'vue'
 import { packageService, packageErrorText } from 'src/services/package.service'
-import { formatNumber, t } from 'src/i18n'
+import { formatNumber, t, sizeText } from 'src/i18n'
 
 const fmtInt = (v) => formatNumber(v)
 const fmtBytes = (b) => {
   const n = Number(b || 0)
-  if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB'
-  if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB'
-  return Math.max(1, Math.round(n / 1024)) + ' KB'
+  if (n >= 1073741824) return sizeText(n / 1073741824, 2, 'GB')
+  if (n >= 1048576) return sizeText(n / 1048576, 1, 'MB')
+  return sizeText(Math.max(1, Math.round(n / 1024)), 0, 'KB')
 }
 const counted = (key, n) => t(key, { count: fmtInt(n) }, Number(n) || 0)
 

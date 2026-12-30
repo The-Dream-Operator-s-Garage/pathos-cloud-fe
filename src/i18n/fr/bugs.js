@@ -35,7 +35,7 @@ export default {
     mailed: 'E-mail envoyé',
     notMailed: 'E-mail non envoyé : la publication est bien créée',
     filedCount: '{count} envoyé cette fois-ci | {count} envoyés cette fois-ci',
-    metaPublic: 'public · envoyé par e-mail',
+    metaPublic: 'public · e-mail',
     metaPrivate: 'privé · envoyé par e-mail',
     shotsFull: 'Un rapport contient au maximum {count} captures d’écran',
     uploadFailed: 'Échec de l’importation',

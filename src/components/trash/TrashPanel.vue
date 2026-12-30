@@ -123,7 +123,7 @@ import RefMicro from 'src/components/shared/RefMicro.vue'
 import { trashService } from 'src/services/trash.service'
 import { trashEpoch, forgetThrownItem } from 'src/composables/useTrash'
 import { timeAgo } from 'src/utils/time'
-import { t, errorText } from 'src/i18n'
+import { t, errorText, sizeText } from 'src/i18n'
 
 export default defineComponent({
   name: 'TrashPanel',
@@ -250,10 +250,10 @@ export default defineComponent({
       return parts.join(' · ') || t('trash.thrownByOwner')
     }
     const bytesText = (n) => {
-      if (n < 1024) return `${n} B`
-      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} kB`
-      if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`
-      return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`
+      if (n < 1024) return sizeText(n, 0, 'B')
+      if (n < 1024 * 1024) return sizeText(n / 1024, 1, 'kB')
+      if (n < 1024 * 1024 * 1024) return sizeText(n / 1024 / 1024, 1, 'MB')
+      return sizeText(n / 1024 / 1024 / 1024, 2, 'GB')
     }
 
     onMounted(() => load())

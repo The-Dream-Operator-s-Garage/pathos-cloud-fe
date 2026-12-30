@@ -47,13 +47,13 @@
 
 <script>
 import { defineComponent } from 'vue'
-import { t } from 'src/i18n'
+import { t, sizeText } from 'src/i18n'
 
 const FILE_GLYPH = [
   [/^image\//, 'image'], [/^video\//, 'movie'], [/^audio\//, 'music_note'], [/pdf$/, 'picture_as_pdf'], [/^text\//, 'description']
 ]
 
-const sizeOf = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`)
+const sizeOf = (n) => (n >= 1048576 ? sizeText(n / 1048576, 1, 'MB') : n >= 1024 ? sizeText(Math.round(n / 1024), 0, 'KB') : sizeText(n, 0, 'B'))
 
 export default defineComponent({
   name: 'LinkCatchList',

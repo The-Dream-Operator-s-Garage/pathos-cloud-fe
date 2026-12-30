@@ -35,7 +35,7 @@ export default {
     mailed: 'Email inviata',
     notMailed: 'Email non inviata: il post è registrato',
     filedCount: '{count} inviata in questa sessione | {count} inviate in questa sessione',
-    metaPublic: 'pubblico · per email',
+    metaPublic: 'pubblico · email',
     metaPrivate: 'privato · per email',
     shotsFull: 'Una segnalazione può contenere al massimo {count} screenshot',
     uploadFailed: 'Caricamento non riuscito',

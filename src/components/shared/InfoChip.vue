@@ -57,6 +57,7 @@ import { kindFor, prefixFor, hashOf, shortHash } from 'src/utils/kinds'
 import { refService } from 'src/services/ref.service'
 import RequestAccessPanel from './RequestAccessPanel.vue'
 import { t, kindWord } from 'src/i18n'
+import { momentText } from 'src/utils/time'
 
 export default defineComponent({
   name: 'InfoChip',
@@ -123,7 +124,7 @@ export default defineComponent({
       shortHash(props.hashStr || props.address, 10))
 
     const primaryLine = computed(() =>
-      props.label || props.primary || resolved.value?.primary ||
+      props.label || momentText(props.primary || resolved.value?.primary) ||
       (loading.value ? '…' : (fallbackHash.value || kindWord(meta.value.kind))))
 
     const secondaryLine = computed(() =>

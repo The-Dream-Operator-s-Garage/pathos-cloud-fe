@@ -63,7 +63,7 @@ import { copyToClipboard } from 'quasar'
 import api from 'src/services/api'
 import { isGhostSession } from 'src/utils/session'
 import { readableBlock, fmtOffset, showText, stepsMarkdown, actionWord } from 'src/utils/typingReadable'
-import { TYPING_TAGS, fmtDuration, fmtStamp } from 'src/utils/typingView'
+import { TYPING_TAGS, fmtDuration, fmtStamp, surfaceWord } from 'src/utils/typingView'
 
 const PAGE = 200
 
@@ -115,7 +115,10 @@ export default defineComponent({
     const metaLine = computed(() => {
       const b = block.value || {}
       const parts = []
-      if (b.surface) parts.push(String(b.surface).toLowerCase() + (b.field ? ` · ${b.field}` : ''))
+      if (b.surface) {
+        const word = surfaceWord(b.surface) // English shows the label's name, in small letters
+        parts.push((word === b.surface ? word.toLowerCase() : word) + (b.field ? ` · ${b.field}` : ''))
+      }
       if (started.value) parts.push(fmtStamp(started.value))
       if (b.duration_ms != null) parts.push(fmtDuration(b.duration_ms))
       return parts.join(' · ')

@@ -123,7 +123,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
   check(await line.innerText() === de.errors[40103], 'the refusal is German after the switch', await line.innerText())
   await page.waitForTimeout(400)
   const rules = await page.locator('.auth-half').nth(1).innerText()
-  check(rules.includes(de.form.required) && !rules.includes('Required'), 'the field rules are German after the switch', rules)
+  check(rules.includes((await area('de', 'common')).word.required) && !rules.includes('Required'), 'the field rules are German after the switch', rules)
   await page.context().close()
 }
 
@@ -183,8 +183,9 @@ if (process.env.PATHOS_TOKEN) {
 }
 
 // Not counted: part 3's own refusal, pictures of the local data that a plain
-// file server does not hold, and the development server's build notes.
-const loud = errors.filter((e) => !/status of 401/.test(e) && !/webpack-dev-server/.test(e) && !/status of 404.*\/(api|uploads)\//.test(e))
+// file server does not hold, the development server's build notes, and what an
+// embedded video player and the browser say about that player.
+const loud = errors.filter((e) => !/status of 401/.test(e) && !/webpack-dev-server/.test(e) && !/https:\/\/www\.youtube\.com\/embed\//.test(e) && !/Unrecognized feature: 'web-share'/.test(e) && !/status of 404.*\/(api|uploads)\//.test(e))
 check(!loud.length, 'the console is clean', [...new Set(loud)].slice(0, 6).join(' | '))
 await browser.close()
 console.log(failed ? `\n${failed} failed` : '\nall passed')

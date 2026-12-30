@@ -12,7 +12,7 @@
       <MarkdownBody class="msg-bubble__body" :text="body" ref-display="mini" />
       <div class="msg-bubble__meta">
         <slot name="meta" />
-        <span v-if="when" :title="when.time_utc || ''">{{ when.human || when.time_utc || '' }}</span>
+        <span v-if="when" :title="when.time_utc || ''">{{ momentText(when.human) || when.time_utc || '' }}</span>
       </div>
     </div>
   </div>
@@ -20,6 +20,7 @@
 
 <script>
 import { defineComponent } from 'vue'
+import { momentText } from 'src/utils/time'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 
 export default defineComponent({
@@ -31,7 +32,8 @@ export default defineComponent({
     mine: { type: Boolean, default: false },
     // { human, time_utc } from the feed item's moment.
     when: { type: Object, default: null }
-  }
+  },
+  setup () { return { momentText } }
 })
 </script>
 

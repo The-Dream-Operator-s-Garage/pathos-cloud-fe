@@ -50,7 +50,7 @@
 
 <script>
 import { defineComponent, computed } from 'vue'
-import { t } from 'src/i18n'
+import { formatFixed, t } from 'src/i18n'
 
 const WORD_KEYS = {
   ready: 'posts.agent.state.ready',
@@ -75,7 +75,7 @@ export default defineComponent({
     const toneOf = (a) => a.state === 'ready' ? 'ready' : a.state === 'offline' ? 'off' : 'bad'
     const stateOf = (a) => {
       const word = t(WORD_KEYS[a.state] || WORD_KEYS.offline)
-      return a.state === 'ready' && a.ms ? `${word} · ${t('posts.agent.lastAnswer', { seconds: (a.ms / 1000).toFixed(1) })}` : word
+      return a.state === 'ready' && a.ms ? `${word} · ${t('posts.agent.lastAnswer', { seconds: formatFixed(a.ms / 1000) })}` : word
     }
     const title = computed(() => t('posts.agent.title', { name: current.value.name, state: stateOf(current.value) }))
     return { current, toneOf, stateOf, title }

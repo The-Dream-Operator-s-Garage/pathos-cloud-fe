@@ -5,6 +5,8 @@ export default {
   lastTyped: 'dernière saisie : {when}',
   // {grant}: one of the words under `grant`
   publicGrant: 'public : {grant}',
+  // where it was typed, for {surface}; English shows the label's own name
+  surface: { NOTE: 'note', POST: 'publication', COMMENT: 'commentaire', CHAT: 'chat', FIELD: 'formulaire', SEARCH: 'recherche' },
   grant: {
     none: 'rien',
     verdict: 'verdict',

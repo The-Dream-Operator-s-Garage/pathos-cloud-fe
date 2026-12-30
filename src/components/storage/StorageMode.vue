@@ -83,7 +83,7 @@
 <script>
 import { defineComponent, computed, ref, watch, onBeforeUnmount } from 'vue'
 import { useIdentityStore } from 'src/stores/identity'
-import { errorText, formatNumber, t } from 'src/i18n'
+import { errorText, formatNumber, t, sizeText } from 'src/i18n'
 
 // Why a move is refused, by code → the key of the sentence.
 const WHY = {
@@ -157,9 +157,9 @@ export default defineComponent({
     const counted = (key, n) => t(key, { count: formatNumber(n) }, Number(n) || 0)
     const fmtBytes = (n) => {
       const v = Number(n) || 0
-      if (v < 1024) return `${v} B`
-      if (v < 1024 * 1024) return `${(v / 1024).toFixed(1)} KB`
-      return `${(v / (1024 * 1024)).toFixed(1)} MB`
+      if (v < 1024) return sizeText(v, 0, 'B')
+      if (v < 1024 * 1024) return sizeText(v / 1024, 1, 'KB')
+      return sizeText(v / (1024 * 1024), 1, 'MB')
     }
 
     const heldText = computed(() => {

@@ -47,9 +47,11 @@ export default {
   storage: {
     title: 'Speicher',
     headDrive: 'Drive · {mode}',
+    modes: { mirror: 'gespiegelt', outsourced: 'umgezogen' },
+    state: { revoked: 'Zugriff widerrufen', unreachable: 'nicht erreichbar', checksum_mismatch: 'Prüfsummen stimmen nicht überein' },
     thisServer: 'dieser Server',
     loading: 'Liest, wo deine Bytes liegen…',
-    on: 'Gespeichert auf {place}',
+    on: 'Speicherort: {place}',
     packed: 'gepackt',
     inherited: 'liegt dort, wo {who} speichert',
     inheritedLink: 'verknüpfe unten, um für diese Identität zu wählen',
@@ -95,7 +97,9 @@ export default {
     runningSince: 'Ein Spiegel-Durchgang läuft (Beginn: {when}); der erste kann Minuten dauern',
     running: 'Ein Spiegel-Durchgang läuft',
     ok: 'Mit Google Drive synchronisiert: Alle Segmente stimmen überein',
-    ended: 'Der Abgleich endete mit {state}',
+    // {state}: one of the words under `state`
+    ended: 'Der Abgleich ist beendet: {state}',
+    state: { revoked: 'Zugriff widerrufen', unreachable: 'nicht erreichbar', checksum_mismatch: 'Prüfsummen stimmen nicht überein' },
     accepted: 'Lädt zu Google Drive hoch: Der erste Durchgang kann Minuten dauern; der Balken im Feld zeigt ihn',
     done: 'Synchronisiert: {uploaded} hochgeladen · {updated} aktualisiert · {unchanged} unverändert',
     doneFailed: 'Synchronisiert: {uploaded} hochgeladen · {updated} aktualisiert · {unchanged} unverändert · {failed} fehlgeschlagen',

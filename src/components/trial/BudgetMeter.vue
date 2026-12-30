@@ -48,10 +48,10 @@
 <script>
 import { defineComponent, ref, computed, onMounted } from 'vue'
 import { trialService } from 'src/services/trial.service'
-import { t } from 'src/i18n'
+import { t, sizeText } from 'src/i18n'
 import { fmtDog } from 'src/utils/dog'
 
-const mb = (b) => (b / 1048576 >= 10 ? Math.round(b / 1048576) : (b / 1048576).toFixed(1)) + ' MB'
+const mb = (b) => sizeText(b / 1048576, b / 1048576 >= 10 ? 0 : 1, 'MB')
 // The counters a guest spends, in the order the plan states them. `records`
 // is the chain's own ceiling: said plainly, it is "room".
 const NAMES = {

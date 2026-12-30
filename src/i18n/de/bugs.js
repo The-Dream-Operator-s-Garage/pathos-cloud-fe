@@ -35,7 +35,7 @@ export default {
     mailed: 'Per Mail verschickt',
     notMailed: 'Keine Mail verschickt, der Beitrag ist aber angelegt',
     filedCount: '{count} in dieser Sitzung gemeldet | {count} in dieser Sitzung gemeldet',
-    metaPublic: 'öffentlich · per Mail',
+    metaPublic: 'öffentlich · Mail',
     metaPrivate: 'privat · per Mail',
     shotsFull: 'Mehr als {count} Screenshots passen nicht in eine Meldung',
     uploadFailed: 'Upload fehlgeschlagen',

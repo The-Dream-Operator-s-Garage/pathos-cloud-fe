@@ -38,6 +38,8 @@ export default {
     failed: 'failed',
     required: 'Required'
   },
+  // sizes, after a number
+  unit: { B: 'B', kB: 'kB', KB: 'KB', MB: 'MB', GB: 'GB' },
   count: {
     more: '{count} more',
     plusMore: '+{count} more | +{count} more',

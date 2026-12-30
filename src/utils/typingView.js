@@ -3,7 +3,8 @@
 // Shapes are docs/concepts/typing.md § 8.5 (GET /api/refs/typing) and § 4.
 
 import { date } from 'quasar'
-import { t } from 'src/i18n'
+import { currentLocale, formatDate, formatFixed, has, t } from 'src/i18n'
+import { SOURCE } from 'src/i18n/languages'
 
 // § 4.3. `tone` picks the colour, `word` is what the surface says.
 export const TYPING_STATUS = {
@@ -111,11 +112,14 @@ export const REPLAY_REASON = {
   no_blocks: ''
 }
 
+// The name of a typing surface (NOTE, POST…) inside a sentence.
+export const surfaceWord = (surface) => (has(`typing.surface.${surface}`) ? t(`typing.surface.${surface}`) : String(surface || ''))
+
 // 590 → 0.6s · 6190 → 6.2s · 125000 → 2m 05s · 3780000 → 1h 03m
 export function fmtDuration (ms) {
   const n = Number(ms)
   if (!Number.isFinite(n) || n < 0) return ''
-  if (n < 60000) return `${(n / 1000).toFixed(1)}s`
+  if (n < 60000) return `${formatFixed(n / 1000)}s`
   const s = Math.round(n / 1000)
   const two = (v) => String(v).padStart(2, '0')
   if (s < 3600) return `${Math.floor(s / 60)}m ${two(s % 60)}s`
@@ -125,14 +129,20 @@ export function fmtDuration (ms) {
 // The month's short name in the chosen language (Quasar's language pack).
 const monthName = (month) => date.formatDate(new Date(2000, month, 1), 'MMM')
 
-// An ISO instant in UTC, the chips' rule: `25 Dec 2026 · 18:03:11`.
+// An ISO instant in UTC, the chips' rule: `25 Dec 2026 · 18:03:11`; another
+// language writes the same instant in its own form.
+const STAMP = { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'UTC' }
 export function fmtStamp (iso) {
   if (!iso) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
+  if (currentLocale() !== SOURCE) return formatDate(d, STAMP)
   const two = (v) => String(v).padStart(2, '0')
   return `${d.getUTCDate()} ${monthName(d.getUTCMonth())} ${d.getUTCFullYear()} · ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())}`
 }
+
+// The same instant for a tooltip: English keeps the chain's own ISO form.
+export const whenText = (iso) => (currentLocale() === SOURCE ? iso : fmtStamp(iso) || iso)
 
 // ── the shapes ──────────────────────────────────────────────────────────
 // A block entry is a card, the house locked stub, or the § 4.6 stub of a

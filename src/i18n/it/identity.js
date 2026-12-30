@@ -47,6 +47,8 @@ export default {
   storage: {
     title: 'Archiviazione',
     headDrive: 'drive · {mode}',
+    modes: { mirror: 'copiato', outsourced: 'spostato' },
+    state: { revoked: 'accesso revocato', unreachable: 'non raggiungibile', checksum_mismatch: 'checksum diversi' },
     thisServer: 'questo server',
     loading: 'Lettura di dove stanno i tuoi byte…',
     on: 'Salvato su {place}',
@@ -95,7 +97,9 @@ export default {
     runningSince: 'Una passata di copia è in corso, avviata {when}: la prima può richiedere alcuni minuti',
     running: 'Una passata di copia è in corso',
     ok: 'Sincronizzato con Google Drive: ogni segmento corrisponde',
-    ended: 'La sincronizzazione è finita con {state}',
+    // {state}: one of the words under `state`
+    ended: 'La sincronizzazione è finita: {state}',
+    state: { revoked: 'accesso revocato', unreachable: 'non raggiungibile', checksum_mismatch: 'checksum diversi' },
     accepted: 'Caricamento su Google Drive: la prima passata può richiedere alcuni minuti; la barra nel riquadro la segue',
     done: 'Sincronizzato: {uploaded} caricati · {updated} aggiornati · {unchanged} invariati',
     doneFailed: 'Sincronizzato: {uploaded} caricati · {updated} aggiornati · {unchanged} invariati · {failed} non riusciti',

@@ -175,7 +175,7 @@ export default {
     content: 'Inhalt öffnen (Beitragsansicht)'
   },
   toggle: {
-    manual: 'von Hand',
+    manual: 'manuell',
     on: '{name}: an',
     off: '{name}: aus'
   },

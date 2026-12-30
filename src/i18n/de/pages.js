@@ -54,7 +54,7 @@ export default {
     title: 'Labels',
     search: 'Labels suchen...',
     results: 'Suchergebnisse: klicken, um dorthin zu graben',
-    system: 'System-Labels: Grab dich in ein Quadrat, um seine Nachkommen freizulegen',
+    system: 'System-Labels: Klapp ein Quadrat auf, um seine Nachkommen zu sehen',
     unread: 'Die Labels konnten nicht geladen werden: {reason}',
     unknownError: 'unbekannter Fehler',
     empty: 'Noch keine System-Labels. Führe den Seeder aus:'
@@ -91,7 +91,7 @@ export default {
   skeletons: {
     title: 'Skelette',
     filter: 'Skelette filtern...',
-    roots: 'Vorlagen & Verzeichnisse: Grab dich in ein Quadrat, um seine Instanzen freizulegen',
+    roots: 'Vorlagen & Verzeichnisse: Klapp ein Quadrat auf, um seine Instanzen zu sehen',
     empty: 'Noch keine Skelette. Führe die Seeder aus:'
   },
   // OrgDetailPage

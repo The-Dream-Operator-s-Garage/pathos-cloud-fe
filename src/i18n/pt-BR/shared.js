@@ -5,7 +5,7 @@ export default {
   },
   // The words before the thing an element came out of: "Comment on <chip>".
   origin: {
-    commentOn: 'Comentário em',
+    commentOn: 'Comenta',
     forkOf: 'Fork de'
   },
   // Who can read an element.

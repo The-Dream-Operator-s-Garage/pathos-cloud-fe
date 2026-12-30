@@ -17,10 +17,10 @@
         <q-icon :name="open ? 'expand_more' : 'chevron_right'" size="14px" />
       </button>
       <button type="button" class="typing-row__body" :title="open ? $t('typing.unbound.hide') : $t('typing.unbound.show')" @click="toggle">
-        <MicroChip kind="labels" dense :display="group.surface" :full-address="$t('typing.unbound.surface', { surface: group.surface })" :verify="false" :expand="false" />
+        <MicroChip kind="labels" dense :display="group.surface" :full-address="$t('typing.unbound.surface', { surface: surfaceWord(group.surface) })" :verify="false" :expand="false" />
         <span v-if="group.field" class="typing-pill is-ord mono" :title="$t('typing.unbound.field', { field: group.field })">{{ group.field }}</span>
         <MicroChip kind="skeletons" icon="keyboard" dense :display="countWords" :verify="false" :expand="false" />
-        <MicroChip v-if="ago" kind="moments" dense :display="ago" :full-address="$t('typing.lastTyped', { when: group.last })" :verify="false" :expand="false" />
+        <MicroChip v-if="ago" kind="moments" dense :display="ago" :full-address="$t('typing.lastTyped', { when: whenText(group.last) })" :verify="false" :expand="false" />
       </button>
     </div>
 
@@ -44,6 +44,7 @@ import { defineComponent, ref, computed } from 'vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import TypingBlockRow from './TypingBlockRow.vue'
 import { timeAgo } from 'src/utils/time'
+import { surfaceWord, whenText } from 'src/utils/typingView'
 import { t } from 'src/i18n'
 import { fetchBlocks } from './typingStack'
 
@@ -88,7 +89,7 @@ export default defineComponent({
     }
     const more = computed(() => (state.value === 'ok' && total.value > seen.value ? total.value - seen.value : 0))
 
-    return { open, state, blocks, seen, more, countWords, ago, load, toggle }
+    return { open, state, whenText, blocks, seen, more, countWords, ago, load, toggle, surfaceWord }
   }
 })
 </script>

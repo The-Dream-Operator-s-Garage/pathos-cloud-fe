@@ -161,7 +161,7 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 
 **`dog.js`.** `fmtDog(x)` writes a DOG amount grouped, with at most four decimals (`DOG_DECIMALS`) and no trailing zeros: `99.9`, `1,234.5`. Every DOG amount on screen goes through it, because a subtraction in the browser can answer `0.09999999999999964`.
 
-**`time.js`.** `timeAgo(createdAt, moment)` returns `just now`, seconds, minutes, hours or days ago, and a short absolute date after 30 days; an empty string for no input. `absoluteTime(createdAt, moment)` is the full form for tooltips. A moment object is preferred over the timestamp when given. `momentText(datetime)` draws the API's moment text: unchanged in English, the same hour in another language's form otherwise. All speak the chosen language (`relativeTime` and `formatDate` in `dashboard/src/i18n/index.js`).
+**`time.js`.** `timeAgo(createdAt, moment)` returns `just now`, seconds, minutes, hours or days ago, and a short absolute date after 30 days; an empty string for no input. `absoluteTime(createdAt, moment)` is the full form for tooltips. A moment object is preferred over the timestamp when given. `momentText(datetime)` draws the API's moment text: unchanged in English, the same hour in another language's form otherwise; a bare ISO instant is treated the same way, in UTC. All speak the chosen language (`relativeTime` and `formatDate` in `dashboard/src/i18n/index.js`).
 
 ## Session and the free trial
 

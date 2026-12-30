@@ -92,16 +92,16 @@
 import { defineComponent, ref, computed, onMounted, watch } from 'vue'
 import { storageService } from 'src/services/storage.service'
 import { storageWall } from 'src/utils/storageWall'
-import { errorText, formatNumber, t } from 'src/i18n'
+import { errorText, formatNumber, t, sizeText } from 'src/i18n'
 import { fmtDog } from 'src/utils/dog'
 
 const fmtInt = (n) => formatNumber(n)
 const fmtBytes = (n) => {
   const b = Number(n) || 0
-  if (b < 1024) return b + ' B'
-  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB'
-  if (b < 1024 * 1024 * 1024) return (b / 1024 / 1024).toFixed(1) + ' MB'
-  return (b / 1024 / 1024 / 1024).toFixed(2) + ' GB'
+  if (b < 1024) return sizeText(b, 0, 'B')
+  if (b < 1024 * 1024) return sizeText(b / 1024, 1, 'KB')
+  if (b < 1024 * 1024 * 1024) return sizeText(b / 1024 / 1024, 1, 'MB')
+  return sizeText(b / 1024 / 1024 / 1024, 2, 'GB')
 }
 const day = (iso) => { try { return new Date(iso).toISOString().slice(0, 10) } catch (_) { return '' } }
 const WEEK = 7 * 24 * 3600 * 1000

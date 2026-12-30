@@ -49,11 +49,12 @@ export const absoluteTime = (createdAt, moment = null) => {
 // text; another language writes the same hour its own way.
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const MOMENT = /^\w{3}, (\d{1,2}) (\w{3}) (\d{4}) · (\d{1,2}):(\d{2}) ([AP])M$/
+// some answers carry the bare instant instead, its UTC hour the place's own
+const ISO = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/
+const HOW = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }
 export const momentText = (datetime) => {
   const m = currentLocale() === SOURCE ? null : MOMENT.exec(datetime || '')
-  if (!m) return datetime || ''
+  if (!m) return currentLocale() !== SOURCE && ISO.test(datetime || '') ? formatDate(datetime, HOW) : datetime || ''
   const hour = (Number(m[4]) % 12) + (m[6] === 'P' ? 12 : 0)
-  return formatDate(Date.UTC(Number(m[3]), MONTHS.indexOf(m[2]), Number(m[1]), hour, Number(m[5])), {
-    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC'
-  })
+  return formatDate(Date.UTC(Number(m[3]), MONTHS.indexOf(m[2]), Number(m[1]), hour, Number(m[5])), HOW)
 }

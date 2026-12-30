@@ -2,7 +2,7 @@ export default {
   untitled: '(sin título)',
   untitledBoard: '(panel sin título)',
   slots: '{count} casilla | {count} casillas',
-  depth: 'profundidad {depth}',
+  depth: 'nivel {depth}',
   by: 'de {name}',
   instanceOf: 'instancia de {name}',
   cuentista: {

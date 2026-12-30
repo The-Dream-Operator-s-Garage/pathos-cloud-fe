@@ -234,7 +234,7 @@ export default {
       links: 'Links'
     },
     ask: {
-      all: 'Peça a {name} para achar qualquer coisa…',
+      all: 'Peça a {name} para achar algo…',
       posts: 'Peça a {name} para achar um post…',
       entities: 'Peça a {name} para achar alguém…',
       labels: 'Peça a {name} para achar uma etiqueta…',

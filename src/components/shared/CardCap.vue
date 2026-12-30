@@ -237,6 +237,13 @@ export default defineComponent({
     :deep(.micro-chip__hash) { min-width: 0; }
   }
 }
+// Other languages have longer words for the kinds: a cut one says so.
+html:not([lang^='en']) .element-card__cap-chip :deep(.micro-chip__type) {
+  flex-shrink: 1;
+  min-width: 4ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .element-card__cap-sep {
   flex: 0 0 auto;
   opacity: 0.45;

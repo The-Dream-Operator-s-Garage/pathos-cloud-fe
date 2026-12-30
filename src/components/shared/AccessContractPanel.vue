@@ -32,9 +32,9 @@
       >
         <q-icon :name="e.public ? 'public' : 'person'" size="12px" />
         <span class="access-contract__who">{{ e.public ? $t('shared.access.world') : (e.username || `#${e.entity_id}`) }}</span>
-        <span class="access-contract__when" :title="e.moment ? e.moment.human : ''">
+        <span class="access-contract__when" :title="e.moment ? momentText(e.moment.human) : ''">
           <template v-if="e.granted_by_username">{{ $t('shared.fact.by', { name: e.granted_by_username }) }}</template>
-          <template v-if="e.moment"> · {{ e.moment.human }}</template>
+          <template v-if="e.moment"> · {{ momentText(e.moment.human) }}</template>
         </span>
         <q-btn
           flat dense size="xs" icon="close" no-caps
@@ -54,6 +54,7 @@
 <script>
 import { defineComponent, ref, computed, watch } from 'vue'
 import { accessService } from 'src/services/access.service'
+import { momentText } from 'src/utils/time'
 
 export default defineComponent({
   name: 'AccessContractPanel',
@@ -94,7 +95,7 @@ export default defineComponent({
       revoking.value = null
     }
 
-    return { data, visible, revoking, revoke }
+    return { data, visible, revoking, revoke, momentText }
   }
 })
 </script>
