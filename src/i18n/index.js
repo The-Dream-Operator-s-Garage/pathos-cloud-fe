@@ -178,3 +178,9 @@ export function slotWord (name) {
 
 // An element kind's word: kindWord('post') "post", kindWord('post', 2) "posts".
 export const kindWord = (kind, count = 1) => (has(`vocab.kind.${kind}`) ? t(`vocab.kind.${kind}`, count) : kind)
+
+// A sentence about one kind of element: kindText('common.usePin.pin', 'post')
+// is "Pin this post". The catalog holds the whole sentence once per kind,
+// because "this", "a" and "no" follow the noun's gender in most languages.
+// A kind without a sentence of its own takes the one for `element`.
+export const kindText = (key, kind, named = {}) => t(has(`${key}.${kind}`) ? `${key}.${kind}` : `${key}.element`, named)

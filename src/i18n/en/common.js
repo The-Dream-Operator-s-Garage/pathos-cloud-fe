@@ -53,7 +53,13 @@ export default {
   },
   madeBy: {
     all: 'all',
-    without: 'no {kind}',
+    without: {
+      original: 'no original',
+      alterEgo: 'no alter ego',
+      agent: 'no agent',
+      ghost: 'no ghost',
+      other: 'no other'
+    },
     original: { word: 'original', title: 'Made by an invited person, as themselves' },
     alterEgo: { word: 'alter ego', title: 'Made by an alter ego or an organization mask' },
     agent: { word: 'agent', title: 'Made by an agent' },
@@ -282,12 +288,72 @@ export default {
     notWritten: 'typing state not written'
   },
   useElementCard: {
-    showElement: 'Show the {kind}',
-    showSkeleton: 'Show this {kind}\'s skeleton',
+    showElement: {
+      entity: 'Show the entity',
+      node: 'Show the node',
+      post: 'Show the post',
+      path: 'Show the path',
+      label: 'Show the label',
+      skeleton: 'Show the skeleton',
+      dashboard: 'Show the dashboard',
+      moment: 'Show the moment',
+      secret: 'Show the secret',
+      link: 'Show the link',
+      element: 'Show the element'
+    },
+    showSkeleton: {
+      entity: "Show this entity's skeleton",
+      node: "Show this node's skeleton",
+      post: "Show this post's skeleton",
+      path: "Show this path's skeleton",
+      label: "Show this label's skeleton",
+      skeleton: "Show this skeleton's skeleton",
+      dashboard: "Show this dashboard's skeleton",
+      moment: "Show this moment's skeleton",
+      secret: "Show this secret's skeleton",
+      link: "Show this link's skeleton",
+      element: "Show this element's skeleton"
+    },
     openGrid: 'Open this skeleton\'s grid in the flyout viewer',
-    openSkeleton: 'Show this {kind}\'s skeleton in the flyout viewer',
-    share: 'Share this {kind} to a conversation',
-    open: 'Open this {kind} in the flyout viewer',
+    openSkeleton: {
+      entity: "Show this entity's skeleton in the flyout viewer",
+      node: "Show this node's skeleton in the flyout viewer",
+      post: "Show this post's skeleton in the flyout viewer",
+      path: "Show this path's skeleton in the flyout viewer",
+      label: "Show this label's skeleton in the flyout viewer",
+      skeleton: "Show this skeleton's skeleton in the flyout viewer",
+      dashboard: "Show this dashboard's skeleton in the flyout viewer",
+      moment: "Show this moment's skeleton in the flyout viewer",
+      secret: "Show this secret's skeleton in the flyout viewer",
+      link: "Show this link's skeleton in the flyout viewer",
+      element: "Show this element's skeleton in the flyout viewer"
+    },
+    share: {
+      entity: 'Share this entity to a conversation',
+      node: 'Share this node to a conversation',
+      post: 'Share this post to a conversation',
+      path: 'Share this path to a conversation',
+      label: 'Share this label to a conversation',
+      skeleton: 'Share this skeleton to a conversation',
+      dashboard: 'Share this dashboard to a conversation',
+      moment: 'Share this moment to a conversation',
+      secret: 'Share this secret to a conversation',
+      link: 'Share this link to a conversation',
+      element: 'Share this element to a conversation'
+    },
+    open: {
+      entity: 'Open this entity in the flyout viewer',
+      node: 'Open this node in the flyout viewer',
+      post: 'Open this post in the flyout viewer',
+      path: 'Open this path in the flyout viewer',
+      label: 'Open this label in the flyout viewer',
+      skeleton: 'Open this skeleton in the flyout viewer',
+      dashboard: 'Open this dashboard in the flyout viewer',
+      moment: 'Open this moment in the flyout viewer',
+      secret: 'Open this secret in the flyout viewer',
+      link: 'Open this link in the flyout viewer',
+      element: 'Open this element in the flyout viewer'
+    },
     comments: '{count} comments — show / write | {count} comments — show / write',
     forks: '{count} forks — show | {count} forks — show'
   },
@@ -302,16 +368,54 @@ export default {
     open: 'Author lens: keep or drop content by who made it (originals, alter egos, agents, trial ghosts)'
   },
   usePin: {
-    pin: 'Pin this {kind}',
-    unpin: 'Unpin this {kind}'
+    pin: {
+      node: 'Pin this node',
+      post: 'Pin this post',
+      label: 'Pin this label',
+      skeleton: 'Pin this skeleton',
+      dashboard: 'Pin this dashboard',
+      element: 'Pin this element'
+    },
+    unpin: {
+      node: 'Unpin this node',
+      post: 'Unpin this post',
+      label: 'Unpin this label',
+      skeleton: 'Unpin this skeleton',
+      dashboard: 'Unpin this dashboard',
+      element: 'Unpin this element'
+    }
   },
   useTrash: {
     noAnswer: 'the trash did not answer',
-    restored: 'Restored: the {kind} is back where it stood',
+    restored: {
+      node: 'Restored: the node is back where it stood',
+      post: 'Restored: the post is back where it stood',
+      path: 'Restored: the path is back where it stood',
+      skeleton: 'Restored: the skeleton is back where it stood',
+      dashboard: 'Restored: the dashboard is back where it stood',
+      link: 'Restored: the link is back where it stood',
+      element: 'Restored: the element is back where it stood'
+    },
     thrown: 'Thrown into the bin. Nothing is erased.',
     thrownWith: 'Thrown into the bin (with {count} part it alone held). Nothing is erased. | Thrown into the bin (with {count} parts it alone held). Nothing is erased.',
-    restore: 'Restore this {kind} from the bin',
-    throw: 'Throw this {kind} into the bin (it can be restored)'
+    restore: {
+      node: 'Restore this node from the bin',
+      post: 'Restore this post from the bin',
+      path: 'Restore this path from the bin',
+      skeleton: 'Restore this skeleton from the bin',
+      dashboard: 'Restore this dashboard from the bin',
+      link: 'Restore this link from the bin',
+      element: 'Restore this element from the bin'
+    },
+    throw: {
+      node: 'Throw this node into the bin (it can be restored)',
+      post: 'Throw this post into the bin (it can be restored)',
+      path: 'Throw this path into the bin (it can be restored)',
+      skeleton: 'Throw this skeleton into the bin (it can be restored)',
+      dashboard: 'Throw this dashboard into the bin (it can be restored)',
+      link: 'Throw this link into the bin (it can be restored)',
+      element: 'Throw this element into the bin (it can be restored)'
+    }
   },
   authService: {
     visitLost: 'Your visit could not be brought along.'

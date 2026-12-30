@@ -1,8 +1,20 @@
 export default {
   // Asking before a fork. {copy} is drawn in bold: ownedPath or ownedCopy.
   fork: {
-    title: 'Fork this {kind}',
-    fork: 'fork',
+    title: {
+      node: 'Fork this node',
+      post: 'Fork this post',
+      comment: 'Fork this comment',
+      fork: 'Fork this fork',
+      path: 'Fork this path',
+      label: 'Fork this label',
+      skeleton: 'Fork this skeleton',
+      link: 'Fork this link',
+      moment: 'Fork this moment',
+      secret: 'Fork this secret',
+      entity: 'Fork this entity',
+      element: 'Fork this element'
+    },
     ownedPath: 'owned path',
     ownedCopy: 'owned copy',
     pathText: "A new {copy} will be created for you — the title is copied as your starting point and the underlying link chain is shared so you see the same steps. Your fork's comments, votes, and attachments are independent from the original.",

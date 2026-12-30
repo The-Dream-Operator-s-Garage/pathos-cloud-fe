@@ -330,7 +330,7 @@
         <button data-obs="window.page"
           v-if="pageRoute"
           type="button" class="dock-bar__action element-flyout__act"
-          :title="$t('shared.window.openSide', { kind: wordOf(kindWord) })" @click.stop="goToPage"
+          :title="kindText('shared.window.openSide', kindWord)" @click.stop="goToPage"
         >
           <q-icon :name="pageGlyph" size="13px" />
         </button>
@@ -355,7 +355,7 @@
           v-if="pinTarget"
           type="button" class="dock-bar__action element-flyout__act"
           :class="{ 'is-on': pinned }"
-          :title="pinned ? $t('shared.window.unpin') : $t('shared.window.pin', { kind: wordOf(kindWord) })" @click.stop="togglePin"
+          :title="pinned ? $t('shared.window.unpin') : kindText('common.usePin.pin', kindWord)" @click.stop="togglePin"
         >
           <q-icon name="push_pin" size="13px" />
         </button>
@@ -518,7 +518,7 @@ import AuthForm from 'src/components/auth/AuthForm.vue'
 import { entityGlyph, entityHandle } from 'src/utils/entityKind'
 import { BRANDS } from 'src/utils/brandIcons'
 import { entitySummary } from 'src/utils/entityDisplay'
-import { t, kindWord as wordOf } from 'src/i18n'
+import { t, kindText, kindWord as wordOf } from 'src/i18n'
 
 // Fullscreen rides ABOVE the drawer (3120) — a maximized viewer is the
 // one thing meant to cover everything; normal z comes from windows.order.
@@ -1625,7 +1625,7 @@ export default defineComponent({
       onBarPointerDown,
       onHandlePointerDown,
       kindWord,
-      wordOf,
+      kindText,
       pageGlyph,
       pageRoute,
       elementPath,

@@ -19,7 +19,7 @@ import { Notify } from 'quasar'
 import { trashService } from 'src/services/trash.service'
 import { useAuthStore } from 'src/stores/auth'
 import { kindFor, prefixFor } from 'src/utils/kinds'
-import { errorText, kindWord, t } from 'src/i18n'
+import { errorText, kindText, t } from 'src/i18n'
 
 // The kinds a bin takes (api: trashService `TYPE_OF`).
 export const TRASH_TYPE = { nodes: 'node', skeletons: 'skeleton', posts: 'skeleton', dashboards: 'skeleton', paths: 'path', links: 'link' }
@@ -56,7 +56,7 @@ export async function restoreElement (type, id, word = 'element') {
   try {
     await trashService.restore(itemId)
     setThrown(key, null)
-    say(t('common.useTrash.restored', { kind: kindWord(word) }))
+    say(kindText('common.useTrash.restored', word))
     return true
   } catch (e) { say(refusal(e)); return false }
 }
@@ -98,9 +98,7 @@ export function useTrash (spec) {
     await toggleElement(trashType.value, facts.value.id, meta.value.kind)
     trashBusy.value = false
   }
-  const trashTitle = computed(() => (thrown.value
-    ? t('common.useTrash.restore', { kind: kindWord(meta.value.kind) })
-    : t('common.useTrash.throw', { kind: kindWord(meta.value.kind) })))
+  const trashTitle = computed(() => kindText(thrown.value ? 'common.useTrash.restore' : 'common.useTrash.throw', meta.value.kind))
   const trashIcon = computed(() => (thrown.value ? 'restore_from_trash' : 'delete_outline'))
 
   return { trashType, throwable, thrown, trashBusy, trashTitle, trashIcon, toggleTrash }

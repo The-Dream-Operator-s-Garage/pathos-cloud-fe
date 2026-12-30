@@ -221,8 +221,28 @@ export default {
       links: 'links',
       other: 'element'
     },
-    noMatch: 'No {kind} matches.',
-    newest: 'Newest {kind} appear here.',
+    noMatch: {
+      entities: 'No people matches.',
+      posts: 'No posts matches.',
+      nodes: 'No nodes matches.',
+      labels: 'No labels matches.',
+      paths: 'No paths matches.',
+      skeletons: 'No skels matches.',
+      moments: 'No moments matches.',
+      links: 'No links matches.',
+      element: 'No element matches.'
+    },
+    newest: {
+      entities: 'Newest people appear here.',
+      posts: 'Newest posts appear here.',
+      nodes: 'Newest nodes appear here.',
+      labels: 'Newest labels appear here.',
+      paths: 'Newest paths appear here.',
+      skeletons: 'Newest skels appear here.',
+      moments: 'Newest moments appear here.',
+      links: 'Newest links appear here.',
+      element: 'Newest element appear here.'
+    },
     search: 'Search {kind}…',
     searchPaths: 'Path id or hash prefix…',
     slotSearch: 'Search {kind} by title or hash…',

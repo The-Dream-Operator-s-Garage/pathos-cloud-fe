@@ -137,7 +137,7 @@
     <span
       v-if="canOpen && !collapsed && !dense"
       class="micro-chip__open"
-      :title="$t('shared.chip.openWindow', { kind: kindWord(meta.kind) })"
+      :title="kindText('shared.chip.openWindow', meta.kind)"
       @click.stop.prevent="openFlyout"
     >
       <q-icon name="open_in_new" size="8px" />
@@ -151,7 +151,7 @@ import { useRouter } from 'vue-router'
 import { kindFor, prefixFor, hashOf } from 'src/utils/kinds'
 import { elementSummary } from 'src/utils/elementSummary'
 import { useFlyoutViewersStore, openInSideViewer } from 'src/stores/flyoutViewers'
-import { t, kindWord } from 'src/i18n'
+import { t, kindText, kindWord } from 'src/i18n'
 
 // The collapsed state's hash cut: six digits, the house's "993fa6…" (2026-09-21
 // PM3, user ask: "make sure we're not displaying more than 6 hash digits").
@@ -406,7 +406,7 @@ export default defineComponent({
       if (t) useFlyoutViewersStore().spawn(t, { flyout: true })
     }
 
-    return { meta, kindWord, hash, hashText, typeShown, route, tooltip, accentStyle, integrityState, integrityTitle, onIntegrityClick, canOpen, opensOnClick, onRootClick, openFlyout }
+    return { meta, kindText, kindWord, hash, hashText, typeShown, route, tooltip, accentStyle, integrityState, integrityTitle, onIntegrityClick, canOpen, opensOnClick, onRootClick, openFlyout }
   }
 })
 </script>

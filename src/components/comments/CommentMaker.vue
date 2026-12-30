@@ -89,7 +89,7 @@ import AuthorPicker from 'src/components/maker/AuthorPicker.vue'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 import { submitComment, parentAddress } from 'src/utils/commentSubmit'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
-import { t, kindWord, errorText } from 'src/i18n'
+import { t, kindText, kindWord, errorText } from 'src/i18n'
 
 const KEY = 'pathos.commentDraft.'
 const read = (k) => { try { return localStorage.getItem(KEY + k) || '' } catch (_) { return '' } }
@@ -133,7 +133,7 @@ export default defineComponent({
     const fieldEl = ref(null)
 
     const targetWord = computed(() => kindWord(NAMED.includes(props.parent?.kind) ? props.parent.kind : 'element'))
-    const placeholder = computed(() => t('comments.maker.placeholder', { kind: targetWord.value }))
+    const placeholder = computed(() => kindText('comments.maker.placeholder', props.parent?.kind))
 
     watch(text, (v) => {
       write(draftKey.value, v)

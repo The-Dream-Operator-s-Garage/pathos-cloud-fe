@@ -5,32 +5,37 @@ import { t } from 'src/i18n'
 // the words, this is how the dashboard says them.
 export const MADE_BY_KINDS = ['original', 'alter_ego', 'agent', 'ghost', 'other']
 
-// `word` and `title` are read in the chosen language each time.
+// `word`, `title` and `without` ("no agent") are read in the chosen language each time.
 export const MADE_BY = {
   original: {
     icon: 'person',
     get word () { return t('common.madeBy.original.word') },
-    get title () { return t('common.madeBy.original.title') }
+    get title () { return t('common.madeBy.original.title') },
+    get without () { return t('common.madeBy.without.original') }
   },
   alter_ego: {
     icon: 'theater_comedy',
     get word () { return t('common.madeBy.alterEgo.word') },
-    get title () { return t('common.madeBy.alterEgo.title') }
+    get title () { return t('common.madeBy.alterEgo.title') },
+    get without () { return t('common.madeBy.without.alterEgo') }
   },
   agent: {
     icon: 'smart_toy',
     get word () { return t('common.madeBy.agent.word') },
-    get title () { return t('common.madeBy.agent.title') }
+    get title () { return t('common.madeBy.agent.title') },
+    get without () { return t('common.madeBy.without.agent') }
   },
   ghost: {
     icon: 'blur_on',
     get word () { return t('common.madeBy.ghost.word') },
-    get title () { return t('common.madeBy.ghost.title') }
+    get title () { return t('common.madeBy.ghost.title') },
+    get without () { return t('common.madeBy.without.ghost') }
   },
   other: {
     icon: 'help_outline',
     get word () { return t('common.madeBy.other.word') },
-    get title () { return t('common.madeBy.other.title') }
+    get title () { return t('common.madeBy.other.title') },
+    get without () { return t('common.madeBy.without.other') }
   }
 }
 
@@ -62,6 +67,6 @@ export function markFor (kept) {
 export function markText (kept) {
   if (kept.length === MADE_BY_KINDS.length) return t('common.madeBy.all')
   if (kept.length === 1) return MADE_BY[kept[0]].word
-  if (kept.length === MADE_BY_KINDS.length - 1) return t('common.madeBy.without', { kind: MADE_BY[leftOut(kept)].word })
+  if (kept.length === MADE_BY_KINDS.length - 1) return MADE_BY[leftOut(kept)].without
   return markFor(kept)
 }

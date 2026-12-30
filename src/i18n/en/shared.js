@@ -104,12 +104,40 @@ export default {
   chip: {
     locked: 'Private element — click to request access',
     claim: 'claim · {status}',
-    openWindow: 'open this {kind} in a flyout window'
+    openWindow: {
+      entity: 'open this entity in a flyout window',
+      node: 'open this node in a flyout window',
+      post: 'open this post in a flyout window',
+      path: 'open this path in a flyout window',
+      label: 'open this label in a flyout window',
+      skeleton: 'open this skeleton in a flyout window',
+      dashboard: 'open this dashboard in a flyout window',
+      moment: 'open this moment in a flyout window',
+      pioneer: 'open this pioneer in a flyout window',
+      secret: 'open this secret in a flyout window',
+      link: 'open this link in a flyout window',
+      action: 'open this action in a flyout window',
+      element: 'open this element in a flyout window'
+    }
   },
   // A mini's head.
   mini: {
     hashCopied: 'hash copied',
-    copyHash: 'copy the full {kind} hash',
+    copyHash: {
+      entity: 'copy the full entity hash',
+      node: 'copy the full node hash',
+      post: 'copy the full post hash',
+      path: 'copy the full path hash',
+      label: 'copy the full label hash',
+      skeleton: 'copy the full skeleton hash',
+      dashboard: 'copy the full dashboard hash',
+      moment: 'copy the full moment hash',
+      pioneer: 'copy the full pioneer hash',
+      secret: 'copy the full secret hash',
+      link: 'copy the full link hash',
+      action: 'copy the full action hash',
+      element: 'copy the full element hash'
+    },
     showLabels: 'show the labels ({count}) | show the labels ({count})',
     hideLabels: 'hide the labels',
     openWindow: 'open in a flyout window'
@@ -163,12 +191,23 @@ export default {
   window: {
     minimize: 'Minimize to the top strip',
     fullScreen: 'Full screen',
-    openSide: 'Open this {kind} in the side viewer',
+    openSide: {
+      entity: 'Open this entity in the side viewer',
+      node: 'Open this node in the side viewer',
+      post: 'Open this post in the side viewer',
+      path: 'Open this path in the side viewer',
+      label: 'Open this label in the side viewer',
+      skeleton: 'Open this skeleton in the side viewer',
+      dashboard: 'Open this dashboard in the side viewer',
+      moment: 'Open this moment in the side viewer',
+      secret: 'Open this secret in the side viewer',
+      link: 'Open this link in the side viewer',
+      element: 'Open this element in the side viewer'
+    },
     copyLink: 'Copy link',
     linkCopied: 'Link copied',
     copyPath: 'Copy the pathchain path',
     pathCopied: 'Path copied',
-    pin: 'Pin this {kind}',
     unpin: 'Unpin',
     commentSkeleton: 'Comment on this skeleton',
     fork: 'Fork — a working copy with your own keys',

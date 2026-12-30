@@ -186,7 +186,7 @@
         <button
           v-if="section === 'forks' && canFork && !forkConfirm"
           type="button" class="side-element__act"
-          :title="$t('nodes.fork.title', { kind: wordOf(kindWord) })" @click="forkConfirm = true"
+          :title="kindText('nodes.fork.title', kindWord)" @click="forkConfirm = true"
         >
           <q-icon name="alt_route" size="13px" /><span>{{ $t('viewer.thread.fork') }}</span>
         </button>
@@ -295,7 +295,7 @@ import { nodeService } from 'src/services/node.service'
 import { labelService } from 'src/services/label.service'
 import { useMakerStore } from 'src/stores/maker'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
-import { t, errorText, kindWord as wordOf } from 'src/i18n'
+import { t, errorText, kindText } from 'src/i18n'
 
 const SECTIONS = [
   { key: 'comments', wordKey: 'viewer.thread.comments', icon: 'chat_bubble_outline' },
@@ -422,8 +422,7 @@ export default defineComponent({
     })
     const refusal = computed(() => {
       const forks = threadSlot.value === 'forks'
-      if (kindWord.value === 'element') return t(forks ? 'viewer.thread.elementTakesNoForks' : 'viewer.thread.elementTakesNoComments')
-      return t(forks ? 'viewer.thread.kindTakesNoForks' : 'viewer.thread.kindTakesNoComments', { kind: wordOf(kindWord.value) })
+      return kindText(forks ? 'viewer.thread.kindTakesNoForks' : 'viewer.thread.kindTakesNoComments', kindWord.value)
     })
     // A thread row → SideMiniList's row: a skeleton target (a comment, a
     // post fork) names itself by `path`, a node / label fork by `address`.
@@ -745,7 +744,7 @@ export default defineComponent({
       card,
       el,
       kindWord,
-      wordOf,
+      kindText,
       refusal,
       section,
       pathRefs,

@@ -26,7 +26,7 @@ import { refService } from 'src/services/ref.service'
 import { usePin } from 'src/composables/usePin'
 import { useTrash } from 'src/composables/useTrash'
 import { hashOf, kindFor, prefixFor } from 'src/utils/kinds'
-import { kindWord, t } from 'src/i18n'
+import { kindText, t } from 'src/i18n'
 
 // The props every XCard declares, by name (spread into the component).
 export const CARD_PROPS = {
@@ -72,7 +72,7 @@ export function useElementCard (props, emit, spec) {
   const facts = computed(() => (typeof spec === 'function' ? spec() : unref(spec)) || {})
   const prefix = computed(() => prefixFor(facts.value.kind || 'unknown'))
   const meta = computed(() => kindFor(prefix.value))
-  const kindName = computed(() => kindWord(meta.value.kind)) // for the eye
+  const say = (what) => kindText(what, meta.value.kind)
   const address = computed(() => facts.value.address || '')
   const hash = computed(() => hashOf(address.value))
   const isOwner = computed(() => facts.value.ownerId != null && facts.value.ownerId === auth.entityId)
@@ -141,7 +141,7 @@ export function useElementCard (props, emit, spec) {
       return {
         key: 'skeleton',
         icon: on ? meta.value.icon : SKELETON_GLYPH,
-        title: on ? t('common.useElementCard.showElement', { kind: kindName.value }) : t('common.useElementCard.showSkeleton', { kind: kindName.value }),
+        title: on ? say('common.useElementCard.showElement') : say('common.useElementCard.showSkeleton'),
         on,
         onClick: openSkeleton
       }
@@ -151,7 +151,7 @@ export function useElementCard (props, emit, spec) {
       icon: SKELETON_GLYPH,
       title: prefix.value === 'skeletons'
         ? t('common.useElementCard.openGrid')
-        : t('common.useElementCard.openSkeleton', { kind: kindName.value }),
+        : say('common.useElementCard.openSkeleton'),
       on: isSkeletonOpen.value,
       hidden: !target(),
       onClick: openSkeleton
@@ -190,14 +190,14 @@ export function useElementCard (props, emit, spec) {
   const shareAct = computed(() => ({
     key: 'share',
     icon: 'share',
-    title: t('common.useElementCard.share', { kind: kindName.value }),
+    title: say('common.useElementCard.share'),
     hidden: !address.value,
     onClick: share
   }))
   const openAct = computed(() => ({
     key: 'open',
     icon: 'open_in_new',
-    title: t('common.useElementCard.open', { kind: kindName.value }),
+    title: say('common.useElementCard.open'),
     on: isOpen.value,
     onClick: openWindow
   }))

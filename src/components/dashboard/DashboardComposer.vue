@@ -29,7 +29,7 @@
           <InfoChip :address="fills[c.name]" dense />
           <button type="button" class="dash-composer__x" :title="$t('dashboard.composer.clear')" @click="fills[c.name] = ''"><q-icon name="close" size="11px" /></button>
         </div>
-        <SlotPicker v-else compact :kind-hint="c.kind || ''" :placeholder="c.kind ? $t('dashboard.composer.findKind', { kind: kindsWord(c.kind), slot: c.name }) : $t('dashboard.composer.findElement', { slot: c.name })" @pick="(ref) => { fills[c.name] = ref }" />
+        <SlotPicker v-else compact :kind-hint="c.kind || ''" :placeholder="c.kind ? kindText('dashboard.composer.findKind', kindFor(c.kind).kind, { slot: c.name }) : $t('dashboard.composer.findElement', { slot: c.name })" @pick="(ref) => { fills[c.name] = ref }" />
       </div>
     </div>
 
@@ -61,8 +61,8 @@ import { defineComponent, ref, reactive, computed, onMounted, watch } from 'vue'
 import InfoChip from 'src/components/shared/InfoChip.vue'
 import SlotPicker from './SlotPicker.vue'
 import { dashboardService } from 'src/services/dashboard.service'
-import { kindsWord } from 'src/utils/kinds'
-import { errorText, t } from 'src/i18n'
+import { kindFor, kindsWord } from 'src/utils/kinds'
+import { errorText, kindText, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'DashboardComposer',
@@ -118,7 +118,7 @@ export default defineComponent({
       busy.value = false
     }
 
-    return { name, templates, templateId, firstRef, fills, busy, error, components, picked, ready, hint, create, kindsWord }
+    return { name, templates, templateId, firstRef, fills, busy, error, components, picked, ready, hint, create, kindFor, kindText, kindsWord }
   }
 })
 </script>

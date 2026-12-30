@@ -122,6 +122,14 @@ for (const file of sources) {
     if (!english.has(m[1])) bad(where, `uses ${m[1]}, which English lacks`)
   }
   for (const m of text.matchAll(/`([a-z]+\.(?:[\w]+\.)*)\$\{/g)) if (AREAS.includes(m[1].split('.')[0])) stems.add(m[1])
+  // kindText('a.b', kind): one sentence per kind, `element` for the rest
+  for (const m of text.matchAll(/kindText\(([^,\n]*)/g)) {
+    for (const k of m[1].matchAll(/'(\w+(?:\.\w+)+)'/g)) {
+      stems.add(`${k[1]}.`)
+      if (!english.has(`${k[1]}.element`)) bad(where, `uses ${k[1]} with kindText, which needs ${k[1]}.element in English`)
+    }
+  }
+  for (const m of text.matchAll(/'(\w+(?:\.\w+)+)'/g)) if (english.has(`${m[1]}.element`)) stems.add(`${m[1]}.`)
   for (const m of text.matchAll(KEY)) if (english.has(m[1])) named.add(m[1])
 }
 // `errors.<code>` and `<area>.errors.<code>` are read by number (errorText).

@@ -255,7 +255,7 @@
       <!-- A link that names nothing here: said plainly, never a blank well. -->
       <div v-else-if="!linking && current && current.section === 'missing'" class="side-viewer__empty" role="status" data-testid="side-missing">
         <div>
-          <div>{{ $t(current.noteKey, { kind: kindWord(current.word) }) }}</div>
+          <div>{{ kindText(current.noteKey, current.word) }}</div>
           <button v-if="current.retry" type="button" class="side-viewer__history-clear" @click="openLink(current.retry)">{{ $t('common.action.tryAgain') }}</button>
         </div>
       </div>
@@ -298,7 +298,7 @@ import { useAuthStore } from 'src/stores/auth'
 import { settleHeaderSlide } from 'src/composables/useHeaderSlide'
 import { usePieceDrag } from 'src/composables/usePieceDrag'
 import { sideSlides, sideCell, beginSideMove, settleSide } from 'src/utils/sideMagnets'
-import { t, kindWord } from 'src/i18n'
+import { t, kindText, kindWord } from 'src/i18n'
 
 const MAX_STOPS = 60
 // The history's write is debounced so a burst of steps lands as ONE PUT, in
@@ -332,7 +332,7 @@ export default defineComponent({
       if (s.section === 'missing') return t('viewer.history.notFound')
       if (s.section === 'typing' && s.label === TYPING_LABEL) return t('viewer.history.typingTrace')
       if (s.item && !s.item.title) return t('viewer.history.post', { id: s.item.skeleton_id })
-      if (s.lockedWord) return t('viewer.history.private', { kind: kindWord(s.lockedWord) })
+      if (s.lockedWord) return kindText('viewer.history.private', s.lockedWord)
       return s.label || ''
     }
 
@@ -883,6 +883,7 @@ export default defineComponent({
       cursor,
       current,
       nameOf,
+      kindText,
       kindWord,
       go,
       historyOpen,

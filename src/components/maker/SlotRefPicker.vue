@@ -38,7 +38,7 @@
         <q-spinner size="18px" color="primary" />
       </div>
       <div v-else-if="results.length === 0" class="slot-picker__state">
-        {{ query ? $t('maker.refs.noMatch', { kind: kindLabel }) : $t('maker.refs.newest', { kind: kindLabel }) }}
+        {{ kindText(query ? 'maker.refs.noMatch' : 'maker.refs.newest', kind) }}
       </div>
       <button
         v-else
@@ -67,7 +67,7 @@
 import { defineComponent, ref, computed, watch, onMounted } from 'vue'
 import { refService } from 'src/services/ref.service'
 import { kindFor } from 'src/utils/kinds'
-import { t } from 'src/i18n'
+import { kindText, t } from 'src/i18n'
 
 // Every referenceable pathchain kind (mirrors the API's VALID_SLOT_KINDS —
 // secrets stay out: their hash is the invite credential).
@@ -151,6 +151,7 @@ export default defineComponent({
       kindTabs: KIND_TABS,
       kind,
       kindLabel,
+      kindText,
       query,
       results,
       searching,

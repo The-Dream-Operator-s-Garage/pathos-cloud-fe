@@ -218,7 +218,7 @@ import { useSchemaBuilderStore } from 'src/stores/schemaBuilder'
 import { useMakerStore } from 'src/stores/maker'
 import { useUploaderStore } from 'src/stores/uploader'
 import { kindFor, kindsWord } from 'src/utils/kinds'
-import { t, slotWord, errorText } from 'src/i18n'
+import { t, kindText, slotWord, errorText } from 'src/i18n'
 
 // Kinds a slot can hold as literal typed text (mints a NOTE node): only
 // unconstrained fields or ones explicitly constrained to nodes.
@@ -350,7 +350,7 @@ export default defineComponent({
 
     const emptyHint = (s) => {
       if (isDateSlot(s)) return t('skeletons.editor.dateHint')
-      return canText(s) ? t('skeletons.editor.typeHint') : t('skeletons.editor.dropHint', { kind: kindsWord(s.expectedKind) })
+      return canText(s) ? t('skeletons.editor.typeHint') : kindText('skeletons.editor.dropHint', kindFor(s.expectedKind).kind)
     }
 
     // ── binding ──

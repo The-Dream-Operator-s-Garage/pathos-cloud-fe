@@ -134,7 +134,7 @@ import { elementTarget } from 'src/utils/elementTarget'
 import { useFlyoutViewersStore, openInSideViewer } from 'src/stores/flyoutViewers'
 import { usePin } from 'src/composables/usePin'
 import { useTrash } from 'src/composables/useTrash'
-import { t, kindWord } from 'src/i18n'
+import { kindText } from 'src/i18n'
 
 export default defineComponent({
   name: 'MiniHead',
@@ -197,7 +197,7 @@ export default defineComponent({
       if (typeof props.copy === 'string') return props.copy
       return hashOf(props.path || '')
     })
-    const copyTitleShown = computed(() => props.copyTitle || t('shared.mini.copyHash', { kind: kindWord(meta.value.kind) }))
+    const copyTitleShown = computed(() => props.copyTitle || kindText('shared.mini.copyHash', meta.value.kind))
     const copied = ref(false)
     const copyHash = async () => {
       if (!copyValue.value) return

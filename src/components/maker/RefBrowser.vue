@@ -40,7 +40,7 @@
         <q-spinner size="18px" color="primary" />
       </div>
       <div v-else-if="results.length === 0" class="ref-results__state">
-        {{ query ? $t('maker.refs.noMatch', { kind: kindLabel }) : $t('maker.refs.newest', { kind: kindLabel }) }}
+        {{ kindText(query ? 'maker.refs.noMatch' : 'maker.refs.newest', kind) }}
       </div>
       <template v-else>
         <template v-for="r in results" :key="r.address">
@@ -175,7 +175,7 @@ import { nodeService } from 'src/services/node.service'
 import { kindFor } from 'src/utils/kinds'
 import { isShowableNode } from 'src/utils/showable'
 import { useNavStore } from 'src/stores/navigation'
-import { t } from 'src/i18n'
+import { kindText, t } from 'src/i18n'
 
 // Reference kinds a CONTENT path can carry (posts are skeletons).
 const REF_KINDS = new Set(['nodes', 'paths', 'skeletons', 'labels'])
@@ -386,6 +386,7 @@ export default defineComponent({
       kindTabs: KIND_TABS,
       kind,
       kindLabel,
+      kindText,
       searchPlaceholder,
       query,
       results,

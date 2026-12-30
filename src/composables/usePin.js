@@ -19,7 +19,7 @@ import { ref, computed, onMounted } from 'vue'
 import { pinService } from 'src/services/pin.service'
 import { useNavStore } from 'src/stores/navigation'
 import { kindFor, prefixFor } from 'src/utils/kinds'
-import { kindWord, t } from 'src/i18n'
+import { kindText } from 'src/i18n'
 
 // The kinds pins take (api: targetType ∈ node | label | skeleton).
 export const PIN_TYPE = { nodes: 'node', labels: 'label', skeletons: 'skeleton', posts: 'skeleton', dashboards: 'skeleton' }
@@ -92,7 +92,7 @@ export function usePin (spec, { onChanged = null } = {}) {
     pinBusy.value = false
   }
 
-  const pinTitle = computed(() => (pinned.value ? t('common.usePin.unpin', { kind: kindWord(meta.value.kind) }) : t('common.usePin.pin', { kind: kindWord(meta.value.kind) })))
+  const pinTitle = computed(() => kindText(pinned.value ? 'common.usePin.unpin' : 'common.usePin.pin', meta.value.kind))
 
   return { pinType, pinnable: computed(() => !!pinKey.value), pinned, pinBusy, pinTitle, togglePin }
 }

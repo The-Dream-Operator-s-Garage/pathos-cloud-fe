@@ -51,7 +51,7 @@
     </header>
     <div ref="listEl" class="side-refs__list">
       <div v-if="!supported" class="side-refs__note">
-        {{ kindWord === 'element' ? $t('viewer.references.noneElement') : $t('viewer.references.noneKind', { kind: wordOf(kindWord) }) }}
+        {{ kindText('viewer.references.noneKind', kindWord) }}
       </div>
       <!-- ⭐ 2026-11-06: the rows are SideMiniList — the one list the
            thread draws too (comments and forks), so the side viewer's
@@ -73,7 +73,7 @@
 import { defineComponent, ref, computed, watch } from 'vue'
 import SideMiniList from 'src/components/viewer/SideMiniList.vue'
 import { refService } from 'src/services/ref.service'
-import { t, slotWord, errorText, kindWord as wordOf } from 'src/i18n'
+import { t, slotWord, errorText, kindText } from 'src/i18n'
 
 const PAGE = 12
 
@@ -148,7 +148,7 @@ export default defineComponent({
       load(false)
     }, { immediate: true })
 
-    return { items, rows, total, supported, loading, error, listEl, load, wordOf }
+    return { items, rows, total, supported, loading, error, listEl, load, kindText }
   }
 })
 </script>

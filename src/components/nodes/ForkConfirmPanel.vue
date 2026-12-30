@@ -3,7 +3,7 @@
 
     <div class="fork-confirm-header">
       <q-icon name="alt_route" size="14px" class="q-mr-xs" />
-      <span>{{ $t('nodes.fork.title', { kind: kindLabel }) }}</span>
+      <span>{{ kindText('nodes.fork.title', word) }}</span>
     </div>
 
     <div class="fork-confirm-body">
@@ -46,7 +46,7 @@
 
 <script>
 import { defineComponent, computed } from 'vue'
-import { t, kindWord } from 'src/i18n'
+import { kindText } from 'src/i18n'
 
 export default defineComponent({
   name: 'ForkConfirmPanel',
@@ -57,14 +57,8 @@ export default defineComponent({
     loading: { type: Boolean, default: false }
   },
   setup (props) {
-    const kindLabel = computed(() => {
-      if (props.kind === 'node') return kindWord('node')
-      if (props.kind === 'comment') return kindWord('comment')
-      if (props.kind === 'fork') return t('nodes.fork.fork')
-      if (props.kind === 'path') return kindWord('path')
-      return kindWord('post')
-    })
-    return { kindLabel }
+    const word = computed(() => (['node', 'comment', 'fork', 'path'].includes(props.kind) ? props.kind : 'post'))
+    return { word, kindText }
   }
 })
 </script>
