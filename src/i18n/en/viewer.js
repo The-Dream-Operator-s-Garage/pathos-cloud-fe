@@ -105,7 +105,7 @@ export default {
     noComments: 'No comments yet.',
     noForks: 'No forks yet.',
     kindTakesNoComments: {
-      entity: 'A entity does not take comments.',
+      entity: 'An entity does not take comments.',
       node: 'A node does not take comments.',
       post: 'A post does not take comments.',
       path: 'A path does not take comments.',
@@ -118,7 +118,7 @@ export default {
       element: 'This element does not take comments.'
     },
     kindTakesNoForks: {
-      entity: 'A entity does not take forks.',
+      entity: 'An entity does not take forks.',
       node: 'A node does not take forks.',
       post: 'A post does not take forks.',
       path: 'A path does not take forks.',
@@ -140,7 +140,7 @@ export default {
   // What an element holds, and where in it each one stands.
   references: {
     noneKind: {
-      entity: 'A entity holds no references.',
+      entity: 'An entity holds no references.',
       node: 'A node holds no references.',
       post: 'A post holds no references.',
       path: 'A path holds no references.',

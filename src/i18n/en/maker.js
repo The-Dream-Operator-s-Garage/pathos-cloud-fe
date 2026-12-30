@@ -219,15 +219,15 @@ export default {
       other: 'element'
     },
     noMatch: {
-      entities: 'No people matches.',
-      posts: 'No posts matches.',
-      nodes: 'No nodes matches.',
-      labels: 'No labels matches.',
-      paths: 'No paths matches.',
-      skeletons: 'No skels matches.',
-      moments: 'No moments matches.',
-      links: 'No links matches.',
-      element: 'No element matches.'
+      entities: 'No people match.',
+      posts: 'No posts match.',
+      nodes: 'No nodes match.',
+      labels: 'No labels match.',
+      paths: 'No paths match.',
+      skeletons: 'No skels match.',
+      moments: 'No moments match.',
+      links: 'No links match.',
+      element: 'Nothing matches.'
     },
     newest: {
       entities: 'Newest people appear here.',
@@ -238,7 +238,7 @@ export default {
       skeletons: 'Newest skels appear here.',
       moments: 'Newest moments appear here.',
       links: 'Newest links appear here.',
-      element: 'Newest element appear here.'
+      element: 'The newest appear here.'
     },
     search: 'Search {kind}…',
     searchPaths: 'Path id or hash prefix…',
