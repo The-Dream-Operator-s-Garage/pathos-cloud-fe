@@ -75,7 +75,7 @@
     <button
       type="button"
       class="chat-strip__head chat-btn"
-      title="Chats — private conversations"
+      :title="$t('chat.strip.title')"
       @click.stop="$emit('toggle')"
     >
       <q-icon name="forum" class="chat-strip__glyph" />
@@ -91,7 +91,7 @@
          edge. if i stop at another button, it sticks to it too and i start
          dragging everything together"): the right puzzle column is the
          handle — utils/trailSlider.js `startWallStretch('chat')`. -->
-    <span class="chat-strip__stretch" title="Drag to lengthen the chat bubble" @pointerdown="onStretch" @click.stop />
+    <span class="chat-strip__stretch" :title="$t('chat.strip.stretch')" @pointerdown="onStretch" @click.stop />
   </div>
 </template>
 
@@ -103,6 +103,7 @@ import { useAuthStore } from 'src/stores/auth'
 import { useWindowsStore } from 'src/stores/windows'
 import { startWallStretch } from 'src/utils/trailSlider'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
+import { t } from 'src/i18n'
 
 // How many conversations the bubble holds (three in view, the rest a scroll).
 const RECENT = 12
@@ -140,10 +141,10 @@ export default defineComponent({
     }
     const faceTitle = (c) => {
       const others = (c.members || []).filter((m) => !m.is_me)
-      const who = others.map((m) => m.display_name || m.username || `#${m.id}`).join(', ') || 'just you'
+      const who = others.map((m) => m.display_name || m.username || `#${m.id}`).join(', ') || t('chat.justYou')
       const n = c.message_count || 0
       const u = unreadOf(c)
-      return `${who} — ${n} message${n === 1 ? '' : 's'}${u ? ` · ${u} new` : ''}`
+      return [t('chat.strip.face', { names: who, count: n }, n), u && t('chat.strip.new', { count: u }, u)].filter(Boolean).join(' · ')
     }
 
     // A vertical wheel over the bubble scrolls it sideways — a mouse has no

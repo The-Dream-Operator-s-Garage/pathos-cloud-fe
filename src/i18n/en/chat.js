@@ -1,1 +1,112 @@
-export default {}
+export default {
+  contract: {
+    loading: 'reading the contract…',
+    public: 'public — the world is on the path',
+    history: 'grant history — the on-chain ACCESS path',
+    empty: 'Nothing on the table yet — refs you send open here, with who can read them.',
+    seat: 'seat: {status}',
+    joined: 'joined {when}',
+    owner: 'owner',
+    cannotRead: 'cannot read this element',
+    publicElement: 'public element',
+    canRead: 'can read',
+    granted: 'granted',
+    grantedBy: 'granted by {name}'
+  },
+  seat: {
+    PENDING: 'pending',
+    ACCEPTED: 'accepted',
+    DECLINED: 'declined'
+  },
+  attention: {
+    title: 'Attention receipts',
+    withdraw: 'withdraw consent — stops receipts for everyone',
+    consent: 'consent — receipts flow once every seat consents',
+    consented: 'consented',
+    notConsenting: 'not consenting',
+    consents: 'consents',
+    off: 'off',
+    attended: 'attended {count} time, last {when} | attended {count} times, last {when}',
+    notAttended: 'not attended in this window',
+    mutual: 'Mutual — receipts open here as refs land on the table.',
+    needsAll: 'Receipts flow only while {every} seat consents — symmetric, per-conversation, revocable. Nothing attended before the last consent is ever shared.',
+    every: 'every'
+  },
+  connectedNow: 'connected now',
+  dock: {
+    title: 'Chats',
+    count: '{count} conversation | {count} conversations',
+    minimize: 'Minimize to the bar',
+    listClose: 'Back to the conversation',
+    listOpen: 'Expand contacts — search and pick',
+    listTitle: 'conversations',
+    start: 'Start a conversation',
+    find: 'Find an entity…',
+    invitation: 'invitation',
+    declined: 'declined',
+    empty: 'No conversations yet — find an entity above and say hi.',
+    contract: 'The contract — who sees what in this conversation',
+    wantsToChat: '{name} wants to chat with you.',
+    accept: 'Accept',
+    decline: 'Decline',
+    agentAway: '{name} is not available — free-tier quota resets in {wait}',
+    thisAgent: 'This agent',
+    aWhile: 'a while',
+    waitHours: '{hours}h {minutes}m',
+    waitMinutes: '{minutes}m',
+    noMessages: 'No messages yet — the conversation starts with you.',
+    pickFace: 'Pick a face on the left — or expand the contacts to start a conversation.',
+    pick: 'Pick a conversation — or start one with the + above.',
+    hintDeclined: 'You declined this conversation',
+    hintTheyDeclined: 'They declined this conversation',
+    hintWaiting: 'Waiting for them to accept…',
+    hint: 'Message — [[pathos:kind/hash]] refs render as minis',
+    seen: 'seen',
+    seenBy: 'seen by {names}'
+  },
+  justYou: 'just you',
+  errors: {
+    40311: 'waiting for the other side to accept this conversation',
+    40312: 'you declined this conversation',
+    40313: 'the other side declined this conversation'
+  },
+  strip: {
+    title: 'Chats — private conversations',
+    stretch: 'Drag to lengthen the chat bubble',
+    face: '{names} — {count} message | {names} — {count} messages',
+    new: '{count} new | {count} new'
+  },
+  picker: {
+    title: 'Share to a conversation',
+    empty: 'No conversations yet — open one from a profile or the chat window first.',
+    numbered: 'chat #{id}'
+  },
+  poll: {
+    kindLabel: 'Label suggestion',
+    kindApproval: 'Approval',
+    kindAccess: 'Access poll',
+    status: {
+      pending: 'pending',
+      granted: 'granted',
+      denied: 'denied',
+      approved: 'approved',
+      declined: 'declined',
+      accepted: 'accepted'
+    },
+    yesLabel: 'Yes — add the label',
+    yesApprove: 'Yes — approve',
+    yesGrant: 'Yes — grant access',
+    no: 'No',
+    modify: 'Modify',
+    apply: 'Apply the transformation',
+    applied: 'applied ✓',
+    reverseRevoke: 'Reverse — revoke access',
+    reverseGrant: 'Reverse — grant access',
+    waitingDecision: 'waiting for the decision…',
+    waitingOwner: 'waiting for the owner\'s answer…',
+    voteFailed: 'vote failed',
+    reverseFailed: 'reverse failed',
+    applyFailed: 'apply failed',
+    modifyFailed: 'modify failed'
+  }
+}

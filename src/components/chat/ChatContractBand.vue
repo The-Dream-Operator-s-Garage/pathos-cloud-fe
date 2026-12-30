@@ -5,7 +5,7 @@
        put on the table; each member wears their ACTUAL readability, so
        the panel cannot claim an audience the chain contradicts. -->
   <div class="contract-band">
-    <div v-if="loading" class="contract-band__hint">reading the contract…</div>
+    <div v-if="loading" class="contract-band__hint">{{ $t('chat.contract.loading') }}</div>
 
     <template v-else-if="data">
       <!-- Seats: consent status straight off the mirror rows. -->
@@ -19,7 +19,7 @@
           <q-icon name="person" size="12px" />
           <span :class="{ 'is-me': m.is_me }">{{ m.display_name || m.username || `#${m.id}` }}</span>
           <span class="contract-band__pill" :class="'is-' + (m.status || '').toLowerCase()">
-            {{ (m.status || '').toLowerCase() }}
+            {{ seatWord(m.status) }}
           </span>
         </span>
       </div>
@@ -39,7 +39,7 @@
               class="contract-share__name"
             >{{ s.summary.primary }}</router-link>
             <span v-else class="contract-share__name">{{ (s.summary && s.summary.primary) || shortHash(s.ref) }}</span>
-            <q-icon v-if="s.public" name="public" size="12px" class="contract-share__globe" title="public — the world is on the path" />
+            <q-icon v-if="s.public" name="public" size="12px" class="contract-share__globe" :title="$t('chat.contract.public')" />
             <span v-if="s.first_shared && s.first_shared.at" class="contract-share__when" :title="s.first_shared.at.human">
               {{ s.first_shared.at.human }}
             </span>
@@ -47,7 +47,7 @@
               v-if="s.access_path_id"
               :to="`/paths/${s.access_path_id}`"
               class="contract-share__history"
-              title="grant history — the on-chain ACCESS path"
+              :title="$t('chat.contract.history')"
             ><q-icon name="history" size="12px" /></router-link>
           </div>
           <div class="contract-share__audience">
@@ -65,7 +65,7 @@
         </div>
       </div>
       <div v-else class="contract-band__hint">
-        Nothing on the table yet — refs you send open here, with who can read them.
+        {{ $t('chat.contract.empty') }}
       </div>
 
       <!-- Attention receipts (Thread G stage 2): SYMMETRIC by design —
@@ -76,11 +76,11 @@
       <div class="contract-band__attention">
         <div class="contract-attention__head">
           <q-icon name="visibility" size="12px" />
-          <span class="contract-attention__title">Attention receipts</span>
+          <span class="contract-attention__title">{{ $t('chat.attention.title') }}</span>
           <q-toggle
             :model-value="myAttention"
             dense size="28px" color="teal-8"
-            :title="myAttention ? 'withdraw consent — stops receipts for everyone' : 'consent — receipts flow once every seat consents'"
+            :title="myAttention ? $t('chat.attention.withdraw') : $t('chat.attention.consent')"
             @update:model-value="onToggleAttention"
           />
         </div>
@@ -90,11 +90,11 @@
               v-for="m in attention.members"
               :key="'att-' + m.id"
               class="contract-band__seat"
-              :title="m.attention.enabled && m.attention.since ? 'consented' : 'not consenting'"
+              :title="m.attention.enabled && m.attention.since ? $t('chat.attention.consented') : $t('chat.attention.notConsenting')"
             >
               <span :class="{ 'is-me': m.is_me }">{{ m.display_name || m.username || `#${m.id}` }}</span>
               <span class="contract-band__pill" :class="m.attention.enabled ? '' : 'is-declined'">
-                {{ m.attention.enabled ? 'consents' : 'off' }}
+                {{ m.attention.enabled ? $t('chat.attention.consents') : $t('chat.attention.off') }}
               </span>
             </span>
           </div>
@@ -119,7 +119,7 @@
                   :key="'ra-' + a.entity_id"
                   class="contract-share__viewer"
                   :class="{ 'is-out': !a.at }"
-                  :title="a.at ? `attended ${a.visits} time${a.visits === 1 ? '' : 's'}, last ${new Date(a.at).toLocaleString()}` : 'not attended in this window'"
+                  :title="a.at ? $t('chat.attention.attended', { count: a.visits, when: formatDate(a.at) }, a.visits) : $t('chat.attention.notAttended')"
                 >
                   <q-icon :name="a.at ? 'visibility' : 'visibility_off'" size="11px" />
                   {{ nameOf(a.entity_id) }}<template v-if="a.visits > 1"> ×{{ a.visits }}</template>
@@ -127,13 +127,13 @@
               </div>
             </div>
             <div v-if="!attention.receipts.length" class="contract-band__hint">
-              Mutual — receipts open here as refs land on the table.
+              {{ $t('chat.attention.mutual') }}
             </div>
           </template>
           <div v-else class="contract-band__hint">
-            Receipts flow only while <b>every</b> seat consents — symmetric,
-            per-conversation, revocable. Nothing attended before the last
-            consent is ever shared.
+            <i18n-t keypath="chat.attention.needsAll" scope="global">
+              <template #every><b>{{ $t('chat.attention.every') }}</b></template>
+            </i18n-t>
           </div>
         </template>
       </div>
@@ -145,6 +145,7 @@
 import { defineComponent, ref, watch, computed } from 'vue'
 import { chatService } from 'src/services/chat.service'
 import { kindFor, shortHash } from 'src/utils/kinds'
+import { formatDate, has, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'ChatContractBand',
@@ -195,24 +196,29 @@ export default defineComponent({
       return m ? (m.display_name || m.username || `#${entityId}`) : `#${entityId}`
     }
 
+    // A seat's status is data; the known ones have a word for the eye.
+    const seatWord = (status) => (has(`chat.seat.${status}`) ? t(`chat.seat.${status}`) : (status || '').toLowerCase())
+
     const seatTitle = (m) => {
-      const bits = [`seat: ${(m.status || '').toLowerCase()}`]
-      if (m.joined?.human) bits.push(`joined ${m.joined.human}`)
-      if (m.online) bits.push('connected now')
+      const bits = [t('chat.contract.seat', { status: seatWord(m.status) })]
+      if (m.joined?.human) bits.push(t('chat.contract.joined', { when: m.joined.human }))
+      if (m.online) bits.push(t('chat.connectedNow'))
       return bits.join(' · ')
     }
 
     // The eye's tooltip states WHY: owner / public / the recorded grant.
     const viewerTitle = (s, a) => {
-      if (a.entity_id === s.owner_id) return 'owner'
-      if (!a.sees) return 'cannot read this element'
+      if (a.entity_id === s.owner_id) return t('chat.contract.owner')
+      if (!a.sees) return t('chat.contract.cannotRead')
       const e = (s.entries || []).find((en) => en.entity_id === a.entity_id)
       if (e) {
-        const by = e.granted_by_username ? ` by ${e.granted_by_username}` : ''
+        const granted = e.granted_by_username
+          ? t('chat.contract.grantedBy', { name: e.granted_by_username })
+          : t('chat.contract.granted')
         const at = e.moment?.human ? ` · ${e.moment.human}` : ''
-        return `granted${by}${at}`
+        return `${granted}${at}`
       }
-      return s.public ? 'public element' : 'can read'
+      return s.public ? t('chat.contract.publicElement') : t('chat.contract.canRead')
     }
 
     return {
@@ -225,6 +231,8 @@ export default defineComponent({
       shortHash,
       nameOf,
       seatTitle,
+      seatWord,
+      formatDate,
       viewerTitle
     }
   }

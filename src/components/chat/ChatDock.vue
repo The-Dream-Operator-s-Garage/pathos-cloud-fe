@@ -32,13 +32,13 @@
       <header class="dock-bar">
         <div class="dock-bar__left">
           <q-icon name="forum" size="15px" class="dock-bar__icon" />
-          <span class="dock-bar__title">Chats</span>
-          <span v-if="chats.length" class="dock-bar__meta">{{ chats.length }} conversation{{ chats.length === 1 ? '' : 's' }}</span>
+          <span class="dock-bar__title">{{ $t('chat.dock.title') }}</span>
+          <span v-if="chats.length" class="dock-bar__meta">{{ $t('chat.dock.count', { count: chats.length }, chats.length) }}</span>
         </div>
         <div class="traffic">
-          <button data-obs="dock.chat.close" class="traffic__dot traffic__dot--red" title="Close" @click="store.close()" />
-          <button data-obs="dock.chat.minimize" class="traffic__dot traffic__dot--yellow" title="Minimize to the bar" @click="store.minimize()" />
-          <button data-obs="dock.chat.maximize" class="traffic__dot traffic__dot--green" title="Maximize" @click="store.toggleMaximize()" />
+          <button data-obs="dock.chat.close" class="traffic__dot traffic__dot--red" :title="$t('common.action.close')" @click="store.close()" />
+          <button data-obs="dock.chat.minimize" class="traffic__dot traffic__dot--yellow" :title="$t('chat.dock.minimize')" @click="store.minimize()" />
+          <button data-obs="dock.chat.maximize" class="traffic__dot traffic__dot--green" :title="$t('common.window.maximize')" @click="store.toggleMaximize()" />
         </div>
       </header>
 
@@ -64,16 +64,16 @@
               v-if="windows.isMobile"
               flat dense size="sm" no-caps
               :icon="listOverlay ? 'chevron_left' : 'manage_search'"
-              :title="listOverlay ? 'Back to the conversation' : 'Expand contacts — search and pick'"
+              :title="listOverlay ? $t('chat.dock.listClose') : $t('chat.dock.listOpen')"
               class="chat-dock__list-toggle"
               @click="listOverlay = !listOverlay"
             />
-            <span v-if="!facesOnly">conversations</span>
+            <span v-if="!facesOnly">{{ $t('chat.dock.listTitle') }}</span>
             <q-btn
               v-if="!facesOnly"
               flat dense size="sm" icon="add_comment" no-caps
               :class="{ 'is-active': composeOpen }"
-              title="Start a conversation"
+              :title="$t('chat.dock.start')"
               @click="composeOpen = !composeOpen"
             />
           </div>
@@ -84,7 +84,7 @@
               data-typing-surface="SEARCH"
               data-typing-field="entity-search"
               dense outlined :dark="false"
-              placeholder="Find an entity…"
+              :placeholder="$t('chat.dock.find')"
               @update:model-value="searchEntities"
             >
               <template #prepend><q-icon name="search" size="14px" /></template>
@@ -141,13 +141,13 @@
                   :size="15"
                   :link="false"
                 />
-                <span v-if="c.my_status === 'PENDING'" class="chat-row__badge">invitation</span>
-                <span v-else-if="c.my_status === 'DECLINED'" class="chat-row__badge is-declined">declined</span>
+                <span v-if="c.my_status === 'PENDING'" class="chat-row__badge">{{ $t('chat.dock.invitation') }}</span>
+                <span v-else-if="c.my_status === 'DECLINED'" class="chat-row__badge is-declined">{{ $t('chat.dock.declined') }}</span>
               </span>
               <span v-if="c.last" class="chat-row__last">{{ c.last.excerpt }}</span>
             </button>
             <div v-if="!loadingChats && !chats.length && !facesOnly" class="chat-dock__hint">
-              No conversations yet — find an entity above and say hi.
+              {{ $t('chat.dock.empty') }}
             </div>
           </div>
         </aside>
@@ -163,7 +163,7 @@
               <span
                 v-if="othersOnline"
                 class="chat-dock__presence"
-                title="connected now"
+                :title="$t('chat.connectedNow')"
               />
               <!-- The channel contract (Thread K): a standing panel derived
                    from actual state — seats + every shared ref's audience. -->
@@ -171,7 +171,7 @@
                 flat dense size="sm" icon="policy" no-caps
                 class="chat-dock__contract-btn"
                 :class="{ 'is-active': contractOpen }"
-                title="The contract — who sees what in this conversation"
+                :title="$t('chat.dock.contract')"
                 @click="contractOpen = !contractOpen"
               />
             </header>
@@ -186,13 +186,13 @@
                  decline banner — replying also accepts. -->
             <div v-if="myStatus === 'PENDING'" class="chat-dock__consent">
               <q-icon name="waving_hand" size="15px" />
-              <span>{{ othersOf(activeChat) }} wants to chat with you.</span>
+              <span>{{ $t('chat.dock.wantsToChat', { name: othersOf(activeChat) }) }}</span>
               <q-btn
-                unelevated dense no-caps size="sm" color="positive" label="Accept"
+                unelevated dense no-caps size="sm" color="positive" :label="$t('chat.dock.accept')"
                 :loading="consenting === 'accept'" @click="consent('accept')"
               />
               <q-btn
-                outline dense no-caps size="sm" color="negative" label="Decline"
+                outline dense no-caps size="sm" color="negative" :label="$t('chat.dock.decline')"
                 :loading="consenting === 'decline'" @click="consent('decline')"
               />
             </div>
@@ -204,8 +204,7 @@
             <div v-if="agentAway" class="chat-dock__agent-away">
               <q-icon name="hourglass_bottom" size="15px" />
               <span>
-                {{ agentAway.name || 'This agent' }} is not available —
-                free-tier quota resets in {{ agentAwayIn }}
+                {{ $t('chat.dock.agentAway', { name: agentAway.name || $t('chat.dock.thisAgent'), wait: agentAwayIn }) }}
               </span>
             </div>
 
@@ -241,7 +240,7 @@
                 >{{ seenMarker.text }}</div>
               </template>
               <div v-if="!loadingFeed && !items.length" class="chat-dock__hint">
-                No messages yet — the conversation starts with you.
+                {{ $t('chat.dock.noMessages') }}
               </div>
             </div>
 
@@ -264,7 +263,7 @@
               <q-btn
                 unelevated dense no-caps color="primary" icon="send"
                 :loading="sending" :disable="composerLocked || !draftText.trim()"
-                title="Send (Enter)"
+                :title="$t('common.action.sendEnter')"
                 @click="beginSend"
               />
             </footer>
@@ -275,8 +274,8 @@
             <q-icon name="forum" size="28px" />
             <!-- The faces rail hides the + (and the names), so on a phone the
                  empty state names the control that IS on screen. -->
-            <span v-if="facesOnly">Pick a face on the left — or expand the contacts to start a conversation.</span>
-            <span v-else>Pick a conversation — or start one with the + above.</span>
+            <span v-if="facesOnly">{{ $t('chat.dock.pickFace') }}</span>
+            <span v-else>{{ $t('chat.dock.pick') }}</span>
           </div>
         </main>
       </div>
@@ -313,6 +312,7 @@ import AccessTreeDialog from 'src/components/maker/AccessTreeDialog.vue'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
+import { errorText, formatDate, t } from 'src/i18n'
 
 const REF_RE = /[!-]?\[\[pathos:[a-z]+\/[0-9a-f]{4,64}(?:\|[^\]]*)?\]\]/
 
@@ -354,7 +354,8 @@ export default defineComponent({
     const myStatus = ref('ACCEPTED')
     const pendingOthers = ref(false)
     const consenting = ref(null)
-    const gateMsg = ref('')
+    const gateError = ref(null)
+    const gateMsg = computed(() => (gateError.value ? errorText(gateError.value, { area: 'chat' }) : ''))
 
     const composeOpen = ref(false)
     const entityQuery = ref('')
@@ -387,7 +388,7 @@ export default defineComponent({
     const othersOf = (c) => {
       if (!c) return ''
       const others = peersOf(c)
-      return others.map((m) => m.display_name || m.username || `#${m.id}`).join(', ') || 'just you'
+      return others.map((m) => m.display_name || m.username || `#${m.id}`).join(', ') || t('chat.justYou')
     }
 
     // ── The other seats, as identity cards ───────────────────
@@ -455,7 +456,7 @@ export default defineComponent({
           members.value = r.members
           myStatus.value = r.my_status || 'ACCEPTED'
           pendingOthers.value = !!r.pending_others
-          gateMsg.value = ''
+          gateError.value = null
           feedTick.value++
           // Reading the feed IS the receipt — the strip's chip for this
           // conversation clears with it.
@@ -476,10 +477,10 @@ export default defineComponent({
       myStatus.value === 'DECLINED' || otherDeclined.value ||
       (pendingOthers.value && iOpened.value))
     const composerHint = computed(() => {
-      if (myStatus.value === 'DECLINED') return 'You declined this conversation'
-      if (otherDeclined.value) return 'They declined this conversation'
-      if (pendingOthers.value && iOpened.value) return 'Waiting for them to accept…'
-      return 'Message — [[pathos:kind/hash]] refs render as minis'
+      if (myStatus.value === 'DECLINED') return t('chat.dock.hintDeclined')
+      if (otherDeclined.value) return t('chat.dock.hintTheyDeclined')
+      if (pendingOthers.value && iOpened.value) return t('chat.dock.hintWaiting')
+      return t('chat.dock.hint')
     })
 
     // ── Agent availability (2026-07-31) ─────────────────────
@@ -496,13 +497,13 @@ export default defineComponent({
       return m ? m.agent : null
     })
     const agentAwayIn = computed(() => {
-      if (!agentAway.value?.resets_at) return 'a while'
+      if (!agentAway.value?.resets_at) return t('chat.dock.aWhile')
       const s = Math.max(0,
         Math.round((new Date(agentAway.value.resets_at).getTime() - nowTick.value) / 1000))
       const mins = Math.ceil(s / 60)
       const h = Math.floor(mins / 60)
       const m = mins % 60
-      return h > 0 ? `${h}h ${m}m` : `${m}m`
+      return h > 0 ? t('chat.dock.waitHours', { hours: h, minutes: m }) : t('chat.dock.waitMinutes', { minutes: m })
     })
 
     // ── Delivery semantics (Thread G) ───────────────────────
@@ -522,10 +523,10 @@ export default defineComponent({
         .map((m) => m.last_read_at).filter(Boolean).sort().pop() || null
       return {
         afterId: mineSeen.id,
-        at: at ? new Date(at).toLocaleString() : null,
+        at: at ? formatDate(at) : null,
         text: others.length === 1
-          ? 'seen'
-          : 'seen by ' + seers.map((m) => m.display_name || m.username || `#${m.id}`).join(', ')
+          ? t('chat.dock.seen')
+          : t('chat.dock.seenBy', { names: seers.map((m) => m.display_name || m.username || `#${m.id}`).join(', ') })
       }
     })
 
@@ -616,14 +617,15 @@ export default defineComponent({
           store.clearDraft(chatId)
           items.value.push(r.message)
           myStatus.value = 'ACCEPTED' // a reply is an acceptance
-          gateMsg.value = ''
+          gateError.value = null
           scrollToEnd()
           loadChats() // refresh the last-message previews
         }
       } catch (e) {
         // Consent-gate rejections (40311/40312/40313) explain themselves.
-        gateMsg.value = e?.response?.data?.error?.message || ''
-        if (gateMsg.value) loadFeed({ silent: true })
+        const refusal = e?.response?.data?.error
+        gateError.value = refusal?.message ? refusal : null
+        if (gateError.value) loadFeed({ silent: true })
       }
       sending.value = false
     }

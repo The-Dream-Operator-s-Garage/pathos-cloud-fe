@@ -7,7 +7,7 @@
   <div class="msg-row" :class="{ 'is-mine': mine }">
     <div class="msg-bubble">
       <div v-if="!mine && author" class="msg-bubble__author">
-        {{ author.display_name || author.username || ('entity #' + author.id) }}
+        {{ author.display_name || author.username || $t('entities.numbered', { id: author.id }) }}
       </div>
       <MarkdownBody class="msg-bubble__body" :text="body" ref-display="mini" />
       <div class="msg-bubble__meta">
