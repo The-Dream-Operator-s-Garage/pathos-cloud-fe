@@ -5,14 +5,14 @@
   <section v-if="isYours" class="ego-panel side-panel">
     <div class="ego-panel__header">
       <q-icon name="theater_comedy" size="14px" class="q-mr-xs" />
-      <span>Alter-egos</span>
+      <span>{{ $t('entities.alterEgos.title') }}</span>
     </div>
 
     <div class="ego-panel__scroll">
 
       <!-- Who am I right now + the way back to the root identity. -->
       <div class="ego-block">
-        <div class="ego-block__label">acting as</div>
+        <div class="ego-block__label">{{ $t('entities.alterEgos.actingAs') }}</div>
         <div class="ego-acting-row">
           <q-icon
             :name="authStore.isActingAsAlterEgo ? 'theater_comedy' : 'person'"
@@ -25,7 +25,7 @@
           v-if="authStore.isActingAsAlterEgo"
           class="q-mt-sm full-width"
           color="primary" outline dense size="sm"
-          icon="undo" label="Return to root identity"
+          icon="undo" :label="$t('entities.alterEgos.returnToRoot')"
           :loading="switching"
           @click="switchTo({ id: authStore.rootEntityId, display_name: 'root identity' })"
         />
@@ -33,12 +33,12 @@
 
       <!-- The viewed entity's sub-entity tree. -->
       <div class="ego-block">
-        <div class="ego-block__label">sub-entities of {{ tree ? tree.display_name : '…' }}</div>
+        <div class="ego-block__label">{{ $t('entities.alterEgos.subOf', { name: tree ? tree.display_name : '…' }) }}</div>
         <div v-if="loading" class="text-center q-py-sm">
           <q-spinner color="primary" size="18px" />
         </div>
         <div v-else-if="!tree || !tree.children.length" class="ego-empty">
-          no alter-egos yet
+          {{ $t('entities.alterEgos.empty') }}
         </div>
         <div v-else class="ego-tree">
           <AlterEgoTreeNode
@@ -56,7 +56,7 @@
       <div class="ego-block">
         <q-btn
           color="primary" unelevated dense size="sm"
-          icon="add" label="New alter-ego…"
+          icon="add" :label="$t('entities.alterEgos.new')"
           class="full-width"
           @click="createOpen = true"
         />
@@ -71,14 +71,14 @@
       <q-card class="ego-create">
         <q-card-section class="ego-create__head">
           <q-icon name="auto_awesome" size="16px" />
-          <span>New alter-ego of <strong>{{ tree ? tree.display_name : 'this entity' }}</strong></span>
+          <span><i18n-t keypath="entities.alterEgos.newOf" scope="global"><template #name><strong>{{ tree ? tree.display_name : $t('entities.alterEgos.thisEntity') }}</strong></template></i18n-t></span>
         </q-card-section>
 
         <q-card-section class="q-pt-none">
           <q-input
             v-model="newName"
             dense outlined autofocus
-            label="Name"
+            :label="$t('entities.alterEgos.name')"
             maxlength="64"
             class="q-mb-sm ego-input"
             @keyup.enter="create"
@@ -86,33 +86,31 @@
           <q-input
             v-model="newBio"
             dense outlined autogrow
-            label="Bio (optional)"
+            :label="$t('entities.alterEgos.bio')"
             class="q-mb-md ego-input"
           />
 
-          <div class="ego-create__label">inherit from your root identity</div>
-          <q-checkbox v-model="inheritPhoto" dense size="sm" label="profile photo (the root's face)" class="ego-create__opt" />
-          <q-checkbox v-model="inheritBio" dense size="sm" label="bio (only if none written above)" class="ego-create__opt q-mb-md" />
+          <div class="ego-create__label">{{ $t('entities.alterEgos.inherit') }}</div>
+          <q-checkbox v-model="inheritPhoto" dense size="sm" :label="$t('entities.alterEgos.inheritPhoto')" class="ego-create__opt" />
+          <q-checkbox v-model="inheritBio" dense size="sm" :label="$t('entities.alterEgos.inheritBio')" class="ego-create__opt q-mb-md" />
 
-          <div class="ego-create__label">origin disclosure</div>
+          <div class="ego-create__label">{{ $t('entities.alterEgos.disclosure') }}</div>
           <q-toggle
             v-model="disclose"
             dense color="amber"
-            :label="disclose ? 'public — anyone can trace this identity to you' : 'private — others see the thread fade before it reaches you'"
+            :label="disclose ? $t('entities.alterEgos.disclosePublic') : $t('entities.alterEgos.disclosePrivate')"
             class="ego-create__toggle"
           />
           <div class="ego-hint q-mt-xs">
-            The choice lives as the profile's ORIGIN record — an ordinary
-            content-privacy setting you can flip later from the origin
-            constellation.
+            {{ $t('entities.alterEgos.disclosureHint') }}
           </div>
         </q-card-section>
 
         <q-card-actions align="right" class="q-pt-none">
-          <q-btn flat dense no-caps label="Cancel" @click="createOpen = false" />
+          <q-btn flat dense no-caps :label="$t('common.action.cancel')" @click="createOpen = false" />
           <q-btn
             color="primary" unelevated dense no-caps
-            icon="add" label="Mint identity"
+            icon="add" :label="$t('entities.alterEgos.mint')"
             :disable="!newName.trim()"
             :loading="creating"
             @click="create"
@@ -129,6 +127,7 @@ import { useQuasar } from 'quasar'
 import { useAuthStore } from 'src/stores/auth'
 import { entityService } from 'src/services/entity.service'
 import AlterEgoTreeNode from './AlterEgoTreeNode.vue'
+import { errorText, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'AlterEgoPanel',
@@ -154,7 +153,7 @@ export default defineComponent({
     const disclose = ref(false)
 
     const actingName = computed(() =>
-      authStore.user?.display_name || authStore.user?.username || ('entity #' + authStore.entityId))
+      authStore.user?.display_name || authStore.user?.username || t('entities.numbered', { id: authStore.entityId }))
 
     const load = async () => {
       loading.value = true
@@ -181,7 +180,7 @@ export default defineComponent({
           discloseOrigin: disclose.value
         })
         if (r.success) {
-          $q.notify({ type: 'positive', message: `Alter-ego "${r.entity.display_name}" created${disclose.value ? ' — origin public' : ' — origin private'}` })
+          $q.notify({ type: 'positive', message: t(disclose.value ? 'entities.alterEgos.createdPublic' : 'entities.alterEgos.createdPrivate', { name: r.entity.display_name }) })
           newName.value = ''
           newBio.value = ''
           inheritPhoto.value = false
@@ -190,10 +189,10 @@ export default defineComponent({
           createOpen.value = false
           load()
         } else {
-          $q.notify({ type: 'negative', message: r.error?.message || 'Creation failed' })
+          $q.notify({ type: 'negative', message: errorText(r.error, { area: 'entities', fallback: t('entities.alterEgos.createFailed') }) })
         }
       } catch (e) {
-        $q.notify({ type: 'negative', message: e.response?.data?.error?.message || e.message })
+        $q.notify({ type: 'negative', message: errorText(e, { area: 'entities', fallback: e.message }) })
       }
       creating.value = false
     }
@@ -206,13 +205,13 @@ export default defineComponent({
           $q.notify({
             type: 'positive',
             icon: 'theater_comedy',
-            message: `Now acting as ${r.entity.display_name}`
+            message: t('entities.mask.nowActing', { name: r.entity.display_name })
           })
         } else {
-          $q.notify({ type: 'negative', message: r.error?.message || 'Switch failed' })
+          $q.notify({ type: 'negative', message: errorText(r.error, { area: 'entities', fallback: t('entities.alterEgos.switchFailed') }) })
         }
       } catch (e) {
-        $q.notify({ type: 'negative', message: e.response?.data?.error?.message || e.message })
+        $q.notify({ type: 'negative', message: errorText(e, { area: 'entities', fallback: e.message }) })
       }
       switching.value = false
     }

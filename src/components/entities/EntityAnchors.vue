@@ -11,16 +11,16 @@
   <section class="anchor-panel">
     <div class="anchor-panel__header">
       <q-icon name="anchor" size="14px" class="q-mr-xs" />
-      <span>Anchors</span>
+      <span>{{ $t('entities.anchors.title') }}</span>
     </div>
     <div class="anchor-panel__scroll">
       <div class="anchor-block">
-        <div class="anchor-block__label">minted at</div>
+        <div class="anchor-block__label">{{ $t('entities.anchors.mintedAt') }}</div>
         <MomentInfo v-if="moment" :moment="moment" />
-        <span v-else class="anchor-empty">no moment anchored</span>
+        <span v-else class="anchor-empty">{{ $t('entities.anchors.noMoment') }}</span>
       </div>
       <div v-if="entity.profile?.skeleton_id" class="anchor-block">
-        <div class="anchor-block__label">profile skeleton</div>
+        <div class="anchor-block__label">{{ $t('entities.anchors.profileSkeleton') }}</div>
         <InfoChip
           kind="skeletons"
           :id="entity.profile.skeleton_id"
@@ -32,7 +32,7 @@
            Balance + the latest movements; every row's receipt is a
            signed TRANSACTION skeleton on the chain. -->
       <div v-if="isSelf && wallet" class="anchor-block">
-        <div class="anchor-block__label">wallet</div>
+        <div class="anchor-block__label">{{ $t('entities.anchors.wallet') }}</div>
         <div class="wallet-balance">
           <q-icon name="toll" size="16px" class="q-mr-xs" />
           <span class="wallet-balance__amount mono">{{ wallet.balance }}</span>
@@ -54,7 +54,7 @@
                 v-if="tx.receipt_skeleton_id"
                 kind="skeletons"
                 :id="tx.receipt_skeleton_id"
-                primary="receipt"
+                :primary="$t('entities.anchors.receipt')"
               />
             </div>
             <div v-if="tx.memo" class="wallet-tx__memo">{{ tx.memo }}</div>
@@ -63,22 +63,21 @@
       </div>
 
       <div v-if="isSelf" class="anchor-block">
-        <div class="anchor-block__label">invite secret</div>
+        <div class="anchor-block__label">{{ $t('entities.anchors.invite.title') }}</div>
         <div class="invite-hint">
-          Share this secret with someone you want to invite. Each secret is one-time use —
-          and the wait before your next invitation doubles every time you extend one.
+          {{ $t('entities.anchors.invite.hint') }}
         </div>
         <div v-if="inviteInfo" class="invite-hint">
-          Invitation #{{ inviteInfo.invitation_number }}
-          <template v-if="inviteInfo.can_invite_now"> · unlocked</template>
-          <template v-else> · unlocks in {{ humanWait(inviteInfo.retry_after_s) }}</template>
+          {{ $t('entities.anchors.invite.number', { number: inviteInfo.invitation_number }) }}
+          <template v-if="inviteInfo.can_invite_now"> · {{ $t('entities.anchors.invite.unlocked') }}</template>
+          <template v-else> · {{ $t('entities.anchors.invite.unlocksIn', { wait: humanWait(inviteInfo.retry_after_s) }) }}</template>
           <template v-if="inviteInfo.inherited_handicap">
-            ({{ inviteInfo.inherited_handicap }} inherited from your inviter)
+            {{ $t('entities.anchors.invite.inherited', { count: inviteInfo.inherited_handicap }, inviteInfo.inherited_handicap) }}
           </template>
         </div>
         <q-btn
           color="primary" unelevated dense size="sm"
-          label="Generate secret"
+          :label="$t('entities.anchors.invite.generate')"
           :loading="generatingSecret"
           :disable="inviteInfo ? !inviteInfo.can_invite_now : false"
           @click="generateSecret"
@@ -88,8 +87,8 @@
           <SecretInfo
             v-if="generatedSecretId"
             :id="generatedSecretId"
-            primary="Secret · unused"
-            secondary="freshly minted — click to view"
+            :primary="$t('entities.anchors.invite.fresh')"
+            :secondary="$t('entities.anchors.invite.freshHint')"
           />
           <div class="generated-hash mono">{{ generatedSecret }}</div>
         </div>
@@ -99,15 +98,13 @@
            infrastructure — on an INVITEE's profile, their inviter can
            mint a one-time reset secret bound to this entity. -->
       <div v-if="isMyInvitee" class="anchor-block">
-        <div class="anchor-block__label">password recovery</div>
+        <div class="anchor-block__label">{{ $t('entities.anchors.recovery.title') }}</div>
         <div class="invite-hint">
-          You invited this person. If they're locked out, mint a recovery
-          secret and hand it to them — it resets only their password,
-          one time, and only for them.
+          {{ $t('entities.anchors.recovery.hint') }}
         </div>
         <q-btn
           color="primary" unelevated dense size="sm"
-          label="Mint recovery secret"
+          :label="$t('entities.anchors.recovery.mint')"
           :loading="mintingRecovery"
           @click="mintRecovery"
         />
@@ -118,13 +115,12 @@
       <!-- Device sessions (Thread H): every login is a listed,
            revocable session. Revoking one kills that device's token. -->
       <div v-if="isSelf" class="anchor-block">
-        <div class="anchor-block__label">sessions</div>
+        <div class="anchor-block__label">{{ $t('entities.anchors.sessions.title') }}</div>
         <div v-if="loadingSessions" class="text-center q-py-sm">
           <q-spinner color="primary" size="18px" />
         </div>
         <div v-else-if="!sessions.length" class="anchor-empty">
-          no listed sessions — tokens minted before session tracking
-          aren't listed until their next login
+          {{ $t('entities.anchors.sessions.empty') }}
         </div>
         <div v-else class="secret-list">
           <div v-for="s in sessions" :key="s.id" class="secret-row session-row">
@@ -139,7 +135,7 @@
                 :class="{ 'is-brand': !!browserBrand(s.user_agent) }"
                 data-testid="anchors-session-browser"
               />
-              <span class="session-row__agent" :title="s.user_agent || 'unknown device'">
+              <span class="session-row__agent" :title="s.user_agent || $t('entities.anchors.sessions.unknownDevice')">
                 {{ deviceLabel(s) }}
               </span>
               <q-icon
@@ -147,23 +143,23 @@
                 :name="BRANDS.google"
                 size="11px"
                 class="session-row__method"
-                title="signed in with Google"
+                :title="$t('entities.anchors.sessions.google')"
                 data-testid="anchors-session-google"
               />
               <span
                 v-if="s.current"
                 class="secret-status secret-status--unused"
-              >this device</span>
+              >{{ $t('entities.anchors.sessions.current') }}</span>
               <q-btn
                 v-else
                 flat dense size="xs" icon="close" color="negative"
-                title="Revoke this session"
+                :title="$t('entities.anchors.sessions.revoke')"
                 :loading="revokingId === s.id"
                 @click="revokeSession(s)"
               />
             </div>
             <div class="secret-row__used-by">
-              <span class="rail-label">last seen</span>
+              <span class="rail-label">{{ $t('entities.anchors.sessions.lastSeen') }}</span>
               <span class="session-row__time mono">{{ timeLabel(s.last_seen_at || s.created_at) }}</span>
             </div>
           </div>
@@ -171,38 +167,38 @@
       </div>
 
       <div v-if="isSelf" class="anchor-block">
-        <div class="anchor-block__label">your secrets</div>
+        <div class="anchor-block__label">{{ $t('entities.anchors.secrets.title') }}</div>
         <div v-if="loadingSecrets" class="text-center q-py-sm">
           <q-spinner color="primary" size="18px" />
         </div>
         <div v-else-if="!mySecrets.length" class="anchor-empty">
-          no secrets minted yet
+          {{ $t('entities.anchors.secrets.empty') }}
         </div>
         <div v-else class="secret-list">
           <div v-for="s in mySecrets" :key="s.id" class="secret-row">
             <div class="secret-row__top">
               <SecretInfo
                 :id="s.id"
-                :primary="'Secret #' + s.id"
+                :primary="$t('entities.anchors.secrets.numbered', { id: s.id })"
                 :secondary="s.type === 'capability' && s.grant ? s.grant.label : s.hash.slice(0, 12) + '…'"
                 dense
               />
               <span
                 class="secret-status"
                 :class="s.status === 'used' || s.status === 'revoked' ? 'secret-status--used' : 'secret-status--unused'"
-              >{{ s.type === 'reset' ? 'reset · ' + s.status : s.type === 'capability' ? 'key · ' + s.status : s.status }}</span>
+              >{{ s.type === 'reset' ? $t('entities.anchors.secrets.reset', { status: statusWord(s.status) }) : s.type === 'capability' ? $t('entities.anchors.secrets.keyStatus', { status: statusWord(s.status) }) : statusWord(s.status) }}</span>
             </div>
             <!-- A CAPABILITY key (2026-11-02) is activated by its own owner
                  on first use — no "used by" to show; its row says key ·
                  unused | active | revoked and its label. -->
             <div v-if="s.type === 'capability' && s.grant" class="secret-row__used-by" data-testid="anchors-key">
-              <span class="rail-label">key</span>
+              <span class="rail-label">{{ $t('entities.anchors.secrets.key') }}</span>
               <span class="session-row__time mono">{{ s.grant.label }} · {{ s.grant.scopes.join(' · ') }}</span>
             </div>
             <div v-if="s.receiver && s.type !== 'capability'" class="secret-row__used-by">
               <!-- A reset secret's receiver is bound at MINT (who it
                    recovers); an invite's receiver arrives at use. -->
-              <span class="rail-label">{{ s.type === 'reset' ? (s.status === 'used' ? 'recovered' : 'recovers') : 'used by' }}</span>
+              <span class="rail-label">{{ s.type === 'reset' ? (s.status === 'used' ? $t('entities.anchors.secrets.recovered') : $t('entities.anchors.secrets.recovers')) : $t('entities.anchors.secrets.usedBy') }}</span>
               <EntityInfo :id="s.receiver.id" dense />
             </div>
           </div>
@@ -224,6 +220,7 @@ import MomentInfo from 'src/components/moments/MomentInfo.vue'
 import EntityInfo from 'src/components/entities/EntityInfo.vue'
 import SecretInfo from 'src/components/secrets/SecretInfo.vue'
 import { BRANDS, browserBrand } from 'src/utils/brandIcons'
+import { errorText, formatDate, has, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'EntityAnchors',
@@ -243,7 +240,8 @@ export default defineComponent({
 
     // Doubling-wait curve (2026-08-01) — where this login stands.
     const inviteInfo = ref(null)
-    const inviteError = ref('')
+    const inviteFailure = ref(null)
+    const inviteError = computed(() => (inviteFailure.value ? inviteFailure.value() : ''))
 
     // DOG Coin wallet (C1) — the root login's purse.
     const wallet = ref(null)
@@ -251,7 +249,8 @@ export default defineComponent({
     // Recovery mint (Thread H) — inviter-side state.
     const mintingRecovery = ref(false)
     const recoverySecret = ref('')
-    const recoveryError = ref('')
+    const recoveryFailure = ref(null)
+    const recoveryError = computed(() => (recoveryFailure.value ? recoveryFailure.value() : ''))
 
     // Device sessions (Thread H) — self-side state.
     const sessions = ref([])
@@ -296,16 +295,16 @@ export default defineComponent({
 
     // "in 3s" / "in 4m" / "in 2.5h" / "in 12d" / "in 1.2y"
     const humanWait = (s) => {
-      if (s < 60) return `${Math.ceil(s)}s`
-      if (s < 3600) return `${Math.ceil(s / 60)}m`
-      if (s < 86400) return `${Math.round(s / 360) / 10}h`
-      if (s < 31536000) return `${Math.round(s / 8640) / 10}d`
-      return `${Math.round(s / 3153600) / 10}y`
+      if (s < 60) return t('entities.wait.seconds', { count: Math.ceil(s) })
+      if (s < 3600) return t('entities.wait.minutes', { count: Math.ceil(s / 60) })
+      if (s < 86400) return t('entities.wait.hours', { count: Math.round(s / 360) / 10 })
+      if (s < 31536000) return t('entities.wait.days', { count: Math.round(s / 8640) / 10 })
+      return t('entities.wait.years', { count: Math.round(s / 3153600) / 10 })
     }
 
     const generateSecret = async () => {
       generatingSecret.value = true
-      inviteError.value = ''
+      inviteFailure.value = null
       try {
         const result = await authService.generateSecret()
         if (result.success) {
@@ -316,9 +315,9 @@ export default defineComponent({
       } catch (err) {
         // 429 = the doubling wait hasn't elapsed — surface when it will.
         const e = err.response?.data?.error
-        inviteError.value = e?.retry_after_s
-          ? `Not yet — invitation #${e.invite?.invitation_number} unlocks in ${humanWait(e.retry_after_s)}`
-          : (e?.message || 'Generation failed')
+        inviteFailure.value = () => (e?.retry_after_s
+          ? t('entities.anchors.invite.notYet', { number: e.invite?.invitation_number, wait: humanWait(e.retry_after_s) })
+          : errorText(e, { area: 'entities', fallback: t('entities.anchors.invite.failed') }))
       } finally {
         generatingSecret.value = false
         loadInviteStatus()
@@ -328,13 +327,13 @@ export default defineComponent({
     // ── Recovery mint (Thread H) ─────────────────────────────
     const mintRecovery = async () => {
       mintingRecovery.value = true
-      recoveryError.value = ''
+      recoveryFailure.value = null
       try {
         const result = await authService.mintRecoverySecret(props.entity.id)
         if (result.success) recoverySecret.value = result.secret.hash
-        else recoveryError.value = result.error?.message || 'Mint failed'
+        else recoveryFailure.value = () => errorText(result.error, { area: 'entities', fallback: t('entities.anchors.recovery.failed') })
       } catch (err) {
-        recoveryError.value = err.response?.data?.error?.message || 'Mint failed'
+        recoveryFailure.value = () => errorText(err, { area: 'entities', fallback: t('entities.anchors.recovery.failed') })
       } finally {
         mintingRecovery.value = false
       }
@@ -362,7 +361,7 @@ export default defineComponent({
     // "Chrome · Mac" out of a user-agent string — a glance label, not parsing.
     const deviceLabel = (s) => {
       const ua = s.user_agent || ''
-      if (!ua) return 'unknown device'
+      if (!ua) return t('entities.anchors.sessions.unknownDevice')
       const browser = /Edg\//.test(ua) ? 'Edge'
         : /OPR\//.test(ua) ? 'Opera'
           : /Chrome\//.test(ua) ? 'Chrome'
@@ -377,14 +376,18 @@ export default defineComponent({
       return os ? `${browser} · ${os}` : browser
     }
 
-    const timeLabel = (t) => {
-      if (!t) return '—'
-      const d = new Date(t)
+    // A secret's status is data; the known ones have a word for the eye.
+    const statusWord = (s) => (has(`entities.anchors.secrets.status.${s}`) ? t(`entities.anchors.secrets.status.${s}`) : s)
+
+    const timeLabel = (at) => {
+      if (!at) return '—'
+      const d = new Date(at)
       const mins = Math.floor((Date.now() - d.getTime()) / 60000)
-      if (mins < 1) return 'just now'
-      if (mins < 60) return `${mins}m ago`
-      if (mins < 60 * 24) return `${Math.floor(mins / 60)}h ago`
-      return d.toLocaleDateString()
+      if (mins < 1) return t('common.time.justNow')
+      if (mins < 60) return t('common.time.minutesAgo', { count: mins }, mins)
+      const hours = Math.floor(mins / 60)
+      if (hours < 24) return t('common.time.hoursAgo', { count: hours }, hours)
+      return formatDate(d, 'day')
     }
 
     const load = () => {
@@ -392,7 +395,7 @@ export default defineComponent({
       generatedSecretId.value = null
       mySecrets.value = []
       recoverySecret.value = ''
-      recoveryError.value = ''
+      recoveryFailure.value = null
       sessions.value = []
       wallet.value = null
       inviteInfo.value = null
@@ -430,6 +433,7 @@ export default defineComponent({
       deviceLabel,
       browserBrand,
       BRANDS,
+      statusWord,
       timeLabel
     }
   }

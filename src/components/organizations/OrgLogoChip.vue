@@ -30,6 +30,7 @@
 
 <script>
 import { defineComponent, computed } from 'vue'
+import { t } from 'src/i18n'
 
 // Same golden-angle hue walk as EntityAvatar's monogram — neighbouring ids
 // land as far apart as consecutive numbers allow.
@@ -59,7 +60,7 @@ export default defineComponent({
       props.link && props.org?.id ? `/organizations/${props.org.id}` : null)
 
     const titleText = computed(() => {
-      const parts = [props.org?.name || 'organization']
+      const parts = [props.org?.name || t('organizations.unnamed')]
       if (props.org?.role_title) parts.push(props.org.role_title)
       return parts.join(' · ')
     })

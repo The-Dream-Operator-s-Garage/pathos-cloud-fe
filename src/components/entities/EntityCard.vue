@@ -38,11 +38,11 @@
             <span class="entity-card__kind"><q-icon :name="glyph" size="11px" /> {{ kindWord }}</span>
           </div>
           <div v-if="entity.bio" class="entity-card__bio">{{ entity.bio }}</div>
-          <div v-else class="entity-card__mute">(no bio)</div>
+          <div v-else class="entity-card__mute">{{ $t('entities.card.noBio') }}</div>
           <dl class="entity-card__facts">
-            <template v-if="joinedLine"><dt>joined</dt><dd>{{ joinedLine }}</dd></template>
-            <template v-if="organization"><dt>organization</dt><dd>{{ organization.name }}<span v-if="organization.member_count != null" class="entity-card__note"> · {{ organization.member_count }} members</span></dd></template>
-            <template v-if="isPioneer"><dt>origin</dt><dd>the pioneer — the first entity of this install</dd></template>
+            <template v-if="joinedLine"><dt>{{ $t('entities.card.joined') }}</dt><dd>{{ joinedLine }}</dd></template>
+            <template v-if="organization"><dt>{{ $t('entities.card.organization') }}</dt><dd>{{ organization.name }}<span v-if="organization.member_count != null" class="entity-card__note"> · {{ $t('entities.card.members', { count: organization.member_count }, organization.member_count) }}</span></dd></template>
+            <template v-if="isPioneer"><dt>{{ $t('entities.card.origin') }}</dt><dd>{{ $t('entities.card.originPioneer') }}</dd></template>
           </dl>
         </div>
       </div>
@@ -62,7 +62,7 @@
         </template>
         <template #end>
           <span v-if="handle" class="element-card__stat mono">{{ handle }}</span>
-          <span v-if="joinedAgo" class="element-card__stat" :title="entity.joined_at || ''">joined {{ joinedAgo }}</span>
+          <span v-if="joinedAgo" class="element-card__stat" :title="entity.joined_at || ''">{{ $t('entities.card.joinedWhen', { when: joinedAgo }) }}</span>
         </template>
       </CardFoot>
     </template>
@@ -82,6 +82,7 @@ import { entitySummary } from 'src/utils/entityDisplay'
 import { entityGlyph, entityTypeLabel, entityHandle } from 'src/utils/entityKind'
 import { timeAgo, absoluteTime } from 'src/utils/time'
 import { useElementCard, CARD_PROPS, CARD_EMITS } from 'src/composables/useElementCard'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'EntityCard',
@@ -107,12 +108,12 @@ export default defineComponent({
     const title = computed(() => {
       const d = String(props.entity.display_name || '').trim()
       if (d && d !== props.entity.username) return d
-      if (isPioneer.value) return 'Pioneer'
-      return props.entity.username || `entity #${props.entity.id}`
+      if (isPioneer.value) return t('entities.pioneerName')
+      return props.entity.username || t('entities.numbered', { id: props.entity.id })
     })
     const handle = computed(() => entityHandle(props.entity) || (props.entity.username ? '@' + props.entity.username : ''))
     const glyph = computed(() => entityGlyph(props.entity))
-    const kindWord = computed(() => (entityTypeLabel(props.entity) || 'entity').toLowerCase())
+    const kindWord = computed(() => (entityTypeLabel(props.entity) || t('vocab.kind.entity', 1)).toLowerCase())
 
     // The byline's WHO is the entity itself — its face, its name, its seats.
     const identity = computed(() => ({

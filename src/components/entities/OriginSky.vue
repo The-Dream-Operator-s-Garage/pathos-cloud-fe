@@ -9,7 +9,7 @@
 
     <div class="origin-sky__head">
       <q-icon name="hub" size="18px" />
-      <span>Origin constellation</span>
+      <span>{{ $t('entities.origin.title') }}</span>
       <q-space />
       <!-- ⭐ THE HOP LINE (2026-09-13, user ask: "for the flyout window for
            entities, include the hop thing on the constellation section").
@@ -63,8 +63,8 @@
           :style="{ animationDelay: `${i * 0.28}s` }"
         >
           <q-icon name="blur_on" size="34px" />
-          <div class="origin-node__name">the thread fades here</div>
-          <div class="origin-node__sub">this identity keeps its origin private</div>
+          <div class="origin-node__name">{{ $t('entities.origin.fog') }}</div>
+          <div class="origin-node__sub">{{ $t('entities.origin.fogHint') }}</div>
         </div>
         <div
           v-else
@@ -98,9 +98,9 @@
           </router-link>
           <div class="origin-node__name">
             <q-icon v-if="card.isPioneer" name="star" size="13px" class="origin-node__star" />
-            {{ card.isPioneer ? 'pioneer' : card.name }}
+            {{ card.isPioneer ? $t('entities.pioneerMark') : card.name }}
           </div>
-          <div v-if="card.edge === 'self'" class="origin-node__sub">{{ inline ? 'this entity' : 'you are here' }}</div>
+          <div v-if="card.edge === 'self'" class="origin-node__sub">{{ inline ? $t('entities.origin.thisEntity') : $t('entities.origin.youAreHere') }}</div>
         </div>
       </template>
 
@@ -110,14 +110,14 @@
           :model-value="!concealedForOthers"
           color="amber"
           dense
-          :label="concealedForOthers ? 'origin hidden from others' : 'origin visible to everyone'"
+          :label="concealedForOthers ? $t('entities.origin.hidden') : $t('entities.origin.visible')"
           @update:model-value="toggleDisclosure"
         />
       </div>
     </div>
 
     <div v-else class="origin-sky__center origin-sky__empty">
-      nothing to unravel
+      {{ $t('entities.origin.empty') }}
     </div>
 
     <!-- MEMBER EDGES (2026-12-14): a platonic band's members and a
@@ -149,6 +149,7 @@ import { useQuasar } from 'quasar'
 import { entityService } from 'src/services/entity.service'
 import EntityAvatar from './EntityAvatar.vue'
 import EntityMembers from './EntityMembers.vue'
+import { errorText, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'OriginSky',
@@ -208,23 +209,23 @@ export default defineComponent({
     const selfIsAlterEgo = computed(() => chain.value[0]?.type_id === 4)
 
     const edgeCaption = (edge) =>
-      edge === 'alter_ego' ? 'unravels to' : 'invited by'
+      edge === 'alter_ego' ? t('entities.origin.unravelsTo') : t('entities.origin.invitedBy')
 
     // The hop line's two strings — the feed byline's former `trustLabel` /
     // `trustTitle`, verbatim in meaning: the label states the DISTANCE, the
     // tooltip walks the PATH with "you" in the first seat.
     const hopsLabel = computed(() => {
-      const t = trust.value
-      if (!t) return ''
-      return t.hops === 0 ? 'you' : `${t.hops} hop${t.hops === 1 ? '' : 's'} away`
+      const seen = trust.value
+      if (!seen) return ''
+      return seen.hops === 0 ? t('entities.origin.you') : t('entities.origin.hops', { count: seen.hops }, seen.hops)
     })
     const hopsTitle = computed(() => {
-      const t = trust.value
-      if (!t) return ''
-      if (t.hops === 0) return 'This is you'
-      const names = (t.path || []).map((p) => p.name)
-      if (names.length) names[0] = 'you'
-      return `Invite chain: ${names.join(' › ')}`
+      const seen = trust.value
+      if (!seen) return ''
+      if (seen.hops === 0) return t('entities.origin.thisIsYou')
+      const names = (seen.path || []).map((p) => p.name)
+      if (names.length) names[0] = t('entities.origin.you')
+      return t('entities.origin.chain', { names: names.join(' › ') })
     })
 
     const toggleDisclosure = async (v) => {
@@ -232,12 +233,12 @@ export default defineComponent({
         const r = await entityService.setOriginDisclosure(props.entityId, v)
         if (r.success) {
           concealedForOthers.value = !v
-          $q.notify({ type: 'positive', message: v ? 'Origin disclosed — the thread is visible to everyone' : 'Origin hidden — others see the thread fade' })
+          $q.notify({ type: 'positive', message: v ? t('entities.origin.disclosed') : t('entities.origin.concealed') })
         } else {
-          $q.notify({ type: 'negative', message: r.error?.message || 'could not change disclosure' })
+          $q.notify({ type: 'negative', message: errorText(r.error, { area: 'entities', fallback: t('entities.origin.changeFailed') }) })
         }
       } catch (e) {
-        $q.notify({ type: 'negative', message: e.response?.data?.error?.message || e.message })
+        $q.notify({ type: 'negative', message: errorText(e, { area: 'entities', fallback: e.message }) })
       }
     }
 

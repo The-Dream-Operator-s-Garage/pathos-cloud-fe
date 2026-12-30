@@ -19,6 +19,7 @@
 import { defineComponent, ref, computed, watchEffect } from 'vue'
 import { hashOf } from 'src/utils/kinds'
 import { entitySummary } from 'src/utils/entityDisplay'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'EntityName',
@@ -49,7 +50,7 @@ export default defineComponent({
     const name = computed(() =>
       props.entity?.display_name || props.entity?.username ||
       resolved.value?.primary ||
-      (entityId.value != null ? `entity #${entityId.value}` : ''))
+      (entityId.value != null ? t('entities.numbered', { id: entityId.value }) : ''))
 
     const isPioneer = computed(() => resolved.value?.pioneer === true)
 

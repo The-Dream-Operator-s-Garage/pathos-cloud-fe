@@ -10,12 +10,12 @@
     <section class="contrib__panel">
       <header class="contrib__head">
         <q-icon name="sym_o_mitre" size="14px" class="q-mr-xs" />
-        <span>Instantiations</span>
+        <span>{{ $t('entities.contributions.instances') }}</span>
         <span v-if="instTotal !== null" class="contrib__count mono">{{ instTotal }}</span>
         <q-space />
         <label class="contrib__toggle">
           <q-toggle v-model="showPlumbing" dense size="xs" color="primary" />
-          <span>plumbing</span>
+          <span>{{ $t('entities.contributions.plumbing') }}</span>
         </label>
       </header>
       <div class="contrib__body">
@@ -23,7 +23,7 @@
           <q-spinner size="18px" color="primary" />
         </div>
         <div v-else-if="!instances.length" class="contrib__state">
-          No skeleton instances yet.
+          {{ $t('entities.contributions.noInstances') }}
         </div>
         <template v-else>
           <router-link
@@ -35,13 +35,15 @@
             <q-icon name="sym_o_mitre" size="13px" class="inst-row__icon" />
             <span class="inst-row__name mono">{{ s.name }}</span>
             <span class="inst-row__schema">
-              of <router-link :to="`/skeletons/${s.schema.id}`" @click.stop>{{ s.schema.name }}</router-link>
+              <i18n-t keypath="entities.contributions.ofSchema" scope="global">
+                <template #schema><router-link :to="`/skeletons/${s.schema.id}`" @click.stop>{{ s.schema.name }}</router-link></template>
+              </i18n-t>
             </span>
             <span class="inst-row__time mono">{{ shortTime(s) }}</span>
           </router-link>
           <button v-if="instHasMore" type="button" class="contrib__more" :disabled="instLoading"
             @click="loadInstances(instPage + 1)">
-            <q-spinner v-if="instLoading" size="12px" /> load more
+            <q-spinner v-if="instLoading" size="12px" /> {{ $t('entities.loadMore') }}
           </button>
         </template>
       </div>
@@ -51,7 +53,7 @@
     <section class="contrib__panel">
       <header class="contrib__head">
         <q-icon name="edit_note" size="14px" class="q-mr-xs" />
-        <span>Posts</span>
+        <span>{{ $t('entities.contributions.posts') }}</span>
         <span v-if="postTotal !== null" class="contrib__count mono">{{ postTotal }}</span>
       </header>
       <div class="contrib__body">
@@ -59,7 +61,7 @@
           <q-spinner size="18px" color="primary" />
         </div>
         <div v-else-if="!posts.length" class="contrib__state">
-          No posts yet.
+          {{ $t('entities.contributions.noPosts') }}
         </div>
         <template v-else>
           <router-link
@@ -71,14 +73,14 @@
             <q-icon :name="p.is_doc ? 'menu_book' : (p.parent_skeleton_id ? 'forum' : 'article')"
               size="13px" class="post-row__icon" />
             <span class="post-row__lines">
-              <span class="post-row__title">{{ p.title || ('post #' + p.skeleton_id) }}</span>
+              <span class="post-row__title">{{ p.title || $t('entities.contributions.postNumbered', { id: p.skeleton_id }) }}</span>
               <span v-if="p.excerpt" class="post-row__excerpt">{{ p.excerpt }}</span>
             </span>
             <span class="post-row__time mono">{{ shortTime(p) }}</span>
           </router-link>
           <button v-if="postsHasMore" type="button" class="contrib__more" :disabled="postsLoading"
             @click="loadPosts(postPage + 1)">
-            <q-spinner v-if="postsLoading" size="12px" /> load more
+            <q-spinner v-if="postsLoading" size="12px" /> {{ $t('entities.loadMore') }}
           </button>
         </template>
       </div>
@@ -88,7 +90,7 @@
     <section class="contrib__panel">
       <header class="contrib__head">
         <q-icon name="perm_media" size="14px" class="q-mr-xs" />
-        <span>Content</span>
+        <span>{{ $t('entities.contributions.content') }}</span>
         <span v-if="uploadTotal !== null" class="contrib__count mono">{{ uploadTotal }}</span>
       </header>
       <div class="contrib__body">
@@ -96,7 +98,7 @@
           <q-spinner size="18px" color="primary" />
         </div>
         <div v-else-if="!uploads.length" class="contrib__state">
-          No uploaded content yet.
+          {{ $t('entities.contributions.noContent') }}
         </div>
         <template v-else>
           <div class="gallery">
@@ -117,7 +119,7 @@
           </div>
           <button v-if="uploadsHasMore" type="button" class="contrib__more" :disabled="uploadsLoading"
             @click="loadUploads(uploadPage + 1)">
-            <q-spinner v-if="uploadsLoading" size="12px" /> load more
+            <q-spinner v-if="uploadsLoading" size="12px" /> {{ $t('entities.loadMore') }}
           </button>
         </template>
       </div>
@@ -132,6 +134,7 @@ import { defineComponent, ref, watch, onMounted } from 'vue'
 import { entityService } from 'src/services/entity.service'
 import { feedService } from 'src/services/feed.service'
 import { nodeService } from 'src/services/node.service'
+import { formatDate } from 'src/i18n'
 
 // The entity viewer's contribution band — three sections along the bottom:
 // every skeleton instantiation the entity owns, the posts it has published,
@@ -225,7 +228,7 @@ export default defineComponent({
       const t = row.moment?.time_utc || row.moment?.time || row.created_at
       if (!t) return ''
       const d = new Date(t)
-      return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+      return isNaN(d) ? '' : formatDate(d, { month: 'short', day: 'numeric' })
     }
 
     const galleryIcon = (kind) => ({

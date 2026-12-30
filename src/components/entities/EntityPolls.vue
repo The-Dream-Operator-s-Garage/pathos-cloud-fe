@@ -8,12 +8,12 @@
   <section class="polls-band">
     <div class="polls-band__header">
       <q-icon name="how_to_vote" size="14px" class="q-mr-xs" />
-      <span>My polls</span>
+      <span>{{ $t('entities.polls.title') }}</span>
       <span class="polls-band__count">{{ polls.length }}</span>
       <q-space />
       <q-btn
         flat dense size="sm" icon="refresh" :ripple="false"
-        :loading="loading" title="Refresh" @click="load"
+        :loading="loading" :title="$t('common.action.refresh')" @click="load"
       />
     </div>
 
@@ -21,14 +21,13 @@
       <q-spinner color="primary" size="18px" />
     </div>
     <div v-else-if="!polls.length" class="polls-band__empty">
-      No access polls yet — they appear here when someone asks for your
-      content, or you ask for someone else's.
+      {{ $t('entities.polls.empty') }}
     </div>
     <div v-else class="polls-band__grid">
       <div v-for="p in polls" :key="p.id" class="poll-cell">
         <div class="poll-cell__meta">
           <span class="poll-cell__role" :class="'role--' + p.role">
-            {{ p.role === 'decider' ? 'you decide' : 'your request' }}
+            {{ p.role === 'decider' ? $t('entities.polls.youDecide') : $t('entities.polls.yourRequest') }}
           </span>
           <span v-if="p.moment" class="poll-cell__when">{{ p.moment.human }}</span>
         </div>

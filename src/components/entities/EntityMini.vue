@@ -36,7 +36,7 @@
       <div class="entity-mini__body">
         <EntityAvatar :entity="entity" :size="36" class="entity-mini__face" />
         <div v-if="entity.bio" class="entity-mini__bio">{{ entity.bio }}</div>
-        <div v-else class="entity-mini__empty">(no bio)</div>
+        <div v-else class="entity-mini__empty">{{ $t('entities.card.noBio') }}</div>
       </div>
     </template>
 
@@ -55,6 +55,7 @@ import EntityMicro from './EntityMicro.vue'
 import EntityAvatar from './EntityAvatar.vue'
 import { entitySummary } from 'src/utils/entityDisplay'
 import { timeAgo } from 'src/utils/time'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'EntityMini',
@@ -82,14 +83,14 @@ export default defineComponent({
     const effectiveTitle = computed(() => {
       const d = String(props.entity.display_name || '').trim()
       if (d && d !== props.entity.username) return d
-      if (isPioneer.value) return 'Pioneer'
-      return `entity #${props.entity.id}`
+      if (isPioneer.value) return t('entities.pioneerName')
+      return t('entities.numbered', { id: props.entity.id })
     })
 
     const footFacts = computed(() => [
       props.entity.username && { text: '@' + props.entity.username, mono: true },
-      props.entity.joined_at && { text: 'joined ' + timeAgo(props.entity.joined_at), title: props.entity.joined_at },
-      isPioneer.value && 'pioneer'
+      props.entity.joined_at && { text: t('entities.card.joinedWhen', { when: timeAgo(props.entity.joined_at) }), title: props.entity.joined_at },
+      isPioneer.value && t('entities.pioneerMark')
     ].filter(Boolean))
 
     return { targetRoute, effectiveTitle, isPioneer, footFacts }

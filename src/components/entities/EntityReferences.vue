@@ -12,7 +12,7 @@
   <section v-if="items.length" class="entity-refs">
     <header class="entity-refs__head">
       <q-icon name="hub" size="14px" class="q-mr-xs" />
-      <span>Referenced in</span>
+      <span>{{ $t('entities.references.title') }}</span>
       <span class="entity-refs__count mono">{{ items.length }}{{ next ? '+' : '' }}</span>
     </header>
     <template v-for="g in groups" :key="g.role">
@@ -25,7 +25,7 @@
         :key="it.cursor"
         type="button"
         class="entity-refs__row"
-        :title="`${it.role.toLowerCase()} — open`"
+        :title="$t('entities.references.open', { role: relationWord(it.role) })"
         @click="open(it)"
       >
         <q-icon :name="it.kind === 'nodes' ? 'link' : 'edit_note'" size="13px" class="entity-refs__icon" />
@@ -34,7 +34,7 @@
       </button>
     </template>
     <button v-if="next" type="button" class="entity-refs__more" :disabled="loading" @click="load(false)">
-      <q-spinner v-if="loading" size="12px" /> load more
+      <q-spinner v-if="loading" size="12px" /> {{ $t('entities.loadMore') }}
     </button>
   </section>
 </template>
@@ -43,15 +43,16 @@
 import { defineComponent, ref, computed, watch } from 'vue'
 import { entityService } from 'src/services/entity.service'
 import { openInSideViewer } from 'src/stores/flyoutViewers'
+import { has, t } from 'src/i18n'
 
-// Role → the heading a reader sees, in reading order.
+// Role → the key of the heading a reader sees, in reading order.
 const ROLE_ORDER = [
-  ['PUBLISHER', 'Published'],
-  ['AUTHOR', 'Made'],
-  ['COAUTHOR', 'Made with others'],
-  ['FEATURED', 'Appears in'],
-  ['SUBJECT', 'Is the subject of'],
-  ['MENTIONED', 'Mentioned in']
+  ['PUBLISHER', 'entities.references.published'],
+  ['AUTHOR', 'entities.references.made'],
+  ['COAUTHOR', 'entities.references.madeWithOthers'],
+  ['FEATURED', 'entities.references.appearsIn'],
+  ['SUBJECT', 'entities.references.subjectOf'],
+  ['MENTIONED', 'entities.references.mentionedIn']
 ]
 
 export default defineComponent({
@@ -77,16 +78,17 @@ export default defineComponent({
         loading.value = false
       }
     }
+    const relationWord = (role) => (has(`entities.relation.${role}`) ? t(`entities.relation.${role}`) : role.toLowerCase())
     const open = (it) => openInSideViewer({ kind: 'ref', ref: it.address })
     const groups = computed(() => {
-      const known = ROLE_ORDER.map(([role, title]) => ({ role, title, items: items.value.filter((i) => i.role === role) }))
+      const known = ROLE_ORDER.map(([role, key]) => ({ role, title: t(key), items: items.value.filter((i) => i.role === role) }))
       const rest = items.value.filter((i) => !ROLE_ORDER.some(([role]) => role === i.role))
-      if (rest.length) known.push({ role: 'OTHER', title: 'Related', items: rest })
+      if (rest.length) known.push({ role: 'OTHER', title: t('entities.references.related'), items: rest })
       return known.filter((g) => g.items.length)
     })
 
     watch(() => props.entityId, () => { items.value = []; next.value = null; load(true) }, { immediate: true })
-    return { items, groups, next, loading, load, open }
+    return { items, groups, next, loading, load, open, relationWord }
   }
 })
 </script>

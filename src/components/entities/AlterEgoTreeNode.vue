@@ -9,13 +9,13 @@
       <router-link :to="'/entities/' + node.id" class="ego-name">
         {{ node.display_name }}
       </router-link>
-      <span v-if="isActing" class="ego-acting-chip">acting</span>
+      <span v-if="isActing" class="ego-acting-chip">{{ $t('entities.mask.acting') }}</span>
       <q-space />
       <q-btn
         v-if="!isActing"
         flat dense round size="xs" icon="login"
         class="ego-switch-btn"
-        :title="'Log in as ' + node.display_name"
+        :title="$t('entities.alterEgos.logInAs', { name: node.display_name })"
         @click="$emit('switch', node)"
       />
     </div>
