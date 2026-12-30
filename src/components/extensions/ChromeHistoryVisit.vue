@@ -73,6 +73,7 @@ import NodeMini from 'src/components/nodes/NodeMini.vue'
 import SiteIcon from 'src/components/shared/SiteIcon.vue'
 import { usePin } from 'src/composables/usePin'
 import { KINDS } from 'src/utils/kinds'
+import { momentText } from 'src/utils/time'
 
 // A visit card wears the node family's colorway — what it holds is a node.
 const cardStyle = { '--visit-c': KINDS.nodes.color, '--visit-ink': KINDS.nodes.ink }
@@ -96,7 +97,7 @@ export default defineComponent({
   },
   setup (props) {
     const place = computed(() => placeOf(props.visit.node))
-    const whenText = computed(() => props.visit.moment?.datetime || props.visit.visited_at)
+    const whenText = computed(() => momentText(props.visit.moment?.datetime) || props.visit.visited_at)
     // the cut title says itself whole on hover, channel and all
     const headingTitle = computed(() => {
       const v = props.visit

@@ -1,4 +1,5 @@
-import { formatDate, relativeTime } from 'src/i18n'
+import { currentLocale, formatDate, relativeTime } from 'src/i18n'
+import { SOURCE } from 'src/i18n/languages'
 
 // Relative time formatter for any pathchain item.
 // Accepts a timestamp + an optional moment object (preferred when present).
@@ -41,4 +42,18 @@ export const absoluteTime = (createdAt, moment = null) => {
   // moment as it was authored. Falls back to a locale form.
   if (moment?.time) return `${moment.time}  (${formatDate(ms)})`
   return formatDate(ms)
+}
+
+// A moment's date as the API writes it, "Wed, 30 Dec 2026 · 12:44 AM": the
+// hour of the place where it was anchored, in English. English keeps the
+// text; another language writes the same hour its own way.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MOMENT = /^\w{3}, (\d{1,2}) (\w{3}) (\d{4}) · (\d{1,2}):(\d{2}) ([AP])M$/
+export const momentText = (datetime) => {
+  const m = currentLocale() === SOURCE ? null : MOMENT.exec(datetime || '')
+  if (!m) return datetime || ''
+  const hour = (Number(m[4]) % 12) + (m[6] === 'P' ? 12 : 0)
+  return formatDate(Date.UTC(Number(m[3]), MONTHS.indexOf(m[2]), Number(m[1]), hour, Number(m[5])), {
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC'
+  })
 }

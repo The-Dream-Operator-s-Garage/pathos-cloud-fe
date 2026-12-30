@@ -100,7 +100,7 @@ import CardFoot from 'src/components/shared/CardFoot.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import MomentWorldMap from './MomentWorldMap.vue'
 import { momentService } from 'src/services/moment.service'
-import { timeAgo } from 'src/utils/time'
+import { momentText, timeAgo } from 'src/utils/time'
 import { useElementCard, CARD_PROPS, CARD_EMITS } from 'src/composables/useElementCard'
 import { kindWord, t } from 'src/i18n'
 
@@ -117,7 +117,7 @@ export default defineComponent({
   emits: CARD_EMITS,
   setup (props, { emit }) {
     const headline = computed(() => {
-      if (props.human?.datetime) return props.human.datetime
+      if (props.human?.datetime) return momentText(props.human.datetime)
       const raw = props.moment?.time_utc
       if (!raw) return `${kindWord('moment')} #${props.moment.id}`
       const d = new Date(raw)

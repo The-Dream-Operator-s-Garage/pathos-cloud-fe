@@ -96,11 +96,11 @@
               :is="when.id ? 'router-link' : 'span'"
               :to="when.id ? '/moments/' + when.id : undefined"
               class="element-card__when is-time"
-              :title="when.id ? $t('shared.byline.openMoment', { when: when.title || when.datetime }) : (when.title || when.datetime)"
+              :title="when.id ? $t('shared.byline.openMoment', { when: when.title || momentText(when.datetime) }) : (when.title || momentText(when.datetime))"
               @click.stop
             >
               <q-icon name="schedule" size="12px" class="element-card__pill-icon" />
-              <span class="element-card__when-text">{{ when.datetime }}</span>
+              <span class="element-card__when-text">{{ momentText(when.datetime) }}</span>
             </component>
             <component data-obs="card.byline.where"
               v-if="when.place"
@@ -154,6 +154,7 @@ import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import MadeByChip from 'src/components/shared/MadeByChip.vue'
 import { kindFor } from 'src/utils/kinds'
 import { labelBundles } from 'src/utils/labelBundles'
+import { momentText } from 'src/utils/time'
 import { roleBadgeGlyph, roleBadgeTitle } from 'src/utils/roleBadges'
 import { orgService } from 'src/services/org.service'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
@@ -210,7 +211,7 @@ export default defineComponent({
       if (org?.entity_id) flyouts.spawnEntity({ id: org.entity_id, display_name: org.name })
     }
 
-    return { PLATONIC_ICON, platonicLine, authorName, hasWho, momentStyle, bundles, railLabels, onDecided, roleBadgeGlyph, roleBadgeTitle, openRoleBadge }
+    return { momentText, PLATONIC_ICON, platonicLine, authorName, hasWho, momentStyle, bundles, railLabels, onDecided, roleBadgeGlyph, roleBadgeTitle, openRoleBadge }
   }
 })
 </script>

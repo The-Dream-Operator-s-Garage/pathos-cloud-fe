@@ -46,7 +46,7 @@
 <script>
 import { defineComponent, computed } from 'vue'
 import { date } from 'quasar'
-import { timeAgo } from 'src/utils/time'
+import { momentText, timeAgo } from 'src/utils/time'
 import MiniPanel from 'src/components/shared/MiniPanel.vue'
 import MiniHead from 'src/components/shared/MiniHead.vue'
 import MiniFoot from 'src/components/shared/MiniFoot.vue'
@@ -67,7 +67,7 @@ export default defineComponent({
     const targetRoute = computed(() => props.to || `/moments/${props.moment.id}`)
 
     const headline = computed(() => {
-      if (props.human?.datetime) return props.human.datetime
+      if (props.human?.datetime) return momentText(props.human.datetime)
       const raw = props.moment?.time_utc
       if (!raw) return `${kindWord('moment')} #${props.moment.id}`
       const d = new Date(raw)

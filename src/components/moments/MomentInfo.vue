@@ -15,6 +15,7 @@ import { defineComponent, computed } from 'vue'
 import { date } from 'quasar'
 import InfoChip from 'src/components/shared/InfoChip.vue'
 import { t } from 'src/i18n'
+import { momentText } from 'src/utils/time'
 
 // The moment flavor of the Info tier. Two input shapes:
 //   1. :moment="{...}" (+ optional :human="{datetime, place}") — API rows
@@ -45,7 +46,7 @@ export default defineComponent({
       date.formatDate(new Date(d.getTime() + d.getTimezoneOffset() * 60000), t('moments.stampMask'))
 
     const resolvedPrimary = computed(() => {
-      if (props.human?.datetime) return props.human.datetime
+      if (props.human?.datetime) return momentText(props.human.datetime)
       return momentDate.value ? fmtUtc(momentDate.value) : ''
     })
 

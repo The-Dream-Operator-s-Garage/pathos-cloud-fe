@@ -19,6 +19,8 @@ export default {
     withheld: 'withheld',
     tapToSet: 'tap to set',
     unbound: 'unbound',
+    axisCol: 'col',
+    axisRow: 'row',
     flipToRow: 'keys down the first column — flip to a top row',
     flipToColumn: 'keys across the top row — flip to a first column',
     flipToRowView: "keys down the first column — flip to a top row (the viewer's layout; the stored axis is untouched)",

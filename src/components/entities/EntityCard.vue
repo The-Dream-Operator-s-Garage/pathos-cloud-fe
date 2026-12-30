@@ -80,7 +80,7 @@ import OriginSky from './OriginSky.vue'
 import EntityMicro from './EntityMicro.vue'
 import { entitySummary } from 'src/utils/entityDisplay'
 import { entityGlyph, entityTypeWord, entityHandle } from 'src/utils/entityKind'
-import { timeAgo, absoluteTime } from 'src/utils/time'
+import { timeAgo, absoluteTime, momentText } from 'src/utils/time'
 import { useElementCard, CARD_PROPS, CARD_EMITS } from 'src/composables/useElementCard'
 import { t } from 'src/i18n'
 
@@ -128,7 +128,7 @@ export default defineComponent({
       return props.entity.joined_at ? { datetime: absoluteTime(props.entity.joined_at) } : null
     })
     const joinedAgo = computed(() => (props.entity.joined_at ? timeAgo(props.entity.joined_at) : ''))
-    const joinedLine = computed(() => (props.moment?.human?.datetime || (props.entity.joined_at ? absoluteTime(props.entity.joined_at) : '')))
+    const joinedLine = computed(() => (momentText(props.moment?.human?.datetime) || (props.entity.joined_at ? absoluteTime(props.entity.joined_at) : '')))
 
     const card = useElementCard(props, emit, () => ({
       kind: 'entities',

@@ -307,9 +307,20 @@
                 </PathMini>
               </div>
 
+              <!-- a translated text whose original is a file (its own cell is a
+                   chip): the whole text, through the one pipeline -->
+              <MarkdownBody
+                v-else-if="c.row.translated && c.row.textLength == null"
+                class="skel-table__md"
+                :lang="translated.lang"
+                :text="c.row.textValue"
+                :breaks="false"
+                ref-display="micro"
+              />
               <span
                 v-else-if="c.row.textValue"
                 class="skel-table__text"
+                :lang="c.row.translated ? translated.lang : null"
                 :class="{ 'is-editable': rowEditable(c.row) }"
                 @click="rowEditable(c.row) && beginEdit(c.row)"
               >{{ c.row.textValue }}</span>
@@ -368,7 +379,7 @@
         @click.stop.prevent="flipAxis"
       >
         <q-icon :name="axis === 'col' ? 'view_column' : 'table_rows'" size="11px" />
-        <span class="mono">{{ axis }}</span>
+        <span class="mono">{{ axis === 'col' ? $t('skeletons.table.axisCol') : $t('skeletons.table.axisRow') }}</span>
       </button>
       <span class="skel-table__count mono">{{ $t('skeletons.card.keys', { count: rows.length }, rows.length) }}</span>
       <button
@@ -392,6 +403,9 @@ import GithubPrCard from 'src/components/dev/GithubPrCard.vue'
 import ChromeHistoryLane from 'src/components/extensions/ChromeHistoryLane.vue'
 import LabelPicker from 'src/components/maker/LabelPicker.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
+import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
+import { overlayWalk } from 'src/utils/overlayWalk'
+import { forgetTranslation } from 'src/composables/useTranslation'
 import { skeletonService } from 'src/services/skeleton.service'
 import { refService } from 'src/services/ref.service'
 import { nodeService } from 'src/services/node.service'
@@ -431,7 +445,7 @@ const BARE_REF = /^\s*([a-z]+\/[0-9a-f]{16,})\s*$/i
 
 export default defineComponent({
   name: 'SkeletonTable',
-  components: { InfoChip, GithubPrCard, ChromeHistoryLane, LabelPicker, MicroChip, SkeletonMini, PathMini },
+  components: { InfoChip, GithubPrCard, ChromeHistoryLane, LabelPicker, MicroChip, MarkdownBody, SkeletonMini, PathMini },
   props: {
     // Pre-walked mode: the walk's `skeleton` head + `slots` array, handed
     // down by a host that already batched the read.
@@ -448,6 +462,8 @@ export default defineComponent({
     visited: { type: Array, default: () => [] },
     // A host that shows a grid as evidence only (never as a desk).
     readonly: { type: Boolean, default: false },
+    // { fields, lang } of a shown translation (useTranslation), or null.
+    translated: { type: Object, default: null },
     // THE VIEWER'S LAYOUT (2026-09-06 PM, user ask: "display skeletons
     // vertically or horizontally, like at the user's will"): null = the
     // skeleton's own stored AXIS (the pre-existing behaviour); 'vertical' =
@@ -531,10 +547,13 @@ export default defineComponent({
 
     const head = computed(() => (preWalked.value ? props.skeleton : walked.value) || {})
     // Declaration order as the walk serves it — ORDER-sorted server-side.
-    const rows = computed(() => (preWalked.value ? props.slots : walkedSlots.value) || [])
+    // The slots as they are, and as they are drawn: while a translation is
+    // shown its text lies over a copy, and nothing can be edited.
+    const ownRows = computed(() => (preWalked.value ? props.slots : walkedSlots.value) || [])
+    const rows = computed(() => overlayWalk(ownRows.value, props.translated?.fields))
     const isGithubPr = computed(() => head.value.name === 'GITHUB_PR' && !head.value.is_schema && !props.grid)
     const isChromeHistory = computed(() => head.value.name === 'CHROME_HISTORY' && !head.value.is_schema && !!head.value.id && props.depth === 0 && !props.grid)
-    const profileOf = computed(() => rows.value.find((r) => r.slotName === 'PROFILE')?.textValue || null)
+    const profileOf = computed(() => ownRows.value.find((r) => r.slotName === 'PROFILE')?.textValue || null)
 
     // After a write: pre-walked hosts get told (they reload and hand new
     // slots down); the self-resolving mode refreshes itself.
@@ -566,12 +585,12 @@ export default defineComponent({
     // a locked record changes nothing, keys included, even for the head's
     // owner — rename the keys from the head, or unlock first.
     const canEditKeys = computed(() =>
-      !props.readonly && !isPlumbing.value && head.value.id != null &&
+      !props.readonly && !props.translated && !isPlumbing.value && head.value.id != null &&
       ownsHead.value && !headLocked.value && !head.value.locked
     )
     const canWrite = computed(() => head.value.owner_id === auth.entityId || !!head.value.can_write)
     const canEditCells = computed(() =>
-      !props.readonly && !isPlumbing.value && head.value.id != null &&
+      !props.readonly && !props.translated && !isPlumbing.value && head.value.id != null &&
       !head.value.is_schema && !head.value.locked && canWrite.value
     )
     const headId = computed(() => head.value.is_schema ? head.value.id : head.value.schema?.id)
@@ -828,7 +847,8 @@ export default defineComponent({
       const stream = typing.streamOf(editField())
       if (stream) typing.drop(stream)
     }
-    const beginEdit = (row) => {
+    const beginEdit = (shown) => {
+      const row = ownRows.value.find((r) => r.slotName === shown.slotName) || shown // never a translation's text
       editing.value = row.slotName
       editText.value = row.textValue || (row.ref ? `[[pathos:${row.ref}]]` : '')
       picker.value = null
@@ -844,6 +864,7 @@ export default defineComponent({
       try {
         const r = await skeletonService.setSlot(head.value.id, row.slotName, value)
         if (!r.success) { flash(errOf(r, null, 'skeletons.error.save')); return null }
+        forgetTranslation(head.value.path) // it was of the text before this
         await refresh()
         return r
       } catch (e) { flash(errOf(null, e, 'skeletons.error.save')); return null }
@@ -1160,6 +1181,7 @@ export default defineComponent({
 }
 
 .skel-table__text { white-space: pre-wrap; }
+.skel-table__md { min-width: 0; }
 .skel-table__empty { font-style: italic; color: var(--st-ink-mute); }
 .skel-table__text.is-editable,
 .skel-table__empty.is-editable {

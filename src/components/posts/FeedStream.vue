@@ -1922,7 +1922,7 @@ import MadeByChip from 'src/components/shared/MadeByChip.vue'
 import { useMadeByLens } from 'src/composables/useMadeByLens'
 import { trialService } from 'src/services/trial.service'
 import { provideRenderDepth, readStoredDepth, storeDepth, DEPTH_MIN, DEPTH_MAX, DEPTH_DEFAULT } from 'src/composables/useRenderDepth'
-import { absoluteTime } from 'src/utils/time'
+import { absoluteTime, momentText } from 'src/utils/time'
 import { chainStart, seamRails } from 'src/composables/useSeamAnchor'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import { kindFor } from 'src/utils/kinds'
@@ -3347,7 +3347,7 @@ export default defineComponent({
     // server-side precisely so every chip and viewer states a moment
     // identically. Only an item with no moment at all formats locally.
     const momentWhen = (item) => {
-      if (item.moment?.datetime) return item.moment.datetime
+      if (item.moment?.datetime) return momentText(item.moment.datetime)
       const ms = new Date(item.created_at).getTime()
       if (!Number.isFinite(ms)) return ''
       return formatDate(ms, {
@@ -3358,7 +3358,7 @@ export default defineComponent({
     // The tooltip still carries both halves in full — the line's spans
     // ellipsize under pressure, and hover is where the whole strings live.
     const momentTitle = (item) => {
-      const when = item.moment?.datetime || absoluteTime(item.created_at, item.moment)
+      const when = momentText(item.moment?.datetime) || absoluteTime(item.created_at, item.moment)
       return item.moment?.place ? `${when} · ${item.moment.place}` : when
     }
     // The byline's one-line moment run (2026-09-13): `when · where`, built

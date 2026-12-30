@@ -587,7 +587,7 @@ import LabelQueueButton from 'src/components/labels/LabelQueueButton.vue'
 import { installDockDrag } from 'src/utils/dockDrag'
 import { installDockSize } from 'src/utils/dockSize'
 import { installPuzzleSeams } from 'src/utils/puzzleSeams'
-import { t } from 'src/i18n'
+import { t, currentLocale } from 'src/i18n'
 
 export default defineComponent({
   name: 'NavigationBar',
@@ -1270,6 +1270,8 @@ export default defineComponent({
       // dial moves; the is-parked guard keeps a hover-EXPANDED panel, a
       // transient, from shoving chips around).
       window.addEventListener('resize', queueReconcile)
+      // the pieces are as wide as their words: another language, another measure
+      watch(currentLocale, () => { nextTick(reconcileTrail) })
       // Two measurements, not one: the first is for the fonts and the grid
       // settling, the second rides `reconcileTrail`'s own 400ms wait for the
       // flanking strips. A tab that appears later needs no third — the chips

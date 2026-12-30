@@ -1228,6 +1228,11 @@ export default defineComponent({
   color: rgba(var(--ink-rgb), 0.62);
   cursor: pointer;
   font: inherit;
+  // a longer language: the word gives way, the count and the glyph stay
+  min-width: 0;
+  white-space: nowrap;
+  > span:not(.side-element__tab-n) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  > .q-icon, .side-element__tab-n { flex: 0 0 auto; }
   &:hover { color: rgba(var(--ink-rgb), 0.92); background: rgba(var(--ink-rgb), 0.06); }
 }
 
