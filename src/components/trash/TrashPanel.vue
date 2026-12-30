@@ -25,16 +25,16 @@
   <div class="trash-panel" data-testid="trash-panel">
     <div class="trash-panel__head nasalization">
       <q-icon name="delete_outline" size="13px" />
-      <span>Trash</span>
+      <span>{{ $t('trash.title') }}</span>
       <span v-if="total" class="trash-panel__count mono" data-testid="trash-total">{{ total }}</span>
-      <button type="button" class="trash-panel__refresh" title="Refresh" @click="load()">
+      <button type="button" class="trash-panel__refresh" :title="$t('common.action.refresh')" @click="load()">
         <q-icon name="refresh" size="12px" />
       </button>
     </div>
 
-    <div v-if="loading && !bins.length" class="trash-panel__empty">Reading your bins…</div>
+    <div v-if="loading && !bins.length" class="trash-panel__empty">{{ $t('trash.reading') }}</div>
     <div v-else-if="!bins.length" class="trash-panel__empty" data-testid="trash-empty">
-      Nothing has been thrown away. The trash key on a post, a node, a list or a link sends it here; nothing is erased until you say so, from inside a bin.
+      {{ $t('trash.empty') }}
     </div>
 
     <template v-else>
@@ -47,11 +47,11 @@
           class="trash-panel__bin"
           :class="{ 'is-on': current && current.id === b.id }"
           :style="{ paddingLeft: (6 + b.depth * 12) + 'px' }"
-          :title="b.root ? 'The bin' : b.name"
+          :title="b.root ? $t('trash.rootHint') : b.name"
           @click="pick(b)"
         >
           <q-icon :name="b.root ? 'delete' : 'folder_delete'" size="12px" />
-          <span class="trash-panel__bin-name">{{ b.root ? 'Bin' : b.name }}</span>
+          <span class="trash-panel__bin-name">{{ b.root ? $t('trash.root') : b.name }}</span>
           <span class="trash-panel__bin-n mono">{{ b.items }}</span>
           <span v-if="b.bytes != null" class="trash-panel__bin-bytes mono">{{ bytesText(b.bytes) }}</span>
         </button>
@@ -63,52 +63,52 @@
           class="trash-panel__input"
           type="text"
           maxlength="64"
-          :placeholder="current && !current.root ? 'new name, or a bin inside it' : 'a new bin'"
+          :placeholder="current && !current.root ? $t('trash.namePicked') : $t('trash.nameNew')"
           data-testid="trash-bin-name"
           @keydown.enter.prevent="addBin"
         >
-        <button type="button" class="trash-panel__btn" :disabled="!binName || busy" title="A new bin inside the picked one" data-testid="trash-bin-add" @click="addBin">
-          <q-icon name="create_new_folder" size="12px" /> New bin
+        <button type="button" class="trash-panel__btn" :disabled="!binName || busy" :title="$t('trash.addHint')" data-testid="trash-bin-add" @click="addBin">
+          <q-icon name="create_new_folder" size="12px" /> {{ $t('trash.add') }}
         </button>
-        <button v-if="current && !current.root" type="button" class="trash-panel__btn trash-panel__btn--quiet" :disabled="!binName || busy" title="Rename the picked bin" data-testid="trash-bin-rename" @click="renameBin">
-          Rename
+        <button v-if="current && !current.root" type="button" class="trash-panel__btn trash-panel__btn--quiet" :disabled="!binName || busy" :title="$t('trash.renameHint')" data-testid="trash-bin-rename" @click="renameBin">
+          {{ $t('common.action.rename') }}
         </button>
-        <button v-if="canErase && current && current.items" type="button" class="trash-panel__btn trash-panel__btn--danger" :disabled="busy" title="Erase everything in this bin and the bins inside it, for good" data-testid="trash-empty-bin" @click="emptyBin">
-          <q-icon name="delete_forever" size="12px" /> Empty
+        <button v-if="canErase && current && current.items" type="button" class="trash-panel__btn trash-panel__btn--danger" :disabled="busy" :title="$t('trash.emptyBinHint')" data-testid="trash-empty-bin" @click="emptyBin">
+          <q-icon name="delete_forever" size="12px" /> {{ $t('trash.emptyBin') }}
         </button>
       </div>
 
       <!-- ── the picked bin's items ──────────────────────────── -->
-      <div v-if="!items.length" class="trash-panel__empty" data-testid="trash-bin-empty">This bin is empty.</div>
+      <div v-if="!items.length" class="trash-panel__empty" data-testid="trash-bin-empty">{{ $t('trash.binEmpty') }}</div>
       <div v-for="it in items" :key="it.id" class="trash-panel__item" data-testid="trash-item">
         <div class="trash-panel__item-line">
           <RefMicro v-if="it.ref" :address="it.ref" :label="it.summary?.primary || it.name || ''" />
-          <span v-else class="trash-panel__gone">gone</span>
+          <span v-else class="trash-panel__gone">{{ $t('trash.gone') }}</span>
           <span class="trash-panel__when mono" :title="it.thrown_at?.time_utc || ''">{{ when(it) }}</span>
         </div>
         <div class="trash-panel__origin">{{ origin(it) }}</div>
         <div class="trash-panel__item-acts">
-          <button type="button" class="trash-panel__btn trash-panel__btn--tiny" :disabled="busy" title="Back exactly where it stood" data-testid="trash-restore" @click="restore(it)">
-            <q-icon name="restore_from_trash" size="12px" /> Restore
+          <button type="button" class="trash-panel__btn trash-panel__btn--tiny" :disabled="busy" :title="$t('trash.restoreHint')" data-testid="trash-restore" @click="restore(it)">
+            <q-icon name="restore_from_trash" size="12px" /> {{ $t('trash.restore') }}
           </button>
           <select
             v-if="bins.length > 1"
             class="trash-panel__move"
             :disabled="busy"
-            title="Move to another bin"
+            :title="$t('trash.moveHint')"
             data-testid="trash-move"
             @change="move(it, $event)"
           >
-            <option value="">Move to…</option>
-            <option v-for="b in tree" :key="b.id" :value="b.id" :disabled="b.id === it.bin">{{ '· '.repeat(b.depth) + (b.root ? 'Bin' : b.name) }}</option>
+            <option value="">{{ $t('trash.move') }}</option>
+            <option v-for="b in tree" :key="b.id" :value="b.id" :disabled="b.id === it.bin">{{ '· '.repeat(b.depth) + (b.root ? $t('trash.root') : b.name) }}</option>
           </select>
-          <button v-if="canErase" type="button" class="trash-panel__btn trash-panel__btn--tiny trash-panel__btn--danger" :disabled="busy" title="Erase for good: the bytes go, the record of the erasure stays" data-testid="trash-erase" @click="erase(it)">
-            <q-icon name="delete_forever" size="12px" /> Erase
+          <button v-if="canErase" type="button" class="trash-panel__btn trash-panel__btn--tiny trash-panel__btn--danger" :disabled="busy" :title="$t('trash.eraseHint')" data-testid="trash-erase" @click="erase(it)">
+            <q-icon name="delete_forever" size="12px" /> {{ $t('trash.erase') }}
           </button>
         </div>
       </div>
       <button v-if="items.length < total" type="button" class="trash-panel__btn trash-panel__btn--quiet" :disabled="loading" @click="more">
-        {{ total - items.length }} more
+        {{ $t('trash.more', { count: total - items.length }) }}
       </button>
     </template>
 
@@ -123,6 +123,7 @@ import RefMicro from 'src/components/shared/RefMicro.vue'
 import { trashService } from 'src/services/trash.service'
 import { trashEpoch, forgetThrownItem } from 'src/composables/useTrash'
 import { timeAgo } from 'src/utils/time'
+import { t, errorText } from 'src/i18n'
 
 export default defineComponent({
   name: 'TrashPanel',
@@ -135,7 +136,8 @@ export default defineComponent({
     const total = ref(0)
     const loading = ref(false)
     const busy = ref(false)
-    const error = ref('')
+    const failure = ref(null) // what went wrong, as a function that says it
+    const error = computed(() => (failure.value ? failure.value() : ''))
     const binName = ref('')
     const canErase = typeof trashService.erase === 'function'
 
@@ -156,11 +158,11 @@ export default defineComponent({
       return out
     })
 
-    const fail = (e) => { error.value = e?.response?.data?.error?.message || e?.message || 'the trash did not answer' }
+    const fail = (e) => { failure.value = () => errorText(e, { fallback: e?.message || t('trash.silent') }) }
 
     const load = async (binId = current.value?.id ?? null) => {
       loading.value = true
-      error.value = ''
+      failure.value = null
       try {
         const r = await trashService.list(binId ? { bin: binId } : {})
         bins.value = r.bins || []
@@ -185,7 +187,7 @@ export default defineComponent({
     const act = async (fn) => {
       if (busy.value) return
       busy.value = true
-      error.value = ''
+      failure.value = null
       try { await fn() } catch (e) { fail(e) }
       busy.value = false
     }
@@ -201,23 +203,23 @@ export default defineComponent({
     }
     const erase = (it) => {
       $q.dialog({
-        title: 'Erase for good?',
-        message: 'The bytes are destroyed and cannot be brought back. A signed record that it existed, and that you erased it, stays.',
+        title: t('trash.eraseAsk'),
+        message: t('trash.eraseWarning'),
         cancel: true,
-        ok: { label: 'Erase', color: 'negative', flat: true }
+        ok: { label: t('trash.erase'), color: 'negative', flat: true }
       }).onOk(() => act(async () => { await trashService.erase(it.id); await load() }))
     }
     const emptyBin = () => {
       const b = current.value
       if (!b) return
       $q.dialog({
-        title: `Empty ${b.root ? 'the bin' : b.name}?`,
-        message: `Everything in it${b.bytes ? ` (${bytesText(b.bytes)})` : ''} and in the bins inside it is destroyed and cannot be brought back. What other people have built on is refused and stays. A signed record of each erasure stays.`,
+        title: b.root ? t('trash.emptyRootAsk') : t('trash.emptyBinAsk', { name: b.name }),
+        message: b.bytes ? t('trash.emptyBinWarningSize', { size: bytesText(b.bytes) }) : t('trash.emptyBinWarning'),
         cancel: true,
-        ok: { label: 'Erase all', color: 'negative', flat: true }
+        ok: { label: t('trash.eraseAll'), color: 'negative', flat: true }
       }).onOk(() => act(async () => {
         const r = await trashService.eraseBin(b.id)
-        if (r.refused?.length) error.value = `${r.refused.length} item${r.refused.length === 1 ? '' : 's'} could not be erased: ${r.refused[0].error?.message || 'refused'}`
+        if (r.refused?.length) failure.value = () => t('trash.refused', { count: r.refused.length, reason: errorText(r.refused[0], { fallback: t('trash.refusedReason') }) }, r.refused.length)
         await load()
       }))
     }
@@ -240,10 +242,12 @@ export default defineComponent({
       const parts = []
       const holders = it.from?.holders || []
       const named = holders.find((h) => h.holder_name)?.holder_name
-      if (holders.length) parts.push(`stood in ${named ? named + (holders.length > 1 ? ` and ${holders.length - 1} more` : '') : holders.length + (holders.length === 1 ? ' list' : ' lists')}`)
-      if (it.with) parts.push(`with ${it.with} part${it.with === 1 ? '' : 's'}`)
-      if (it.via) parts.push(`thrown through ${it.via}`)
-      return parts.join(' · ') || 'thrown by its owner'
+      if (holders.length && !named) parts.push(t('trash.stoodInLists', { count: holders.length }, holders.length))
+      else if (holders.length > 1) parts.push(t('trash.stoodInMore', { name: named, count: holders.length - 1 }))
+      else if (named) parts.push(t('trash.stoodIn', { name: named }))
+      if (it.with) parts.push(t('trash.withParts', { count: it.with }, it.with))
+      if (it.via) parts.push(t('trash.thrownThrough', { door: it.via }))
+      return parts.join(' · ') || t('trash.thrownByOwner')
     }
     const bytesText = (n) => {
       if (n < 1024) return `${n} B`

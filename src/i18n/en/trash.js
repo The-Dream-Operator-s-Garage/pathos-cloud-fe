@@ -1,1 +1,43 @@
-export default {}
+export default {
+  title: 'Trash',
+  reading: 'Reading your bins…',
+  empty: 'Nothing has been thrown away. The trash key on a post, a node, a list or a link sends it here; nothing is erased until you say so, from inside a bin.',
+  silent: 'the trash did not answer',
+  // ── the bins ──
+  root: 'Bin',
+  rootHint: 'The bin',
+  nameNew: 'a new bin',
+  namePicked: 'new name, or a bin inside it',
+  add: 'New bin',
+  addHint: 'A new bin inside the picked one',
+  renameHint: 'Rename the picked bin',
+  // the act: to empty a bin
+  emptyBin: 'Empty',
+  emptyBinHint: 'Erase everything in this bin and the bins inside it, for good',
+  emptyBinAsk: 'Empty {name}?',
+  emptyRootAsk: 'Empty the bin?',
+  emptyBinWarning: 'Everything in it and in the bins inside it is destroyed and cannot be brought back. What other people have built on is refused and stays. A signed record of each erasure stays.',
+  emptyBinWarningSize: 'Everything in it ({size}) and in the bins inside it is destroyed and cannot be brought back. What other people have built on is refused and stays. A signed record of each erasure stays.',
+  eraseAll: 'Erase all',
+  refused: '{count} item could not be erased: {reason} | {count} items could not be erased: {reason}',
+  refusedReason: 'refused',
+  // ── a bin's items ──
+  binEmpty: 'This bin is empty.',
+  gone: 'gone',
+  restore: 'Restore',
+  restoreHint: 'Back exactly where it stood',
+  move: 'Move to…',
+  moveHint: 'Move to another bin',
+  erase: 'Erase',
+  eraseHint: 'Erase for good: the bytes go, the record of the erasure stays',
+  eraseAsk: 'Erase for good?',
+  eraseWarning: 'The bytes are destroyed and cannot be brought back. A signed record that it existed, and that you erased it, stays.',
+  more: '{count} more',
+  // where an item stood: {name} is a list's, {door} is what threw it
+  stoodIn: 'stood in {name}',
+  stoodInMore: 'stood in {name} and {count} more',
+  stoodInLists: 'stood in {count} list | stood in {count} lists',
+  withParts: 'with {count} part | with {count} parts',
+  thrownThrough: 'thrown through {door}',
+  thrownByOwner: 'thrown by its owner'
+}
