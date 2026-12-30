@@ -71,6 +71,7 @@ const newState = (address) => reactive({
   shown: '', // the key the line under the head speaks of
   showing: false, // is it drawn in place of the original?
   open: null, // { id, lang, agent }: the order being waited for
+  sent: false, // an order left and its id is not known yet
   problem: null, // { code, values, run }
   say: '', // what the live region reads out
   speaker: null // the key that reads it out: the one pressed last
@@ -79,8 +80,8 @@ const newState = (address) => reactive({
 const remember = (s) => {
   if (book.get(s.address) !== s) return // another identity's, or forgotten
   delete memory[s.address]
-  if (s.open || Object.keys(s.ids).length) {
-    memory[s.address] = { lang: s.lang, agent: s.agent, shown: s.shown, showing: s.showing, ids: { ...s.ids }, open: s.open ? { ...s.open } : null }
+  if (s.open || s.sent || Object.keys(s.ids).length) {
+    memory[s.address] = { lang: s.lang, agent: s.agent, shown: s.shown, showing: s.showing, ids: { ...s.ids }, open: s.open ? { ...s.open } : null, sent: s.sent }
   }
   for (const k of Object.keys(memory).slice(0, -MEMORY_MAX)) delete memory[k]
   session.set(MEMORY_KEY, JSON.stringify({ owner, items: memory }))
@@ -138,7 +139,17 @@ function recall (address) {
   s.ids = { ...kept.ids }
   s.open = kept.open || null
   if (s.open) waitFor(s, 0)
+  else if (kept.sent) lookFor(s)
   if (kept.shown && kept.showing && s.ids[kept.shown]) readText(s, kept.shown, s.ids[kept.shown], { quiet: true })
+}
+
+// The page was left while an order was on its way: the summary knows whether
+// it arrived. `refresh` waits for an open one; a finished one is shown.
+async function lookFor (s) {
+  await refresh(s)
+  if (book.get(s.address) !== s) return
+  if (!s.open && s.summary?.ready?.agent === agentOf(s)) await showText(s)
+  if (s.summary) remember(s)
 }
 
 // ── what went wrong ────────────────────────────────────────────────────────
@@ -147,6 +158,7 @@ function recall (address) {
 const PROBLEM_KEYS = {
   offline: 'translate.problem.offline',
   signed_out: 'translate.problem.offline',
+  offline_all: 'translate.problem.offlineAll',
   limited: 'translate.problem.limited',
   failing: 'translate.problem.unusable',
   timeout: 'translate.problem.timeout',
@@ -308,20 +320,25 @@ async function ask (s, wait) {
 const order = async (s) => {
   if (s.ordering || s.open) return
   const [lang, agent, pay] = [s.lang, agentOf(s), wayOf(s)]
-  s.ordering = true
+  s.agent = agent
+  s.ordering = s.sent = true
   s.problem = null
+  remember(s)
   try {
     // `pay` is always said: what the panel showed is what is charged.
     const { translation: face } = await translationService.order({ ref: s.address, lang, agent, pay: pay || undefined })
+    s.sent = false
     if (face.status === 'done') { settle(s, face); return }
-    if (face.status === 'failed') { fail(s, face.error, face); return }
+    if (face.status === 'failed') { fail(s, face.error, face); remember(s); return }
     s.open = { id: face.id, lang: face.lang, agent: face.agent }
     s.say = 'working'
     remember(s)
     waitFor(s)
   } catch (e) {
+    s.sent = false
     s.problem = await refused(e, agent)
     s.say = 'failed'
+    remember(s)
   } finally { s.ordering = false }
 }
 
@@ -416,7 +433,9 @@ export function useTranslation (address, { hold = false } = {}) {
       case 'empty': return { code: 'empty', values: {} }
       case 'too_long': return tooLong(Number(m.chars) || 0)
       case 'no_way': return { code: m.key?.state === 'refused' ? 'key_refused' : 'no_way', values: {} }
-      case 'offline': return { code: 'offline', values: { agent: agentOf(s) } }
+      case 'offline': return m.agents.every((a) => ['offline', 'signed_out'].includes(a.state))
+        ? { code: 'offline_all', values: {} }
+        : { code: 'offline', values: { agent: agentOf(s) } }
       case 'funds': return { code: 'funds', values: { balance: fmtDog(m.balance) } }
       default: return null
     }

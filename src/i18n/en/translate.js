@@ -65,6 +65,7 @@ export default {
     // Added after the reason when the run would have been paid in DOG.
     noCharge: 'No DOG was charged.',
     offline: '{agent} is offline right now. Try the other agent, or come back later.',
+    offlineAll: 'Both agents are offline right now. Come back later.',
     limited: '{agent} has reached its usage limit.',
     timeout: '{agent} did not answer in time.',
     unusable: "{agent}'s translation could not be used.",

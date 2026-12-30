@@ -89,7 +89,7 @@ const fieldsFor = (o) => {
   if (/^nodes/.test(o.ref)) delete f.TITLE
   return f
 }
-const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(body) })
+const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(body) }).catch(() => {}) // the page may be gone
 const no = (code, message, extra = {}) => ({ success: false, error: { code, message, ...extra } })
 
 const serve = async (route) => {
@@ -127,6 +127,7 @@ const serve = async (route) => {
     const b = JSON.parse(req.postData())
     const o = { id: S.next++, ref: b.ref, lang: b.lang, agent: b.agent, way: b.pay, status: 'asked', left: S.polls }
     S.orders.set(o.id, o)
+    if (S.slow) await new Promise((resolve) => setTimeout(resolve, S.slow))
     return json(route, 202, { success: true, translation: face(o) })
   }
   const m = /^\/translations\/(\d+)(\/text)?$/.exec(p)
@@ -157,6 +158,7 @@ const open = async ({ width = 1440, height = 900, lang = '', motion = 'no-prefer
   await page.route('**/api/nav/side-viewer', (r) => json(r, 200, { success: true, stops: [], cursor: -1 }))
   await page.route('**/api/typing/**', (r) => (r.request().method() === 'GET' ? r.continue() : json(r, 200, { success: true })))
   await page.route(/\/api\/translations|\/api\/identity\/agent-key/, serve)
+  await page.route('**/witness-blank', (r) => r.fulfill({ contentType: 'text/html', body: '<p>blank</p>' }))
   page.home = `${DASH}/${lang ? `?lang=${lang}` : ''}#/feed`
   return page
 }
@@ -195,7 +197,7 @@ const closePanel = async (page) => { await page.keyboard.press('Escape'); await 
 
 // A new session: from a page of the same origin where nothing is running.
 const clean = async (page) => {
-  await page.goto(`${DASH}/favicon.ico`).catch(() => page.goto(`${DASH}/favicon.ico`))
+  await page.goto(`${DASH}/witness-blank`)
   await page.evaluate(() => sessionStorage.clear())
 }
 
@@ -308,7 +310,12 @@ await part('order', async () => {
   }, postAt)
   check(row === '', 'no store holds the translated text: windows, pins and saves keep the original')
   await page.locator(`${side} [data-obs="feed.card.edit"]`).click()
-  await page.waitForSelector('.element-flyout .skel-table', { timeout: 45000 })
+  // a slow API leaves the grid as a chip: the window is asked again
+  if (!await page.waitForSelector('.element-flyout .skel-table', { timeout: 20000 }).catch(() => null)) {
+    await page.locator('.element-flyout .traffic__dot--red').click()
+    await page.locator(`${side} [data-obs="feed.card.edit"]`).click()
+    await page.waitForSelector('.element-flyout .skel-table', { timeout: 45000 })
+  }
   await page.waitForTimeout(400)
   const win = await page.locator('.element-flyout').innerText()
   check(win.includes(TITLE) && !win.includes('El puerto'), 'edit opens on the original')
@@ -357,9 +364,10 @@ await part('reload', async () => {
   await viewIs(page, 'idle')
   await page.locator('[data-testid="translate-act-go"]').click()
   await lookIs(page, T(postAt, ` ${KEY}`), 'working')
+  await wait(page, () => /"open":\{/.test(sessionStorage.getItem('pathos_translate') || ''))
   await page.reload()
   await page.waitForSelector(T(postAt), { timeout: 90000 })
-  check(await wait(page, (s) => document.querySelector(s)?.dataset.look === 'shown', T(postAt, ` ${KEY}`), 30000), 'the order is waited for again after a reload')
+  check(await wait(page, (s) => document.querySelector(s)?.dataset.look === 'shown', T(postAt, ` ${KEY}`), 30000), 'the order is waited for again after a reload', JSON.stringify({ kept: await page.evaluate(() => sessionStorage.getItem('pathos_translate')), look: await page.locator(T(postAt, ` ${KEY}`)).getAttribute('data-look'), log: S.log.map((l) => l.method + l.path) }))
   check(S.log.filter((l) => l.method === 'POST').length === 1, 'and not ordered twice')
   const kept = await page.evaluate(() => JSON.stringify(sessionStorage) + JSON.stringify(localStorage))
   check(!kept.includes('barcos'), 'the session remembers ids, not text')
@@ -367,6 +375,22 @@ await part('reload', async () => {
   await page.waitForSelector(T(postAt), { timeout: 90000 })
   check(await wait(page, (s) => document.querySelector(s)?.innerText.includes('Los barcos'), T(postAt, ' .post-square__pit')), 'a shown translation is shown again')
   await page.context().close()
+
+  // left before the server had answered the order: it is found again
+  const soon = await open()
+  S = fresh()
+  S.slow = 4000
+  await home(soon)
+  await soon.locator(T(postAt, ` ${KEY}`)).click()
+  await viewIs(soon, 'idle')
+  await soon.locator('[data-testid="translate-act-go"]').click()
+  await lookIs(soon, T(postAt, ` ${KEY}`), 'working')
+  await soon.waitForTimeout(200)
+  await soon.reload()
+  await soon.waitForSelector(T(postAt), { timeout: 90000 })
+  check(await wait(soon, (s) => /shown|idle/.test(document.querySelector(s)?.dataset.look) && !!document.querySelector(s.replace('translate-key', 'translate-line')), T(postAt, ` ${KEY}`), 30000), 'an order the server had not answered yet is found after a reload')
+  check(S.log.filter((l) => l.method === 'POST').length === 1, 'and it is still one order')
+  await soon.context().close()
 
   const other = await open()
   S = fresh()
@@ -422,6 +446,7 @@ await part('states', async () => {
   await see('no way closed', (s) => { s.takesKeys = false; s.summary = { ways: { dog: false, key: false }, way: null } }, 'no_way', /with this account yet/, '')
   await see('key refused', (s) => { s.summary = { ways: { dog: false, key: false }, way: null, key: { state: 'refused', last4: 'a1b2' } } }, 'no_way', /refused your API key/)
   await see('offline', (s) => { s.summary = { agents: AGENTS.map((a) => ({ ...a, state: a.key === 'haiku' ? 'offline' : 'ready' })) } }, 'offline', /Haiku is offline/, '')
+  await see('both offline', (s) => { s.summary = { agents: AGENTS.map((a) => ({ ...a, state: 'offline' })) } }, 'offline', /Both agents are offline/, '')
   await see('few DOG', (s) => { s.summary = { balance: 0.05 } }, 'funds', /0\.05/, '')
   await see('own key', (s) => { s.summary = { ways: { dog: false, key: true }, way: 'key', key: { state: 'ok', last4: 'a1b2' } } }, 'idle', /Your API key.*a1b2/s, 'Translate')
   check(!/DOG/.test(await page.locator(PANEL).innerText()), 'own key: no DOG anywhere in the panel')
@@ -484,6 +509,22 @@ await part('states', async () => {
   await page.context().close()
 })
 
+// ── the API itself, when it has the routes: only reads, nothing is ordered ──
+await part('real', async () => {
+  const has = await fetch(`${API}/translations?lang=es`, { headers: { Authorization: `Bearer ${TOKEN}` } })
+  if (has.status !== 400) { console.log('     (this API does not translate: skipped)'); return }
+  const page = await open()
+  await page.unroute(/\/api\/translations|\/api\/identity\/agent-key/)
+  await home(page)
+  await page.locator(T(postAt, ` ${KEY}`)).click()
+  const real = await wait(page, () => ['idle', 'no_way', 'offline', 'funds'].includes(document.querySelector('[data-testid="translate-panel"]')?.dataset.view), null, 20000)
+  await page.waitForTimeout(1500)
+  check(real, 'the real summary is understood', await page.locator(PANEL).getAttribute('data-view').catch(() => 'no panel'))
+  console.log('     ' + (await page.locator('[data-testid="translate-slab"]').innerText()).replace(/\s+/g, ' '))
+  await shot(page, '22-real-api')
+  await page.context().close()
+})
+
 // ── 5. the node, the skeleton, the window ──────────────────────────────────
 await part('faces', async () => {
   const page = await open()
@@ -543,6 +584,7 @@ await part('narrow', async () => {
       await page.locator('[data-testid="translate-act-go"]').click()
       await lookIs(page, T(postAt, ` ${KEY}`), 'shown')
       await page.waitForSelector(PANEL, { state: 'detached' }).catch(() => {})
+      await page.locator(T(postAt, ' [data-testid="translate-line"]')).scrollIntoViewIfNeeded()
       const line = await overflow(page, T(postAt, ' [data-testid="translate-line"]'))
       check(!line.length, `${width} ${lang || 'en'}: the line holds its text`, line.join(' | '))
       await page.waitForTimeout(250)
