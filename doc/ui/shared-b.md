@@ -71,7 +71,7 @@ Props: `kind` (required), `address`, `open` (lit: the element's window is open),
 | Prop | Meaning |
 |---|---|
 | `kind` | Required. Colours and default icon. |
-| `origins` | Rows `{ word, kind, id, path, display }` drawn before the title as "word chip ::" (for example a comment's parent). |
+| `origins` | Rows `{ word, relation, kind, id, path, display }` (`relation: true` marks a comment's parent or a fork's source) drawn before the title as "word chip ::" (for example a comment's parent). |
 | `icons`, `iconsTitle` | Icons inside the title pill; default is the kind icon. |
 | `title`, `titleTip`, `titleClass` | The title pill's text, tooltip, classes. |
 | `titleDoor` | True makes the pill a button that emits `title`. |

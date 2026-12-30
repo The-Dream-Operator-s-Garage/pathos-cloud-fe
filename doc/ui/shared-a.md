@@ -210,11 +210,12 @@ Renders several sibling elements (no single root), so it must be the direct cont
 | `id`, `path` | null, `''` | The element's row id and address. |
 | `ownerId` | null | The owner's entity id; decides whether the trash key shows. |
 | `name`, `nameTitle`, `nameClass` | | The name zone's text, tooltip and extra classes. |
+| `label` | `''` | The name a pin, the bin or a window saves, in English, when `name` is drawn in the reader's language; `''` saves `name`. |
 | `integrity` | null | Passed to the chip. |
 | `copy` | true | True copies the hash from `path`; a string copies that string; false hides the button. |
 | `copyTitle` | `''` | Tooltip of the copy button. |
 | `switches` | `[]` | Extra buttons: `{ key, icon, title, onClick, cls, disabled, size }`. |
-| `openable`, `openTitle`, `onOpen` | true, text, null | The open-in-window button; `onOpen` replaces the default action. |
+| `openable`, `openTitle`, `onOpen` | true, `''`, null | The open-in-window button; an empty `openTitle` shows the standard tooltip; `onOpen` replaces the default action. |
 | `block` | `''` | The BEM block for the second class set; default `<kind>-mini`. |
 
 Slots: `chip` (default: a collapsed `MicroChip`), `name`.
