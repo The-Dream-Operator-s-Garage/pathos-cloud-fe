@@ -12,12 +12,15 @@
        because nothing is at stake until it is answered. `data-typing="off"`
        keeps the recorder out of it whatever it comes to hold.
 
+       On a phone it waits while the guest's landing notice is open: two at
+       once cover half the screen. Nothing is recorded while it waits.
+
        Mounted by the header's typing chip (components/typing/stack/
        TypingPiece.vue) since 2026-12-26, when the footer chip that
        mounted it was removed; the chip it names is that one. -->
   <Teleport to="body">
     <div
-      v-if="typing.showNotice"
+      v-if="typing.showNotice && !waiting"
       class="typing-notice"
       role="dialog"
       aria-labelledby="typing-notice-title"
@@ -48,14 +51,18 @@
 </template>
 
 <script>
-import { defineComponent, ref } from 'vue'
+import { defineComponent, ref, computed } from 'vue'
+import { useQuasar } from 'quasar'
 import { useTypingStore } from 'src/stores/typing'
+import { guestNotice } from 'src/utils/guestNotice'
 
 export default defineComponent({
   name: 'TypingNotice',
   setup () {
     const typing = useTypingStore()
     const failed = ref(false)
+    const $q = useQuasar()
+    const waiting = computed(() => guestNotice.open && $q.screen.width <= 600)
 
     // Recording starts when the PUT has answered, never before (§ 9.8).
     const answer = async (on) => {
@@ -64,7 +71,7 @@ export default defineComponent({
       failed.value = !ok
     }
 
-    return { typing, failed, answer }
+    return { typing, failed, waiting, answer }
   }
 })
 </script>

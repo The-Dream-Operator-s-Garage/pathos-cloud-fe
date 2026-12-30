@@ -501,6 +501,9 @@
             <div v-if="freshKey.purpose === 'publish'" class="identity-dock__hint" data-testid="identity-key-hint-publish">
               {{ $t('identity.keys.hintPublish') }}
             </div>
+            <div v-else-if="freshKey.purpose === 'translate'" class="identity-dock__hint" data-testid="identity-key-hint-translate">
+              {{ $t('identity.keys.hintTranslate') }}
+            </div>
             <div v-else class="identity-dock__hint">
               {{ freshKey.alterEgo ? $t('identity.keys.hintChromeAs', { name: freshKey.alterEgo.display_name }) : $t('identity.keys.hintChromeYou') }}
             </div>
@@ -597,6 +600,19 @@
               <q-spinner v-if="keyBusy === 'new-publish'" size="11px" />
               <q-icon v-else name="publish" size="13px" />
               <span>{{ $t('identity.keys.newPublish') }}</span>
+            </button>
+            <button
+              v-if="identity.keyTranslate"
+              type="button"
+              class="identity-dock__btn"
+              data-testid="identity-key-new-translate"
+              :disabled="keyBusy !== null"
+              :title="$t('identity.keys.newTranslateTitle')"
+              @click="newTranslateKey"
+            >
+              <q-spinner v-if="keyBusy === 'new-translate'" size="11px" />
+              <q-icon v-else name="translate" size="13px" />
+              <span>{{ $t('identity.keys.newTranslate') }}</span>
             </button>
           </div>
         </div>
@@ -897,7 +913,7 @@ export default defineComponent({
     const copied = ref(false)
     const liveKeys = computed(() => identity.keys.filter((k) => !k.revoked_at))
     // a key's purpose, said by the mark of what it serves (Chrome's own, in colour)
-    const purposeGlyph = (p) => (p === 'chrome-history' ? BRANDS.chrome : p === 'publish' ? 'publish' : 'vpn_key')
+    const purposeGlyph = (p) => (p === 'chrome-history' ? BRANDS.chrome : p === 'publish' ? 'publish' : p === 'translate' ? 'translate' : 'vpn_key')
     const newChromeKey = async () => {
       keyBusy.value = 'new'
       try {
@@ -913,14 +929,15 @@ export default defineComponent({
         $q.notify({ type: 'negative', message: errorText(e, { area: 'identity', fallback: t('identity.keys.mintFailed') }) })
       } finally { keyBusy.value = null }
     }
-    // the app publish key (2026-11-16): the current seat, no alter-ego
-    const newPublishKey = async () => {
-      keyBusy.value = 'new-publish'
+    // a key of the current seat, no alter-ego: for an app that publishes, or
+    // for another install that orders translations
+    const newSeatKey = async (purpose, fallback, mint) => {
+      keyBusy.value = `new-${purpose}`
       try {
-        const label = newKeyLabel.value.trim() || 'App publish' // i18n-ok (saved)
-        const r = await identity.newPublishKey({ label })
+        const label = newKeyLabel.value.trim() || fallback
+        const r = await mint({ label })
         if (r.success && r.token) {
-          freshKey.value = { token: r.token, secret: r.secret, alterEgo: null, purpose: 'publish' }
+          freshKey.value = { token: r.token, secret: r.secret, alterEgo: null, purpose }
           copied.value = false
           newKeyLabel.value = ''
         } else $q.notify({ type: 'negative', message: errorText(r.error, { area: 'identity', fallback: t('identity.keys.mintFailed') }) })
@@ -928,6 +945,8 @@ export default defineComponent({
         $q.notify({ type: 'negative', message: errorText(e, { area: 'identity', fallback: t('identity.keys.mintFailed') }) })
       } finally { keyBusy.value = null }
     }
+    const newPublishKey = () => newSeatKey('publish', 'App publish', identity.newPublishKey) // i18n-ok (saved)
+    const newTranslateKey = () => newSeatKey('translate', 'Translate', identity.newTranslateKey) // i18n-ok (saved)
     const copyKey = async () => {
       try { await navigator.clipboard.writeText(freshKey.value.token); copied.value = true } catch (_) { copied.value = false }
     }
@@ -971,6 +990,7 @@ export default defineComponent({
       BRANDS,
       newChromeKey,
       newPublishKey,
+      newTranslateKey,
       copyKey,
       revokeKey,
       toggleKeyPins,

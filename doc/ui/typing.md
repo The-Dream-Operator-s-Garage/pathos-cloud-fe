@@ -157,7 +157,7 @@ Takes `active` (Boolean, default true). It subscribes to the recorder's pulse an
 
 ### `TypingNotice.vue`
 
-No props. Two buttons answer the notice through the typing store's `answer`: record, or do not record. Either answer is stored for the entity. Closing it without an answer (`dismissNotice`) leaves the recorder waiting and the notice returns at the next page load.
+No props. Two buttons answer the notice through the typing store's `answer`: record, or do not record. Either answer is stored for the entity. Closing it without an answer (`dismissNotice`) leaves the recorder waiting and the notice returns at the next page load. On a phone it waits while the guest's landing notice is open (`dashboard/src/utils/guestNotice.js`).
 
 ### `TypingStackPanel.vue`
 

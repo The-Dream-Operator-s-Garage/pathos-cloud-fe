@@ -68,6 +68,7 @@ export const useIdentityStore = defineStore('identity', {
     // every open — a key's `last_used_at` moves out-of-band.
     keys: [],
     keysLoaded: false,
+    keyTranslate: false, // a `translate` key of this person would reach the agents
     loaded: false,
     loading: false,
     // { [rootEntityId]: [member_id, …] } — see BADGES_KEY above.
@@ -191,7 +192,7 @@ export const useIdentityStore = defineStore('identity', {
       if (isGhostSession()) return // refused to a hosted ghost; nothing to read
       try {
         const r = await authService.keys()
-        if (r.success) { this.keys = r.keys || []; this.keysLoaded = true }
+        if (r.success) { this.keys = r.keys || []; this.keyTranslate = !!r.translate; this.keysLoaded = true }
       } catch (_) { /* a mask / agent seat answers 403 — the well says so */ }
     },
 
@@ -248,6 +249,13 @@ export const useIdentityStore = defineStore('identity', {
     // → { success, token (once), secret, grant }
     async newPublishKey ({ label } = {}) {
       const r = await authService.mintCapability({ purpose: 'publish', label })
+      if (r.success) await this.loadKeys()
+      return r
+    },
+    // A TRANSLATE key: another install asks this one's agents for a text in
+    // another language, paid from this person's DOG. Same shape as above.
+    async newTranslateKey ({ label } = {}) {
+      const r = await authService.mintCapability({ purpose: 'translate', label })
       if (r.success) await this.loadKeys()
       return r
     },

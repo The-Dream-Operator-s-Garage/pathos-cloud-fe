@@ -53,7 +53,7 @@ No props. It reads `trialService.getBudget()` each time it is mounted and draws 
 
 ### `GuestNotice.vue`
 
-No props. Shown to a guest once: `guestNoticeDue` and `noteGuestNotice` in `dashboard/src/utils/session.js` keep who closed it in the browser. It hides while the farewell is open. The full text is the "Guests" section of the privacy policy.
+No props. Shown to a guest once: `guestNoticeDue` and `noteGuestNotice` in `dashboard/src/utils/session.js` keep who closed it in the browser. It hides while the farewell is open. On a phone the typing notice waits until this one is closed (`dashboard/src/utils/guestNotice.js`). The full text is the "Guests" section of the privacy policy.
 
 ### `FarewellBanner.vue`
 
