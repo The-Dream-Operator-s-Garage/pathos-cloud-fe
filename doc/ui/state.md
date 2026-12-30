@@ -77,6 +77,7 @@ Session keys are owned by `utils/session.js` and must be read through it.
 | `pathos_identity_badges` | `stores/identity.js` | Which role badges the viewer shows. |
 | `pathos_geo_choice`, `pathos_geo` | `stores/geo.js` | `granted` or `denied`; `lat,lon` rounded to one decimal. |
 | `pathos_typing_device:<entity>` | `stores/typing.js` | The recorder's on / off for this device, per entity. |
+| `pathos_lang` | written by `i18n/index.js` | The interface's language chosen in this browser. |
 | `pathos_nav_debug` | read by `stores/navigation.js` | Any value turns on navigation logging in a dev build. |
 
 Kept on the server, not in the browser: the navigation trail and per-route state (`services/nav.service.js`), the open flyout windows (`GET /api/nav/windows`, `PUT /api/nav/windows`), pins, the typing switch (`GET /api/typing/state`).

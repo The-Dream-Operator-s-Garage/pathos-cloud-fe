@@ -154,7 +154,7 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 
 **`glyphs.js`.** `GLOBE_CLOCK` and `ROACH` are SVG path data for inline icons.
 
-**`time.js`.** `timeAgo(createdAt, moment)` returns `just now`, seconds, minutes, hours or days ago, and a short absolute date after 30 days; an empty string for no input. `absoluteTime(createdAt, moment)` is the full form for tooltips. A moment object is preferred over the timestamp when given.
+**`time.js`.** `timeAgo(createdAt, moment)` returns `just now`, seconds, minutes, hours or days ago, and a short absolute date after 30 days; an empty string for no input. `absoluteTime(createdAt, moment)` is the full form for tooltips. A moment object is preferred over the timestamp when given. Both speak the chosen language (`relativeTime` and `formatDate` in `dashboard/src/i18n/index.js`).
 
 ## Session and the free trial
 

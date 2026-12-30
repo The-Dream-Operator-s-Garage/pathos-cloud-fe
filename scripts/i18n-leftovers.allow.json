@@ -1,0 +1,13 @@
+{
+  "texts": ["pathos.cloud", "motion.music", "pathos", "Google", "Google Drive", "Chrome", "GitHub", "Talavero", "Sonnet", "Haiku", "DOG", "YouTube", "Spotify", "Instagram", "Reddit", "Wikipedia", "X", "Garage", "JSON", "URL", "ID", "GFLOP", "PDF", "SHA-256"],
+  "patterns": [
+    "^(sym_[or]_)?[a-z0-9]+(_[a-z0-9]+)+$",
+    "^https?://\\S+$",
+    "^[a-z]+(/[a-z0-9:…<>]+)+$"
+  ],
+  "files": [
+    "pages/FeedPageLegacy.vue",
+    "pages/MercuryPlaygroundPage.vue",
+    "pages/TypingFixturesPage.vue"
+  ]
+}
