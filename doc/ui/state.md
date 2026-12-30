@@ -254,7 +254,7 @@ Watches authored text for finished bare links and pasted files. For each catch i
 
 ### `useMadeByLens({ onChange })`
 
-The feed's filter by who made the content. Returns `{ shown, kept, on, mark, title, saving, save, toggle, KINDS, WORDS }`. Reads and saves the viewer's default through `feedService.getMadeBy` / `setMadeBy`. `shown` is false for a ghost session.
+The feed's filter by who made the content. Returns `{ shown, kept, on, mark, markText, title, saving, save, toggle, KINDS, WORDS }`. Reads and saves the viewer's default through `feedService.getMadeBy` / `setMadeBy`. `shown` is false for a ghost session.
 
 ### `useTypingRecorder.js`
 
