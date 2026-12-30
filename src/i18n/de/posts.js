@@ -120,7 +120,7 @@ export default {
     },
     who: {
       button: 'Identitätsfilter: den Feed danach filtern, wer schreibt',
-      titleAll: 'Identitätsfilter: Such jemanden und lies nur dessen Beiträge',
+      titleAll: 'Identitätsfilter: Such eine Identität und lies nur ihre Beiträge',
       title: 'Identitätsfilter: nur Beiträge von {names}',
       placeholder: 'Identität suchen…',
       field: 'Eine Identität zum Filtern suchen',
