@@ -9,7 +9,7 @@
     <header class="shelf__head">
       <button type="button" class="shelf__fold" :aria-expanded="open ? 'true' : 'false'" data-obs="trial.shelf.fold" data-testid="public-shelf-fold" @click="open = !open">
         <q-icon :name="open ? 'expand_more' : 'chevron_right'" size="15px" />
-        <span class="shelf__title nasalization">Public, in no feed</span>
+        <span class="shelf__title nasalization">{{ $t('trial.shelf.title') }}</span>
       </button>
       <span v-if="state === 'ready'" class="shelf__n mono" data-testid="public-shelf-count">{{ rows.length }}</span>
       <span class="shelf__fill" />
@@ -22,31 +22,31 @@
         data-testid="public-shelf-all"
         @click="ask"
       >
-        Make all private
+        {{ $t('trial.shelf.closeAll') }}
       </button>
     </header>
 
     <div v-if="undo" class="shelf__line" role="status" data-testid="public-shelf-undo">
-      <span>{{ undo.text }}</span>
-      <button v-if="undo.refs.length" type="button" class="shelf__act" :disabled="working" data-obs="trial.shelf.undo" data-testid="public-shelf-undo-btn" @click="putBack">Undo</button>
+      <span>{{ undo.text() }}</span>
+      <button v-if="undo.refs.length" type="button" class="shelf__act" :disabled="working" data-obs="trial.shelf.undo" data-testid="public-shelf-undo-btn" @click="putBack">{{ $t('common.action.undo') }}</button>
     </div>
 
     <template v-if="open">
       <div v-if="plan" class="shelf__line is-ask" role="alertdialog" data-testid="public-shelf-confirm">
-        <span>{{ plan.text }}</span>
-        <button type="button" class="shelf__act is-main" :disabled="working" data-obs="trial.shelf.private-all.yes" data-testid="public-shelf-yes" @click="close(plan.refs)">Make {{ plan.refs.length }} private</button>
-        <button type="button" class="shelf__act" :disabled="working" data-testid="public-shelf-no" @click="plan = null">Cancel</button>
+        <span>{{ plan.text() }}</span>
+        <button type="button" class="shelf__act is-main" :disabled="working" data-obs="trial.shelf.private-all.yes" data-testid="public-shelf-yes" @click="close(plan.refs)">{{ $t('trial.shelf.closeCount', { count: plan.refs.length }) }}</button>
+        <button type="button" class="shelf__act" :disabled="working" data-testid="public-shelf-no" @click="plan = null">{{ $t('common.action.cancel') }}</button>
       </div>
 
       <div v-if="state === 'loading'" class="shelf__quiet"><q-spinner size="12px" color="indigo-8" /></div>
-      <div v-else-if="state === 'error'" class="shelf__quiet">Your public posts could not be read. Refresh to try again.</div>
-      <div v-else-if="!rows.length" class="shelf__quiet" data-testid="public-shelf-empty">Every public post of yours is in a feed.</div>
+      <div v-else-if="state === 'error'" class="shelf__quiet">{{ $t('trial.shelf.unread') }}</div>
+      <div v-else-if="!rows.length" class="shelf__quiet" data-testid="public-shelf-empty">{{ $t('trial.shelf.empty') }}</div>
       <ul v-else class="shelf__list">
         <li v-for="r in rows" :key="r.address" class="shelf__row" :data-address="r.address" data-testid="public-shelf-row">
-          <MicroChip kind="skeleton" :id="r.id" :path="r.address" collapsed dense title="Open this post" />
+          <MicroChip kind="skeleton" :id="r.id" :path="r.address" collapsed dense :title="$t('trial.shelf.openPost')" />
           <span class="shelf__words" :title="r.excerpt || ''">
-            <b>{{ r.title || (r.comment ? 'comment' : 'untitled') }}</b>
-            <span v-if="r.owner_id !== me" class="shelf__by">by {{ r.owner || '#' + r.owner_id }}</span>
+            <b>{{ r.title || (r.comment ? $t('trial.shelf.comment') : $t('trial.shelf.untitled')) }}</b>
+            <span v-if="r.owner_id !== me" class="shelf__by">{{ $t('trial.shelf.by', { name: r.owner || '#' + r.owner_id }) }}</span>
             <span class="shelf__excerpt">{{ gist(r) }}</span>
           </span>
           <button
@@ -54,14 +54,14 @@
             type="button"
             class="shelf__act"
             :disabled="working || busy"
-            :title="'Put this post at the end of ' + target"
+            :title="$t('trial.shelf.addHint', { feed: target })"
             data-obs="trial.shelf.add"
             data-testid="public-shelf-add"
             @click="$emit('add', r.address)"
           >
-            Add to {{ target }}
+            {{ $t('trial.shelf.add', { feed: target }) }}
           </button>
-          <button type="button" class="shelf__act" :disabled="working" title="Only you will read it" data-obs="trial.shelf.private" data-testid="public-shelf-private" @click="close([r.address])">Make private</button>
+          <button type="button" class="shelf__act" :disabled="working" :title="$t('trial.shelf.closeHint')" data-obs="trial.shelf.private" data-testid="public-shelf-private" @click="close([r.address])">{{ $t('trial.shelf.close') }}</button>
         </li>
       </ul>
     </template>
@@ -73,9 +73,9 @@ import { defineComponent, ref, computed, onMounted } from 'vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import { accessService } from 'src/services/access.service'
 import { useAuthStore } from 'src/stores/auth'
+import { t, errorText } from 'src/i18n'
 
 const MAX = 100 // the most one unpublish call takes
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
 export default defineComponent({
   name: 'PublicPostsShelf',
@@ -92,8 +92,8 @@ export default defineComponent({
     const open = ref(false)
     const all = ref([])
     const working = ref(false)
-    const plan = ref(null) // { refs, text }: the question before "all"
-    const undo = ref(null) // { refs, text }: what was just closed
+    const plan = ref(null) // { refs, text() }: the question before "all"
+    const undo = ref(null) // { refs, text() }: what was just closed
 
     const rows = computed(() => {
       const inFeed = new Set(props.listed)
@@ -124,7 +124,7 @@ export default defineComponent({
       if (working.value) return
       working.value = true
       try { await fn() } catch (e) {
-        undo.value = { refs: [], text: e?.response?.data?.error?.message || 'That did not go through. Nothing else was changed.' }
+        undo.value = { refs: [], text: () => errorText(e, { fallback: t('trial.shelf.failed') }) }
         await load()
       }
       working.value = false
@@ -137,10 +137,11 @@ export default defineComponent({
       const r = await accessService.unpublish(refs, { dryRun: true })
       const ok = r.results.filter((x) => x.success)
       const parts = ok.reduce((n, x) => n + x.closed.length, 0)
-      const more = parts ? ` and ${plural(parts, 'picture or note only they show', 'pictures or notes only they show')}` : ''
       plan.value = {
         refs: ok.map((x) => x.ref),
-        text: `${plural(ok.length, 'post', 'posts')}${more} will be readable by you alone. Nothing is deleted.`
+        text: () => (parts
+          ? t('trial.shelf.askWith', { count: ok.length, parts: t('trial.shelf.askParts', { count: parts }, parts) }, ok.length)
+          : t('trial.shelf.ask', { count: ok.length }, ok.length))
       }
     })
 
@@ -153,14 +154,14 @@ export default defineComponent({
       plan.value = null
       undo.value = {
         refs: done.filter((x) => x.unpublished).flatMap((x) => [x.ref, ...x.closed]),
-        text: `${plural(done.length, 'post is', 'posts are')} private now.${failed ? ` ${failed} could not be changed.` : ''}`
+        text: () => t('trial.shelf.closed', { count: done.length }, done.length) + (failed ? ' ' + t('trial.shelf.closedFailed', { count: failed }) : '')
       }
     })
 
     const putBack = () => run(async () => {
       const r = await accessService.publish(undo.value.refs)
       const bad = (r.results || []).filter((x) => !x.success).length
-      undo.value = bad ? { refs: [], text: `${plural(bad, 'item', 'items')} could not be made public again.` } : null
+      undo.value = bad ? { refs: [], text: () => t('trial.shelf.undoFailed', { count: bad }, bad) } : null
       await load()
     })
 

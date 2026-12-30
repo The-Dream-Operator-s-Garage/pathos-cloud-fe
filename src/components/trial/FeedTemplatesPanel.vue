@@ -31,14 +31,14 @@
   <div class="feed-tpl" data-obs="trial.feeds" data-testid="feed-templates" :data-state="state">
     <div class="feed-tpl__head">
       <q-icon name="dynamic_feed" size="13px" class="feed-tpl__mark" />
-      <span class="feed-tpl__title nasalization">Trial feeds</span>
-      <span v-if="state === 'ready'" class="feed-tpl__count mono" data-testid="feed-templates-count">{{ activeCount }} of {{ templates.length }} drawn</span>
+      <span class="feed-tpl__title nasalization">{{ $t('trial.feeds.title') }}</span>
+      <span v-if="state === 'ready'" class="feed-tpl__count mono" data-testid="feed-templates-count">{{ $t('trial.feeds.count', { drawn: activeCount, total: templates.length }) }}</span>
       <span class="feed-tpl__fill" />
-      <MicroChip v-if="set" class="feed-tpl__door" kind="skeleton" :id="set.id" :path="set.path" collapsed dense title="Open the set's skeleton" />
-      <button v-if="state === 'ready'" type="button" class="feed-tpl__btn" title="New feed" aria-label="New feed" data-obs="trial.feeds.new" data-testid="feed-templates-new" @click="editing = editing === 'new' ? null : 'new'">
+      <MicroChip v-if="set" class="feed-tpl__door" kind="skeleton" :id="set.id" :path="set.path" collapsed dense :title="$t('trial.feeds.openSet')" />
+      <button v-if="state === 'ready'" type="button" class="feed-tpl__btn" :title="$t('trial.feeds.new')" :aria-label="$t('trial.feeds.new')" data-obs="trial.feeds.new" data-testid="feed-templates-new" @click="editing = editing === 'new' ? null : 'new'">
         <q-icon name="add" size="14px" />
       </button>
-      <button type="button" class="feed-tpl__btn" :disabled="loading" title="Read the set again" aria-label="Refresh" data-obs="trial.feeds.refresh" data-testid="feed-templates-refresh" @click="load">
+      <button type="button" class="feed-tpl__btn" :disabled="loading" :title="$t('trial.feeds.refresh')" :aria-label="$t('common.action.refresh')" data-obs="trial.feeds.refresh" data-testid="feed-templates-refresh" @click="load">
         <q-icon name="refresh" size="13px" />
       </button>
     </div>
@@ -47,11 +47,11 @@
       <div v-if="state === 'loading'" class="feed-tpl__quiet"><q-spinner size="14px" color="indigo-8" /></div>
       <div v-else-if="state === 'none'" class="feed-tpl__quiet" data-testid="feed-templates-none">
         <q-icon name="info" size="15px" />
-        <span>The identity you are acting as owns no trial feed set. The set belongs to its owner's root identity: switch back to it to arrange the feeds.</span>
+        <span>{{ $t('trial.feeds.none') }}</span>
       </div>
       <div v-else-if="state === 'error'" class="feed-tpl__quiet">
         <q-icon name="cloud_off" size="15px" />
-        <span>The set could not be read. Refresh to try again.</span>
+        <span>{{ $t('trial.feeds.unread') }}</span>
       </div>
 
       <template v-else>
@@ -59,15 +59,15 @@
 
         <!-- THE SIDE VIEWER'S OPENING POST, one for every feed. -->
         <div class="feed-tpl__side" data-testid="feed-side">
-          <span class="feed-tpl__side-word">Side viewer opens on</span>
+          <span class="feed-tpl__side-word">{{ $t('trial.feeds.side.opensOn') }}</span>
           <template v-if="side && !sideEdit">
-            <MicroChip kind="skeleton" :id="side.id" :path="side.address" collapsed dense title="Open this post" />
+            <MicroChip kind="skeleton" :id="side.id" :path="side.address" collapsed dense :title="$t('trial.feeds.openPost')" />
             <span class="feed-tpl__side-name" data-testid="feed-side-name">{{ side.title }}</span>
-            <span v-if="side.warning" class="feed-tpl__warn" :title="side.warning" data-testid="feed-side-warning"><q-icon name="visibility_off" size="11px" />not public</span>
+            <span v-if="side.warning" class="feed-tpl__warn" :title="side.warning()" data-testid="feed-side-warning"><q-icon name="visibility_off" size="11px" />{{ $t('trial.feeds.side.notPublic') }}</span>
           </template>
-          <span v-else-if="!sideEdit" class="feed-tpl__side-name">a post of the feed</span>
-          <SlotPicker v-if="sideEdit" class="feed-tpl__side-pick" compact autofocus kind-hint="posts" placeholder="search a post by title, or paste its address" @pick="setSide" />
-          <button type="button" class="feed-tpl__btn" :disabled="busy" :title="sideEdit ? 'Keep it as it was' : 'Choose another post'" :aria-label="sideEdit ? 'Cancel' : 'Choose'" data-obs="trial.feeds.side" data-testid="feed-side-edit" @click="sideEdit = !sideEdit">
+          <span v-else-if="!sideEdit" class="feed-tpl__side-name">{{ $t('trial.feeds.side.any') }}</span>
+          <SlotPicker v-if="sideEdit" class="feed-tpl__side-pick" compact autofocus kind-hint="posts" :placeholder="$t('trial.feeds.side.search')" @pick="setSide" />
+          <button type="button" class="feed-tpl__btn" :disabled="busy" :title="sideEdit ? $t('trial.feeds.side.keep') : $t('trial.feeds.side.change')" :aria-label="sideEdit ? $t('common.action.cancel') : $t('trial.feeds.side.choose')" data-obs="trial.feeds.side" data-testid="feed-side-edit" @click="sideEdit = !sideEdit">
             <q-icon :name="sideEdit ? 'close' : 'edit'" size="12px" />
           </button>
         </div>
@@ -87,23 +87,23 @@
               type="button"
               class="feed-tpl__fold"
               :aria-expanded="openId === t.id ? 'true' : 'false'"
-              :title="openId === t.id ? 'Fold this feed' : 'Show this feed\'s posts'"
+              :title="openId === t.id ? $t('trial.feeds.fold') : $t('trial.feeds.unfold')"
               data-obs="trial.feeds.fold"
               data-testid="feed-template-fold"
               @click="toggle(t)"
             >
               <q-icon :name="openId === t.id ? 'expand_more' : 'chevron_right'" size="15px" />
-              <span class="feed-tpl__name nasalization" data-testid="feed-template-title">{{ t.title || 'untitled feed' }}</span>
+              <span class="feed-tpl__name nasalization" data-testid="feed-template-title">{{ t.title || $t('trial.feeds.untitled') }}</span>
             </button>
-            <span class="feed-tpl__n mono" :title="t.count + ' posts'">{{ t.count }}</span>
-            <span v-if="t.warned" class="feed-tpl__warn" :title="t.warned + ' member(s) a visitor will not see'" data-testid="feed-template-warned">
+            <span class="feed-tpl__n mono" :title="$t('trial.feeds.posts', { count: t.count })">{{ t.count }}</span>
+            <span v-if="t.warned" class="feed-tpl__warn" :title="$t('trial.feeds.warned', { count: t.warned })" data-testid="feed-template-warned">
               <q-icon name="visibility_off" size="11px" />{{ t.warned }}
             </span>
             <span class="feed-tpl__fill" />
-            <button type="button" class="feed-tpl__btn" title="Change the title and the line under it" aria-label="Edit words" data-obs="trial.feeds.words" data-testid="feed-template-edit" @click="editing = editing === t.id ? null : t.id">
+            <button type="button" class="feed-tpl__btn" :title="$t('trial.feeds.wordsHint')" :aria-label="$t('trial.feeds.words')" data-obs="trial.feeds.words" data-testid="feed-template-edit" @click="editing = editing === t.id ? null : t.id">
               <q-icon name="edit" size="12px" />
             </button>
-            <MicroChip class="feed-tpl__door" kind="skeleton" :id="t.id" :path="t.path" collapsed dense title="Open this feed's skeleton" />
+            <MicroChip class="feed-tpl__door" kind="skeleton" :id="t.id" :path="t.path" collapsed dense :title="$t('trial.feeds.openFeed')" />
             <!-- THE ACTIVE SWITCH: on = the template is on the set's ACTIVE
                  list and may be drawn for a visitor. -->
             <button
@@ -113,13 +113,13 @@
               role="switch"
               :aria-checked="t.active ? 'true' : 'false'"
               :disabled="busy"
-              :title="t.active ? 'Drawn for visitors. Press to stop drawing it' : 'Not drawn. Press to let visitors draw it'"
+              :title="t.active ? $t('trial.feeds.drawnHint') : $t('trial.feeds.offHint')"
               data-obs="trial.feeds.active"
               data-testid="feed-template-active"
               @click="setActive(t, !t.active)"
             >
               <span class="feed-tpl__switch-dot" />
-              <span class="feed-tpl__switch-word">{{ t.active ? 'drawn' : 'off' }}</span>
+              <span class="feed-tpl__switch-word">{{ t.active ? $t('trial.feeds.drawn') : $t('trial.feeds.off') }}</span>
             </button>
           </header>
           <FeedTemplateForm v-if="editing === t.id" :title="t.title" :blurb="t.blurb" :busy="busy" @save="(w) => reword(t, w)" @cancel="editing = null" />
@@ -127,7 +127,7 @@
 
           <div v-if="openId === t.id" class="feed-tpl__members">
             <div v-if="t.loading" class="feed-tpl__quiet"><q-spinner size="12px" color="indigo-8" /></div>
-            <div v-else-if="!t.members.length" class="feed-tpl__quiet">No post yet. Add one below.</div>
+            <div v-else-if="!t.members.length" class="feed-tpl__quiet">{{ $t('trial.feeds.empty') }}</div>
             <ol v-else class="feed-tpl__list">
               <li
                 v-for="(m, i) in t.members"
@@ -143,7 +143,7 @@
                   <span
                     class="feed-tpl__grip"
                     draggable="true"
-                    title="Drag to reorder"
+                    :title="$t('trial.feeds.drag')"
                     data-obs="trial.feeds.drag"
                     @dragstart="onDragStart(t, m, $event)"
                     @dragend="onDragEnd"
@@ -151,33 +151,33 @@
                     <q-icon name="drag_indicator" size="14px" />
                   </span>
                   <span class="feed-tpl__pos mono">{{ i + 1 }}</span>
-                  <button type="button" class="feed-tpl__btn" :disabled="busy || i === 0" title="Move up" aria-label="Move up" data-obs="trial.feeds.up" data-testid="feed-member-up" @click="move(t, i, -1)">
+                  <button type="button" class="feed-tpl__btn" :disabled="busy || i === 0" :title="$t('common.action.moveUp')" :aria-label="$t('common.action.moveUp')" data-obs="trial.feeds.up" data-testid="feed-member-up" @click="move(t, i, -1)">
                     <q-icon name="keyboard_arrow_up" size="14px" />
                   </button>
-                  <button type="button" class="feed-tpl__btn" :disabled="busy || i === t.members.length - 1" title="Move down" aria-label="Move down" data-obs="trial.feeds.down" data-testid="feed-member-down" @click="move(t, i, 1)">
+                  <button type="button" class="feed-tpl__btn" :disabled="busy || i === t.members.length - 1" :title="$t('common.action.moveDown')" :aria-label="$t('common.action.moveDown')" data-obs="trial.feeds.down" data-testid="feed-member-down" @click="move(t, i, 1)">
                     <q-icon name="keyboard_arrow_down" size="14px" />
                   </button>
-                  <button type="button" class="feed-tpl__btn feed-tpl__btn--remove" :disabled="busy" title="Take this post out of the feed (the post itself stays)" aria-label="Remove" data-obs="trial.feeds.remove" data-testid="feed-member-remove" @click="remove(t, m)">
+                  <button type="button" class="feed-tpl__btn feed-tpl__btn--remove" :disabled="busy" :title="$t('trial.feeds.removeHint')" :aria-label="$t('common.action.remove')" data-obs="trial.feeds.remove" data-testid="feed-member-remove" @click="remove(t, m)">
                     <q-icon name="close" size="13px" />
                   </button>
                 </div>
                 <div class="feed-tpl__mini">
                   <div v-if="m.warning" class="feed-tpl__member-warn" data-testid="feed-member-warning">
                     <q-icon name="visibility_off" size="12px" />
-                    <span>{{ m.warning }}</span>
-                    <button v-if="m.closed" type="button" class="feed-tpl__open" :disabled="busy" data-obs="trial.feeds.publish" data-testid="feed-member-publish" @click="makePublic(t, m)">{{ m.opens ? 'Yes, make them public' : 'Make public' }}</button>
+                    <span>{{ m.warning() }}</span>
+                    <button v-if="m.closed" type="button" class="feed-tpl__open" :disabled="busy" data-obs="trial.feeds.publish" data-testid="feed-member-publish" @click="makePublic(t, m)">{{ m.opens ? $t('trial.feeds.publishAll') : $t('trial.feeds.publish') }}</button>
                   </div>
                   <ElementMini :key="'tpl:' + m.address" :address="m.address" />
                 </div>
               </li>
             </ol>
             <div class="feed-tpl__add" data-obs="trial.feeds.add" data-testid="feed-member-add">
-              <SlotPicker compact kind-hint="posts" :exclude="t.members.map((m) => m.address)" placeholder="add a post: search by title, or paste its address" @pick="(ref) => add(t, ref)" />
+              <SlotPicker compact kind-hint="posts" :exclude="t.members.map((m) => m.address)" :placeholder="$t('trial.feeds.add')" @pick="(ref) => add(t, ref)" />
             </div>
           </div>
         </section>
 
-        <PublicPostsShelf ref="shelf" :listed="listed" :target="openTemplate ? openTemplate.title || 'this feed' : ''" :busy="busy" @add="(ref) => add(openTemplate, ref)" />
+        <PublicPostsShelf ref="shelf" :listed="listed" :target="openTemplate ? openTemplate.title || $t('trial.feeds.thisFeed') : ''" :busy="busy" @add="(ref) => add(openTemplate, ref)" />
       </template>
     </div>
   </div>
@@ -194,6 +194,8 @@ import { skeletonService } from 'src/services/skeleton.service'
 import { pathService } from 'src/services/path.service'
 import { accessService } from 'src/services/access.service'
 import { useAuthStore } from 'src/stores/auth'
+// `t` is a template all through this file.
+import { t as text, errorOf, errorText } from 'src/i18n'
 
 const MAX_MEMBERS = 100 // a template is read to its first 100 members
 
@@ -226,13 +228,13 @@ export default defineComponent({
     const openTemplate = computed(() => templates.value.find((t) => t.id === openId.value) || null)
     const listed = computed(() => templates.value.flatMap((t) => t.members.map((m) => m.address)))
     const activeCount = computed(() => templates.value.filter((t) => t.active).length)
-    const say = (text) => { notice.value = text; if (text) setTimeout(() => { if (notice.value === text) notice.value = '' }, 6000) }
+    const say = (words) => { notice.value = words; if (words) setTimeout(() => { if (notice.value === words) notice.value = '' }, 6000) }
     const why = (e, fallback) => {
-      const err = e?.response?.data?.error || e?.error || null
-      if (Number(err?.code) === 40908) return 'The list changed somewhere else. It was read again; repeat the move.'
-      if (Number(err?.code) === 40303 || Number(err?.code) === 40304) return 'This list is locked.'
-      if (e?.response?.status === 403) return 'Only the owner of the set can change it.'
-      return err?.message || fallback
+      const code = Number(errorOf(e)?.code)
+      if (code === 40908) return text('trial.feeds.errorMoved')
+      if (code === 40303 || code === 40304) return text('trial.feeds.errorLocked')
+      if (e?.response?.status === 403) return text('trial.feeds.errorOwner')
+      return errorText(e, { fallback })
     }
 
     const slotOf = (walk, name) => (walk?.slots || []).find((s) => s.slotName === name) || null
@@ -248,11 +250,13 @@ export default defineComponent({
     }
 
     // Is a member something a visitor will be shown? Asked once per address.
+    // A warning is a function that says it, or nothing: it stands on the
+    // screen, so it follows a change of language.
     const _public = new Map()
     const warningOf = async (step) => {
       const address = addressOf(step)
-      if (!address) return 'This member no longer exists.'
-      if (step.target?.kind !== 'skeleton') return 'Not a post: a feed draws posts only.'
+      if (!address) return () => text('trial.feeds.memberGone')
+      if (step.target?.kind !== 'skeleton') return () => text('trial.feeds.memberKind')
       if (!_public.has(address)) {
         try {
           const r = await accessService.status(address)
@@ -260,22 +264,22 @@ export default defineComponent({
         } catch (_) { _public.set(address, null) }
       }
       const pub = _public.get(address)
-      if (pub === false) return 'Not public: visitors will not see this post. Make it public, or remove it.'
-      return ''
+      if (pub === false) return () => text('trial.feeds.memberClosed')
+      return null
     }
 
     const loadMembers = async (t) => {
       t.loading = true
       try {
         const steps = await stepsOf(t.itemsRef)
-        const members = steps.map((s) => ({ linkId: s.link.id, address: addressOf(s), kind: s.target?.kind || '', warning: '', closed: false, opens: null }))
+        const members = steps.map((s) => ({ linkId: s.link.id, address: addressOf(s), kind: s.target?.kind || '', warning: null, closed: false, opens: null }))
         const seen = new Set()
         await Promise.all(members.map(async (m, i) => {
           m.warning = await warningOf(steps[i])
           m.closed = _public.get(m.address) === false
         }))
         for (const m of members) {
-          if (!m.warning && seen.has(m.address)) m.warning = 'Listed twice: it is drawn once.'
+          if (!m.warning && seen.has(m.address)) m.warning = () => text('trial.feeds.memberTwice')
           seen.add(m.address)
         }
         t.members = members
@@ -314,7 +318,7 @@ export default defineComponent({
         id: sum?.summary?.id ?? null,
         address,
         title: sum?.summary?.primary || address.split('/').pop().slice(0, 8),
-        warning: st && st.public !== true ? 'Not public: a visitor\'s side viewer opens on a post of the feed instead.' : ''
+        warning: st && st.public !== true ? () => text('trial.feeds.side.closed') : null
       }
     }
 
@@ -378,7 +382,7 @@ export default defineComponent({
       t.active = false
       t.activeLinkId = null
       return r
-    }, 'The switch could not be changed.')
+    }, text('trial.feeds.failed.active'))
 
     const publishAll = async (refs) => {
       const r = await accessService.publish(refs)
@@ -388,7 +392,7 @@ export default defineComponent({
 
     const setSide = (ref_) => act(
       () => skeletonService.setSlot(set.value.id, 'OPENS_WITH', ref_),
-      'The side viewer\'s post could not be changed.',
+      text('trial.feeds.failed.side'),
       async () => { sideEdit.value = false; await readSide(ref_) }
     )
 
@@ -401,7 +405,7 @@ export default defineComponent({
       await publishAll([r.skeleton.path, slotOf(walk, 'BLURB')?.ref].filter(Boolean))
       const listed_ = await skeletonService.addSlotMember(set.value.id, 'TEMPLATES', r.skeleton.path)
       return { ...listed_, made: r.skeleton.id }
-    }, 'The feed could not be created.', async (r) => {
+    }, text('trial.feeds.failed.create'), async (r) => {
       editing.value = null
       await load()
       openId.value = r.made
@@ -418,7 +422,7 @@ export default defineComponent({
       t.title = title
       t.blurb = blurb
       editing.value = null
-    }, 'The words could not be saved.')
+    }, text('trial.feeds.failed.words'))
 
     // Making a listed post public opens what it shows as well. When that is
     // more than the post, the first press says so and the second does it.
@@ -428,18 +432,18 @@ export default defineComponent({
         const inside = (r.tree || []).filter((n) => n.owned && n.gated && !n.public && n.kind === 'nodes').map((n) => n.address)
         if (inside.length) {
           m.opens = inside
-          m.warning = `This post shows ${inside.length} private ${inside.length === 1 ? 'thing' : 'things'} of yours. Make the post and ${inside.length === 1 ? 'it' : 'them'} public?`
+          m.warning = () => text('trial.feeds.memberOpens', { count: inside.length }, inside.length)
           return
         }
       }
       await publishAll([m.address, ...(m.opens || [])])
       _public.delete(m.address)
       await loadMembers(t)
-    }, 'The post could not be made public.')
+    }, text('trial.feeds.failed.publish'))
 
     const add = (t, ref_) => act(
       () => skeletonService.addSlotMember(t.id, 'ITEMS', ref_),
-      'The post could not be added.',
+      text('trial.feeds.failed.add'),
       async (r) => {
         // The first add materializes the list: its ref is on the answer.
         if (!t.itemsRef) t.itemsRef = r?.path?.path || ''
@@ -450,7 +454,7 @@ export default defineComponent({
 
     const remove = (t, m) => act(
       () => skeletonService.removeSlotMember(t.id, 'ITEMS', m.linkId),
-      'The post could not be removed.',
+      text('trial.feeds.failed.remove'),
       () => loadMembers(t)
     )
 
@@ -460,7 +464,7 @@ export default defineComponent({
       t.members = next
       return act(
         () => skeletonService.orderSlotMembers(t.id, 'ITEMS', next.map((m) => m.linkId)),
-        'The order could not be saved.',
+        text('trial.feeds.failed.order'),
         null
       ).then(() => { if (state.value !== 'ready') t.members = before })
     }

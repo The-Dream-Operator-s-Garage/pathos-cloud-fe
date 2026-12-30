@@ -43,23 +43,23 @@
       @keydown.esc="close"
     >
       <header class="farewell__head">
-        <button type="button" class="traffic__dot traffic__dot--red farewell__close" title="Not now" aria-label="Close" data-obs="farewell.close" data-testid="farewell-close" @click="close" />
-        <h2 id="farewell-title" class="farewell__title nasalization">Before you go</h2>
+        <button type="button" class="traffic__dot traffic__dot--red farewell__close" :title="$t('common.action.notNow')" :aria-label="$t('common.action.close')" data-obs="farewell.close" data-testid="farewell-close" @click="close" />
+        <h2 id="farewell-title" class="farewell__title nasalization">{{ $t('trial.farewell.title') }}</h2>
       </header>
       <FriezeChecker :rows="2" class="farewell__frieze" />
 
       <div class="farewell__body">
         <!-- While the Google consent is open the art steps aside: the words need the room. -->
         <div v-if="phase !== 'google'" class="farewell__art">
-          <img :src="bag" width="1152" height="864" alt="Talavero, the porcelain octopus, holding a clear bag with your things in it" data-testid="farewell-art">
+          <img :src="bag" width="1152" height="864" :alt="$t('trial.farewell.art')" data-testid="farewell-art">
         </div>
         <div class="farewell__words">
-          <p class="farewell__lead">Talavero packed what you made.</p>
+          <p class="farewell__lead">{{ $t('trial.farewell.lead') }}</p>
           <p v-if="kept" class="farewell__note" data-testid="farewell-kept">
-            This visit is kept with Google, so nothing is erased when you leave. The bag is still yours to take, and an invite secret makes all of it yours for good.
+            {{ $t('trial.farewell.noteKept') }}
           </p>
           <p v-else class="farewell__note" data-testid="farewell-note">
-            You are visiting as a guest, so your posts and files are erased after the visit. Take the bag with you, keep the visit with Google, or join with an invite secret: your visit comes with you.
+            {{ $t('trial.farewell.note') }}
           </p>
 
           <div class="farewell__acts">
@@ -74,18 +74,18 @@
             >
               <q-spinner v-if="phase === 'packing'" size="12px" />
               <q-icon v-else name="shopping_bag" size="14px" />
-              <span>{{ phase === 'packing' ? 'Packing…' : phase === 'done' ? 'Download it again' : 'Download my bag' }}</span>
+              <span>{{ phase === 'packing' ? $t('trial.farewell.packing') : phase === 'done' ? $t('trial.farewell.downloadAgain') : $t('trial.farewell.download') }}</span>
             </button>
             <button v-if="!kept" type="button" class="farewell__act" :aria-expanded="phase === 'google'" data-obs="farewell.google" data-testid="farewell-google" @click="google">
               <span class="farewell__gmark" aria-hidden="true"><q-icon :name="BRANDS.google" size="12px" /></span>
-              <span>Keep it with Google</span>
+              <span>{{ $t('trial.farewell.google') }}</span>
             </button>
             <!-- THE INVITE DOOR (free trial T16): joining with an invite
                  secret, or entering an account, from this visit takes the
                  visit along as an alter-ego. The act opens the form. -->
             <button type="button" class="farewell__act" data-obs="farewell.invite" data-testid="farewell-invite" @click="invite">
               <q-icon name="vpn_key" size="13px" />
-              <span>I've got an invite secret</span>
+              <span>{{ $t('trial.farewell.invite') }}</span>
             </button>
           </div>
 
@@ -112,6 +112,7 @@ import { ghostUser as sessionUser } from 'src/utils/session'
 import { BRANDS } from 'src/utils/brandIcons'
 import { openAuthInSideViewer } from 'src/stores/flyoutViewers'
 import bag from 'src/assets/talavero/talavero-bag.webp'
+import { t } from 'src/i18n'
 
 const size = (bytes) => (bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB')
 
@@ -124,7 +125,10 @@ export default defineComponent({
     // banner offers the bag alone.
     const kept = computed(() => !!auth.user?.google)
     const phase = ref('idle') // idle | packing | done | error | google
-    const status = ref('')
+    // The line under the acts, as a function that says it: it follows a
+    // change of language while it stands.
+    const said = ref(null)
+    const status = computed(() => (said.value ? said.value() : ''))
     const firstAct = ref(null)
     let uninstall = null
 
@@ -136,7 +140,7 @@ export default defineComponent({
     watch(() => farewell.open, async (open) => {
       if (!open) return
       phase.value = 'idle'
-      status.value = farewell.signal === 'wall' ? 'Your trial reached its limit. The bag still downloads.' : ''
+      said.value = farewell.signal === 'wall' ? () => t('trial.farewell.wall') : null
       if (farewell.signal === 'chip') { await nextTick(); firstAct.value?.focus() }
     })
 
@@ -145,17 +149,17 @@ export default defineComponent({
     const download = async () => {
       if (phase.value === 'packing') return
       phase.value = 'packing'
-      status.value = 'Packing your posts, files and open windows…'
+      said.value = () => t('trial.farewell.packingWhat')
       const r = await packageService.exportBag(sessionState(), { hash: String(sessionUser()?.path || '').split('/').pop() })
       if (!r.ok) {
         phase.value = 'error'
-        status.value = packageErrorText(r.error)
+        said.value = () => packageErrorText(r.error)
         return
       }
       packageService.save(r.blob, r.filename)
       obs.door('package')
       phase.value = 'done'
-      status.value = `Saved ${r.filename} (${size(r.bytes)}). Keep the file: a guest kept with Google, or an invited account, imports it from the identity window to get the posts and windows back. Joining with an invite secret from this visit needs no bag: the visit comes with you.`
+      said.value = () => t('trial.farewell.saved', { file: r.filename, size: size(r.bytes) })
     }
 
     // THE GOOGLE DOOR (free trial T12): the act opens the consent
@@ -163,7 +167,7 @@ export default defineComponent({
     // `door.google` is recorded when the link lands (MainLayout), not here.
     const google = () => {
       phase.value = phase.value === 'google' ? 'idle' : 'google'
-      status.value = ''
+      said.value = null
     }
 
     // THE INVITE DOOR (free trial T16): the form, where the join half says

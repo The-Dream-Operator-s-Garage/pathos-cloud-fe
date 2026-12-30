@@ -22,18 +22,18 @@
         class="trial-ask__field"
         maxlength="500"
         :disabled="state === 'asking'"
-        placeholder="Ask Talavero to find something among the public posts"
-        aria-label="A question for Talavero"
+        :placeholder="$t('trial.ask.hint')"
+        :aria-label="$t('trial.ask.field')"
         data-typing="off"
         data-obs="trial.ask.field"
         data-testid="trial-ask-field"
       >
       <button type="submit" class="trial-ask__btn nasalization" :disabled="state === 'asking' || prompt.trim().length < 2" data-obs="trial.ask.send" data-testid="trial-ask-send">
         <q-spinner-dots v-if="state === 'asking'" size="14px" />
-        <span v-else>ask</span>
+        <span v-else>{{ $t('trial.ask.send') }}</span>
       </button>
-      <button v-if="lensId" type="button" class="trial-ask__btn trial-ask__btn--back nasalization" title="Leave the lens and read the curated feed again" data-obs="trial.ask.clear" data-testid="trial-ask-clear" @click="clear">
-        back
+      <button v-if="lensId" type="button" class="trial-ask__btn trial-ask__btn--back nasalization" :title="$t('trial.ask.backHint')" data-obs="trial.ask.clear" data-testid="trial-ask-clear" @click="clear">
+        {{ $t('trial.ask.back') }}
       </button>
     </form>
     <p v-if="line" class="trial-ask__line" :class="'is-' + state" role="status" data-testid="trial-ask-line">
@@ -46,6 +46,7 @@
 <script>
 import { defineComponent, ref, computed, onBeforeUnmount } from 'vue'
 import { trialService } from 'src/services/trial.service'
+import { t, errorText } from 'src/i18n'
 
 const POLL_MS = 2500
 const GIVE_UP_MS = 10 * 60 * 1000 // an unanswered ask reads `failed` after 10 minutes
@@ -55,14 +56,14 @@ const chipsOf = (spec) => {
   if (!spec || typeof spec !== 'object') return []
   const out = []
   if (spec.text) out.push(`"${String(spec.text).slice(0, 24)}"`)
-  if (spec.title) out.push(`title "${String(spec.title).slice(0, 24)}"`)
-  if (spec.labels?.length) out.push(`${spec.labels.length} label${spec.labels.length === 1 ? '' : 's'}`)
+  if (spec.title) out.push(t('trial.ask.lens.title', { title: String(spec.title).slice(0, 24) }))
+  if (spec.labels?.length) out.push(t('trial.ask.lens.labels', { count: spec.labels.length }, spec.labels.length))
   if (spec.kinds?.length) out.push(spec.kinds.join(' + '))
-  if (spec.made_by?.include?.length) out.push('by ' + spec.made_by.include.join(', ').replace(/_/g, ' '))
-  if (spec.when) out.push('by date')
+  if (spec.made_by?.include?.length) out.push(t('trial.ask.lens.by', { who: spec.made_by.include.join(', ').replace(/_/g, ' ') }))
+  if (spec.when) out.push(t('trial.ask.lens.byDate'))
   if (spec.geo?.place) out.push(String(spec.geo.place))
-  if (spec.posts?.length) out.push(`${spec.posts.length} chosen`)
-  if (spec.template) out.push('a curated feed')
+  if (spec.posts?.length) out.push(t('trial.ask.lens.chosen', { count: spec.posts.length }))
+  if (spec.template) out.push(t('trial.ask.lens.curated'))
   return out.slice(0, 5)
 }
 
@@ -72,7 +73,10 @@ export default defineComponent({
   setup (_, { emit }) {
     const prompt = ref('')
     const state = ref('idle') // idle | asking | answered | sung | failed | spent | day | error
-    const line = ref('')
+    // The status line: Talavero's own words, or a function that says ours, so
+    // that it follows a change of language while it stands.
+    const said = ref('')
+    const line = computed(() => (typeof said.value === 'function' ? said.value() : said.value))
     const spec = ref(null)
     const lensId = ref(null)
     let timer = 0
@@ -86,15 +90,15 @@ export default defineComponent({
       if (a.status === 'answered') {
         state.value = 'answered'
         spec.value = a.spec || null
-        line.value = a.say || 'Talavero set a lens.'
+        said.value = a.say || (() => t('trial.ask.answered'))
         lensId.value = a.id
         emit('lens', { id: a.id, spec: a.spec || null, say: a.say || '' })
       } else if (a.status === 'sung') {
         state.value = 'sung'
-        line.value = a.say || 'Talavero sang instead of answering.'
+        said.value = a.say || (() => t('trial.ask.sung'))
       } else {
         state.value = 'failed'
-        line.value = a.say || 'Talavero did not answer this one. The question still counted.'
+        said.value = a.say || (() => t('trial.ask.unanswered'))
       }
     }
 
@@ -108,10 +112,10 @@ export default defineComponent({
         } catch (_) { /* a missed read: the next one asks again */ }
         if (Date.now() - since > GIVE_UP_MS) {
           state.value = 'failed'
-          line.value = 'Talavero did not answer in ten minutes. The question still counted.'
+          said.value = () => t('trial.ask.timedOut')
           return
         }
-        if (seat === 'away' && Date.now() - since > 15000 && state.value === 'asking') line.value = 'Talavero is away from his seat. Your question waits for him, up to ten minutes.'
+        if (seat === 'away' && Date.now() - since > 15000 && state.value === 'asking') said.value = () => t('trial.ask.away')
         poll(id, since, seat)
       }, POLL_MS)
     }
@@ -121,7 +125,7 @@ export default defineComponent({
       if (text.length < 2 || state.value === 'asking') return
       stop()
       state.value = 'asking'
-      line.value = 'Talavero is reading your question…'
+      said.value = () => t('trial.ask.reading')
       try {
         const r = await trialService.askLens(text)
         if (!r?.ask?.id) throw new Error('no ask')
@@ -132,17 +136,17 @@ export default defineComponent({
         if (status === 507 && code === 50710) {
           // The wall: the auth stop is opened by the axios client.
           state.value = 'spent'
-          line.value = 'You have asked your five questions for this visit.'
+          said.value = () => t('trial.ask.spent')
         } else if (status === 429 && code === 42930) {
           // The pool every guest shares for the day. Not a wall.
           state.value = 'day'
-          line.value = 'Talavero has answered all the trial questions he can today. Try again tomorrow.'
+          said.value = () => t('trial.ask.day')
         } else if (status === 429) {
           state.value = 'error'
-          line.value = 'Too many requests at once. Wait a moment and ask again.'
+          said.value = () => t('trial.ask.tooMany')
         } else {
           state.value = 'error'
-          line.value = e?.response?.data?.error?.message || 'The question could not be sent.'
+          said.value = () => errorText(e, { fallback: t('trial.ask.failed') })
         }
       }
     }
@@ -152,7 +156,7 @@ export default defineComponent({
       lensId.value = null
       spec.value = null
       state.value = 'idle'
-      line.value = ''
+      said.value = ''
       emit('lens', null)
     }
 
