@@ -195,7 +195,7 @@ export default {
     untitled: 'feed sem título',
     thisFeed: 'este feed',
     posts: '{count} posts',
-    warned: '{count} item(ns) que quem visita não verá',
+    warned: 'itens que quem visita não verá: {count}',
     words: 'Editar textos',
     wordsHint: 'Mudar o título e a linha abaixo dele',
     drawn: 'no sorteio',

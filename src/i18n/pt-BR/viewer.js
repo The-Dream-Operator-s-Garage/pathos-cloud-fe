@@ -183,7 +183,7 @@ export default {
   // Who answers under an entity's name.
   facts: {
     platonic: 'Uma entidade platônica ({kind}) — ninguém faz login com ela. A plataforma a leu de links públicos; o que ela possui aqui foi publicado para ela, não escrito por ela. Fica aos cuidados de {steward} até que a pessoa ou organização a quem pertence receba um convite.',
-    platonicReference: 'Uma entidade platônica ({kind}) — ninguém faz login com ela. Representa alguém citado em um link público, identificado pela página de enciclopédia abaixo; nada aqui foi escrito por essa pessoa. Fica aos cuidados de {steward} até que a pessoa ou organização a quem pertence receba um convite.',
+    platonicReference: 'Uma entidade platônica ({kind}) — ninguém faz login com ela. Representa uma pessoa ou organização citada em um link público, identificada pela página de enciclopédia abaixo; nada aqui foi escrito por ela. Fica aos cuidados de {steward} até que a pessoa ou organização a quem pertence receba um convite.',
     nonHuman: 'Uma identidade não humana — quem responde com este nome é um agente. A constelação de origem mostra quem está por trás.',
     alterEgo: 'Um alter ego — uma identidade que uma pessoa opera. A constelação de origem leva até a raiz, quando ela é divulgada.',
     sameAs: 'a mesma que a entidade #{id}',
