@@ -19,6 +19,7 @@ import { Notify } from 'quasar'
 import { trashService } from 'src/services/trash.service'
 import { useAuthStore } from 'src/stores/auth'
 import { kindFor, prefixFor } from 'src/utils/kinds'
+import { errorText, kindWord, t } from 'src/i18n'
 
 // The kinds a bin takes (api: trashService `TYPE_OF`).
 export const TRASH_TYPE = { nodes: 'node', skeletons: 'skeleton', posts: 'skeleton', dashboards: 'skeleton', paths: 'path', links: 'link' }
@@ -43,7 +44,7 @@ export function forgetThrownItem (itemId) {
 }
 
 const say = (message, actions) => Notify.create({ message, timeout: actions ? 6000 : 3500, position: 'top', classes: 'trash-toast', actions })
-const refusal = (e) => e?.response?.data?.error?.message || 'the trash did not answer'
+const refusal = (e) => errorText(e, { fallback: t('common.useTrash.noAnswer') })
 
 // The two acts, free of any component: a list that draws many faces in one
 // `v-for` (the feed) cannot call a composable per row and presses these.
@@ -55,7 +56,7 @@ export async function restoreElement (type, id, word = 'element') {
   try {
     await trashService.restore(itemId)
     setThrown(key, null)
-    say(`Restored: the ${word} is back where it stood`)
+    say(t('common.useTrash.restored', { kind: kindWord(word) }))
     return true
   } catch (e) { say(refusal(e)); return false }
 }
@@ -65,8 +66,8 @@ export async function throwElement (type, id, word = 'element') {
   try {
     const r = await trashService.throwAway({ kind: type, id })
     setThrown(key, r.item?.id ?? null)
-    const more = r.also ? ` (with ${r.also} part${r.also === 1 ? '' : 's'} it alone held)` : ''
-    say(`Thrown into the bin${more}. Nothing is erased.`, [{ label: 'Undo', color: 'white', handler: () => restoreElement(type, id, word) }])
+    const told = r.also ? t('common.useTrash.thrownWith', { count: r.also }, r.also) : t('common.useTrash.thrown')
+    say(told, [{ label: t('common.action.undo'), color: 'white', handler: () => restoreElement(type, id, word) }])
     return true
   } catch (e) { say(refusal(e)); return false }
 }
@@ -98,8 +99,8 @@ export function useTrash (spec) {
     trashBusy.value = false
   }
   const trashTitle = computed(() => (thrown.value
-    ? `Restore this ${meta.value.kind} from the bin`
-    : `Throw this ${meta.value.kind} into the bin (it can be restored)`))
+    ? t('common.useTrash.restore', { kind: kindWord(meta.value.kind) })
+    : t('common.useTrash.throw', { kind: kindWord(meta.value.kind) })))
   const trashIcon = computed(() => (thrown.value ? 'restore_from_trash' : 'delete_outline'))
 
   return { trashType, throwable, thrown, trashBusy, trashTitle, trashIcon, toggleTrash }

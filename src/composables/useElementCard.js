@@ -26,6 +26,7 @@ import { refService } from 'src/services/ref.service'
 import { usePin } from 'src/composables/usePin'
 import { useTrash } from 'src/composables/useTrash'
 import { hashOf, kindFor, prefixFor } from 'src/utils/kinds'
+import { kindWord, t } from 'src/i18n'
 
 // The props every XCard declares, by name (spread into the component).
 export const CARD_PROPS = {
@@ -71,6 +72,7 @@ export function useElementCard (props, emit, spec) {
   const facts = computed(() => (typeof spec === 'function' ? spec() : unref(spec)) || {})
   const prefix = computed(() => prefixFor(facts.value.kind || 'unknown'))
   const meta = computed(() => kindFor(prefix.value))
+  const kindName = computed(() => kindWord(meta.value.kind)) // for the eye
   const address = computed(() => facts.value.address || '')
   const hash = computed(() => hashOf(address.value))
   const isOwner = computed(() => facts.value.ownerId != null && facts.value.ownerId === auth.entityId)
@@ -78,10 +80,10 @@ export function useElementCard (props, emit, spec) {
   // ── OPEN ──────────────────────────────────────────────────────────────
   const target = () => facts.value.target || (address.value ? { kind: 'ref', ref: address.value } : null)
   const openWindow = () => {
-    const t = target()
-    if (!t) return
-    if (props.windowHost) emit('select', t)
-    else flyouts.spawn(t)
+    const to = target()
+    if (!to) return
+    if (props.windowHost) emit('select', to)
+    else flyouts.spawn(to)
   }
   // This element's open window, if one stands (the store dedupes by address).
   const windowOf = () => {
@@ -130,8 +132,8 @@ export function useElementCard (props, emit, spec) {
   const isSkeletonOpen = computed(() => windowOf()?.view === 'skeleton')
   const openSkeleton = () => {
     if (skeletonFace) { skeletonFace.toggle(); return }
-    const t = target()
-    if (t) flyouts.spawn(t, { view: 'skeleton', flyout: true })
+    const to = target()
+    if (to) flyouts.spawn(to, { view: 'skeleton', flyout: true })
   }
   const skeletonAct = computed(() => {
     if (skeletonFace) {
@@ -139,7 +141,7 @@ export function useElementCard (props, emit, spec) {
       return {
         key: 'skeleton',
         icon: on ? meta.value.icon : SKELETON_GLYPH,
-        title: on ? `Show the ${meta.value.kind}` : `Show this ${meta.value.kind}'s skeleton`,
+        title: on ? t('common.useElementCard.showElement', { kind: kindName.value }) : t('common.useElementCard.showSkeleton', { kind: kindName.value }),
         on,
         onClick: openSkeleton
       }
@@ -148,8 +150,8 @@ export function useElementCard (props, emit, spec) {
       key: 'skeleton',
       icon: SKELETON_GLYPH,
       title: prefix.value === 'skeletons'
-        ? 'Open this skeleton\'s grid in the flyout viewer'
-        : `Show this ${meta.value.kind}'s skeleton in the flyout viewer`,
+        ? t('common.useElementCard.openGrid')
+        : t('common.useElementCard.openSkeleton', { kind: kindName.value }),
       on: isSkeletonOpen.value,
       hidden: !target(),
       onClick: openSkeleton
@@ -188,14 +190,14 @@ export function useElementCard (props, emit, spec) {
   const shareAct = computed(() => ({
     key: 'share',
     icon: 'share',
-    title: `Share this ${meta.value.kind} to a conversation`,
+    title: t('common.useElementCard.share', { kind: kindName.value }),
     hidden: !address.value,
     onClick: share
   }))
   const openAct = computed(() => ({
     key: 'open',
     icon: 'open_in_new',
-    title: `Open this ${meta.value.kind} in the flyout viewer`,
+    title: t('common.useElementCard.open', { kind: kindName.value }),
     on: isOpen.value,
     onClick: openWindow
   }))
@@ -227,23 +229,23 @@ export function useElementCard (props, emit, spec) {
 
   const composing = ref(false)
   const threadStats = computed(() => {
-    const t = totals.value
+    const sums = totals.value
     if (props.thread === false) return []
-    const sup = t?.supported || { comments: true, forks: true }
+    const sup = sums?.supported || { comments: true, forks: true }
     return [
       sup.comments !== false && {
         key: 'comments',
         icon: 'chat_bubble_outline',
-        n: t ? (t.comments ?? 0) : null,
-        title: `${t?.comments ?? '…'} comments — show / write`,
+        n: sums ? (sums.comments ?? 0) : null,
+        title: t('common.useElementCard.comments', { count: sums?.comments ?? '…' }, sums?.comments ?? 2),
         door: true,
         on: props.threadOn === 'comments' || (!props.threadHost && composing.value)
       },
       sup.forks !== false && {
         key: 'forks',
         icon: 'alt_route',
-        n: t ? (t.forks ?? 0) : null,
-        title: `${t?.forks ?? '…'} forks — show`,
+        n: sums ? (sums.forks ?? 0) : null,
+        title: t('common.useElementCard.forks', { count: sums?.forks ?? '…' }, sums?.forks ?? 2),
         door: true,
         on: props.threadOn === 'forks'
       }

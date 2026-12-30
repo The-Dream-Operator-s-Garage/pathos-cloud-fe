@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { Dialog } from 'quasar'
+import { t } from 'src/i18n'
 
 // Approximate-location sharing — the "anchor your moments" feature.
 //
@@ -62,12 +63,10 @@ export const useGeoStore = defineStore('geo', {
       if (this.choice === 'denied') return
       if (this.choice === 'granted') { this.capture(); return }
       Dialog.create({
-        title: 'Anchor your moments?',
-        message: 'pathos can stamp the things you create with where you were — ' +
-          'a tiny world pin on their moment. Only your approximate city is ' +
-          'kept (coordinates are blurred to ~11 km before leaving your browser).',
-        ok: { label: 'Share my city', color: 'primary', unelevated: true },
-        cancel: { label: 'No thanks', flat: true, color: 'grey-7' },
+        title: t('common.geo.title'),
+        message: t('common.geo.message'),
+        ok: { label: t('common.geo.share'), color: 'primary', unelevated: true },
+        cancel: { label: t('common.geo.refuse'), flat: true, color: 'grey-7' },
         persistent: false
       }).onOk(() => {
         this.capture()

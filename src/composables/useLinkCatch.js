@@ -53,6 +53,7 @@ import { embedService } from 'src/services/embed.service'
 import { nodeService } from 'src/services/node.service'
 import { findBareLinks, indexOfLink, isLinkFinished } from 'src/utils/linkCatch'
 import { MEDIA_FILE_KINDS } from 'src/utils/showable'
+import { errorText, t } from 'src/i18n'
 
 const SCAN_MS = 450
 // The upload route's own cap (multer, routes/nodeRoutes.js).
@@ -82,7 +83,7 @@ async function sha256Of (file) {
   } catch (_) { return null }
 }
 
-const errText = (e, fallback) => e?.response?.data?.error?.message || e?.message || fallback
+const errText = (e, fallback) => errorText(e, { fallback: e?.message || fallback })
 
 export function useLinkCatch ({
   text, setText, author = () => null, labelIds = () => [], scope = () => 'one',
@@ -140,7 +141,7 @@ export function useLinkCatch ({
     const k = key()
     const jobs = Array.from(files || []).map(f => {
       const file = dePasteName(f)
-      return { key: ++seq, scope: k, kind: 'file', file, name: file.name, size: file.size, mark: `⟪${refLabelOf(file.name)} #${seq}⟫`, sha256: null, existing: null, ready: false, busy: false, error: file.size > CATCH_FILE_CAP ? 'over the 25 MB upload cap' : '' }
+      return { key: ++seq, scope: k, kind: 'file', file, name: file.name, size: file.size, mark: `⟪${refLabelOf(file.name)} #${seq}⟫`, sha256: null, existing: null, ready: false, busy: false, error: file.size > CATCH_FILE_CAP ? t('common.useLinkCatch.tooBig') : '' }
     })
     if (!jobs.length) return
     const lead = before && !/\s$/.test(before) ? ' ' : ''
@@ -237,12 +238,12 @@ export function useLinkCatch ({
       const who = author(c.scope) || undefined
       if (c.kind === 'link') {
         const r = await nodeService.create({ content: c.url, typeId: 3, labelIds: labelIds(c.scope) || [], authorEntityId: who })
-          .catch(e => ({ success: false, error: e?.response?.data?.error || { message: errText(e, 'Could not save the link') } }))
+          .catch(e => ({ success: false, error: e?.response?.data?.error || { message: errText(e, t('common.useLinkCatch.linkFailed')) } }))
         if (!r.success || !r.node?.path) {
           // 40901 = this exact address is already the author's (a node's
           // hash is its text + owner): a race with the lookup — use it.
           if (r.error?.code === 40901) { await lookup(c); if (c.existing) { c.busy = false; return use(c) } }
-          c.error = r.error?.message || 'Invalid link'
+          c.error = errorText(r, { fallback: t('common.useLinkCatch.invalid') })
           return
         }
         writePill(c, r.node, labelOf(c, r.node))
@@ -255,13 +256,13 @@ export function useLinkCatch ({
         fd.append('labelIds', JSON.stringify(labelIds(c.scope) || []))
         const r = await nodeService.upload(fd)
         const node = r.nodes?.[0]
-        if (!node?.path) { c.error = r.errors?.[0]?.message || r.error?.message || 'Could not upload the file'; return }
+        if (!node?.path) { c.error = errorText(r.errors?.[0]?.message ? { error: r.errors[0] } : r, { fallback: t('common.useLinkCatch.fileFailed') }); return }
         writePill(c, node, c.name)
         drop(c)
         if (onFileMinted) { try { onFileMinted(node, c) } catch (_) { /* the pill stands */ } }
       }
     } catch (e) {
-      c.error = errText(e, c.kind === 'link' ? 'Could not save the link' : 'Could not upload the file')
+      c.error = errText(e, c.kind === 'link' ? t('common.useLinkCatch.linkFailed') : t('common.useLinkCatch.fileFailed'))
     } finally {
       c.busy = false
     }

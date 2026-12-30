@@ -222,7 +222,7 @@ export const useIdentityStore = defineStore('identity', {
       if (!chrome) {
         const made = await entityService.createAlterEgo(root, {
           name: 'Chrome',
-          bio: 'Records the pages I visit in Chrome — the Garage extension\'s history upload.'
+          bio: 'Records the pages I visit in Chrome — the Garage extension\'s history upload.' // i18n-ok: saved on the entity
         })
         if (!made.success) return made
         chrome = made.entity

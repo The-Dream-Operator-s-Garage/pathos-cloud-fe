@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { useWindowsStore } from './windows'
 import { useNavStore } from './navigation'
+import { t } from 'src/i18n'
 
 // ── THE CAPTURE WINDOW (2026-10-11, user ask: "a big round button sticking
 // to the center of the bottom nav bar … unravels a circular menu around
@@ -25,18 +26,30 @@ const LS_KEY = 'pathos_capture'
 export const CAPTURE_MODES = ['camera', 'recorder', 'notepad']
 
 export const MODE_META = {
-  camera: { label: 'Camera', icon: 'photo_camera', title: 'Take a photo or a video' },
-  recorder: { label: 'Record', icon: 'mic', title: 'Record a voice note' },
-  notepad: { label: 'Note', icon: 'edit_note', title: 'Write a note' }
+  camera: {
+    icon: 'photo_camera',
+    get label () { return t('common.capture.camera.label') },
+    get title () { return t('common.capture.camera.title') }
+  },
+  recorder: {
+    icon: 'mic',
+    get label () { return t('common.capture.recorder.label') },
+    get title () { return t('common.capture.recorder.title') }
+  },
+  notepad: {
+    icon: 'edit_note',
+    get label () { return t('common.capture.notepad.label') },
+    get title () { return t('common.capture.notepad.title') }
+  }
 }
 
 // Minitab label: the face, or the note's title while the notepad is up.
 export const captureLabel = (store) => {
   if (store.mode === 'notepad') {
-    const t = (store.note.title || '').trim() || (store.note.body || '').split('\n').map(s => s.trim()).find(Boolean) || ''
-    if (t) return t.length > 24 ? t.slice(0, 23) + '…' : t
+    const own = (store.note.title || '').trim() || (store.note.body || '').split('\n').map(s => s.trim()).find(Boolean) || ''
+    if (own) return own.length > 24 ? own.slice(0, 23) + '…' : own
   }
-  return MODE_META[store.mode]?.label.toLowerCase() || 'capture'
+  return MODE_META[store.mode] ? t(`common.capture.${store.mode}.tab`) : t('common.capture.tab')
 }
 
 const blankNote = () => ({
