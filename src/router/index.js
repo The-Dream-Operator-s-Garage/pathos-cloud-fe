@@ -7,6 +7,14 @@ import { realToken, sessionToken, isGhostSession, lapsedGoogleGhost } from 'src/
 import { rememberReturn, signInReturn, forgetReturn } from 'src/utils/signInReturn'
 import { trialService } from 'src/services/trial.service'
 
+const fetchPageCode = (to) => {
+  for (const record of to.matched) {
+    for (const load of Object.values(record.components || {})) {
+      if (typeof load === 'function') Promise.resolve(load()).catch(() => {})
+    }
+  }
+}
+
 export default route(function () {
   const router = createRouter({
     history: createWebHashHistory(),
@@ -33,6 +41,11 @@ export default route(function () {
     // again; a fresh anonymous ghost would look like lost work (T12).
     if (lapsedGoogleGhost()) return signIn({ trial: 'google' })
     if (to.meta.connect) return signIn() // it takes an account: a new guest could not answer
+    // The page's code comes down WHILE the guest is made. vue-router asks for
+    // it only once this guard answers, so a first visit used to wait for the
+    // one and then for the other. A failed import is the router's to report:
+    // it asks again.
+    fetchPageCode(to)
     const r = await trialService.ensureGhost()
     if (r.outcome === 'minted' || r.outcome === 'real') {
       // A store created before the mint still holds "nobody".
