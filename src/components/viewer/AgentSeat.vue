@@ -25,12 +25,12 @@
     class="agent-seat"
     :data-state="order ? order.status : 'idle'"
     data-test="agent-seat"
-    aria-label="Agent seat: conversions"
+    :aria-label="$t('viewer.agent.label')"
   >
     <header class="agent-seat__head">
       <span class="agent-seat__who" :title="seatTitle">
         <q-icon name="smart_toy" size="13px" />
-        <span class="agent-seat__name">{{ seat.agent?.name || 'no agent' }}</span>
+        <span class="agent-seat__name">{{ seat.agent?.name || $t('viewer.agent.none') }}</span>
         <span class="agent-seat__light" :class="'is-' + (seat.state || 'off')" />
         <span class="agent-seat__state">{{ stateWord }}</span>
       </span>
@@ -50,7 +50,7 @@
           {{ o.short }}
         </button>
       </template>
-      <span v-if="wallet.balance != null" class="agent-seat__purse mono" title="Your DOG balance" data-test="agent-seat-balance">
+      <span v-if="wallet.balance != null" class="agent-seat__purse mono" :title="$t('viewer.agent.balance')" data-test="agent-seat-balance">
         {{ wallet.balance }} DOG
       </span>
     </header>
@@ -58,27 +58,28 @@
     <!-- validating -->
     <div v-if="order && order.status === 'quoting'" class="agent-seat__row">
       <q-spinner-dots size="13px" />
-      <span>{{ seat.state === 'ready' ? `checking the file and pricing ${order.title.toLowerCase()}…` : 'in line: the agent is away' }}</span>
+      <span>{{ seat.state === 'ready' ? $t('viewer.agent.checking', { conversion: order.title.toLowerCase() }) : $t('viewer.agent.inLine') }}</span>
       <span class="agent-seat__fill" />
-      <button type="button" class="agent-seat__act" @click.stop="cancel">cancel</button>
+      <button type="button" class="agent-seat__act" @click.stop="cancel">{{ $t('viewer.agent.cancel') }}</button>
     </div>
 
     <!-- refused / failed / expired -->
     <div v-else-if="order && ['refused', 'failed', 'expired'].includes(order.status)" class="agent-seat__row is-bad" data-test="agent-seat-bad">
       <q-icon name="error_outline" size="13px" />
-      <span v-if="order.status === 'refused'">{{ seat.agent?.name || 'The agent' }} cannot do this: {{ order.error }}</span>
-      <span v-else-if="order.status === 'expired'">the quote expired unanswered</span>
+      <span v-if="order.status === 'refused'">{{ $t('viewer.agent.cannot', { name: seat.agent?.name || $t('viewer.agent.theAgent'), reason: order.error }) }}</span>
+      <span v-else-if="order.status === 'expired'">{{ $t('viewer.agent.expired') }}</span>
       <span v-else>
-        stopped: {{ order.error }}<template v-if="order.paid.held"> · {{ order.paid.charged }} DOG charged, {{ order.paid.returned }} returned</template>
+        {{ $t('viewer.agent.stopped', { reason: order.error }) }}<template v-if="order.paid.held"> · {{ $t('viewer.agent.chargedReturned', { charged: order.paid.charged, returned: order.paid.returned }) }}</template>
       </span>
     </div>
 
     <!-- the quote: the chain, step by step, and the ask -->
     <div v-else-if="order && order.status === 'quoted'" class="agent-seat__quote" data-test="agent-seat-quote">
-      <div class="agent-seat__ask">
-        {{ seat.agent?.name || 'The agent' }} can do <b>{{ order.title.toLowerCase() }}</b> in
-        {{ order.quote.steps.length }} step{{ order.quote.steps.length === 1 ? '' : 's' }}. Accept the chain and pay to start:
-      </div>
+      <i18n-t keypath="viewer.agent.offer" scope="global" tag="div" class="agent-seat__ask" :plural="order.quote.steps.length">
+        <template #name>{{ seat.agent?.name || $t('viewer.agent.theAgent') }}</template>
+        <template #conversion><b>{{ order.title.toLowerCase() }}</b></template>
+        <template #count>{{ order.quote.steps.length }}</template>
+      </i18n-t>
       <ol class="agent-seat__steps">
         <li v-for="(s, i) in order.quote.steps" :key="s.kind" class="agent-seat__step">
           <span class="agent-seat__n">{{ i + 1 }}</span>
@@ -97,7 +98,7 @@
            own languages lead; nothing is preselected and Accept stays shut
            until one is chosen — detection is a choice, never the default. -->
       <div v-if="asksLanguage" class="agent-seat__lang" data-test="agent-seat-language">
-        <span class="agent-seat__lang-q"><q-icon name="translate" size="12px" /> Which language is spoken?</span>
+        <span class="agent-seat__lang-q"><q-icon name="translate" size="12px" /> {{ $t('viewer.agent.whichLanguage') }}</span>
         <button
           v-for="l in spokenChoices"
           :key="l.code"
@@ -113,28 +114,30 @@
           class="agent-seat__pick agent-seat__pick--more"
           :class="{ 'is-on': pickedOther }"
           :value="pickedOther ? language : ''"
-          aria-label="Another language"
+          :aria-label="$t('viewer.agent.otherLanguage')"
           data-test="agent-seat-lang-other"
           @change="language = $event.target.value"
         >
-          <option value="">another…</option>
+          <option value="">{{ $t('viewer.agent.another') }}</option>
           <option v-for="l in otherChoices" :key="l.code" :value="l.code">{{ l.name }}</option>
         </select>
         <button
           type="button"
           class="agent-seat__pick agent-seat__pick--auto"
           :class="{ 'is-on': language === 'auto' }"
-          title="Let the recognizer guess. Unreliable on a few seconds of speech."
+          :title="$t('viewer.agent.detectHint')"
           data-test="agent-seat-lang-auto"
           @click.stop="language = 'auto'"
         >
-          not sure, detect it
+          {{ $t('viewer.agent.detect') }}
         </button>
       </div>
       <div class="agent-seat__total">
         <span>
-          Total held: <b class="mono">{{ order.quote.total }} DOG</b>
-          <span class="agent-seat__fine">at 1 DOG per {{ order.quote.rate.gflop_per_dog }} GFLOP (provisional). Each step is charged its actual cost, never more than quoted; the rest returns.</span>
+          <i18n-t keypath="viewer.agent.held" scope="global">
+            <template #amount><b class="mono">{{ order.quote.total }} DOG</b></template>
+          </i18n-t>
+          <span class="agent-seat__fine">{{ $t('viewer.agent.rate', { rate: order.quote.rate.gflop_per_dog }) }}</span>
         </span>
       </div>
       <div class="agent-seat__acts">
@@ -142,17 +145,17 @@
           type="button" class="agent-seat__act agent-seat__act--go"
           :disabled="paying || short > 0 || (asksLanguage && !language)" data-test="agent-seat-accept" @click.stop="accept"
         >
-          <q-icon name="check" size="12px" /> Accept and pay {{ order.quote.total }} DOG
+          <q-icon name="check" size="12px" /> {{ $t('viewer.agent.accept', { amount: order.quote.total }) }}
         </button>
-        <button type="button" class="agent-seat__act" :disabled="paying" data-test="agent-seat-decline" @click.stop="cancel">Decline</button>
+        <button type="button" class="agent-seat__act" :disabled="paying" data-test="agent-seat-decline" @click.stop="cancel">{{ $t('viewer.agent.decline') }}</button>
         <template v-if="short > 0">
-          <span class="agent-seat__short">{{ short }} DOG short</span>
+          <span class="agent-seat__short">{{ $t('viewer.agent.short', { amount: short }) }}</span>
           <button
             v-if="wallet.test_loans" type="button" class="agent-seat__act agent-seat__act--loan"
-            :disabled="borrowing" title="A test loan from the treasury: an ordinary signed transfer, memo 'test loan'"
+            :disabled="borrowing" :title="$t('viewer.agent.loanHint')"
             data-test="agent-seat-loan" @click.stop="borrow"
           >
-            <q-icon name="savings" size="12px" /> Borrow {{ loanSize }} DOG (test loan)
+            <q-icon name="savings" size="12px" /> {{ $t('viewer.agent.borrow', { amount: loanSize }) }}
           </button>
         </template>
       </div>
@@ -174,7 +177,7 @@
             <span v-if="order.steps[i].predicted_gflop != null" class="agent-seat__cost mono" :title="costTitle(order.steps[i], c)">{{ gflop(order.steps[i].predicted_gflop) }}</span>
             <span class="agent-seat__price mono">{{ order.steps[i].price }} DOG</span>
           </template>
-          <span v-else class="agent-seat__does">{{ stepState(i) === 'running' ? 'working…' : 'waiting' }}</span>
+          <span v-else class="agent-seat__does">{{ stepState(i) === 'running' ? $t('viewer.agent.working') : $t('viewer.agent.waiting') }}</span>
         </li>
       </ol>
       <div v-if="order.status === 'done'" class="agent-seat__done" data-test="agent-seat-done">
@@ -184,7 +187,7 @@
           <MicroChip v-if="order.result?.transcription" kind="skeletons" :path="order.result.transcription" collapsed />
         </span>
         <span class="agent-seat__fine">
-          posted in the comments · {{ order.paid.charged }} DOG charged<template v-if="order.paid.returned">, {{ order.paid.returned }} returned</template>
+          {{ $t('viewer.agent.posted') }} · {{ order.paid.returned ? $t('viewer.agent.chargedReturned', { charged: order.paid.charged, returned: order.paid.returned }) : $t('viewer.agent.charged', { charged: order.paid.charged }) }}
         </span>
       </div>
     </template>
@@ -196,9 +199,12 @@ import { defineComponent, ref, computed, watch, onBeforeUnmount } from 'vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import { conversionService } from 'src/services/conversion.service'
 import { walletService } from 'src/services/wallet.service'
+import { t, errorText } from 'src/i18n'
 
 const MOVING = ['quoting', 'paid', 'running']
 const POLL_MS = 2000
+const STATE_KEYS = { ready: 'viewer.agent.state.ready', away: 'viewer.agent.state.away', off: 'viewer.agent.state.off' }
+const BASIS_KEYS = { proved: 'viewer.agent.basis.proved', declared: 'viewer.agent.basis.declared', unpriced: 'viewer.agent.basis.unpriced' }
 
 export default defineComponent({
   name: 'AgentSeat',
@@ -218,7 +224,10 @@ export default defineComponent({
     const asking = ref(false)
     const paying = ref(false)
     const borrowing = ref(false)
-    const error = ref('')
+    const failure = ref(null) // what the last act threw
+    const error = computed(() => (failure.value
+      ? errorText(failure.value, { area: 'viewer', fallback: failure.value.message || t('viewer.agent.failed') })
+      : ''))
     // The hearing's question: every language the seat can hear, the ones
     // this requester probably speaks, and the answer (nothing until picked).
     const languages = ref([])
@@ -255,7 +264,7 @@ export default defineComponent({
       stop()
       offers.value = []
       order.value = null
-      error.value = ''
+      failure.value = null
       language.value = ''
       if (!/^nodes\//.test(props.address)) return
       try {
@@ -298,12 +307,12 @@ export default defineComponent({
       .sort((a, b) => a.name.localeCompare(b.name)))
     const pickedOther = computed(() => otherChoices.value.some((l) => l.code === language.value))
 
-    const fail = (e) => { error.value = e?.response?.data?.error?.message || e?.message || 'failed' }
+    const fail = (e) => { failure.value = e || {} }
 
     const ask = async (o) => {
       if (asking.value) return
       asking.value = true
-      error.value = ''
+      failure.value = null
       try {
         const r = await conversionService.request(props.address, o.key)
         language.value = ''
@@ -315,7 +324,7 @@ export default defineComponent({
     const accept = async () => {
       if (paying.value || !order.value) return
       paying.value = true
-      error.value = ''
+      failure.value = null
       try {
         const r = await conversionService.accept(order.value.id, asksLanguage.value ? { language: language.value } : {})
         take(r.order)
@@ -340,7 +349,7 @@ export default defineComponent({
     const borrow = async () => {
       if (borrowing.value) return
       borrowing.value = true
-      error.value = ''
+      failure.value = null
       try {
         const r = await walletService.testLoan(loanSize.value)
         wallet.value = { ...wallet.value, balance: r.balance }
@@ -354,22 +363,33 @@ export default defineComponent({
       return i === o.steps.length && o.status !== 'done' ? 'running' : 'pending'
     }
 
-    const stateWord = computed(() => ({ ready: 'ready', away: 'away', off: 'no seat' }[seat.value.state] || ''))
+    const stateWord = computed(() => (STATE_KEYS[seat.value.state] ? t(STATE_KEYS[seat.value.state]) : ''))
     const seatTitle = computed(() => {
       const a = seat.value.agent
-      if (!a) return 'No agent holds the conversion seat on this install'
+      if (!a) return t('viewer.agent.noSeat')
       const op = seat.value.operator
-      return `${a.name}: the agent on this seat${op && op.id !== a.id ? `, run by ${op.name} (who is paid)` : ''}. It only performs the conversions listed here, once accepted and paid.`
+      return op && op.id !== a.id
+        ? t('viewer.agent.seatRunBy', { name: a.name, operator: op.name })
+        : t('viewer.agent.seat', { name: a.name })
     })
 
     const gflop = (n) => `${Math.round(Number(n)).toLocaleString('en-US').replace(/,/g, ' ')} GFLOP`
-    const basisWord = (s) => ({ proved: 'proved', declared: 'declared', unpriced: 'not priced' }[s.basis] || s.basis)
-    const basisTitle = (s) => ({
-      proved: `Cost function with machine-checked algebra${s.algorithm?.proof_checked_by ? ` (${s.algorithm.proof_checked_by})` : ''}: ${s.algorithm?.name || ''}`,
-      declared: `A linear bound with published, calibrated constants. Declared, not proved: ${s.algorithm?.name || ''}`,
-      unpriced: 'No cost function can be declared (a provider-hosted model). Its usage is disclosed as evidence; 0 DOG is charged.'
-    }[s.basis] || '')
-    const costTitle = (step, c) => `${c.title}: ${step.predicted_gflop} GFLOP predicted (${c.basis})${step.wall_ms != null ? `, ${(step.wall_ms / 1000).toFixed(1)} s measured` : ''}, attestation ${step.attestation || 'asserted'}`
+    const basisName = (b) => (BASIS_KEYS[b] ? t(BASIS_KEYS[b]) : b)
+    const basisWord = (s) => (s.basis === 'unpriced' ? t('viewer.agent.notPriced') : basisName(s.basis))
+    const basisTitle = (s) => {
+      const name = s.algorithm?.name || ''
+      const checker = s.algorithm?.proof_checked_by
+      if (s.basis === 'proved') return checker ? t('viewer.agent.basis.provedByTitle', { name, checker }) : t('viewer.agent.basis.provedTitle', { name })
+      if (s.basis === 'declared') return t('viewer.agent.basis.declaredTitle', { name })
+      return s.basis === 'unpriced' ? t('viewer.agent.basis.unpricedTitle') : ''
+    }
+    const costTitle = (step, c) => t(step.wall_ms != null ? 'viewer.agent.costMeasured' : 'viewer.agent.cost', {
+      name: c.title,
+      cost: step.predicted_gflop,
+      basis: basisName(c.basis),
+      seconds: (step.wall_ms / 1000).toFixed(1),
+      attestation: step.attestation || t('viewer.agent.asserted')
+    })
 
     return {
       offers,

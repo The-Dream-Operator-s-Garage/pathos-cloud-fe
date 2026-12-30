@@ -12,20 +12,20 @@
     </a>
     <EntityReference v-if="entity.platonic?.reference" :entity-id="entity.id" />
     <router-link v-if="entity.platonic?.same_as" class="side-facts__link" :to="`/entities/${entity.platonic.same_as.entity_id}`">
-      <q-icon name="merge" size="11px" /> the same as entity #{{ entity.platonic.same_as.entity_id }}
+      <q-icon name="merge" size="11px" /> {{ $t('viewer.facts.sameAs', { id: entity.platonic.same_as.entity_id }) }}
     </router-link>
 
     <template v-if="organization">
       <p v-if="org.mission || org.tagline" class="side-facts__say">{{ org.mission || org.tagline }}</p>
       <dl class="side-facts__rows">
-        <template v-if="organization.member_count != null"><dt>members</dt><dd>{{ organization.member_count }}</dd></template>
-        <template v-if="organization.parent"><dt>part of</dt><dd><router-link :to="`/organizations/${organization.parent.id}`">{{ organization.parent.name }}</router-link></dd></template>
-        <template v-if="org.founded_at"><dt>founded</dt><dd><MomentInfo :moment="org.founded_at" dense /></dd></template>
-        <template v-if="org.founder"><dt>founder</dt><dd><EntityInfo :id="org.founder.id" dense /></dd></template>
-        <template v-if="org.website"><dt>website</dt><dd><a :href="org.website" target="_blank" rel="noopener noreferrer">{{ org.website }}</a></dd></template>
+        <template v-if="organization.member_count != null"><dt>{{ $t('viewer.facts.members') }}</dt><dd>{{ organization.member_count }}</dd></template>
+        <template v-if="organization.parent"><dt>{{ $t('viewer.facts.partOf') }}</dt><dd><router-link :to="`/organizations/${organization.parent.id}`">{{ organization.parent.name }}</router-link></dd></template>
+        <template v-if="org.founded_at"><dt>{{ $t('viewer.facts.founded') }}</dt><dd><MomentInfo :moment="org.founded_at" dense /></dd></template>
+        <template v-if="org.founder"><dt>{{ $t('viewer.facts.founder') }}</dt><dd><EntityInfo :id="org.founder.id" dense /></dd></template>
+        <template v-if="org.website"><dt>{{ $t('viewer.facts.website') }}</dt><dd><a :href="org.website" target="_blank" rel="noopener noreferrer">{{ org.website }}</a></dd></template>
       </dl>
       <router-link class="side-facts__link" :to="`/organizations/${organization.id}`">
-        <q-icon name="corporate_fare" size="13px" /> Open the organization page
+        <q-icon name="corporate_fare" size="13px" /> {{ $t('viewer.facts.openOrganization') }}
       </router-link>
     </template>
 
@@ -41,6 +41,7 @@ import EntityReference from 'src/components/entities/EntityReference.vue'
 import EntityReferences from 'src/components/entities/EntityReferences.vue'
 import { isNonHuman } from 'src/utils/entityKind'
 import { PLATONIC_ICON, platonicAccount } from 'src/utils/platonic'
+import { t, has, kindWord } from 'src/i18n'
 
 export default defineComponent({
   name: 'SideEntityFacts',
@@ -57,14 +58,14 @@ export default defineComponent({
       if (props.organization) return null
       const p = props.entity.platonic
       if (p) {
-        const kind = p.kind ? String(p.kind).toLowerCase() : 'entity'
-        const how = p.reference
-          ? 'It stands for someone a public link named, identified by the encyclopedia page below; nothing here was written by them.'
-          : 'The platform read it off public links; what it owns here was published for it, not written by it.'
-        return { icon: PLATONIC_ICON, text: `A platonic ${kind} — nobody logs in as this. ${how} Stewarded by ${p.steward?.name || 'the DOG Library'} until its rightful owner is invited.` }
+        const raw = String(p.kind || '').toLowerCase()
+        const key = `common.platonic.kind.${raw}`
+        const kind = !raw ? kindWord('entity') : (has(key) ? t(key) : raw)
+        const steward = p.steward?.name || t('common.platonic.library')
+        return { icon: PLATONIC_ICON, text: t(p.reference ? 'viewer.facts.platonicReference' : 'viewer.facts.platonic', { kind, steward }) }
       }
-      if (isNonHuman(props.entity, props.labels)) return { icon: 'smart_toy', text: 'A non-human seat — an agent answers under this name. Its origin constellation names who stands behind it.' }
-      if (props.entity.type_id === 4) return { icon: 'theater_comedy', text: 'An alter-ego — an identity a person operates. The origin constellation unravels it to its root when that is disclosed.' }
+      if (isNonHuman(props.entity, props.labels)) return { icon: 'smart_toy', text: t('viewer.facts.nonHuman') }
+      if (props.entity.type_id === 4) return { icon: 'theater_comedy', text: t('viewer.facts.alterEgo') }
       return null
     })
     return { org, nature, account: computed(() => platonicAccount(props.entity.platonic)) }

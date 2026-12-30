@@ -56,7 +56,7 @@
   <section data-obs="side.viewer"
     ref="rootEl"
     class="side-viewer"
-    aria-label="Viewer"
+    :aria-label="$t('viewer.history.viewer')"
     :style="toneStyle"
   >
     <!-- THE HEAD = TALAVERO'S SEARCH BOARD (2026-10-07 eve) — see
@@ -91,7 +91,7 @@
            `puzzleMagnets.js` engine); the gesture is `usePieceDrag`. Muted =
            `aria-disabled`, never `disabled`: a disabled button takes no
            press, so it could not be dragged. On a phone nothing drags. -->
-      <nav ref="navEl" class="side-viewer__nav" aria-label="Viewer history">
+      <nav ref="navEl" class="side-viewer__nav" :aria-label="$t('viewer.history.label')">
         <button data-obs="side.back"
           type="button"
           class="side-viewer__step side-viewer__step--back"
@@ -99,8 +99,8 @@
           :style="{ '--piece-dx': slides.back.value + 'px' }"
           data-piece="back"
           :aria-disabled="cursor <= 0"
-          :title="cursor > 0 ? 'Back to ' + (stops[cursor - 1].label || 'the previous item') : 'Nothing behind'"
-          aria-label="Back"
+          :title="cursor > 0 ? (stops[cursor - 1].label ? $t('viewer.history.backTo', { name: nameOf(stops[cursor - 1]) }) : $t('viewer.history.backToPrevious')) : $t('viewer.history.nothingBehind')"
+          :aria-label="$t('common.action.back')"
           @pointerdown="drag.down('back', $event)"
           @pointermove="drag.move"
           @pointerup="drag.up"
@@ -117,8 +117,8 @@
           :style="{ '--piece-dx': slides.fwd.value + 'px' }"
           data-piece="fwd"
           :aria-disabled="cursor >= stops.length - 1"
-          :title="cursor < stops.length - 1 ? 'Forward to ' + (stops[cursor + 1].label || 'the next item') : 'Nothing ahead'"
-          aria-label="Forward"
+          :title="cursor < stops.length - 1 ? (stops[cursor + 1].label ? $t('viewer.history.forwardTo', { name: nameOf(stops[cursor + 1]) }) : $t('viewer.history.forwardToNext')) : $t('viewer.history.nothingAhead')"
+          :aria-label="$t('common.action.forward')"
           @pointerdown="drag.down('fwd', $event)"
           @pointermove="drag.move"
           @pointerup="drag.up"
@@ -148,7 +148,7 @@
           :aria-disabled="!stops.length"
           :aria-expanded="historyOpen ? 'true' : 'false'"
           :title="historyTitle"
-          aria-label="History"
+          :aria-label="$t('viewer.history.head')"
           @pointerdown="drag.down('history', $event)"
           @pointermove="drag.move"
           @pointerup="drag.up"
@@ -186,23 +186,23 @@
       ref="historyEl"
       class="side-viewer__history"
       role="dialog"
-      aria-label="Viewer history"
+      :aria-label="$t('viewer.history.label')"
       :style="{ left: sheetLeft + 'px' }"
       @keydown.esc="historyOpen = false"
     >
       <header class="side-viewer__history-head">
         <q-icon name="history" size="12px" />
-        <span>History</span>
+        <span>{{ $t('viewer.history.head') }}</span>
         <span class="side-viewer__history-n">{{ stops.length }}</span>
         <span class="side-viewer__history-fill" />
         <button data-obs="side.history.clear"
           v-if="stops.length > 1"
           type="button"
           class="side-viewer__history-clear"
-          title="Forget every item but the one on screen"
+          :title="$t('viewer.history.clearHint')"
           @click="clearHistory"
         >
-          Clear
+          {{ $t('viewer.history.clear') }}
         </button>
       </header>
       <ol class="side-viewer__history-list">
@@ -255,8 +255,8 @@
       <!-- A link that names nothing here: said plainly, never a blank well. -->
       <div v-else-if="!linking && current && current.section === 'missing'" class="side-viewer__empty" role="status" data-testid="side-missing">
         <div>
-          <div>{{ current.note }}</div>
-          <button v-if="current.retry" type="button" class="side-viewer__history-clear" @click="openLink(current.retry)">Try again</button>
+          <div>{{ $t(current.noteKey, { kind: kindWord(current.word) }) }}</div>
+          <button v-if="current.retry" type="button" class="side-viewer__history-clear" @click="openLink(current.retry)">{{ $t('common.action.tryAgain') }}</button>
         </div>
       </div>
       <SideElementView
@@ -298,11 +298,13 @@ import { useAuthStore } from 'src/stores/auth'
 import { settleHeaderSlide } from 'src/composables/useHeaderSlide'
 import { usePieceDrag } from 'src/composables/usePieceDrag'
 import { sideSlides, sideCell, beginSideMove, settleSide } from 'src/utils/sideMagnets'
+import { t, kindWord } from 'src/i18n'
 
 const MAX_STOPS = 60
 // The history's write is debounced so a burst of steps lands as ONE PUT, in
 // order (two racing PUTs could arrive reversed).
 const SAVE_DEBOUNCE_MS = 150
+const TYPING_LABEL = 'Typing trace' // i18n-ok: saved with the history
 let stopSeq = 0
 
 export default defineComponent({
@@ -311,7 +313,7 @@ export default defineComponent({
   emits: ['pins-changed'],
   setup () {
     const rootEl = ref(null)
-    const error = ref('')
+    const error = ref('') // the catalog key of what went wrong
     const flyouts = useFlyoutViewersStore()
     const router = useRouter()
 
@@ -322,6 +324,17 @@ export default defineComponent({
     const stops = ref([])
     const cursor = ref(-1)
     const current = computed(() => stops.value[cursor.value] || null)
+
+    // A stop's `label` is saved with the history, so it stays as it was made;
+    // the names the viewer gives itself are drawn in the reader's language.
+    const nameOf = (s) => {
+      if (s.section === 'auth') return t(s.reason === 'quota' ? 'shared.window.keepGoing' : 'shared.window.signIn')
+      if (s.section === 'missing') return t('viewer.history.notFound')
+      if (s.section === 'typing' && s.label === TYPING_LABEL) return t('viewer.history.typingTrace')
+      if (s.item && !s.item.title) return t('viewer.history.post', { id: s.item.skeleton_id })
+      if (s.lockedWord) return t('viewer.history.private', { kind: kindWord(s.lockedWord) })
+      return s.label || ''
+    }
 
     const push = (stop) => {
       const here = current.value
@@ -383,7 +396,7 @@ export default defineComponent({
       item: null,
       address: '',
       kind: 'auth',
-      label: t.reason === 'quota' ? 'Keep going' : 'Sign in',
+      label: t.reason === 'quota' ? 'Keep going' : 'Sign in', // i18n-ok: `nameOf` draws it
       section: 'auth',
       reason: t.reason || '',
       counter: t.counter || ''
@@ -408,7 +421,7 @@ export default defineComponent({
       item: it,
       address: it.skeleton_path || ('skeletons/' + it.skeleton_id),
       kind: 'posts',
-      label: it.title || ('Post #' + it.skeleton_id),
+      label: it.title || ('Post #' + it.skeleton_id), // i18n-ok: `nameOf` draws it
       section
     })
 
@@ -452,7 +465,7 @@ export default defineComponent({
     let linkedTo = null
     let linkSeq = 0
     const idOfStop = (s) => (s ? s.address || s.key : null)
-    const missingStop = (at, note, retry = null) => ({ item: null, address: '', kind: at.kind, label: 'Not found', section: 'missing', note, retry })
+    const missingStop = (at, noteKey, retry = null) => ({ item: null, address: '', kind: at.kind, word: kindFor(at.kind).kind, label: 'Not found', section: 'missing', noteKey, retry }) // i18n-ok: `nameOf` draws it
     const stopOfLink = async (at) => {
       const word = kindFor(at.kind).kind
       const prefix = at.kind === 'posts' ? 'skeletons' : at.kind
@@ -461,12 +474,12 @@ export default defineComponent({
         const r = at.hash ? await refService.summary(`${prefix}/${at.hash}`) : await refService.summaryById(at.kind, at.id)
         sum = r?.summary
       } catch (_) {
-        return missingStop(at, `This ${word} could not be read right now.`, at)
+        return missingStop(at, 'viewer.history.unread', at)
       }
-      if (sum?.erased) return missingStop(at, `This ${word} was erased.`)
-      if (!sum?.hash || (sum.id == null && !sum.locked)) return missingStop(at, `There is no ${word} at this address.`)
+      if (sum?.erased) return missingStop(at, 'viewer.history.erased')
+      if (!sum?.hash || (sum.id == null && !sum.locked)) return missingStop(at, 'viewer.history.noSuch')
       // a locked element keeps its stop: SideElementView shows the request door
-      if (sum.locked) return { item: null, address: `${prefix}/${sum.hash}`, kind: at.kind, label: sum.primary || `Private ${word}` }
+      if (sum.locked) return { item: null, address: `${prefix}/${sum.hash}`, kind: at.kind, label: sum.primary || `Private ${word}`, lockedWord: sum.primary ? '' : word } // i18n-ok: `nameOf` draws it
       return stopOfAddress(`${prefix}/${sum.hash}`, sum.primary || '')
     }
     // `hold` empties the well while the read is out (a page opened by its link);
@@ -522,7 +535,7 @@ export default defineComponent({
       }
       if (t.kind === 'typing' && t.ref) {
         const address = String(t.ref).replace(/^posts\//, 'skeletons/')
-        land({ item: null, address, kind: address.split('/')[0], label: t.label || 'Typing trace', section: 'typing', version: t.version || null })
+        land({ item: null, address, kind: address.split('/')[0], label: t.label || TYPING_LABEL, section: 'typing', version: t.version || null })
         return
       }
       if (t.kind === 'post' && t.item) stop = stopOfItem(t.item)
@@ -568,7 +581,7 @@ export default defineComponent({
         const s = stops.value[i]
         if (!s.address || seen.has(s.address)) continue
         seen.add(s.address)
-        out.push({ address: s.address, kind: s.kind, label: s.label })
+        out.push({ address: s.address, kind: s.kind, label: s.label, name: nameOf(s) })
         if (out.length >= 8) break
       }
       return out
@@ -688,7 +701,7 @@ export default defineComponent({
       for (let i = stops.value.length - 1; i >= 0; i--) {
         const s = stops.value[i]
         if (s.section === 'auth') {
-          out.push({ key: s.key, i, here: i === cursor.value, address: '', icon: 'person', color: 'var(--orange-8)', label: s.label, hash: '' })
+          out.push({ key: s.key, i, here: i === cursor.value, address: '', icon: 'person', color: 'var(--orange-8)', label: nameOf(s), hash: '' })
           continue
         }
         const k = kindFor(s.kind || 'posts')
@@ -700,7 +713,7 @@ export default defineComponent({
           address: s.address,
           icon: k.icon,
           color: k.color,
-          label: s.label || (k.kind + ' ' + hash.slice(0, 6)),
+          label: nameOf(s) || (kindWord(k.kind) + ' ' + hash.slice(0, 6)),
           hash: hash.slice(0, 6)
         })
       }
@@ -714,12 +727,16 @@ export default defineComponent({
       if (!s || !s.address) return null
       const k = kindFor(s.kind || 'posts')
       const hash = String(s.address || '').split('/').pop() || ''
-      return { key: s.key, kind: s.kind || 'posts', address: s.address, label: s.label || (k.kind + ' ' + hash.slice(0, 6)) }
+      return { key: s.key, kind: s.kind || 'posts', address: s.address, label: nameOf(s) || (kindWord(k.kind) + ' ' + hash.slice(0, 6)) }
     })
     const historyTitle = computed(() => {
       const n = stops.value.length
-      if (!n) return 'Nothing viewed yet'
-      return 'History · ' + n + (n === 1 ? ' item' : ' items') + (prev.value ? ' · last: ' + prev.value.label : ' · nothing behind')
+      if (!n) return t('viewer.history.empty')
+      return [
+        t('viewer.history.head'),
+        t('viewer.history.items', { count: n }, n),
+        prev.value ? t('viewer.history.last', { name: prev.value.label }) : t('viewer.history.noneBehind')
+      ].join(' · ')
     })
     // The sheet hangs under its piece, wherever the piece was dragged to,
     // held inside the box.
@@ -776,7 +793,7 @@ export default defineComponent({
       try {
         const first = await readOne({ limit: 1, body: 'full' })
         if (!first?.success || !first.items?.length) {
-          error.value = 'No posts to show yet.'
+          error.value = 'viewer.empty.noPosts'
           return
         }
         if (first.side?.address) {
@@ -794,7 +811,7 @@ export default defineComponent({
         const it = (r?.success && r.items?.[0]) || first.items[0]
         if (!stops.value.length) push(stopOfItem(it))
       } catch (_) {
-        if (!stops.value.length) error.value = 'The feed is not answering.'
+        if (!stops.value.length) error.value = 'viewer.empty.feedDown'
       }
     }
 
@@ -852,11 +869,11 @@ export default defineComponent({
     }
 
     const emptyNote = computed(() => {
-      if (linking.value) return 'Opening…'
-      if (error.value) return error.value
+      if (linking.value) return t('viewer.empty.opening')
+      if (error.value) return t(error.value)
       if (current.value?.section === 'auth') return ''
-      if (current.value?.pending) return 'Opening ' + (current.value.label || 'the last item') + '…'
-      return hydrated.value ? 'Looking for a post…' : 'Opening your last item…'
+      if (current.value?.pending) return current.value.label ? t('viewer.empty.openingName', { name: nameOf(current.value) }) : t('viewer.empty.openingLast')
+      return hydrated.value ? t('viewer.empty.looking') : t('viewer.empty.openingYours')
     })
 
     return {
@@ -865,6 +882,8 @@ export default defineComponent({
       stops,
       cursor,
       current,
+      nameOf,
+      kindWord,
       go,
       historyOpen,
       historyEl,

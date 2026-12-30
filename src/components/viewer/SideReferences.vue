@@ -41,17 +41,17 @@
        narrow layout SideElementView draws References as a tab beside Comments
        and Forks on ITS bar, so this box comes `headless` (no bar of its own)
        and reports its total (`total`) for that tab's count. -->
-  <section class="side-refs" :class="{ 'is-headless': headless }" aria-label="References">
+  <section class="side-refs" :class="{ 'is-headless': headless }" :aria-label="$t('viewer.thread.references')">
     <header v-if="!headless" class="side-refs__bar">
       <span class="side-refs__tab">
         <q-icon name="account_tree" size="13px" />
-        <span class="side-refs__tab-word">References</span>
+        <span class="side-refs__tab-word">{{ $t('viewer.thread.references') }}</span>
         <span class="side-refs__tab-n">{{ supported ? (total ?? '·') : '–' }}</span>
       </span>
     </header>
     <div ref="listEl" class="side-refs__list">
       <div v-if="!supported" class="side-refs__note">
-        {{ kindWord === 'element' ? 'This element' : 'A ' + kindWord }} holds no references.
+        {{ kindWord === 'element' ? $t('viewer.references.noneElement') : $t('viewer.references.noneKind', { kind: wordOf(kindWord) }) }}
       </div>
       <!-- ⭐ 2026-11-06: the rows are SideMiniList — the one list the
            thread draws too (comments and forks), so the side viewer's
@@ -61,7 +61,7 @@
         :items="rows"
         :loading="loading"
         :error="error"
-        empty="Nothing referenced inside."
+        :empty="$t('viewer.references.empty')"
         :more="Math.max((total || 0) - items.length, 0)"
         @more="load(true)"
       />
@@ -73,6 +73,7 @@
 import { defineComponent, ref, computed, watch } from 'vue'
 import SideMiniList from 'src/components/viewer/SideMiniList.vue'
 import { refService } from 'src/services/ref.service'
+import { t, slotWord, errorText, kindWord as wordOf } from 'src/i18n'
 
 const PAGE = 12
 
@@ -94,7 +95,10 @@ export default defineComponent({
     const total = ref(null)
     const supported = ref(true)
     const loading = ref(false)
-    const error = ref('')
+    const failure = ref(null) // what the read threw
+    const error = computed(() => (failure.value
+      ? errorText(failure.value, { area: 'viewer', fallback: t('viewer.references.failed') })
+      : ''))
     const listEl = ref(null)
 
     let seq = 0
@@ -102,7 +106,7 @@ export default defineComponent({
       if (!props.address) return
       const my = ++seq
       loading.value = true
-      error.value = ''
+      failure.value = null
       try {
         const r = await refService.references(props.address, { limit: PAGE, offset: more ? items.value.length : 0 })
         if (my !== seq) return
@@ -113,7 +117,7 @@ export default defineComponent({
       } catch (e) {
         if (my !== seq) return
         if (!more) items.value = []
-        error.value = e?.response?.data?.error?.message || 'The references could not be read'
+        failure.value = e || {}
       }
       if (my === seq) loading.value = false
     }
@@ -122,12 +126,12 @@ export default defineComponent({
     // words — a body ref, a board's item, a path's position, a link's
     // target, else the slot's own name.
     const viaWord = (it) => {
-      if (it.via === 'body') return 'in the text'
-      if (it.via === 'board') return 'on the board'
-      if (it.via === 'member') return 'step ' + ((it.position ?? 0) + 1)
-      if (it.via === 'target') return 'points at'
-      if (it.via === 'CONTENT') return 'in the content'
-      return String(it.via || '').toLowerCase().replace(/_/g, ' ')
+      if (it.via === 'body') return t('viewer.references.inText')
+      if (it.via === 'board') return t('viewer.references.onBoard')
+      if (it.via === 'member') return t('viewer.references.step', { number: (it.position ?? 0) + 1 })
+      if (it.via === 'target') return t('viewer.references.pointsAt')
+      if (it.via === 'CONTENT') return t('viewer.references.inContent')
+      return slotWord(String(it.via || '')).toLowerCase().replace(/_/g, ' ')
     }
     // The rows SideMiniList draws: each reference, its edge as the caption.
     const rows = computed(() => items.value.map((it) => ({
@@ -144,7 +148,7 @@ export default defineComponent({
       load(false)
     }, { immediate: true })
 
-    return { items, rows, total, supported, loading, error, listEl, load }
+    return { items, rows, total, supported, loading, error, listEl, load, wordOf }
   }
 })
 </script>

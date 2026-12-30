@@ -19,7 +19,7 @@
        `enriched`, and laid out the way the flyout's last skeleton face was
        left (the shared `pathos_skeleton_layout` key; the table's corner
        flips it). -->
-  <div class="side-skeleton" aria-label="Skeleton">
+  <div class="side-skeleton" :aria-label="$t('shared.window.skeleton')">
     <SkeletonTable
       v-if="walk"
       :skeleton="walk.skeleton"
