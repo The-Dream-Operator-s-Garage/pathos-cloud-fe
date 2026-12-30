@@ -36,7 +36,7 @@
     <div
       class="dash-divider"
       :class="{ 'is-dragging': dragging }"
-      :title="editing ? 'Drag to resize · double-click to even out' : 'Drag to resize'"
+      :title="editing ? $t('dashboard.split.dragEven') : $t('dashboard.split.drag')"
       @pointerdown="startDrag"
       @dblclick="resetRatio"
     >
@@ -78,6 +78,7 @@
 <script>
 import { defineComponent, ref, computed } from 'vue'
 import DashboardSlot from './DashboardSlot.vue'
+import { t } from 'src/i18n'
 import {
   isSplit as isSplitNode, isEmptyLeaf, clampRatio, setRatio,
   splitLeaf, clearLeaf, setLeaf, setVirtual, joinSplit
@@ -161,8 +162,8 @@ export default defineComponent({
     })
     const joinable = computed(() => emptyIndex.value !== -1)
     const joinTitle = computed(() => (emptyIndex.value === 0
-      ? 'Join — fold this split into the second pane'
-      : 'Join — fold this split into the first pane'))
+      ? t('dashboard.split.joinSecond')
+      : t('dashboard.split.joinFirst')))
     const join = () => {
       if (!joinable.value) return
       joinSplit(props.node, emptyIndex.value === 0 ? 1 : 0)

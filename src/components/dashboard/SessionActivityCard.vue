@@ -19,9 +19,9 @@
   <div class="session-card">
     <div class="session-card__head">
       <q-icon name="devices" size="13px" class="q-mr-xs" />
-      <span class="nasalization">Session activity</span>
+      <span class="nasalization">{{ $t('dashboard.sessions.head') }}</span>
       <q-space />
-      <span class="session-card__count mono">{{ rows.length }} active</span>
+      <span class="session-card__count mono">{{ $t('dashboard.sessions.active', { count: rows.length }, rows.length) }}</span>
     </div>
 
     <div v-if="loading" class="session-card__loading">
@@ -36,21 +36,21 @@
       </colgroup>
       <thead>
         <tr>
-          <th>Session</th>
-          <th>Device</th>
-          <th>IP</th>
+          <th>{{ $t('dashboard.sessions.session') }}</th>
+          <th>{{ $t('dashboard.sessions.device') }}</th>
+          <th>{{ $t('dashboard.sessions.ip') }}</th>
         </tr>
       </thead>
       <tbody>
         <tr v-if="!rows.length">
-          <td colspan="3" class="session-card__none">(no active sessions)</td>
+          <td colspan="3" class="session-card__none">{{ $t('dashboard.sessions.none') }}</td>
         </tr>
         <tr v-for="s in rows" :key="s.id" class="session-card__row" :class="{ 'is-current': s.current }">
           <td class="session-card__when">
-            <span v-if="s.current" class="session-card__current">this device</span>
+            <span v-if="s.current" class="session-card__current">{{ $t('dashboard.sessions.current') }}</span>
             <div class="session-card__lines">
-              <span>in {{ human(s.created_at) }}</span>
-              <span class="session-card__seen">seen {{ human(s.last_seen_at) }}</span>
+              <span>{{ $t('dashboard.sessions.signedIn', { when: human(s.created_at) }) }}</span>
+              <span class="session-card__seen">{{ $t('dashboard.sessions.seen', { when: human(s.last_seen_at) }) }}</span>
             </div>
           </td>
           <td class="session-card__device" :title="s.user_agent || ''">{{ deviceOf(s.user_agent) }}</td>
@@ -64,6 +64,7 @@
 <script>
 import { defineComponent, ref, onMounted } from 'vue'
 import { authService } from 'src/services/auth.service'
+import { formatDate, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'SessionActivityCard',
@@ -87,7 +88,7 @@ export default defineComponent({
       if (!iso) return '—'
       const d = new Date(iso)
       if (Number.isNaN(d.getTime())) return '—'
-      return d.toLocaleString(undefined, {
+      return formatDate(d, {
         month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
       })
     }
@@ -95,11 +96,11 @@ export default defineComponent({
     // One readable word off the user-agent — the full string rides the
     // cell's tooltip.
     const deviceOf = (ua) => {
-      if (!ua) return 'unknown'
-      if (/mobile|iphone|android/i.test(ua)) return 'mobile'
-      if (/electron/i.test(ua)) return 'app'
+      if (!ua) return t('dashboard.sessions.unknown')
+      if (/mobile|iphone|android/i.test(ua)) return t('dashboard.sessions.mobile')
+      if (/electron/i.test(ua)) return t('dashboard.sessions.app')
       const m = ua.match(/(firefox|edg|chrome|safari)/i)
-      return m ? m[1].toLowerCase().replace('edg', 'edge') : 'browser'
+      return m ? m[1].toLowerCase().replace('edg', 'edge') : t('dashboard.sessions.browser')
     }
 
     return { loading, rows, human, deviceOf }

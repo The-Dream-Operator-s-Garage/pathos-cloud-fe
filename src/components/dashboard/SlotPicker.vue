@@ -19,7 +19,7 @@
         v-model="q" data-typing-surface="SEARCH" data-typing-field="element-search"
         type="text"
         class="slot-picker__field"
-        :placeholder="placeholder"
+        :placeholder="placeholder || $t('dashboard.picker.placeholder')"
         @focus="open = true"
         @input="open = true"
         @keydown.esc="open = false"
@@ -30,7 +30,7 @@
 
     <div v-if="open" class="slot-picker__drop" @mousedown.prevent>
       <div v-if="pasted" class="slot-picker__section">
-        <span class="slot-picker__head">address</span>
+        <span class="slot-picker__head">{{ $t('dashboard.picker.address') }}</span>
         <button type="button" class="slot-picker__row" @click="pick(pasted)">
           <q-icon :name="kindFor(pasted.split('/')[0]).icon" size="12px" :style="{ color: kindFor(pasted.split('/')[0]).color }" />
           <span class="slot-picker__primary mono">{{ pasted }}</span>
@@ -39,7 +39,7 @@
 
       <template v-for="sec in sections" :key="sec.kind">
         <div v-if="sec.rows.length" class="slot-picker__section">
-          <span class="slot-picker__head">{{ sec.label }}</span>
+          <span class="slot-picker__head">{{ sec.kind === 'dashboards' ? $t('dashboard.picker.yourBoards') : kindsWord(sec.kind) }}</span>
           <button
             v-for="r in sec.rows"
             :key="r.address"
@@ -49,14 +49,14 @@
             @click="pick(r.address)"
           >
             <q-icon :name="kindFor(sec.kind).icon" size="12px" :style="{ color: kindFor(sec.kind).color }" />
-            <span class="slot-picker__primary">{{ r.primary || '(untitled)' }}</span>
+            <span class="slot-picker__primary">{{ r.primary || $t('dashboard.untitled') }}</span>
             <span v-if="r.secondary" class="slot-picker__secondary">{{ r.secondary }}</span>
           </button>
         </div>
       </template>
 
       <div v-if="!busy && !pasted && !sections.some(s => s.rows.length)" class="slot-picker__empty">
-        {{ q.trim() ? 'nothing by that name' : 'type a name, or paste an address' }}
+        {{ q.trim() ? $t('dashboard.picker.nothing') : $t('dashboard.picker.start') }}
       </div>
     </div>
   </div>
@@ -66,17 +66,18 @@
 import { defineComponent, ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { refService } from 'src/services/ref.service'
 import { dashboardService } from 'src/services/dashboard.service'
-import { kindFor, prefixFor } from 'src/utils/kinds'
+import { kindFor, kindsWord, prefixFor } from 'src/utils/kinds'
+import { t } from 'src/i18n'
 
 // The kinds the box searches, in the order they list. Boards come first
 // from listMine; `posts` and `skeletons` both answer with `skeletons/`
 // addresses (a POST instance picked here still blooms as its post).
 const SEARCH_KINDS = [
-  { kind: 'posts', label: 'posts' },
-  { kind: 'skeletons', label: 'skeletons' },
-  { kind: 'nodes', label: 'nodes' },
-  { kind: 'labels', label: 'labels' },
-  { kind: 'paths', label: 'paths' }
+  { kind: 'posts' },
+  { kind: 'skeletons' },
+  { kind: 'nodes' },
+  { kind: 'labels' },
+  { kind: 'paths' }
 ]
 const ALIAS = { posts: 'skeletons', dashboards: 'skeletons', files: 'entities' }
 const LEAF = new Set(['nodes', 'skeletons', 'labels', 'paths', 'entities', 'moments', 'links', 'secrets'])
@@ -97,7 +98,8 @@ export default defineComponent({
     exclude: { type: Array, default: () => [] },
     // A template slot's declared kind narrows the search to it.
     kindHint: { type: String, default: '' },
-    placeholder: { type: String, default: 'find an element — a board, a post, a node, a label… or paste its address' },
+    // Empty = the picker's own words.
+    placeholder: { type: String, default: '' },
     compact: { type: Boolean, default: false },
     autofocus: { type: Boolean, default: false }
   },
@@ -137,10 +139,10 @@ export default defineComponent({
           const mine = await loadBoards()
           const rows = mine
             .filter(b => !needle || (b.name || '').toLowerCase().includes(needle) || String(b.id).includes(needle))
-            .map(b => ({ address: b.path, primary: b.name || '(untitled board)', secondary: '#' + b.id }))
+            .map(b => ({ address: b.path, primary: b.name || t('dashboard.untitledBoard'), secondary: '#' + b.id }))
             .filter(r => !excluded.value.has(canonicalRef(r.address)))
             .slice(0, 8)
-          out.push({ kind: 'dashboards', label: 'your boards', rows })
+          out.push({ kind: 'dashboards', rows })
         }
         if (needle) {
           const kinds = hint
@@ -190,7 +192,7 @@ export default defineComponent({
     })
     onBeforeUnmount(() => { document.removeEventListener('mousedown', onDocDown); clearTimeout(timer) })
 
-    return { fieldEl, q, open, busy, pasted, sections, pick, pickFirst, kindFor }
+    return { fieldEl, q, open, busy, pasted, sections, pick, pickFirst, kindFor, kindsWord }
   }
 })
 </script>

@@ -23,8 +23,8 @@
     <button type="button" class="cuentista-row__bar" @click="toggle">
       <span class="cuentista-row__light" :class="{ 'is-on': busy }" />
       <EntityAvatar v-if="seat" :entity="seat" :size="18" class="cuentista-row__face" />
-      <span class="cuentista-row__name nasalization">Cuentista</span>
-      <span class="cuentista-row__hint">{{ open ? 'the counting storyteller' : 'ask about this board…' }}</span>
+      <span class="cuentista-row__name nasalization">Cuentista</span> <!-- i18n-ok: a name -->
+      <span class="cuentista-row__hint">{{ open ? $t('dashboard.cuentista.about') : $t('dashboard.cuentista.ask') }}</span>
       <q-space />
       <q-icon :name="open ? 'expand_more' : 'expand_less'" size="14px" class="cuentista-row__fold" />
     </button>
@@ -33,7 +33,7 @@
       <div ref="threadEl" class="cuentista-row__thread">
         <div v-if="loading" class="cuentista-row__line"><q-spinner size="12px" /></div>
         <div v-else-if="!items.length" class="cuentista-row__line">
-          Nothing yet — ask about the tables on this board.
+          {{ $t('dashboard.cuentista.empty') }}
         </div>
         <template v-for="it in items" :key="it.id + '-' + (it.link_id || 0)">
           <PollCard
@@ -70,14 +70,14 @@
           class="cuentista-row__input"
           data-typing-surface="CHAT"
           data-typing-field="cuentista-ask"
-          placeholder="Ask, or say what to change — drop elements here for context"
+          :placeholder="$t('dashboard.cuentista.placeholder')"
           :disabled="sending"
           @keydown.enter.prevent="send"
         >
         <button
           type="button" class="cuentista-row__send"
           :disabled="sending || !ask.trim()"
-          title="Ask Cuentista (grants the board's refs to the seat)"
+          :title="$t('dashboard.cuentista.send')"
           @click="send"
         >
           <q-spinner v-if="sending" size="12px" />
@@ -101,6 +101,7 @@ import api from 'src/services/api'
 import { useAuthStore } from 'src/stores/auth'
 import { useEventsStore } from 'src/stores/events'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
+import { errorText, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'CuentistaRow',
@@ -123,7 +124,9 @@ export default defineComponent({
     const sending = ref(false)
     const busy = ref(false)
     const ask = ref('')
-    const gateMsg = ref('')
+    // What stopped an ask, as a function that says it (the language may change).
+    const gate = ref(null)
+    const gateMsg = computed(() => (gate.value ? gate.value() : ''))
     const items = ref([])
     const nanoRefs = ref([])
     const dragOver = ref(false)
@@ -150,7 +153,7 @@ export default defineComponent({
     const ensureChat = async () => {
       if (chatId.value) return chatId.value
       const s = await resolveSeat()
-      if (!s) { gateMsg.value = 'Cuentista is not seeded on this world.'; return null }
+      if (!s) { gate.value = () => t('dashboard.cuentista.absent'); return null }
       const r = await chatService.open([s.id])
       if (r.success) chatId.value = r.chat.id
       return chatId.value
@@ -190,7 +193,7 @@ export default defineComponent({
       if (!text || sending.value) return
       if (!(await ensureChat())) return
       sending.value = true
-      gateMsg.value = ''
+      gate.value = null
       const refs = [...new Set([
         props.dashboardRef,
         ...props.itemRefs,
@@ -214,10 +217,10 @@ export default defineComponent({
           busy.value = true
           await loadThread()
         } else {
-          gateMsg.value = r.error?.message || 'could not send'
+          gate.value = () => errorText(r, { area: 'dashboard', fallback: t('dashboard.cuentista.sendFailed') })
         }
       } catch (e) {
-        gateMsg.value = e?.response?.data?.error?.message || 'could not send'
+        gate.value = () => errorText(e, { area: 'dashboard', fallback: t('dashboard.cuentista.sendFailed') })
       }
       sending.value = false
     }

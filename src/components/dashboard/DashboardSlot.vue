@@ -43,20 +43,20 @@
     @drop.prevent="onDrop"
   >
     <span v-if="node.slot && (editing || isEmpty)" class="dash-slot__field mono" :title="slotTitle">
-      {{ node.slot }}<span v-if="slotKind" class="dash-slot__field-kind"> · {{ slotKind }}</span>
+      {{ node.slot }}<span v-if="slotKind" class="dash-slot__field-kind"> · {{ kindsWord(slotKind) }}</span>
     </span>
 
     <div v-if="editing" class="dash-slot__tools">
-      <button type="button" class="dash-slot__tool" title="Split side by side" @click.stop="$emit('split', 'h')">
+      <button type="button" class="dash-slot__tool" :title="$t('dashboard.slot.splitSide')" @click.stop="$emit('split', 'h')">
         <q-icon name="vertical_split" size="12px" />
       </button>
-      <button type="button" class="dash-slot__tool" title="Split top and bottom" @click.stop="$emit('split', 'v')">
+      <button type="button" class="dash-slot__tool" :title="$t('dashboard.slot.splitStacked')" @click.stop="$emit('split', 'v')">
         <q-icon name="horizontal_split" size="12px" />
       </button>
-      <button v-if="node.leaf" type="button" class="dash-slot__tool" title="Open in a window" @click.stop="openWindow">
+      <button v-if="node.leaf" type="button" class="dash-slot__tool" :title="$t('dashboard.slot.openWindow')" @click.stop="openWindow">
         <q-icon name="open_in_new" size="12px" />
       </button>
-      <button v-if="!isEmpty" type="button" class="dash-slot__tool dash-slot__tool--clear" title="Clear this slot" @click.stop="$emit('clear')">
+      <button v-if="!isEmpty" type="button" class="dash-slot__tool dash-slot__tool--clear" :title="$t('dashboard.slot.clear')" @click.stop="$emit('clear')">
         <q-icon name="close" size="12px" />
       </button>
     </div>
@@ -91,36 +91,36 @@
 
     <div v-else-if="editing" class="dash-slot__picker">
       <SlotPicker :exclude="exclude" :kind-hint="slotKind" @pick="(ref) => $emit('pick', ref)" />
-      <span class="dash-slot__hint">or drop an element here</span>
+      <span class="dash-slot__hint">{{ $t('dashboard.slot.drop') }}</span>
       <!-- TOOL CELLS: a cell that is a tool, not an element, is placed by
            name: the trial feeds control, the ghost content review. -->
       <button
         type="button"
         class="dash-slot__virtual"
-        title="Place the trial feeds control in this slot"
+        :title="$t('dashboard.slot.feedsTitle')"
         data-obs="dashboard.slot.feed-templates"
         data-testid="slot-place-feed-templates"
         @click.stop="$emit('pick-virtual', 'feed-templates')"
       >
         <q-icon name="dynamic_feed" size="12px" />
-        <span>trial feeds control</span>
+        <span>{{ $t('dashboard.slot.feeds') }}</span>
       </button>
       <button
         type="button"
         class="dash-slot__virtual"
-        title="Place the review of ghost-made content in this slot (the Garage's own seat reads it)"
+        :title="$t('dashboard.slot.reviewTitle')"
         data-obs="dashboard.slot.ghost-review"
         data-testid="slot-place-ghost-review"
         @click.stop="$emit('pick-virtual', 'ghost-review')"
       >
         <q-icon name="fact_check" size="12px" />
-        <span>ghost content review</span>
+        <span>{{ $t('dashboard.slot.review') }}</span>
       </button>
     </div>
 
     <div v-else class="dash-slot__blank">
       <q-icon name="dashboard" size="14px" />
-      <span>{{ node.slot ? node.slot.toLowerCase() + ' — empty' : 'empty slot' }}</span>
+      <span>{{ node.slot ? $t('dashboard.slot.emptyNamed', { slot: node.slot.toLowerCase() }) : $t('dashboard.slot.empty') }}</span>
     </div>
   </div>
 </template>
@@ -136,6 +136,8 @@ import SlotPicker, { canonicalRef } from './SlotPicker.vue'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { useRenderBudget, budgetExhausted } from 'src/composables/useRenderDepth'
 import { DASHBOARD_HOST } from './dashboardHost'
+import { kindsWord } from 'src/utils/kinds'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'DashboardSlot',
@@ -174,9 +176,13 @@ export default defineComponent({
       return m ? m[1] : ''
     })
     const slotKind = computed(() => (props.node.slot ? (host?.slotKinds?.value?.[props.node.slot] || '') : ''))
-    const slotTitle = computed(() => (props.node.slot
-      ? `template slot ${props.node.slot}${slotKind.value ? ' — takes ' + slotKind.value : ''}`
-      : ''))
+    const slotTitle = computed(() => {
+      const slot = props.node.slot
+      if (!slot) return ''
+      return slotKind.value
+        ? t('dashboard.slot.templateTakes', { slot, kind: kindsWord(slotKind.value) })
+        : t('dashboard.slot.template', { slot })
+    })
     const exclude = computed(() => host?.chain?.value || [])
 
     // The depth dial: past the budget a leaf is its pill.
@@ -228,7 +234,7 @@ export default defineComponent({
     const flyouts = useFlyoutViewersStore()
     const openWindow = () => { if (props.node.leaf) flyouts.spawnRef(props.node.leaf) }
 
-    return { rootEl, dragOver, isEmpty, obsTable, slotKind, slotTitle, exclude, asPill, slotStyle, onDragOver, onDrop, openWindow }
+    return { rootEl, dragOver, isEmpty, obsTable, slotKind, slotTitle, exclude, asPill, slotStyle, onDragOver, onDrop, openWindow, kindsWord }
   }
 })
 </script>

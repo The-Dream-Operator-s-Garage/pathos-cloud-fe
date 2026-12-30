@@ -32,31 +32,31 @@
         v-model="nameDraft"
         type="text"
         class="dash-board__name"
-        placeholder="(untitled board)"
-        title="The board's name — data on the skeleton; press Enter or leave the field"
+        :placeholder="$t('dashboard.untitledBoard')"
+        :title="$t('dashboard.board.nameTitle')"
         @keydown.enter.prevent="commitName"
         @blur="commitName"
       >
-      <span class="dash-board__hint">split a slot · drag a divider's grip · drop elements in</span>
+      <span class="dash-board__hint">{{ $t('dashboard.board.hint') }}</span>
       <q-space />
-      <span v-if="template && template.name !== 'DASHBOARD'" class="dash-board__tmpl mono" :title="'instance of ' + template.name">
+      <span v-if="template && template.name !== 'DASHBOARD'" class="dash-board__tmpl mono" :title="$t('dashboard.instanceOf', { name: template.name })">
         <q-icon name="schema" size="11px" /> {{ template.name }}
       </span>
       <button
         type="button"
         class="dash-board__tool"
-        title="Save this arrangement as a template — one component per slot, the tree with slot leaves"
+        :title="$t('dashboard.board.saveTemplateTitle')"
         :disabled="templating"
         @click="saveAsTemplate"
       >
-        <q-icon name="dashboard_customize" size="13px" /> Save as template
+        <q-icon name="dashboard_customize" size="13px" /> {{ $t('dashboard.board.saveTemplate') }}
       </button>
     </div>
 
     <div v-if="loading && !layout" class="dash-board__loading"><q-spinner size="18px" color="brown-6" /></div>
     <div v-else-if="failed" class="dash-board__failed">
       <q-icon name="lock" size="14px" />
-      <span>this board is not readable here</span>
+      <span>{{ $t('dashboard.board.unreadable') }}</span>
     </div>
     <div v-else-if="layout" class="dash-board__canvas">
       <DashboardSplit :node="layout.root" :editing="editing && canWrite" :depth="0" @changed="onChanged" />
@@ -75,6 +75,7 @@ import { skeletonService } from 'src/services/skeleton.service'
 import { refService } from 'src/services/ref.service'
 import { leafRefs, plain } from 'src/utils/dashboardTree'
 import { DASHBOARD_HOST } from './dashboardHost'
+import { errorText, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'DashboardBoard',
@@ -97,7 +98,10 @@ export default defineComponent({
     const $q = useQuasar()
     const loading = ref(false)
     const failed = ref(false)
-    const error = ref('')
+    // What was refused, as a function that says it (the language may change).
+    const refused = ref(null)
+    const error = computed(() => (refused.value ? refused.value() : ''))
+    const refuse = (cause, key) => { refused.value = () => errorText(cause, { area: 'dashboard', fallback: t(key) }) }
     const board = ref(null)
     const layout = ref(null)
     const slots = ref([])
@@ -124,7 +128,7 @@ export default defineComponent({
       const my = ++seq
       loading.value = true
       failed.value = false
-      error.value = ''
+      refused.value = null
       try {
         const rid = await resolveId()
         if (my !== seq) return
@@ -159,12 +163,12 @@ export default defineComponent({
       if (!layout.value || id.value == null || !canWrite.value) return
       try {
         const r = await dashboardService.saveLayout(id.value, plain(layout.value))
-        if (!r.success) { error.value = r.error?.message || 'the layout did not save'; return }
-        error.value = ''
+        if (!r.success) { refuse(r, 'dashboard.board.layoutFailed'); return }
+        refused.value = null
         emit('items', leafRefs(layout.value.root))
         emit('changed')
       } catch (e) {
-        error.value = e?.response?.data?.error?.message || 'the layout did not save'
+        refuse(e, 'dashboard.board.layoutFailed')
       }
     }
     const onChanged = () => {
@@ -182,8 +186,8 @@ export default defineComponent({
         if (r.success) {
           board.value = { ...board.value, name: next || null }
           emit('resolved', { ...board.value, leaves: leafRefs(layout.value?.root || {}).length, template: template.value })
-        } else error.value = r.error?.message || 'rename refused'
-      } catch (e) { error.value = e?.response?.data?.error?.message || 'rename refused' }
+        } else refuse(r, 'dashboard.board.renameFailed')
+      } catch (e) { refuse(e, 'dashboard.board.renameFailed') }
     }
 
     const templating = ref(false)
@@ -191,8 +195,8 @@ export default defineComponent({
       if (!board.value || templating.value) return
       const suggested = (board.value.name || 'MY_BOARD').toUpperCase().replace(/[^A-Z0-9]+/g, '_')
       $q.dialog({
-        title: 'Save as template',
-        message: 'The schema\'s name — one component per slot, this arrangement as its layout.',
+        title: t('dashboard.board.saveTemplate'),
+        message: t('dashboard.board.saveTemplateNote'),
         prompt: { model: suggested, type: 'text' },
         cancel: true,
         persistent: false
@@ -202,9 +206,9 @@ export default defineComponent({
       templating.value = true
       try {
         const r = await dashboardService.saveAsTemplate(board.value.id, name)
-        if (!r.success) error.value = r.error?.message || 'the template did not save'
-        else error.value = ''
-      } catch (e) { error.value = e?.response?.data?.error?.message || 'the template did not save' }
+        if (!r.success) refuse(r, 'dashboard.board.templateFailed')
+        else refused.value = null
+      } catch (e) { refuse(e, 'dashboard.board.templateFailed') }
       templating.value = false
     }
 
