@@ -13,7 +13,7 @@
     </div>
 
     <div v-if="children.length" class="q-gutter-xs">
-      <div class="text-dim q-mb-xs" style="font-size:0.75em; text-transform:uppercase; letter-spacing:.05em;">Children</div>
+      <div class="text-dim q-mb-xs" style="font-size:0.75em; text-transform:uppercase; letter-spacing:.05em;">{{ $t('labels.tree.children') }}</div>
       <div class="label-scroll-row">
         <span v-for="child in children" :key="child.id"
           class="label-chip" @click="$emit('navigate', child)">
@@ -22,7 +22,7 @@
       </div>
     </div>
 
-    <div v-else class="text-dim" style="font-size:0.8em;">No children — leaf label</div>
+    <div v-else class="text-dim" style="font-size:0.8em;">{{ $t('labels.tree.noChildren') }}</div>
   </div>
 </template>
 

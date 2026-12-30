@@ -28,7 +28,7 @@
     >
       <div class="label-queue" @click.stop>
         <div class="label-queue__head mono">
-          <span>LABELING QUEUE</span>
+          <span>{{ $t('labels.queue.head') }}</span>
           <span class="label-queue__seat" :class="`is-${seat}`">{{ seatWord }}</span>
         </div>
         <!-- TREE CHANGES (2026-12-05): refactors an agent proposed for a
@@ -38,7 +38,7 @@
              word leads what merely runs. -->
         <LabelRefactorList @waiting="waitingChanges = $event" @changed="load" />
         <div v-if="!jobs.length" class="label-queue__empty">
-          {{ loading ? 'reading…' : 'Nothing queued. Uploads ask for labels here.' }}
+          {{ loading ? $t('labels.queue.loading') : $t('labels.queue.empty') }}
         </div>
         <button
           v-for="j in jobs"
@@ -50,7 +50,7 @@
           @click="openJob(j)"
         >
           <span class="label-queue__dot" />
-          <span class="label-queue__name">{{ j.target.name || `${j.target.kind} #${j.target.id}` }}</span>
+          <span class="label-queue__name">{{ j.target.name || `${kindWord(j.target.kind)} #${j.target.id}` }}</span>
           <span class="label-queue__state mono">{{ stateWord(j) }}</span>
         </button>
         <!-- THE INNER TIER'S SWITCH (2026-12-04): private labeling is opt-in.
@@ -59,17 +59,17 @@
         <div class="label-queue__inner">
           <q-icon :name="inner.enabled ? 'lock' : 'lock_open'" size="12px" />
           <template v-if="inner.enabled">
-            <span>Private labels {{ inner.paused ? 'paused' : 'on' }} · {{ Math.max(0, inner.labels - 1) }} in your tree</span>
+            <span>{{ inner.paused ? $t('labels.queue.privatePaused') : $t('labels.queue.privateOn') }} · {{ $t('labels.queue.inTree', { count: Math.max(0, inner.labels - 1) }) }}</span>
             <!-- the labeling seat's notes on your vocabulary — yours to read -->
-            <button v-if="inner.lexicon" type="button" class="label-queue__link mono" title="Open the lexicon: the labeling seat's notes on your private vocabulary. Comment on it to steer it." @click.stop="openLexicon">LEXICON</button>
+            <button v-if="inner.lexicon" type="button" class="label-queue__link mono" :title="$t('labels.queue.lexiconTip')" @click.stop="openLexicon">{{ $t('labels.queue.lexicon') }}</button>
             <!-- ask the labeling seat to review the tree and PROPOSE merges,
                  renames, moves — nothing changes until you approve it -->
             <button v-if="inner.root?.id" type="button" class="label-queue__link mono" :disabled="tidying" :title="tidyTitle" @click.stop="tidy">{{ tidyWord }}</button>
-            <button type="button" class="label-queue__enable mono" :disabled="enabling" :title="inner.paused ? 'Resume: suggestions for your things land in your private tree again' : 'Pause: stop routing suggestions into your private tree. The tree and its labels stay.'" @click.stop="togglePause">{{ inner.paused ? 'RESUME' : 'PAUSE' }}</button>
+            <button type="button" class="label-queue__enable mono" :disabled="enabling" :title="inner.paused ? $t('labels.queue.resumeTip') : $t('labels.queue.pauseTip')" @click.stop="togglePause">{{ inner.paused ? $t('labels.queue.resume') : $t('labels.queue.pause') }}</button>
           </template>
           <template v-else>
-            <span>Private labels are off</span>
-            <button type="button" class="label-queue__enable mono" :disabled="enabling" title="Plant your private label tree. Suggestions for your things will be proposed in your own vocabulary and shown only to you." @click.stop="enableInner">TURN ON</button>
+            <span>{{ $t('labels.queue.privateOff') }}</span>
+            <button type="button" class="label-queue__enable mono" :disabled="enabling" :title="$t('labels.queue.turnOnTip')" @click.stop="enableInner">{{ $t('labels.queue.turnOn') }}</button>
           </template>
         </div>
       </div>
@@ -83,11 +83,16 @@ import { useAuthStore } from 'src/stores/auth'
 import { useEventsStore } from 'src/stores/events'
 import { openInSideViewer } from 'src/stores/flyoutViewers'
 import { labelService } from 'src/services/label.service'
+import { formatDate, kindWord, t } from 'src/i18n'
 import LabelRefactorList from 'src/components/labels/LabelRefactorList.vue'
 
 // The pushes that move a job: the seat answered, or an upload asked.
 const JOB_KINDS = ['labels.suggested', 'labels.refactor']
-const SEAT_WORDS = { ready: 'seat ready', away: 'seat away', failing: 'seat failing', off: 'no seat' }
+const SEAT_KEYS = { ready: 'labels.queue.seatReady', away: 'labels.queue.seatAway', failing: 'labels.queue.seatFailing', off: 'labels.queue.seatOff' }
+const STATUS_KEYS = { queued: 'labels.queue.queued', running: 'labels.queue.running', done: 'labels.queue.done', failed: 'labels.queue.failed' }
+const STAGE_KEYS = { entities: 'labels.queue.stagePeople', evolve: 'labels.queue.stageReview' }
+// A code this file knows, in the reader's words; any other as it came.
+const word = (keys, code) => (keys[code] ? t(keys[code]) : code)
 
 export default defineComponent({
   name: 'LabelQueueButton',
@@ -104,10 +109,10 @@ export default defineComponent({
     const enabling = ref(false)
 
     const openCount = computed(() => (counts.value.queued || 0) + (counts.value.running || 0))
-    const seatWord = computed(() => SEAT_WORDS[seat.value] || seat.value)
+    const seatWord = computed(() => word(SEAT_KEYS, seat.value))
     const title = computed(() => (openCount.value
-      ? `Labeling queue — ${openCount.value} waiting or running`
-      : 'Labeling queue'))
+      ? t('labels.queue.titleOpen', { count: openCount.value })
+      : t('labels.queue.title')))
 
     const load = async () => {
       if (!auth.entityId) return
@@ -150,10 +155,10 @@ export default defineComponent({
     const waitingChanges = ref(0)
     const tidying = ref(false)
     const tidyState = ref(null) // null | 'asked' | 'away'
-    const tidyWord = computed(() => (tidyState.value === 'asked' ? 'ASKED' : 'TIDY'))
+    const tidyWord = computed(() => (tidyState.value === 'asked' ? t('labels.queue.asked') : t('labels.queue.tidy')))
     const tidyTitle = computed(() => (tidyState.value === 'away'
-      ? 'The labeling seat is away — the review waits in the queue'
-      : 'Ask the labeling seat to review your private tree and propose merges, renames and moves. Nothing changes until you approve it.'))
+      ? t('labels.queue.awayTip')
+      : t('labels.queue.tidyTip')))
     const tidy = async () => {
       if (!inner.value.root?.id) return
       tidying.value = true
@@ -172,15 +177,15 @@ export default defineComponent({
     }
 
     const stateWord = (j) => {
-      if (j.status === 'done') return j.result || 'done'
-      if (j.status === 'failed') return j.error || 'failed'
-      if (j.status === 'running') return j.tries > 1 ? `reading · try ${j.tries}` : 'reading'
-      return j.status
+      if (j.status === 'done') return j.result || t('labels.queue.done')
+      if (j.status === 'failed') return j.error || t('labels.queue.failed')
+      if (j.status === 'running') return j.tries > 1 ? t('labels.queue.readingTry', { count: j.tries }) : t('labels.queue.reading')
+      return word(STATUS_KEYS, j.status)
     }
     // `entities` (2026-12-05) = who appears in a link; the other stages
     // name themselves.
-    const stageName = (s) => (s === 'entities' ? 'people' : (s === 'evolve' ? 'tree review' : s))
-    const rowTitle = (j) => `${stageName(j.stage)} · ${j.status} · asked ${new Date(j.created_at).toLocaleString()}`
+    const stageName = (s) => word(STAGE_KEYS, s)
+    const rowTitle = (j) => `${stageName(j.stage)} · ${word(STATUS_KEYS, j.status)} · ${t('labels.queue.askedAt', { when: formatDate(j.created_at) })}`
     const openJob = (j) => {
       if (!j.target.path) return
       open.value = false
@@ -191,7 +196,7 @@ export default defineComponent({
     watch(() => events.lastEvent, (e) => { if (e && JOB_KINDS.includes(e.kind)) load() })
     watch(() => auth.entityId, load)
 
-    return { open, loading, jobs, seat, seatWord, openCount, title, load, stateWord, rowTitle, openJob, inner, enabling, enableInner, togglePause, openLexicon, waitingChanges, tidying, tidyWord, tidyTitle, tidy }
+    return { open, loading, kindWord, jobs, seat, seatWord, openCount, title, load, stateWord, rowTitle, openJob, inner, enabling, enableInner, togglePause, openLexicon, waitingChanges, tidying, tidyWord, tidyTitle, tidy }
   }
 })
 </script>

@@ -9,7 +9,7 @@
 
   <div v-else-if="loading" class="label-slider label-slider-loading">
     <q-spinner color="primary" size="14px" />
-    <span class="text-dim" style="font-size:0.78em; margin-left:8px;">loading labels…</span>
+    <span class="text-dim" style="font-size:0.78em; margin-left:8px;">{{ $t('labels.slider.loading') }}</span>
   </div>
 </template>
 

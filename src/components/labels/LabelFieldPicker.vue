@@ -2,17 +2,17 @@
   <div class="lfp">
     <button type="button" class="lfp__btn" :class="{ 'is-empty': !modelValue }">
       <q-icon name="label" size="13px" class="lfp__btn-icon" />
-      <span class="lfp__btn-text">{{ modelValue?.name || placeholder }}</span>
+      <span class="lfp__btn-text">{{ modelValue?.name || placeholder || $t('labels.field.placeholder') }}</span>
       <q-icon name="arrow_drop_down" size="16px" class="lfp__btn-caret" />
 
       <q-menu v-model="open" anchor="bottom left" self="top left" :offset="[0, 4]">
         <div class="lfp__menu">
           <div class="lfp__menu-head">
-            <span class="lfp__menu-title">{{ creating ? 'Create a label' : 'Pick a label' }}</span>
+            <span class="lfp__menu-title">{{ creating ? $t('labels.field.create') : $t('labels.field.pick') }}</span>
             <q-space />
             <button type="button" class="lfp__menu-toggle" @click="creating = !creating">
               <q-icon :name="creating ? 'travel_explore' : 'new_label'" size="13px" />
-              {{ creating ? 'pick existing' : 'new label' }}
+              {{ creating ? $t('labels.field.pickExisting') : $t('labels.field.newLabel') }}
             </button>
           </div>
 
@@ -22,11 +22,11 @@
             <LabelTreeMini
               :selected-id="treePick?.id || null"
               :refresh-key="refreshKey"
-              placeholder="Search labels — or browse"
+              :placeholder="$t('labels.field.search')"
               @select="onTreeSelect"
             />
             <div class="lfp__menu-foot">
-              <span class="lfp__menu-hint">click a label to use it as the field</span>
+              <span class="lfp__menu-hint">{{ $t('labels.field.hint') }}</span>
             </div>
           </template>
 
@@ -38,12 +38,12 @@
                 class="lfp__create-tree"
                 :selected-id="treePick?.id || null"
                 :refresh-key="refreshKey"
-                placeholder="Where does it belong? (optional parent)"
+                :placeholder="$t('labels.field.parentPlaceholder')"
                 @select="treePick = $event"
               />
               <button v-if="treePick" type="button" class="lfp__clear-parent"
                 @click="treePick = null">
-                <q-icon name="backspace" size="12px" /> no parent — create a root
+                <q-icon name="backspace" size="12px" /> {{ $t('labels.field.noParent') }}
               </button>
             </div>
             <LabelMiniMaker
@@ -74,7 +74,7 @@ export default defineComponent({
   props: {
     // { id, name } | null
     modelValue: { type: Object, default: null },
-    placeholder: { type: String, default: 'pick a label…' }
+    placeholder: { type: String, default: '' } // empty = the catalog's own
   },
   emits: ['update:modelValue'],
 

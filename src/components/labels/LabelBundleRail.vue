@@ -34,7 +34,7 @@
           v-else-if="b.owner"
           :href="'#/entities/' + b.owner.id"
           class="element-card__bundle-face"
-          :aria-label="bundleOrigin(b) + ' — open profile'"
+          :aria-label="$t('labels.bundle.openProfile', { name: bundleOrigin(b) })"
           @click.stop="(e) => side && openFace(e, b.owner)"
         >
           <EntityAvatar :entity="b.owner" :size="12" />

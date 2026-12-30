@@ -10,18 +10,18 @@
   <div v-if="entries.length" class="lsug">
     <div v-for="e in entries" :key="e.id" class="lsug__row">
       <MicroChip kind="nodes" :id="e.id" :path="e.path" :type-icon="e.icon" collapsed />
-      <span class="lsug__who" title="Talavero classifies every upload into his public label trees">
-        <q-icon name="label" size="11px" /> talavero
+      <span class="lsug__who" :title="$t('labels.tray.who')">
+        <q-icon name="label" size="11px" /> talavero<!-- i18n-ok -->
       </span>
       <span v-if="e.waiting && !e.items.length" class="lsug__wait">
-        <q-spinner-dots size="12px" /> looking…
+        <q-spinner-dots size="12px" /> {{ $t('labels.tray.looking') }}
       </span>
       <span v-else-if="e.failed && !e.items.length" class="lsug__wait lsug__wait--failed">
         <q-icon name="error_outline" size="12px" />
-        {{ e.failed === 'timeout' ? 'no answer yet' : 'couldn\'t look' }}
-        <button type="button" class="lsug__retry" title="Ask Talavero again" @click.stop="store.retry(e.id)">retry</button>
+        {{ e.failed === 'timeout' ? $t('labels.tray.timeout') : $t('labels.tray.failed') }}
+        <button type="button" class="lsug__retry" :title="$t('labels.tray.retryTip')" @click.stop="store.retry(e.id)">{{ $t('labels.tray.retry') }}</button>
       </span>
-      <span v-else-if="!e.items.length" class="lsug__wait">nothing to suggest</span>
+      <span v-else-if="!e.items.length" class="lsug__wait">{{ $t('labels.tray.empty') }}</span>
       <span
         v-for="s in e.items"
         :key="s.id"
@@ -32,7 +32,7 @@
         <button
           type="button"
           class="lsug__unravel"
-          :aria-label="`Unravel ${s.label.name}`"
+          :aria-label="$t('labels.tray.unravel', { name: s.label.name })"
           @click.stop="step(s)"
         >
           <TinySquares :chain="s.chain" :out="outOf(s)" />
@@ -45,8 +45,8 @@
         <button
           type="button"
           class="lsug__act lsug__act--yes"
-          :aria-label="`Accept ${s.label.name}`"
-          title="Accept: attach this label"
+          :aria-label="$t('labels.tray.accept', { name: s.label.name })"
+          :title="$t('labels.tray.acceptTip')"
           :disabled="s.busy"
           @click.stop="store.decide(e.id, s.id, true)"
         >
@@ -55,8 +55,8 @@
         <button
           type="button"
           class="lsug__act lsug__act--no"
-          :aria-label="`Discard ${s.label.name}`"
-          title="Discard this suggestion"
+          :aria-label="$t('labels.tray.discard', { name: s.label.name })"
+          :title="$t('labels.tray.discardTip')"
           :disabled="s.busy"
           @click.stop="store.decide(e.id, s.id, false)"
         >

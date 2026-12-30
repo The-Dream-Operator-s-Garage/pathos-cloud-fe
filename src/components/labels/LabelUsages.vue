@@ -7,17 +7,17 @@
     <div class="label-usages__head">
       <q-icon name="hub" size="16px" class="q-mr-sm text-accent" />
       <div class="col">
-        <div class="nasalization text-accent" style="font-size:0.9em;">Usages</div>
+        <div class="nasalization text-accent" style="font-size:0.9em;">{{ $t('labels.usages.title') }}</div>
         <div v-if="label" class="label-usages__sub">
           <span class="mono">{{ label.name }}</span>
-          <span v-if="!loading"> — {{ total }} across the system</span>
+          <span v-if="!loading"> — {{ $t('labels.usages.total', { count: total }) }}</span>
         </div>
       </div>
     </div>
 
     <div v-if="!label" class="label-usages__empty">
       <q-icon name="touch_app" size="28px" style="opacity:.3;" />
-      <div class="q-mt-sm">Select a label to see everything that carries it.</div>
+      <div class="q-mt-sm">{{ $t('labels.usages.pick') }}</div>
     </div>
 
     <div v-else-if="loading" class="text-center q-py-lg">
@@ -26,14 +26,14 @@
 
     <div v-else-if="total === 0" class="label-usages__empty">
       <q-icon name="label_off" size="28px" style="opacity:.3;" />
-      <div class="q-mt-sm">Not attached to anything yet.</div>
+      <div class="q-mt-sm">{{ $t('labels.usages.empty') }}</div>
     </div>
 
     <div v-else class="label-usages__scroll">
       <section v-if="usages.entities.length" class="label-usages__group">
         <div class="label-usages__group-head">
           <q-icon name="person" size="12px" style="color:var(--entity-accent, #546e7a);" />
-          entities <span class="label-usages__total">{{ totals.entities }}</span>
+          {{ kindWord('entity', 2) }} <span class="label-usages__total">{{ totals.entities }}</span>
         </div>
         <EntityMini v-for="e in usages.entities" :key="'e' + e.id" :entity="e" class="q-mb-sm" />
       </section>
@@ -41,29 +41,29 @@
       <section v-if="usages.nodes.length" class="label-usages__group">
         <div class="label-usages__group-head">
           <q-icon name="adjust" size="12px" style="color:#2C3D4E;" />
-          nodes <span class="label-usages__total">{{ totals.nodes }}</span>
+          {{ kindWord('node', 2) }} <span class="label-usages__total">{{ totals.nodes }}</span>
         </div>
         <NodeMini v-for="n in usages.nodes" :key="'n' + n.id" :node="shapeNode(n)" class="q-mb-sm" />
         <div v-if="totals.nodes > usages.nodes.length" class="label-usages__more">
-          showing {{ usages.nodes.length }} of {{ totals.nodes }}
+          {{ $t('labels.usages.showing', { shown: usages.nodes.length, total: totals.nodes }) }}
         </div>
       </section>
 
       <section v-if="usages.paths.length" class="label-usages__group">
         <div class="label-usages__group-head">
           <q-icon name="route" size="12px" style="color:#4d8a83;" />
-          paths <span class="label-usages__total">{{ totals.paths }}</span>
+          {{ kindWord('path', 2) }} <span class="label-usages__total">{{ totals.paths }}</span>
         </div>
         <PathMini v-for="p in usages.paths" :key="'p' + p.id" :path="p" class="q-mb-sm" />
         <div v-if="totals.paths > usages.paths.length" class="label-usages__more">
-          showing {{ usages.paths.length }} of {{ totals.paths }}
+          {{ $t('labels.usages.showing', { shown: usages.paths.length, total: totals.paths }) }}
         </div>
       </section>
 
       <section v-if="usages.skeletons.length" class="label-usages__group">
         <div class="label-usages__group-head">
           <q-icon name="sym_o_mitre" size="12px" style="color:var(--skeleton-accent, #6d4c41);" />
-          skeletons <span class="label-usages__total">{{ totals.skeletons }}</span>
+          {{ kindWord('skeleton', 2) }} <span class="label-usages__total">{{ totals.skeletons }}</span>
         </div>
         <!-- A HEAD-ONLY family panel (2026-09-30): the mini family's row —
              the skeleton's collapsed pill + copy │ its name │ the corner —
@@ -77,11 +77,11 @@
           class="q-mb-sm"
         >
           <template #head>
-            <MiniHead kind="skeletons" :id="s.id" :path="s.path" :name="s.name || `skeleton #${s.id}`" />
+            <MiniHead kind="skeletons" :id="s.id" :path="s.path" :name="s.name || $t('labels.usages.skeleton', { id: s.id })" />
           </template>
         </MiniPanel>
         <div v-if="totals.skeletons > usages.skeletons.length" class="label-usages__more">
-          showing {{ usages.skeletons.length }} of {{ totals.skeletons }}
+          {{ $t('labels.usages.showing', { shown: usages.skeletons.length, total: totals.skeletons }) }}
         </div>
       </section>
     </div>
@@ -91,6 +91,7 @@
 <script>
 import { defineComponent, ref, watch, onMounted } from 'vue'
 import { labelService } from 'src/services/label.service'
+import { kindWord } from 'src/i18n'
 import MiniPanel from 'src/components/shared/MiniPanel.vue'
 import MiniHead from 'src/components/shared/MiniHead.vue'
 import EntityMini from 'src/components/entities/EntityMini.vue'
@@ -142,7 +143,7 @@ export default defineComponent({
       created_at: n.created_at
     })
 
-    return { loading, usages, totals, total, shapeNode }
+    return { loading, usages, totals, total, shapeNode, kindWord }
   }
 })
 </script>

@@ -64,6 +64,7 @@
 import { defineComponent, ref, computed } from 'vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import { recoverAncestry } from 'src/utils/labelChain'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'LabelMicro',
@@ -109,12 +110,12 @@ export default defineComponent({
     const showLeft = computed(() => !loaded.value || hasDeeper.value)
 
     const leftTitle = computed(() => {
-      if (!expanded.value) return 'Show ancestry'
+      if (!expanded.value) return t('labels.step.showAncestry')
       const next = chain.value[cursor.value + 1]
-      return next ? `Step up to: ${next.name}` : 'Already at root'
+      return next ? t('labels.step.up', { name: next.name }) : t('labels.step.atRoot')
     })
     const rightTitle = computed(() =>
-      cursor.value === 0 ? 'Contract' : 'Step back down'
+      cursor.value === 0 ? t('labels.step.contract') : t('labels.step.down')
     )
 
     const onLeft = async () => {

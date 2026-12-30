@@ -15,22 +15,22 @@
          element, first — solid plates with a lock. `publish` moves one to
          the official field (its public twin, for every reader); × takes it
          off. Then the pending suggestions, dashed. -->
-    <q-icon name="lock" class="suggestion-strip__lead" title="Your private labels and suggestions — only you see this row" />
+    <q-icon name="lock" class="suggestion-strip__lead" :title="$t('labels.strip.lead')" />
     <span
       v-for="l in mine"
       :key="'i' + l.id"
       class="suggestion-strip__item is-inner"
       :class="{ 'is-busy': busy === 'i' + l.id, 'is-published': l.published }"
-      :title="chainNames(l.chain) + (l.published ? ' — published' : ' — private')"
+      :title="l.published ? $t('labels.strip.published', { name: chainNames(l.chain) }) : $t('labels.strip.private', { name: chainNames(l.chain) })"
     >
       <span class="suggestion-strip__chain mono">
         <span v-if="l.chain.length > 1" class="suggestion-strip__tree">{{ l.chain.slice(0, -1).map(c => c.name).join(' › ') }} ›</span>
         {{ l.name }}
       </span>
-      <button v-if="!l.published" type="button" class="suggestion-strip__btn is-yes" title="Publish on this element — add it to the official labels" @click.stop.prevent="promote(l)">
+      <button v-if="!l.published" type="button" class="suggestion-strip__btn is-yes" :title="$t('labels.strip.publish')" @click.stop.prevent="promote(l)">
         <q-icon name="public" />
       </button>
-      <button type="button" class="suggestion-strip__btn is-no" title="Remove this private label from the element" @click.stop.prevent="detach(l)">
+      <button type="button" class="suggestion-strip__btn is-no" :title="$t('labels.strip.remove')" @click.stop.prevent="detach(l)">
         <q-icon name="close" />
       </button>
     </span>
@@ -45,10 +45,10 @@
         <span v-if="s.chain.length > 1" class="suggestion-strip__tree">{{ s.chain.slice(0, -1).map(c => c.name).join(' › ') }} ›</span>
         {{ s.label.name }}
       </span>
-      <button type="button" class="suggestion-strip__btn is-yes" title="Accept — attach this label" @click.stop.prevent="decide(s, true)">
+      <button type="button" class="suggestion-strip__btn is-yes" :title="$t('labels.strip.accept')" @click.stop.prevent="decide(s, true)">
         <q-icon name="check" />
       </button>
-      <button type="button" class="suggestion-strip__btn is-no" title="Discard" @click.stop.prevent="decide(s, false)">
+      <button type="button" class="suggestion-strip__btn is-no" :title="$t('common.action.discard')" @click.stop.prevent="decide(s, false)">
         <q-icon name="close" />
       </button>
     </span>
