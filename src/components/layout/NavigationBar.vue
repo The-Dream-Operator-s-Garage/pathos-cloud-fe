@@ -124,7 +124,9 @@
              its left notches take the chat's right teeth. No grip: the
              whole face drags past 4px (`startTrailDragLazy`), a press under
              that is the button's click (its menu). -->
+        <!-- (none on a phone: its button is hidden there) -->
         <div
+          v-if="!windows.isMobile"
           class="nav-queue"
           :ref="setChip('queue')"
           :style="chipStyle('queue')"
@@ -175,6 +177,11 @@
                one, but with the roach" — grip · hairline · roach, dense) -->
           <q-tooltip>{{ $t('shell.footer.bugsTitle') }}</q-tooltip>
         </q-btn>
+        <!-- SETTINGS, the roach's neighbour: the queue piece's anatomy, one
+             cell into the roach's right side, the whole face its handle. -->
+        <div v-if="!windows.isMobile" class="nav-settings" :ref="setChip('settings')" :style="chipStyle('settings')" @pointerdown="startSettingsDrag">
+          <SettingsButton />
+        </div>
       </div>
 
       <!-- ── ⭐ THE HUB (2026-10-11, user ask: "a big round button sticking
@@ -289,6 +296,8 @@
           <q-icon :name="ROACH" size="17px" class="create-btn__roach" />
           <q-tooltip>{{ $t('shell.footer.bugsShort') }}</q-tooltip>
         </q-btn>
+        <!-- its phone seat, no ref, as the BUGS chip's -->
+        <div v-if="windows.isMobile" class="nav-settings" :style="chipStyle('settings')"><SettingsButton /></div>
         <q-btn data-obs="footer.maker" unelevated class="nav-btn create-btn create-btn--maker" :class="{ 'is-active': creationExpanded.maker }" :ref="setChip('maker')" :style="chipStyle('maker')" @click="$emit('open-maker')">
           <span class="nav-btn__grip" @pointerdown="startChipDrag('maker', $event)" @click.stop>
             <q-icon name="drag_indicator" size="15px" />
@@ -584,6 +593,7 @@ import IdentityChip from 'src/components/identity/IdentityChip.vue'
 import NavHub from './NavHub.vue'
 import ChatStrip from 'src/components/chat/ChatStrip.vue'
 import LabelQueueButton from 'src/components/labels/LabelQueueButton.vue'
+import SettingsButton from 'src/components/settings/SettingsButton.vue'
 import { installDockDrag } from 'src/utils/dockDrag'
 import { installDockSize } from 'src/utils/dockSize'
 import { installPuzzleSeams } from 'src/utils/puzzleSeams'
@@ -591,7 +601,7 @@ import { t, currentLocale } from 'src/i18n'
 
 export default defineComponent({
   name: 'NavigationBar',
-  components: { IdentityChip, NavHub, ChatStrip, LabelQueueButton },
+  components: { IdentityChip, NavHub, ChatStrip, SettingsButton, LabelQueueButton },
   emits: ['toggle-drawer', 'open-maker', 'open-uploader', 'open-capture', 'open-schema-builder', 'open-label-maker', 'open-bugs', 'pins-changed'],
   props: {
     // Increment to force a pin-state refresh from the parent (e.g. after the
@@ -755,6 +765,7 @@ export default defineComponent({
     }
     // The queue piece has no grip: its face drags past a threshold.
     const startQueueDrag = (e) => { if (!windows.isMobile) startTrailDragLazy('queue', e) }
+    const startSettingsDrag = (e) => { if (!windows.isMobile) startTrailDragLazy('settings', e) }
     // BUGS lost its grip too (2026-12-11): the same lazy face drag, and taking
     // it still selects it for the band's paint, as the grip did.
     const startBugsDrag = (e) => {
@@ -821,8 +832,9 @@ export default defineComponent({
     const phoneFit = ref(null)
     // The labeling queue's piece, in cells (2026-12-10): a puzzle column
     // each side + its 20px seat. `--nav-queue-cells` in CSS says the same.
-    const QUEUE_CELLS = 6 // the phone piece: no grip there, glyph seat only
-    const PHONE_ROW = ['queue', 'bugs', 'maker', 'hub', 'schemaBuilder', 'labelMaker']
+    // On a phone the queue has no piece; the gear's is as wide as its was.
+    const GEAR_CELLS = 6 // the phone piece: glyph seat only
+    const PHONE_ROW = ['bugs', 'settings', 'maker', 'hub', 'schemaBuilder', 'labelMaker']
     const fitPhone = (grid, cells) => {
       if (!windows.isMobile) { phoneFit.value = null; return }
       const c = grid.cell
@@ -831,7 +843,7 @@ export default defineComponent({
       const J = { l: 'jig', r: 'jig' }
       const fit = packRow({
         keys: PHONE_ROW,
-        widths: { hub: 9 * c, queue: QUEUE_CELLS * c }, // nine 6px cells (2026-12-10)
+        widths: { hub: 9 * c, settings: GEAR_CELLS * c }, // nine 6px cells (2026-12-10)
         flex: ['bugs', 'maker', 'schemaBuilder', 'labelMaker'],
         order: ['maker', 'schemaBuilder', 'bugs', 'labelMaker'],
         // the bubbles stand one cell INTO the end sections (2026-12-10)
@@ -1483,6 +1495,7 @@ export default defineComponent({
       startChipDrag,
       startBubbleDrag,
       startQueueDrag,
+      startSettingsDrag,
       startBugsDrag,
       // the hub's two seats pick by the store's 600px gate (NavHub.vue)
       windows,
@@ -3216,9 +3229,12 @@ export default defineComponent({
 // the rim is the creation chips' 1.5px recipe in the chat colorway's
 // brown-7 — the bubble's own outline ink. The button inside keeps its
 // glyph, count chip and menu; it just fills the seat between the columns.
-.nav-queue {
+// `.nav-settings`, the gear beside the roach, is the same piece in grey.
+.nav-settings { --chip-word: var(--grey-9); }
+.nav-queue { --chip-word: var(--brown-7); }
+.nav-queue,
+.nav-settings {
   --nav-queue-cells: 8;
-  --chip-word: var(--brown-7);
   position: relative;
   flex: 0 0 auto;
   align-self: center;
@@ -3255,7 +3271,7 @@ export default defineComponent({
   :deep(.label-queue-btn__count) { top: 2px; right: 0; }
 }
 @media (max-width: 600px) {
-  .nav-queue::before { clip-path: var(--foot-jig-piece-rim-1); background: var(--chip-word); }
+  .nav-settings::before { clip-path: var(--foot-jig-piece-rim-1); background: var(--chip-word); }
 }
 // ⭐ BUGS, WORD-LESS AND DENSE (2026-12-10, user ask: "remove the title from
 // the bugs button … so it looks like the labeling queue one, but with the

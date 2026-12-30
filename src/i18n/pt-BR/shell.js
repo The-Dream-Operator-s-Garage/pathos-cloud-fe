@@ -18,6 +18,10 @@ export default {
     files: 'Arquivos',
     hide: 'Ocultar o menu'
   },
+  // The footer's gear and its panel.
+  settings: {
+    title: 'Configurações'
+  },
   footer: {
     bugsTitle: 'Relatar um bug — ou escrever a correção como uma ideia para a camada de prompts (público, enviado por e-mail a allegue{\'@\'}pathos.cloud)',
     bugsShort: 'Relatar um bug',

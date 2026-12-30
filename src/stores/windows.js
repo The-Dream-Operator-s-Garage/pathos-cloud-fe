@@ -114,7 +114,7 @@ const TRAIL_KEY = 'pathos_nav_trail'
 // own button, with only its icon and no title, but with the puzzle piece
 // properties"): the labeling queue left the chat strip for its own piece,
 // seated by default against the chat bubble's right side.
-export const TRAIL_CHIPS = ['maker', 'schemaBuilder', 'labelMaker', 'bugs', 'chat', 'hub', 'queue']
+export const TRAIL_CHIPS = ['maker', 'schemaBuilder', 'labelMaker', 'bugs', 'settings', 'chat', 'hub', 'queue']
 // ⭐ PINS ALONE SINCE 2026-09-30 — the stack strip moved up into the header
 // rail beside Back (StackPanel) and left the slider with the footer.
 export const TRAIL_STRIPS = ['pins']
@@ -147,6 +147,8 @@ function loadTrailOffsets () {
       const v = saved?.[k] ?? saved?.[TRAIL_LEGACY_KEYS[k]]
       if (typeof v === 'number' && isFinite(v)) out[k] = Math.round(v * 100) / 100
     }
+    // a row saved before the gear existed: it follows the roach, wherever that was left
+    if (saved && typeof saved.settings !== 'number') out.settings = out.bugs
   } catch (_) { /* storage unreadable — chips rest on their flow seats */ }
   return out
 }

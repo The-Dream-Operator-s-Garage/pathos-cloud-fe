@@ -21,7 +21,7 @@ All three windows are docks: they share the chrome hooks listed in `dashboard/do
 | `dashboard/src/components/capture/TranscriptTray.vue` | Offer, wait for and show a transcript per voice take |
 | `dashboard/src/components/capture/captureMedia.js` | Shared media helpers and the one upload function |
 | `dashboard/src/components/identity/IdentityChip.vue` | The footer's left-end chip: avatar, name, role badges; opens the window |
-| `dashboard/src/components/identity/LanguageSwitch.vue` | The interface's language: six tiles, one radio group; also on the sign-in page (`dashboard/doc/ui/i18n.md`) |
+| `dashboard/src/components/identity/LanguageSwitch.vue` | The interface's language: six tiles, one radio group; also on the sign-in page and in the footer's Settings panel (`dashboard/doc/ui/i18n.md`) |
 | `dashboard/src/components/identity/AgentKeyWell.vue` | The person's own Anthropic API key, which pays for their translations |
 | `dashboard/src/components/identity/IdentityDock.vue` | The identity window: profile, organizations, storage, delegations, keys, bag import, trash, sign out |
 

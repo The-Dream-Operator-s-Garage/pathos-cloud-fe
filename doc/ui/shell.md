@@ -174,11 +174,13 @@ The bar is a `q-footer.nav-footer` containing `.nav-bar`, in five zones:
 
 | Zone | Content |
 |---|---|
-| `.nav-left` | `IdentityChip`, `ChatStrip`, `LabelQueueButton` |
-| `.nav-center` | the bug button (desktop) |
+| `.nav-left` | `IdentityChip`, `ChatStrip`, `LabelQueueButton` (desktop) |
+| `.nav-center` | the bug button and `SettingsButton` (desktop) |
 | centre | `NavHub`, seat `bar` on desktop |
-| `.nav-right` | the creation buttons POST, SCHEMAS, LABELS; on a phone also the bug button and `NavHub` with seat `row`; the pin tack |
+| `.nav-right` | the creation buttons POST, SCHEMAS, LABELS; on a phone also the bug button, `SettingsButton` and `NavHub` with seat `row`; the pin tack |
 | `.nav-end` | the dashboard button |
+
+`SettingsButton` (`dashboard/src/components/settings/SettingsButton.vue`) is the gear beside the bug button. It opens a small panel over the bar, not a dock window; its one section is the language (`LanguageSwitch`). Another setting is one more `.settings__section` there. In a row saved without an offset for it, it takes the bug button's.
 
 Under the footer, `.minitab-strip` lists `parkedTabs`: one tab per dock that is open and minimized (`maker`, `schemaBuilder`, `labelMaker`, `bugs`, `uploader`, `capture`, `chat`, `dashboard`, `identity`). Clicking a tab calls that store's `restore()`.
 

@@ -69,7 +69,7 @@ const chipEls = {}
 // Every body the slider moves, in the bar's flow order (desktop).
 // `queue` (2026-12-10) = the labeling queue's piece, first: its flow seat is
 // against the chat bubble.
-export const TRAIL_MOVABLES = ['queue', 'bugs', 'maker', 'schemaBuilder', 'labelMaker', 'hub', 'chat', 'pins']
+export const TRAIL_MOVABLES = ['queue', 'bugs', 'settings', 'maker', 'schemaBuilder', 'labelMaker', 'hub', 'chat', 'pins']
 
 // The piece in the hand (null between drags) — the band's paint leans from it.
 export const trailGrabbed = ref(null)
