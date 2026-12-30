@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { useWindowsStore } from './windows'
 import { useNavStore } from './navigation'
+import { t } from 'src/i18n'
 
 // The schema builder (skeletonBuilder until 2026-09-21 PM6) is a SCHEMA workshop only: every tab either
 // defines a brand-new schema (named fields, each declaring which element
@@ -23,10 +24,10 @@ import { useNavStore } from './navigation'
 const LS_KEY = 'pathos_skeleton_builder'
 
 export const builderLabel = (d) => {
-  if (!d) return 'untitled'
-  if (d.mode === 'start') return 'new'
-  const t = (d.name || '').trim()
-  return t.length > 24 ? t.slice(0, 23) + '…' : (t || 'untitled')
+  if (!d) return t('common.word.untitled')
+  if (d.mode === 'start') return t('common.schemaBuilder.blank')
+  const own = (d.name || '').trim()
+  return own.length > 24 ? own.slice(0, 23) + '…' : (own || t('common.word.untitled'))
 }
 
 const newId = () =>

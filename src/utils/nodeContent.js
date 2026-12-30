@@ -11,6 +11,7 @@
 // node.content directly, which for file nodes is just the address string.
 
 import { stripPathosRefs } from './pathosRefs'
+import { sizeText } from 'src/i18n'
 
 export const isFileNode = (node) => !!node?.file
 
@@ -77,7 +78,7 @@ export const plainExcerpt = (markdown, max = 400) => {
 
 export const formatBytes = (n) => {
   if (n == null) return ''
-  if (n < 1024) return `${n} B`
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`
+  if (n < 1024) return sizeText(n, 0, 'B')
+  if (n < 1024 * 1024) return sizeText(n / 1024, 1, 'KB')
+  return sizeText(n / (1024 * 1024), 1, 'MB')
 }

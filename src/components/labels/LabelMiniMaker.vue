@@ -1,7 +1,7 @@
 <template>
   <div class="lmm">
     <div class="lmm__target">
-      <span class="lmm__target-label">{{ parentLabel ? 'append under' : 'new root label' }}</span>
+      <span class="lmm__target-label">{{ parentLabel ? $t('labels.maker.appendUnder') : $t('labels.maker.newRoot') }}</span>
       <span v-if="parentLabel" class="lmm__parent mono"
         :class="{ 'is-foreign': !parentOwned }">
         {{ parentLabel.name }}
@@ -13,22 +13,20 @@
          into an owned copy -->
     <div v-if="parentLabel && !parentOwned" class="lmm__fork">
       <p class="lmm__fork-text">
-        You don't own <b>{{ parentLabel.name }}</b>{{ parentLabel.system_label ? ' (system tree)' : '' }}.
-        <template v-if="canSuggest">Suggest the label to the owner (they'll get a poll in
-        your chat), or fork</template>
-        <template v-else>Fork</template>
-        the tree to get an owned copy you can grow — the original stays untouched.
+        <i18n-t :keypath="parentLabel.system_label ? 'labels.maker.notYoursSystem' : 'labels.maker.notYours'" scope="global">
+          <template #name><b>{{ parentLabel.name }}</b></template>
+        </i18n-t> {{ canSuggest ? $t('labels.maker.suggestOrFork') : $t('labels.maker.forkOnly') }}
       </p>
       <div class="lmm__fork-actions">
         <q-btn
           v-if="canSuggest"
           unelevated dense no-caps size="sm" color="primary" icon="how_to_vote"
-          label="Suggest to owner"
+          :label="$t('labels.maker.suggest')"
           @click="$emit('suggest', parentLabel)"
         />
         <q-btn
           unelevated dense no-caps size="sm" color="secondary" icon="call_split"
-          :label="`Fork '${parentLabel.name}' tree`"
+          :label="$t('labels.maker.fork', { name: parentLabel.name })"
           :loading="forking"
           @click="forkParent"
         />
@@ -38,7 +36,7 @@
     <template v-else>
       <q-input
         v-model="name" :dark="false" outlined dense autofocus
-        label="Label name"
+        :label="$t('labels.maker.name')"
         @keydown.enter.prevent="create"
       />
       <div class="lmm__actions">
@@ -46,7 +44,7 @@
         <q-space />
         <q-btn
           unelevated dense no-caps size="sm" color="primary" icon="new_label"
-          label="Create label"
+          :label="$t('labels.maker.create')"
           :loading="busy"
           :disable="!name.trim()"
           @click="create"
@@ -59,6 +57,7 @@
 <script>
 import { defineComponent, ref, computed, watch } from 'vue'
 import { labelService } from 'src/services/label.service'
+import { errorText, t } from 'src/i18n'
 import { useAuthStore } from 'src/stores/auth'
 
 // The mini label maker: create a label as a new root or appended under a
@@ -110,10 +109,10 @@ export default defineComponent({
           name.value = ''
           emit('created', r.label)
         } else {
-          flashErr(r.error?.message || 'Could not create label')
+          flashErr(errorText(r, { fallback: t('labels.maker.createFailed') }))
         }
       } catch (e) {
-        flashErr(e?.response?.data?.error?.message || 'Could not create label')
+        flashErr(errorText(e, { fallback: t('labels.maker.createFailed') }))
       } finally { busy.value = false }
     }
 
@@ -125,10 +124,10 @@ export default defineComponent({
           parentLabel.value = r.label
           emit('forked', r.label)
         } else {
-          flashErr(r.error?.message || 'Fork failed')
+          flashErr(errorText(r, { fallback: t('labels.maker.forkFailed') }))
         }
       } catch (e) {
-        flashErr(e?.response?.data?.error?.message || 'Fork failed')
+        flashErr(errorText(e, { fallback: t('labels.maker.forkFailed') }))
       } finally { forking.value = false }
     }
 

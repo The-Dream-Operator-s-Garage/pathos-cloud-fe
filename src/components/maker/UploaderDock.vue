@@ -17,23 +17,23 @@
       <header class="dock-bar">
         <span class="dock-bar__plate">
           <q-icon name="upload" size="13px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization">Uploader</span>
+          <span class="dock-bar__title nasalization" :title="$t('maker.uploader.title')">{{ $t('maker.uploader.title') }}</span>
         </span>
         <span class="dock-bar__meta mono">
-          {{ store.uploadCount }} in course{{ store.busyCount ? ` · ${store.busyCount} uploading` : '' }}
+          {{ $t('maker.uploader.inCourse', { count: store.uploadCount }) }}{{ store.busyCount ? ' · ' + $t('maker.uploader.uploading', { count: store.busyCount }) : '' }}
         </span>
         <q-space />
         <div class="traffic">
           <button data-obs="dock.uploader.close" type="button" class="traffic__dot traffic__dot--red"
-            title="Close (uploads in course are kept)" @click="store.close()">
+            :title="$t('maker.uploader.closeTip')" @click="store.close()">
             <q-icon name="close" />
           </button>
           <button data-obs="dock.uploader.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            title="Minimize" @click="store.minimize()">
+            :title="$t('common.window.minimize')" @click="store.minimize()">
             <q-icon name="remove" />
           </button>
           <button data-obs="dock.uploader.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="store.isMaximized ? 'Restore size' : 'Maximize'"
+            :title="store.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')"
             @click="store.toggleMaximize()">
             <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
           </button>
@@ -62,11 +62,11 @@
           <q-spinner v-if="u.status === 'busy'" size="12px" color="primary" class="dock-tab__icon" />
           <q-icon v-else :name="tabIcon(u)" size="13px" class="dock-tab__icon" />
           <span class="dock-tab__label">{{ tabLabel(u) }}</span>
-          <span class="dock-tab__x" title="Discard upload" @click.stop="askDiscard(u)">
+          <span class="dock-tab__x" :title="$t('maker.uploader.discardUpload')" @click.stop="askDiscard(u)">
             <q-icon name="close" size="11px" />
           </span>
         </button>
-        <button data-obs="dock.uploader.new" type="button" class="dock-tab dock-tab--new" title="New upload"
+        <button data-obs="dock.uploader.new" type="button" class="dock-tab dock-tab--new" :title="$t('maker.uploader.newUpload')"
           @click="store.addUpload()">
           <q-icon name="add" size="14px" />
         </button>
@@ -122,21 +122,21 @@
               @drop.prevent="onNoteDrop"
             >
               <div class="method__head">
-                <span class="method__label">Note</span>
-                <div class="note-mode" role="group" aria-label="Note view">
+                <span class="method__label">{{ $t('maker.uploader.note') }}</span>
+                <div class="note-mode" role="group" :aria-label="$t('maker.uploader.noteView')">
                   <button
                     type="button" class="note-mode__btn"
-                    :class="{ 'is-on': !notePreview }" title="Markdown"
+                    :class="{ 'is-on': !notePreview }" :title="$t('maker.uploader.markdown')"
                     @click="notePreview = false"
                   ><q-icon name="edit" size="12px" /></button>
                   <button
                     type="button" class="note-mode__btn"
-                    :class="{ 'is-on': notePreview }" title="Preview"
+                    :class="{ 'is-on': notePreview }" :title="$t('common.action.preview')"
                     @click="notePreview = true"
                   ><q-icon name="visibility" size="12px" /></button>
                 </div>
                 <span v-if="noteUploading" class="method__hint">
-                  uploading {{ noteUploading }} file{{ noteUploading > 1 ? 's' : '' }}…
+                  {{ $t('maker.uploader.uploadingFiles', { count: noteUploading }, noteUploading) }}
                 </span>
               </div>
               <!-- THE WELL (2026-10-12, user ask: "the post/save buttons of
@@ -160,7 +160,7 @@
                 data-typing-surface="NOTE"
                 data-typing-field="note-body"
                 :value="upload.noteText"
-                placeholder="Write a note — it uploads as a markdown file. Paste a link or an image/file and it lands here as a pill."
+                :placeholder="$t('maker.uploader.notePlaceholder')"
                 @input="onNoteInput"
                 @paste="onNotePaste"
               ></textarea>
@@ -170,20 +170,20 @@
                   class="md-rendered"
                   :text="upload.noteText"
                 />
-                <div v-else class="note-preview__empty">Nothing to preview yet…</div>
+                <div v-else class="note-preview__empty">{{ $t('maker.uploader.previewEmpty') }}</div>
               </div>
               <div class="method__plates">
                 <q-btn data-obs="dock.uploader.to-post"
                   unelevated dense no-caps size="sm" icon="post_add"
-                  class="method__submit method__submit--inverted" label="Post"
-                  title="Turn this note into a post draft and open it in the post window"
+                  class="method__submit method__submit--inverted" :label="$t('maker.uploader.toPost')"
+                  :title="$t('maker.uploader.toPostTip')"
                   :disable="!canSubmit('note') || noteUploading > 0"
                   @click="toPost"
                 />
                 <q-btn data-obs="dock.uploader.save-note"
                   unelevated dense no-caps size="sm" icon="note_add"
-                  class="method__submit method__submit--inverted" label="Save note"
-                  title="Save this note as a markdown file"
+                  class="method__submit method__submit--inverted" :label="$t('maker.uploader.saveNote')"
+                  :title="$t('maker.uploader.saveNoteTip')"
                   :loading="isBusy('note')" :disable="!canSubmit('note') || noteUploading > 0"
                   @click="submit('note')"
                 />
@@ -218,7 +218,7 @@
                  like the tile it becomes once uploaded. -->
             <section class="method method--files">
               <div class="method__head">
-                <span class="method__label">Files</span>
+                <span class="method__label">{{ $t('maker.uploader.files') }}</span>
               </div>
               <div
                 class="drop-zone"
@@ -229,7 +229,7 @@
                 @click="$refs.fileInput.click()"
               >
                 <q-icon name="cloud_upload" size="22px" class="drop-zone__icon" />
-                <div class="drop-zone__hint">Drag files here, or click to browse</div>
+                <div class="drop-zone__hint">{{ $t('maker.uploader.drop') }}</div>
                 <input ref="fileInput" type="file" multiple style="display:none" @change="onBrowse" />
                 <!-- The plate stands in the drop frame's bottom-right corner
                      (2026-10-12, same ask as the note's well); `.stop` so
@@ -267,7 +267,7 @@
                     <span class="staged-tile__size mono">{{ prettySize(f.size) }}</span>
                   </span>
                   <button type="button" class="staged-tile__x"
-                    title="Remove from staging" @click.stop="unstage(i)">
+                    :title="$t('maker.uploader.unstage')" @click.stop="unstage(i)">
                     <q-icon name="close" size="12px" />
                   </button>
                 </div>
@@ -284,7 +284,7 @@
               {{ e.filename ? `${e.filename}: ` : '' }}{{ e.message }}
             </span>
             <span v-if="upload.status === 'done'" class="dock-editor__msg text-positive">
-              Uploaded!
+              {{ $t('maker.uploader.done') }}
             </span>
           </footer>
         </section>
@@ -322,6 +322,7 @@ import { useLinkCatch, hostOf } from 'src/composables/useLinkCatch'
 import LinkCatchList from 'src/components/shared/LinkCatchList.vue'
 import LabelSuggestionTray from 'src/components/labels/LabelSuggestionTray.vue'
 import { useLabelSuggestionsStore } from 'src/stores/labelSuggestions'
+import { errorText, t } from 'src/i18n'
 
 const KIND_BY_EXT = {
   md: 'text',
@@ -422,10 +423,10 @@ export default defineComponent({
       if (u.status === 'busy') return
       if (!hasWork(u)) { store.removeUpload(u.id); return }
       $q.dialog({
-        title: 'Discard upload?',
-        message: `“${tabLabel(u)}” hasn't been uploaded — closing its tab throws it away.`,
-        cancel: { flat: true, label: 'Keep' },
-        ok: { color: 'negative', flat: true, label: 'Discard' }
+        title: t('maker.uploader.discardTitle'),
+        message: t('maker.uploader.discardText', { name: tabLabel(u) }),
+        cancel: { flat: true, label: t('maker.uploader.keep') },
+        ok: { color: 'negative', flat: true, label: t('common.action.discard') }
       }).onOk(() => store.removeUpload(u.id))
     }
 
@@ -577,11 +578,11 @@ export default defineComponent({
 
       const errors = []
       for (const f of all.filter(x => x.size > NOTE_FILE_CAP)) {
-        errors.push({ filename: f.name, message: `over the ${formatBytes(NOTE_FILE_CAP)} upload cap` })
+        errors.push({ filename: f.name, message: t('maker.uploader.overCap', { size: formatBytes(NOTE_FILE_CAP) }) })
       }
       let batch = all.filter(x => x.size <= NOTE_FILE_CAP)
       if (batch.length > NOTE_BATCH_CAP) {
-        errors.push({ message: `only the first ${NOTE_BATCH_CAP} files were taken (the upload batch cap)` })
+        errors.push({ message: t('maker.uploader.batchCap', { count: NOTE_BATCH_CAP }) })
         batch = batch.slice(0, NOTE_BATCH_CAP)
       }
       if (errors.length) store.patchUpload(id, { errors: [...u.errors, ...errors] })
@@ -641,12 +642,12 @@ export default defineComponent({
         if (r.nodes?.length) refreshKey.value++
         if (r.labeling && r.nodes?.length) trackSuggest(r.nodes, 'attach_file')
       } catch (e) {
-        const msg = e?.response?.data?.error?.message || e?.message || 'Upload failed'
-        const t = tabNow()
-        if (t) {
-          let text = t.noteText || ''
+        const msg = errorText(e, { fallback: e?.message || t('maker.uploader.failed') })
+        const tab = tabNow()
+        if (tab) {
+          let text = tab.noteText || ''
           for (const j of jobs) text = text.replace(j.mark, '')
-          store.patchUpload(id, { noteText: text, errors: [...t.errors, { message: msg }] })
+          store.patchUpload(id, { noteText: text, errors: [...tab.errors, { message: msg }] })
         }
       } finally {
         noteUploading.value -= jobs.length
@@ -765,7 +766,7 @@ export default defineComponent({
 
     const filesLabel = computed(() => {
       const n = upload.value?.staged.length || 0
-      return n > 1 ? `Upload ${n} files` : 'Upload'
+      return n > 1 ? t('maker.uploader.uploadCount', { count: n }, n) : t('maker.uploader.upload')
     })
 
     // Note filename: the first heading/line, slugged — it becomes the
@@ -868,11 +869,11 @@ export default defineComponent({
           store.patchUpload(id, {
             status: 'idle',
             busyKind: null,
-            errors: errors.length ? errors : [{ message: r.error?.message || 'Upload failed' }]
+            errors: errors.length ? errors : [{ message: errorText(r, { fallback: t('maker.uploader.failed') }) }]
           })
         }
       } catch (e) {
-        const msg = e?.response?.data?.error?.message || e?.message || 'Something went wrong'
+        const msg = errorText(e, { fallback: e?.message || t('common.error.unknown') })
         store.patchUpload(id, {
           status: 'idle',
           busyKind: null,
@@ -1165,6 +1166,11 @@ export default defineComponent({
 // plates stand inside its container, bottom-right, over the content: the
 // note's in the well, the files' in the drop frame. ──
 .method__plates {
+  // two long words share the box: each may end in an ellipsis (the tip says it)
+  max-width: calc(100% - 10px);
+  .method__submit { flex: 0 1 auto; min-width: 0; }
+  :deep(.q-btn__content) { flex-wrap: nowrap; min-width: 0; }
+  :deep(.q-btn__content .block) { overflow: hidden; text-overflow: ellipsis; }
   position: absolute;
   right: 8px;
   bottom: 8px;
@@ -1541,6 +1547,8 @@ export default defineComponent({
   // — `display: block !important` on the label span; tight words fit.)
   .method__plates { right: 5px; bottom: 5px; gap: 4px; }
   .method__submit { padding: 3px 5px; }
+  // The longer words of the other languages take the room of the marks.
+  html:not([lang^='en']) .method__plates .method__submit :deep(.q-icon) { display: none; }
   .note-box,
   .note-preview { padding-bottom: 32px; }
 }

@@ -85,7 +85,7 @@
          puzzle column drags its left edge outward square by square, pushing
          and then sticking to the pieces it meets (utils/trailSlider.js
          `startWallStretch('pins')`). Parked + desktop only. -->
-    <span v-if="win.minimized && !windows.isMobile" class="pins-stretch" title="Drag to lengthen the pins bubble" @pointerdown="onStretch" @click.stop @mouseenter="onStretchEnter" @mouseleave="onStretchLeave" />
+    <span v-if="win.minimized && !windows.isMobile" class="pins-stretch" :title="$t('shell.pins.stretch')" @pointerdown="onStretch" @click.stop @mouseenter="onStretchEnter" @mouseleave="onStretchLeave" />
     <!-- THE THIN HEADER (2026-09-06 PM) — StackPanel's, on the pins: the
          house traffic cluster (red + yellow park — this widget is never
          closed; green = full height), the name, and at the right the door
@@ -95,24 +95,24 @@
     <header v-if="!win.minimized" class="side-head pins-head">
       <div class="traffic">
         <button data-obs="dock.pins.close" type="button" class="traffic__dot traffic__dot--red"
-          title="Close — the pins park to their strip" @click.stop="windows.minimizePanel('pins')">
+          :title="$t('shell.pins.close')" @click.stop="windows.minimizePanel('pins')">
           <q-icon name="close" />
         </button>
         <button data-obs="dock.pins.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-          title="Park to the strip" @click.stop="windows.minimizePanel('pins')">
+          :title="$t('shell.pins.park')" @click.stop="windows.minimizePanel('pins')">
           <q-icon name="remove" />
         </button>
         <button data-obs="dock.pins.maximize" type="button" class="traffic__dot traffic__dot--green"
-          :title="win.maximized ? 'Restore height' : 'Full height'" @click.stop="toggleMax">
+          :title="win.maximized ? $t('shell.panel.restoreHeight') : $t('shell.panel.fullHeight')" @click.stop="toggleMax">
           <q-icon :name="win.maximized ? 'close_fullscreen' : 'open_in_full'" />
         </button>
       </div>
       <span class="side-head__title nasalization">
         <q-icon name="push_pin" size="12px" class="side-head__glyph" />
-        <span class="side-head__label">Pinned</span>
+        <span class="side-head__label">{{ $t('shell.pins.title') }}</span>
       </span>
       <button type="button" class="side-head__open" :disabled="skeletonOpening"
-        title="Open the pinned list as a skeleton — every pin pair, in the flyout viewer"
+        :title="$t('shell.pins.openSkeleton')"
         @click.stop="openSkeleton">
         <q-icon name="sym_o_mitre" size="13px" />
       </button>
@@ -131,8 +131,8 @@
 
     <div v-else-if="pins.length === 0 && !win.minimized" class="pins-empty">
       <q-icon name="push_pin" size="40px" class="pins-empty-icon" />
-      <div class="pins-empty-title">No pins yet</div>
-      <div class="pins-empty-hint">Open a node, post, label, or skeleton and tap the tack to pin it here.</div>
+      <div class="pins-empty-title">{{ $t('shell.pins.empty') }}</div>
+      <div class="pins-empty-hint">{{ $t('shell.pins.emptyHint') }}</div>
     </div>
 
     <div v-else ref="listEl" class="pins-list" :class="{ 'is-parked': win.minimized }">
@@ -168,12 +168,12 @@
           <button
             class="pin-copy"
             :class="{ 'is-copied': copiedId === p.pin_link_id }"
-            :title="copiedId === p.pin_link_id ? 'Copied!' : 'Copy [[pathos:…]] reference for the maker'"
+            :title="copiedId === p.pin_link_id ? $t('shell.pins.copied') : $t('shell.pins.copyRef')"
             @click.stop="onCopy(p)"
           >
             <q-icon :name="copiedId === p.pin_link_id ? 'check' : 'content_copy'" size="11px" />
           </button>
-          <button class="pin-unpin" title="Unpin" @click.stop="onUnpin(p)">
+          <button class="pin-unpin" :title="$t('shell.pins.unpin')" @click.stop="onUnpin(p)">
             <q-icon name="close" size="11px" />
           </button>
         </template>
@@ -194,12 +194,12 @@
          history control, THE TACK (moved in from the column's rebuilt bar
          row, 2026-09-02 — its skin unchanged), the count. -->
     <header v-if="!win.minimized" class="dock-bar dock-bar--park"
-      title="Park to the strip" @click="windows.minimizePanel('pins')">
+      :title="$t('shell.pins.park')" @click="windows.minimizePanel('pins')">
       <q-icon name="push_pin" size="14px" class="dock-bar__icon dock-bar__icon--pins" />
-      <span class="dock-bar__title nasalization">Pinned</span>
+      <span class="dock-bar__title nasalization">{{ $t('shell.pins.title') }}</span>
       <q-space />
       <span class="dock-bar__meta mono">
-        {{ pins.length }} pin{{ pins.length === 1 ? '' : 's' }}
+        {{ $t('shell.pins.count', { count: pins.length }, pins.length) }}
       </span>
       <!-- The tack's seat swallows the click even when the pill is disabled
            (a disabled q-btn is pointer-transparent — without this seat the
@@ -213,12 +213,12 @@
           @click.stop="onTack"
         >
           <q-icon name="push_pin" size="12px" :class="{ 'tack-filled': isCurrentPinned }" />
-          <q-tooltip anchor="top middle" self="bottom middle">{{ pinnable ? (isCurrentPinned ? 'Unpin this' : 'Pin this') : 'Open a node, post, label or skeleton to pin it' }}</q-tooltip>
+          <q-tooltip anchor="top middle" self="bottom middle">{{ pinnable ? (isCurrentPinned ? $t('shell.pins.unpinThis') : $t('shell.pins.pinThis')) : $t('shell.pins.nothingToPin') }}</q-tooltip>
         </q-btn>
       </span>
       <button type="button" class="dock-bar__action" @click.stop="onHistory">
         <q-icon name="history" size="15px" />
-        <q-tooltip anchor="top middle" self="bottom middle">Pinned list history</q-tooltip>
+        <q-tooltip anchor="top middle" self="bottom middle">{{ $t('shell.pins.history') }}</q-tooltip>
       </button>
     </header>
 
@@ -229,7 +229,7 @@
          panel; the tap stays for touch screens. 15px: the glyph rides inside
          the 21px trail band, the nav buttons' own glyph-in-band chain. -->
     <button v-else type="button" class="dock-side-head pins-side-head"
-      title="Pinned — click to open, drag to move"
+      :title="$t('shell.pins.head')"
       @mouseenter="onStretchEnter" @mouseleave="onStretchLeave"
       @click="windows.restorePanel('pins')">
       <q-icon name="push_pin" size="15px" />
@@ -249,6 +249,7 @@ import { kindFor, hashOf } from 'src/utils/kinds'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import SidePanelItem from './SidePanelItem.vue'
 import FriezeChecker from './FriezeChecker.vue'
+import { kindWord, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'PinsDrawer',
@@ -501,7 +502,7 @@ export default defineComponent({
     }
 
     const railTitle = (p) =>
-      summaries[p.target_ref]?.primary || `${kindOf(p).kind} · pinned ${fmtTimeAgo(p.pinned_at)}`
+      summaries[p.target_ref]?.primary || `${kindWord(kindOf(p).kind)} · ${t('shell.pins.pinnedWhen', { when: fmtTimeAgo(p.pinned_at) })}`
 
     const onUnpin = async (p) => {
       if (!p.target_type || !p.target_id) return

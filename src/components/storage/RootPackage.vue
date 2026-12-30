@@ -13,16 +13,16 @@
   <div class="rootpkg" data-testid="root-package" data-obs="root.package" :data-phase="phase">
     <div class="rootpkg__head nasalization">
       <q-icon name="inventory_2" size="13px" />
-      <span>Take everything</span>
+      <span>{{ $t('storage.root.title') }}</span>
     </div>
     <p class="rootpkg__note">
-      Your whole account as one file: you and every identity under you, with every record, its signature and your files. No password, no key and no invite is in it. It can be brought back here, or to another pathos.
+      {{ $t('storage.root.note') }}
     </p>
 
     <div class="rootpkg__acts">
       <button type="button" class="rootpkg__btn" :disabled="busy" data-obs="root.package.look" data-testid="root-package-look" @click="look">
         <q-spinner v-if="phase === 'looking'" size="10px" />
-        <span>{{ phase === 'looking' ? 'Looking…' : (plan ? 'Look again' : 'See what it would hold') }}</span>
+        <span>{{ phase === 'looking' ? $t('storage.root.looking') : (plan ? $t('storage.root.lookAgain') : $t('storage.root.look')) }}</span>
       </button>
       <button
         v-if="plan && plan.exportable"
@@ -34,7 +34,7 @@
         @click="download(false)"
       >
         <q-spinner v-if="phase === 'packing'" size="10px" />
-        <span>{{ phase === 'packing' ? 'Packing…' : 'Download it' }}</span>
+        <span>{{ phase === 'packing' ? $t('storage.root.packing') : $t('storage.root.download') }}</span>
       </button>
       <button
         v-else-if="plan && canWithhold"
@@ -46,7 +46,7 @@
         @click="download(true)"
       >
         <q-spinner v-if="phase === 'packing'" size="10px" />
-        <span>{{ phase === 'packing' ? 'Packing…' : 'Download the rest' }}</span>
+        <span>{{ phase === 'packing' ? $t('storage.root.packing') : $t('storage.root.downloadRest') }}</span>
       </button>
     </div>
 
@@ -54,14 +54,14 @@
 
     <div v-if="plan" class="rootpkg__plan" data-testid="root-package-plan">
       <p class="rootpkg__sum mono" data-testid="root-package-sum">
-        {{ plural(plan.identities.length, 'identity', 'identities') }} · {{ fmtInt(plan.totals.records) }} records · {{ plural(plan.totals.files, 'file') }} · about {{ fmtBytes(plan.estimate_bytes) }}
+        {{ counted('storage.root.identities', plan.identities.length) }} · {{ counted('storage.root.records', plan.totals.records) }} · {{ counted('storage.count.files', plan.totals.files) }} · {{ $t('storage.root.about', { size: fmtBytes(plan.estimate_bytes) }) }}
       </p>
       <ul class="rootpkg__ids">
         <li v-for="i in plan.identities" :key="i.address" :data-reachable="i.reachable ? '1' : '0'">
           <span class="rootpkg__name">{{ i.display_name || i.address.slice(9, 17) }}</span>
           <span class="mono">{{ fmtInt(i.counts.records) }}</span>
-          <span v-if="i.held_elsewhere && !i.reachable" class="rootpkg__away rootpkg__away--bad">its storage does not answer</span>
-          <span v-else-if="i.held_elsewhere" class="rootpkg__away">read from its own storage</span>
+          <span v-if="i.held_elsewhere && !i.reachable" class="rootpkg__away rootpkg__away--bad">{{ $t('storage.root.away') }}</span>
+          <span v-else-if="i.held_elsewhere" class="rootpkg__away">{{ $t('storage.root.elsewhere') }}</span>
         </li>
       </ul>
       <p v-if="!plan.exportable" class="rootpkg__note rootpkg__note--bad" data-testid="root-package-unreachable">
@@ -70,8 +70,8 @@
     </div>
 
     <p v-if="done" class="rootpkg__note" data-testid="root-package-done">
-      Saved {{ done.filename }} ({{ fmtBytes(done.bytes) }}).<template v-if="done.withheld"> {{ plural(done.withheld, 'identity was', 'identities were') }} left out, and the file says which.</template>
-      Keep it somewhere of your own.
+      {{ $t('storage.root.saved', { file: done.filename, size: fmtBytes(done.bytes) }) }}<template v-if="done.withheld"> {{ counted('storage.root.withheld', done.withheld) }}</template>
+      {{ $t('storage.root.keep') }}
     </p>
   </div>
 </template>
@@ -79,15 +79,16 @@
 <script>
 import { defineComponent, ref, computed } from 'vue'
 import { packageService, packageErrorText } from 'src/services/package.service'
+import { formatNumber, t, sizeText } from 'src/i18n'
 
-const fmtInt = (v) => Number(v || 0).toLocaleString()
+const fmtInt = (v) => formatNumber(v)
 const fmtBytes = (b) => {
   const n = Number(b || 0)
-  if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB'
-  if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB'
-  return Math.max(1, Math.round(n / 1024)) + ' KB'
+  if (n >= 1073741824) return sizeText(n / 1073741824, 2, 'GB')
+  if (n >= 1048576) return sizeText(n / 1048576, 1, 'MB')
+  return sizeText(Math.max(1, Math.round(n / 1024)), 0, 'KB')
 }
-const plural = (n, one, many) => `${fmtInt(n)} ${Number(n) === 1 ? one : (many || one + 's')}`
+const counted = (key, n) => t(key, { count: fmtInt(n) }, Number(n) || 0)
 
 export default defineComponent({
   name: 'RootPackage',
@@ -105,8 +106,8 @@ export default defineComponent({
       if (!away.length) return ''
       const names = away.map((i) => i.display_name || i.address.slice(9, 17)).join(', ')
       return canWithhold.value
-        ? `${names}: kept on its own storage, which does not answer right now. Nothing is lost. Try again later for everything, or take the rest now: the file will say what it leaves out.`
-        : `${names}: kept on its own storage, which does not answer right now. Nothing is lost. Try again when it does.`
+        ? t('storage.root.awayRest', { names })
+        : t('storage.root.awayAll', { names })
     })
 
     const look = async () => {
@@ -133,7 +134,7 @@ export default defineComponent({
       phase.value = 'done'
     }
 
-    return { phase, plan, error, done, busy, canWithhold, unreachableText, look, download, fmtInt, fmtBytes, plural }
+    return { phase, plan, error, done, busy, canWithhold, unreachableText, look, download, fmtInt, fmtBytes, counted }
   }
 })
 </script>

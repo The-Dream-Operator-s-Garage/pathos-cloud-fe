@@ -12,12 +12,12 @@
        600 px the facts stack; no new token. -->
   <div class="bag-import" data-obs="bag.import" data-testid="bag-import" :data-phase="phase">
     <p class="bag-import__note">
-      Made something here as a guest and downloaded your bag? Bring it back: its posts and files return as an identity of yours. A whole account packed with "Take everything" comes back the same way.
+      {{ $t('trial.bag.note') }}
     </p>
 
     <label class="bag-import__pick" data-obs="bag.import.choose">
       <q-icon name="shopping_bag" size="14px" />
-      <span>{{ file ? file.name : 'Choose a bag (.zip)' }}</span>
+      <span>{{ file ? file.name : $t('trial.bag.choose') }}</span>
       <input type="file" accept=".zip,application/zip" class="bag-import__file" data-testid="bag-import-file" @change="onFile">
     </label>
     <span v-if="file" class="bag-import__size mono">{{ sizeText }}</span>
@@ -25,19 +25,19 @@
     <div v-if="file" class="bag-import__acts">
       <button type="button" class="bag-import__act" :disabled="busy" data-obs="bag.import.check" data-testid="bag-import-check" @click="check">
         <q-spinner v-if="phase === 'checking'" size="11px" />
-        <span>{{ phase === 'checking' ? 'Checking…' : 'Check this bag' }}</span>
+        <span>{{ phase === 'checking' ? $t('trial.bag.checking') : $t('trial.bag.check') }}</span>
       </button>
       <button
         type="button"
         class="bag-import__act bag-import__act--go"
         :disabled="busy || !checked"
-        :title="checked ? 'Write the bag\'s records into your tree' : 'Check the bag first'"
+        :title="checked ? $t('trial.bag.importHint') : $t('trial.bag.checkFirst')"
         data-obs="bag.import.go"
         data-testid="bag-import-go"
         @click="go"
       >
         <q-spinner v-if="phase === 'importing'" size="11px" />
-        <span>{{ phase === 'importing' ? 'Importing…' : 'Import it' }}</span>
+        <span>{{ phase === 'importing' ? $t('trial.bag.importing') : $t('trial.bag.import') }}</span>
       </button>
     </div>
 
@@ -46,7 +46,7 @@
     <!-- What the bag holds (the dry run), and after the import what was written. -->
     <div v-if="report" class="bag-import__report" data-testid="bag-import-report">
       <div class="bag-import__who">
-        <span class="bag-import__name">{{ report.entity?.display_name || 'a guest' }}</span>
+        <span class="bag-import__name">{{ report.entity?.display_name || $t('trial.bag.guest') }}</span>
         <span class="bag-import__standing" data-testid="bag-import-standing">{{ standingText }}</span>
       </div>
       <dl class="bag-import__facts">
@@ -63,29 +63,29 @@
         </li>
       </ul>
       <p v-if="report.vocabulary?.foreign" class="bag-import__hint" data-testid="bag-import-vocabulary">
-        Packed on another pathos install. {{ n(report.vocabulary.mapped) }} of its labels and schemas were matched to this one's by name.
+        {{ $t('trial.bag.foreign', { count: n(report.vocabulary.mapped) }) }}
       </p>
       <p v-if="report.holds?.unsigned" class="bag-import__hint" data-testid="bag-import-unsigned">
-        {{ n(report.holds.unsigned) }} record{{ report.holds.unsigned === 1 ? '' : 's' }} carry no signature (written before records were signed). They come as unsigned records.
+        {{ $t('trial.bag.unsigned', { count: n(report.holds.unsigned) }, report.holds.unsigned) }}
       </p>
       <p v-if="report.withheld?.length" class="bag-import__hint">
-        {{ report.withheld.length }} identit{{ report.withheld.length === 1 ? 'y was' : 'ies were' }} left out when this was packed: their storage did not answer.
+        {{ $t('trial.bag.withheld', { count: report.withheld.length }, report.withheld.length) }}
       </p>
       <p v-if="report.tier && !report.tier.fits" class="bag-import__error" data-testid="bag-import-tier">
-        Your storage tier has no room for this: it would add {{ n(report.tier.would_add) }} elements and you have {{ n(Math.max(0, report.tier.allowance - report.tier.charged)) }} left.
+        {{ $t('trial.bag.noRoom', { add: n(report.tier.would_add), left: n(Math.max(0, report.tier.allowance - report.tier.charged)) }) }}
       </p>
-      <p v-if="report.dryRun" class="bag-import__hint">Every record was verified. Nothing is written until you import.</p>
+      <p v-if="report.dryRun" class="bag-import__hint">{{ $t('trial.bag.verified') }}</p>
       <template v-else>
         <p class="bag-import__hint" data-testid="bag-import-done">
-          {{ report.already ? 'This bag was already imported here.' : 'Imported.' }}
-          {{ report.mode === 'husk' ? 'Its content stayed where it was published; you can now read all of it.' : 'Its content is an identity of yours now: switch into it from your identities to act as it.' }}
+          {{ report.already ? $t('trial.bag.already') : $t('trial.bag.done') }}
+          {{ report.mode === 'husk' ? $t('trial.bag.doneRead') : $t('trial.bag.doneIdentity') }}
         </p>
         <MicroChip v-if="report.entity?.address" kind="entity" :id="report.entity.id" :path="report.entity.address" :display="report.entity.display_name || ''" />
         <div v-if="hasSession" class="bag-import__restore">
           <button type="button" class="bag-import__act" :disabled="busy" data-obs="bag.import.restore" data-testid="bag-import-restore" @click="restore">
-            Put back its {{ windowCount }} window{{ windowCount === 1 ? '' : 's' }} and viewer history
+            {{ $t('trial.bag.restore', { count: windowCount }, windowCount) }}
           </button>
-          <span class="bag-import__hint">This replaces the windows and the side viewer history you have open now, and reloads the page.</span>
+          <span class="bag-import__hint">{{ $t('trial.bag.restoreHint') }}</span>
         </div>
       </template>
     </div>
@@ -97,9 +97,13 @@ import { defineComponent, ref, computed } from 'vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import { packageService, packageErrorText } from 'src/services/package.service'
 import { navService } from 'src/services/nav.service'
+import { t, formatDate, formatNumber, sizeText } from 'src/i18n'
 
-const size = (bytes) => (bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB')
-const n = (v) => Number(v || 0).toLocaleString()
+const size = (bytes) => (bytes >= 1048576 ? sizeText(bytes / 1048576, 1, 'MB') : sizeText(Math.max(1, Math.round(bytes / 1024)), 0, 'KB'))
+const n = (v) => formatNumber(v)
+// What each identity in the bag is on this server, by the API's word for it.
+const ID_STANDING = { absent: 'trial.bag.identity.absent', mine: 'trial.bag.identity.mine', husk: 'trial.bag.identity.husk', already: 'trial.bag.identity.already' }
+const STANDING = { absent: 'trial.bag.standing.absent', mine: 'trial.bag.standing.mine', husk: 'trial.bag.standing.husk' }
 
 export default defineComponent({
   name: 'PackageImport',
@@ -109,7 +113,8 @@ export default defineComponent({
     const file = ref(null)
     const phase = ref('idle') // idle | checking | checked | importing | imported
     const report = ref(null)
-    const error = ref('')
+    const failure = ref(null) // what went wrong, as a function that says it
+    const error = computed(() => (failure.value ? failure.value() : ''))
 
     const busy = computed(() => phase.value === 'checking' || phase.value === 'importing')
     const checked = computed(() => !!report.value && !error.value)
@@ -118,17 +123,17 @@ export default defineComponent({
     const onFile = (e) => {
       file.value = e.target.files?.[0] || null
       report.value = null
-      error.value = ''
+      failure.value = null
       phase.value = 'idle'
     }
 
     const run = async (dryRun) => {
       if (!file.value || busy.value) return
-      error.value = ''
+      failure.value = null
       phase.value = dryRun ? 'checking' : 'importing'
       const r = await packageService.importBag(file.value, { dryRun })
       if (!r.ok) {
-        error.value = packageErrorText(r.error)
+        failure.value = () => packageErrorText(r.error)
         if (dryRun) report.value = null
         phase.value = report.value ? 'checked' : 'idle'
         return
@@ -142,14 +147,14 @@ export default defineComponent({
 
     // a whole-root package names every identity it holds
     const identities = computed(() => (Array.isArray(report.value?.identities) ? report.value.identities : []))
-    const idStanding = (st) => ({ absent: 'will be restored', mine: 'already yours: what is new is added', husk: 'published here: you will read it', already: 'already imported' }[st] || st || '')
+    const idStanding = (st) => (ID_STANDING[st] ? t(ID_STANDING[st]) : st || '')
 
     const standingText = computed(() => {
       const r = report.value
       if (!r) return ''
-      if (identities.value.length > 1) return `a whole root: ${identities.value.length} identities`
-      if (!r.dryRun) return r.mode === 'husk' ? 'read by you' : 'restored'
-      return { absent: 'not here yet: it will be restored', mine: 'already yours', husk: 'partly published here: you will read it' }[r.standing] || ''
+      if (identities.value.length > 1) return t('trial.bag.standing.root', { count: identities.value.length })
+      if (!r.dryRun) return r.mode === 'husk' ? t('trial.bag.standing.read') : t('trial.bag.standing.restored')
+      return STANDING[r.standing] ? t(STANDING[r.standing]) : ''
     })
     const facts = computed(() => {
       const r = report.value
@@ -157,13 +162,13 @@ export default defineComponent({
       const h = r.holds || {}
       const wrote = r.dryRun ? r.would_write : r.written
       const rows = [
-        { id: 'records', k: 'chain records', v: n(h.records) },
-        { id: 'skeletons', k: 'posts and other skeletons', v: n(h.skeletons) },
-        { id: 'nodes', k: 'notes and file records', v: n(h.nodes) },
-        { id: 'files', k: 'files', v: h.files ? `${n(h.files)} (${size(h.file_bytes || 0)})` : '0' }
+        { id: 'records', k: t('trial.bag.facts.records'), v: n(h.records) },
+        { id: 'skeletons', k: t('trial.bag.facts.skeletons'), v: n(h.skeletons) },
+        { id: 'nodes', k: t('trial.bag.facts.nodes'), v: n(h.nodes) },
+        { id: 'files', k: t('trial.bag.facts.files'), v: h.files ? `${n(h.files)} (${size(h.file_bytes || 0)})` : '0' }
       ]
-      if (wrote) rows.push({ id: 'write', k: r.dryRun ? 'would be written' : 'written', v: n(wrote.records) + ' records' })
-      if (r.created_at) rows.push({ id: 'packed', k: 'packed', v: new Date(r.created_at).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) })
+      if (wrote) rows.push({ id: 'write', k: r.dryRun ? t('trial.bag.facts.wouldWrite') : t('trial.bag.facts.written'), v: t('trial.bag.facts.recordCount', { count: n(wrote.records) }) })
+      if (r.created_at) rows.push({ id: 'packed', k: t('trial.bag.facts.packed'), v: formatDate(r.created_at, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) })
       return rows
     })
 

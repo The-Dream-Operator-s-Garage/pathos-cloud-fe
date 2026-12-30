@@ -16,24 +16,24 @@
         :class="edge.kind === 'disputes' ? 'topo-node__elbow--dispute' : 'topo-node__elbow--support'"
       />
       <span class="topo-node__verb" :class="'topo-node__verb--' + edge.kind">
-        {{ edge.kind === 'disputes' ? 'disputed by' : 'supported by' }}
+        {{ edge.kind === 'disputes' ? $t('claims.topology.disputedBy') : $t('claims.topology.supportedBy') }}
       </span>
 
       <!-- The other end: a claim node (navigable), a locked stub, or —
            for a dispute standing on a non-claim element — its chip. -->
       <template v-if="node && !node.locked">
-        <span class="topo-node__status" :class="'status-' + node.status">{{ node.status }}</span>
+        <span class="topo-node__status" :class="'status-' + node.status">{{ statusWord(node.status) }}</span>
         <router-link :to="`/skeletons/${node.id}`" class="topo-node__statement">
-          {{ node.statement || '(no statement)' }}
+          {{ node.statement || $t('claims.topology.noStatement') }}
         </router-link>
       </template>
       <template v-else-if="node && node.locked">
         <InfoChip :address="node.path" />
-        <span class="topo-node__locked-note">locked claim</span>
+        <span class="topo-node__locked-note">{{ $t('claims.topology.locked') }}</span>
       </template>
       <template v-else>
         <InfoChip v-if="edge.evidence" :address="edge.evidence" />
-        <span v-else class="topo-node__locked-note">(evidence unresolved)</span>
+        <span v-else class="topo-node__locked-note">{{ $t('claims.topology.unresolved') }}</span>
       </template>
     </div>
 
@@ -45,8 +45,8 @@
         v-if="edge.via"
         :to="`/skeletons/${edge.via.id}`"
         class="topo-node__via"
-        title="the dispute comment — the edge's on-chain carrier"
-      >comment</router-link>
+        :title="$t('claims.topology.commentTitle')"
+      >{{ $t('vocab.kind.comment', 1) }}</router-link>
       <span v-if="edge.at" class="topo-node__when">{{ when }}</span>
     </div>
 
@@ -66,18 +66,20 @@
 <script>
 import { defineComponent, computed } from 'vue'
 import InfoChip from 'src/components/shared/InfoChip.vue'
+import { formatDate, has, t } from 'src/i18n'
 
 const MAX_DEPTH = 3
 
 const relTime = (iso) => {
-  const t = new Date(iso).getTime()
-  if (!Number.isFinite(t)) return ''
-  const s = Math.max(0, (Date.now() - t) / 1000)
-  if (s < 60) return 'just now'
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`
-  if (s < 86400 * 30) return `${Math.floor(s / 86400)}d ago`
-  return new Date(iso).toLocaleDateString()
+  const ms = new Date(iso).getTime()
+  if (!Number.isFinite(ms)) return ''
+  const s = Math.max(0, (Date.now() - ms) / 1000)
+  const [m, h, d] = [60, 3600, 86400].map((unit) => Math.floor(s / unit))
+  if (s < 60) return t('common.time.justNow')
+  if (s < 3600) return t('common.time.minutesAgo', { count: m }, m)
+  if (s < 86400) return t('common.time.hoursAgo', { count: h }, h)
+  if (s < 86400 * 30) return t('common.time.daysAgo', { count: d }, d)
+  return formatDate(iso, 'day')
 }
 
 export default defineComponent({
@@ -108,9 +110,10 @@ export default defineComponent({
         e.to === node.value.id && !(e.from != null && props.visited.includes(e.from)))
     })
 
+    const statusWord = (s) => (has(`claims.status.${s}`) ? t(`claims.status.${s}`) : s)
     const when = computed(() => relTime(props.edge.at))
 
-    return { node, children, visitedNext, when }
+    return { node, children, visitedNext, statusWord, when }
   }
 })
 </script>

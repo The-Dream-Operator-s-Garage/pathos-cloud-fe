@@ -40,7 +40,7 @@
             :to="`/files/${node.ownerHash}`"
             @click.stop
           >
-            <q-tooltip>focus on this owner's subtree</q-tooltip>
+            <q-tooltip>{{ $t('files.tree.focusOwner') }}</q-tooltip>
           </q-btn>
         </template>
         <template v-else>
@@ -79,7 +79,7 @@
             class="ft-drop-btn"
             @click.stop="toggleMini"
           >
-            <q-tooltip>{{ miniOpen ? 'hide preview' : 'show preview' }}</q-tooltip>
+            <q-tooltip>{{ miniOpen ? $t('files.tree.hidePreview') : $t('files.tree.showPreview') }}</q-tooltip>
           </q-btn>
 
           <q-btn
@@ -90,7 +90,7 @@
             class="ft-drop-btn ft-raw-btn"
             @click.stop="toggleRaw"
           >
-            <q-tooltip>{{ rawOpen ? 'hide decoded' : 'show decoded' }}</q-tooltip>
+            <q-tooltip>{{ rawOpen ? $t('files.tree.hideDecoded') : $t('files.tree.showDecoded') }}</q-tooltip>
           </q-btn>
 
           <!-- For entity / pioneer leaves the on-disk hash *is* an owner
@@ -104,7 +104,7 @@
             :to="`/files/${node.hash}`"
             @click.stop
           >
-            <q-tooltip>browse this entity's tree</q-tooltip>
+            <q-tooltip>{{ $t('files.tree.browseEntity') }}</q-tooltip>
           </q-btn>
         </span>
 
@@ -119,7 +119,7 @@
       :style="`--depth: ${depth};`"
     >
       <div v-if="miniLoading" class="ft-inline-status">
-        <q-spinner-dots size="16px" /> loading…
+        <q-spinner-dots size="16px" /> {{ $t('common.word.loading') }}
       </div>
       <div v-else-if="miniError" class="ft-inline-status ft-inline-error">
         {{ miniError }}
@@ -152,7 +152,7 @@
         class="ft-batch-status"
         :style="`--depth: ${depth + 1};`"
       >
-        <q-spinner-dots size="14px" /> loading…
+        <q-spinner-dots size="14px" /> {{ $t('common.word.loading') }}
       </div>
       <div
         v-else-if="folderError"
@@ -170,10 +170,10 @@
         @click="loadMore"
       >
         <q-icon name="expand_more" size="12px" class="q-mr-xs" />
-        load 10 more
+        {{ $t('files.tree.loadMore') }}
         <span class="ft-load-more__count mono">{{ displayChildren.length }}/{{ total }}</span>
       </button>
-      <div v-if="isEmptyFolder" class="ft-empty">empty</div>
+      <div v-if="isEmptyFolder" class="ft-empty">{{ $t('files.tree.empty') }}</div>
     </div>
   </div>
 </template>
@@ -196,6 +196,8 @@ import { labelService } from 'src/services/label.service'
 import { entityService } from 'src/services/entity.service'
 import { fileService } from 'src/services/file.service'
 import { folderKeyFor } from 'src/utils/treeNav'
+import { kindsWord } from 'src/utils/kinds'
+import { errorText, ownWords, t } from 'src/i18n'
 
 // Leaves page in from the API this many at a time.
 const BATCH = 10
@@ -352,10 +354,10 @@ export default defineComponent({
           kind: props.node.kind,
           ...params
         })
-        if (!res.success) throw new Error(res.error?.message || 'load failed')
+        if (!res.success) throw new Error(errorText(res, { fallback: t('files.tree.loadFailed') }))
         return res
       } catch (e) {
-        folderError.value = e.message || 'load failed'
+        folderError.value = ownWords(e.message) || t('files.tree.loadFailed')
         return null
       } finally {
         folderLoading.value = false
@@ -430,7 +432,7 @@ export default defineComponent({
       const loader = MINI_BY_KIND[kind]
       const fetcher = MINI_FETCHERS[kind]
       if (!loader || !fetcher || !props.node.db?.id) {
-        miniError.value = `No preview available for ${kind}`
+        miniError.value = t('files.tree.noPreview', { kind: MINI_BY_KIND[kind] ? kindsWord(kind) : kind })
         return
       }
       miniLoading.value = true
@@ -442,7 +444,7 @@ export default defineComponent({
         miniComponent.value = markRaw(mod.default || mod)
         miniProps.value = propsObj
       } catch (e) {
-        miniError.value = e.message || 'load failed'
+        miniError.value = ownWords(e.message) || t('files.tree.loadFailed')
       } finally {
         miniLoading.value = false
       }

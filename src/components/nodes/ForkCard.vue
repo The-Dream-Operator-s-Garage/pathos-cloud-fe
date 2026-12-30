@@ -36,6 +36,7 @@
 <script>
 import { defineComponent, computed } from 'vue'
 import HashLink from 'src/components/shared/HashLink.vue'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'ForkCard',
@@ -59,11 +60,12 @@ export default defineComponent({
       if (!ts) return ''
       const d = Date.now() - new Date(ts).getTime()
       const m = Math.floor(d / 60000)
-      if (m < 1) return 'just now'
-      if (m < 60) return `${m}m ago`
+      if (m < 1) return t('common.time.justNow')
+      if (m < 60) return t('common.time.minutesAgo', { count: m }, m)
       const h = Math.floor(m / 60)
-      if (h < 24) return `${h}h ago`
-      return `${Math.floor(h / 24)}d ago`
+      if (h < 24) return t('common.time.hoursAgo', { count: h }, h)
+      const days = Math.floor(h / 24)
+      return t('common.time.daysAgo', { count: days }, days)
     })
 
     return { shortHash, textPreview, timeAgo }

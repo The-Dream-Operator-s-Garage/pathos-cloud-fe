@@ -10,6 +10,7 @@ All paths are relative to `dashboard/src/` unless they start with `dashboard/`.
 |---|---|
 | `dashboard/quasar.config.js` | Build and dev-server config: boot files, global css, hash router mode, build-time env, the :8080 dev server and its `/api` proxy, Quasar plugins. |
 | `App.vue` | Root component: one `<router-view />`; verifies a cached session on mount and watches for a logout in another tab. |
+| `boot/i18n.js` | Installs vue-i18n and loads the reader's language before anything is drawn (`dashboard/doc/ui/i18n.md`). |
 | `boot/axios.js` | Exposes the shared axios instance (`services/api.js`) as `$api` on every component; re-exports `api`. |
 | `boot/typing.js` | Calls `installTypingRecorder` once with the router, Pinia and the auth store. |
 | `boot/obs.js` | Calls `installObsClient` once (the observability click / visibility / pagehide listeners). |
@@ -31,7 +32,7 @@ All paths are relative to `dashboard/src/` unless they start with `dashboard/`.
 
 ## Boot
 
-`dashboard/quasar.config.js` fixes the order: boot files `axios`, `typing`, `obs`; one global stylesheet, `css/app.scss`; router mode `hash` (every URL is `/#/…`).
+`dashboard/quasar.config.js` fixes the order: boot files `i18n`, `axios`, `typing`, `obs`; one global stylesheet, `css/app.scss`; router mode `hash` (every URL is `/#/…`).
 
 Build-time env, read in code as `process.env.*`:
 

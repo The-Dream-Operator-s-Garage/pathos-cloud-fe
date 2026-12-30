@@ -38,7 +38,7 @@
       v-if="copyValue"
       type="button"
       :class="[el('copy'), { 'is-copied': copied }]"
-      :title="copied ? 'hash copied' : copyTitleShown"
+      :title="copied ? $t('shared.mini.hashCopied') : copyTitleShown"
       @click.stop.prevent="copyHash"
     >
       <q-icon :name="copied ? 'check' : 'content_copy'" size="10px" />
@@ -80,7 +80,7 @@
     v-if="panel && panel.labelCount"
     type="button"
     :class="[zone('labels'), 'mini-head__zone--switch', { 'is-on': !panel.labelsHidden }]"
-    :title="panel.labelsHidden ? `show the labels (${panel.labelCount})` : 'hide the labels'"
+    :title="panel.labelsHidden ? $t('shared.mini.showLabels', { count: panel.labelCount }, panel.labelCount) : $t('shared.mini.hideLabels')"
     :aria-pressed="!panel.labelsHidden"
     @click.stop.prevent="panel.toggleLabels()"
   >
@@ -119,7 +119,7 @@
     v-if="openable"
     type="button"
     :class="zone('open')"
-    :title="openTitle"
+    :title="openTitle || $t('shared.mini.openWindow')"
     @click.stop.prevent="open"
   >
     <q-icon name="open_in_new" size="10px" />
@@ -134,6 +134,7 @@ import { elementTarget } from 'src/utils/elementTarget'
 import { useFlyoutViewersStore, openInSideViewer } from 'src/stores/flyoutViewers'
 import { usePin } from 'src/composables/usePin'
 import { useTrash } from 'src/composables/useTrash'
+import { kindText } from 'src/i18n'
 
 export default defineComponent({
   name: 'MiniHead',
@@ -157,6 +158,9 @@ export default defineComponent({
     // zone (the pioneer's carved gold fills it — 2026-11-17, never just
     // the text run).
     name: { type: String, default: '' },
+    // The name a pin or a window saves, where `name` is the reader's word for
+    // an element without one ("node #12").
+    label: { type: String, default: '' },
     nameTitle: { type: String, default: '' },
     nameClass: { type: [String, Array, Object], default: null },
     // The copy glyph: true = the FULL hash of `path`; a string = that
@@ -167,7 +171,7 @@ export default defineComponent({
     // the name and the corner, in order.
     switches: { type: Array, default: () => [] },
     openable: { type: Boolean, default: true },
-    openTitle: { type: String, default: 'open in a flyout window' },
+    openTitle: { type: String, default: '' },
     // A custom door (`@open`); absent = the nano pill's own door.
     onOpen: { type: Function, default: null }
   },
@@ -193,7 +197,7 @@ export default defineComponent({
       if (typeof props.copy === 'string') return props.copy
       return hashOf(props.path || '')
     })
-    const copyTitleShown = computed(() => props.copyTitle || `copy the full ${meta.value.kind} hash`)
+    const copyTitleShown = computed(() => props.copyTitle || kindText('shared.mini.copyHash', meta.value.kind))
     const copied = ref(false)
     const copyHash = async () => {
       if (!copyValue.value) return
@@ -208,7 +212,7 @@ export default defineComponent({
     // the element here — what its side door opens and whose labels its
     // strip reads — and hands back the strip's state for the switch.
     const panel = inject('miniPanel', null)
-    const facts = computed(() => ({ kind: prefix.value, id: props.id, path: props.path || '', label: props.name }))
+    const facts = computed(() => ({ kind: prefix.value, id: props.id, path: props.path || '', label: props.label || props.name }))
     if (panel) watchEffect(() => panel.register(facts.value))
 
     // THE WINDOW DOOR — the corner (`open_in_new`): a custom `@open`, else
@@ -238,12 +242,12 @@ export default defineComponent({
 
     // THE PIN.
     const { pinnable, pinned, pinBusy, pinTitle, togglePin } = usePin(() => ({
-      kind: prefix.value, id: props.id, address: props.path || '', label: props.name
+      kind: prefix.value, id: props.id, address: props.path || '', label: props.label || props.name
     }))
 
     // THE TRASH KEY.
     const { throwable, thrown, trashBusy, trashTitle, trashIcon, toggleTrash } = useTrash(() => ({
-      kind: prefix.value, id: props.id, label: props.name, ownerId: props.ownerId == null ? null : Number(props.ownerId)
+      kind: prefix.value, id: props.id, label: props.label || props.name, ownerId: props.ownerId == null ? null : Number(props.ownerId)
     }))
     return { prefix, el, zone, copyValue, copyTitleShown, copied, copyHash, open, panel, onName, openSide, pinnable, pinned, pinBusy, pinTitle, togglePin, throwable, thrown, trashBusy, trashTitle, trashIcon, toggleTrash }
   }

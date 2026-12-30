@@ -8,7 +8,9 @@
   "scripts": {
     "dev": "quasar dev",
     "build": "quasar build",
-    "lint": "eslint --ext .js,.vue ./src"
+    "lint": "eslint --ext .js,.vue ./src",
+    "i18n:check": "node scripts/i18n-check.mjs",
+    "i18n:leftovers": "node scripts/i18n-leftovers.mjs"
   },
   "dependencies": {
     "@iconify-icons/logos": "^2.0.5",
@@ -20,6 +22,7 @@
     "pinia": "^2.1.6",
     "quasar": "^2.14.0",
     "vue": "^3.3.4",
+    "vue-i18n": "^11.7.3",
     "vue-router": "^4.2.4"
   },
   "devDependencies": {

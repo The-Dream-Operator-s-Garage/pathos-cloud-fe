@@ -46,7 +46,7 @@ The open corner spawns a window with `spawnNode`. A mini whose excerpt contains 
 
 **`NodeContentViewer`** — props `node` (required), `mode` (`full` default, `excerpt`, `thumb`), `refDisplay` (default `info`), `excerptMax` (default 140). In `full` mode: a markdown file (`ext` `md`) goes through `MarkdownBody`; other text is a `<pre>`; image, video and audio use native elements; a `.keys` file (a typing trace) mounts `typing/TypingReadable.vue` around a download link; any other file is a download link with its size (`formatBytes`). A link node draws its embed, when it has one, above the plain link. A file whose `exists` is false prints a "missing on disk" line under the content.
 
-**`NodeCard`** — props `node` (required) plus `CARD_PROPS`. The pit uses `NodeContentViewer` for figures and links and `MarkdownBody` (`ref-display="auto"`) for text. The foot shows up and down vote tallies when the row carries `votes`.
+**`NodeCard`** — props `node` (required) plus `CARD_PROPS`. The pit uses `NodeContentViewer` for figures and links and `MarkdownBody` (`ref-display="auto"`) for text. A text has the translate key in its cap (`dashboard/doc/ui/shared-b.md` § Translation). The foot shows up and down vote tallies when the row carries `votes`.
 
 **`NodeRefAuto`** — props `address`, `label`; emits `upgrade` when it switches from chip to mini (the host then widens the slot). The test is `isShowableNode` in `dashboard/src/utils/showable.js`: an `embed`, or a file whose kind is in `MEDIA_FILE_KINDS`.
 

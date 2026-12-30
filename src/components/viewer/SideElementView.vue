@@ -104,7 +104,7 @@
       <div v-else-if="lockedAt" class="side-element__locked">
         <AccessDeniedBanner :address="lockedAt" />
       </div>
-      <div v-else-if="unread" class="side-element__note" role="status">This element could not be read right now.</div>
+      <div v-else-if="unread" class="side-element__note" role="status">{{ $t('viewer.element.unread') }}</div>
       <div v-else-if="el" class="side-element__card-host">
         <ElementCard
           :key="'sev:' + el.address"
@@ -152,15 +152,15 @@
       :aria-valuenow="shareNow('side')"
       aria-valuemin="0"
       aria-valuemax="100"
-      :aria-label="stacked ? 'Resize the element and the section under it' : 'Resize the element and the column beside it'"
-      title="Drag to resize · double-click to reset"
+      :aria-label="stacked ? $t('viewer.element.resizeStacked') : $t('viewer.element.resizeSide')"
+      :title="$t('viewer.element.resizeHint')"
       @pointerdown="beginSplit('side', $event)"
       @dblclick="resetSplit('side')"
       @keydown="keySplit('side', $event)"
     />
 
-    <aside v-if="el" ref="sideEl" class="side-element__side" aria-label="Around this element">
-    <section ref="threadEl" class="side-element__thread" :aria-label="stacked ? 'References, comments and forks' : 'Comments and forks'">
+    <aside v-if="el" ref="sideEl" class="side-element__side" :aria-label="$t('viewer.element.around')">
+    <section ref="threadEl" class="side-element__thread" :aria-label="stacked ? $t('viewer.thread.labelStacked') : $t('viewer.thread.label')">
       <header class="side-element__bar">
         <button
           v-for="s in tabs" :key="s.key"
@@ -168,27 +168,27 @@
           class="side-element__tab"
           :class="{ 'is-on': section === s.key }"
           :aria-pressed="section === s.key"
-          :title="s.word"
+          :title="$t(s.wordKey)"
           @click="show(s.key)"
         >
           <q-icon :name="s.icon" size="13px" />
-          <span class="side-element__tab-word">{{ s.word }}</span>
+          <span class="side-element__tab-word">{{ $t(s.wordKey) }}</span>
           <span v-if="s.key !== 'details'" class="side-element__tab-n">{{ (s.key === 'references' ? refsTotal : totals[s.key]) ?? '·' }}</span>
         </button>
         <span class="side-element__bar-fill" />
         <button
           v-if="section === 'comments' && supported.comments && !composing"
           type="button" class="side-element__act"
-          title="Write a comment" @click="openComposer"
+          :title="$t('viewer.thread.commentHint')" @click="openComposer"
         >
-          <q-icon name="add_comment" size="13px" /><span>Comment</span>
+          <q-icon name="add_comment" size="13px" /><span>{{ $t('viewer.thread.comment') }}</span>
         </button>
         <button
           v-if="section === 'forks' && canFork && !forkConfirm"
           type="button" class="side-element__act"
-          :title="'Fork this ' + kindWord" @click="forkConfirm = true"
+          :title="kindText('nodes.fork.title', kindWord)" @click="forkConfirm = true"
         >
-          <q-icon name="alt_route" size="13px" /><span>Fork</span>
+          <q-icon name="alt_route" size="13px" /><span>{{ $t('viewer.thread.fork') }}</span>
         </button>
       </header>
 
@@ -210,7 +210,7 @@
 
         <template v-if="!supported[threadSlot]">
           <div class="side-element__note">
-            {{ kindWord === 'element' ? 'This element' : 'A ' + kindWord }} does not take {{ threadSlot }}.
+            {{ refusal }}
           </div>
         </template>
         <!-- ⭐ 2026-11-04 — THE THREAD IS ITS PATH (user ask: "for the
@@ -240,7 +240,7 @@
           :items="rowsOf(threadSlot)"
           :loading="loading || paging"
           :error="listError"
-          :empty="forkConfirm ? '' : (threadSlot === 'comments' ? 'No comments yet.' : 'No forks yet.')"
+          :empty="forkConfirm ? '' : (threadSlot === 'comments' ? $t('viewer.thread.noComments') : $t('viewer.thread.noForks'))"
           :more="Math.max((totals[threadSlot] || 0) - lists[threadSlot].length, 0)"
           @more="loadMore"
         />
@@ -256,8 +256,8 @@
       :aria-valuenow="shareNow('thread')"
       aria-valuemin="0"
       aria-valuemax="100"
-      aria-label="Resize the comments and the references"
-      title="Drag to resize · double-click to reset"
+      :aria-label="$t('viewer.element.resizeThread')"
+      :title="$t('viewer.element.resizeHint')"
       @pointerdown="beginSplit('thread', $event)"
       @dblclick="resetSplit('thread')"
       @keydown="keySplit('thread', $event)"
@@ -295,15 +295,16 @@ import { nodeService } from 'src/services/node.service'
 import { labelService } from 'src/services/label.service'
 import { useMakerStore } from 'src/stores/maker'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
+import { t, errorText, kindText } from 'src/i18n'
 
 const SECTIONS = [
-  { key: 'comments', word: 'Comments', icon: 'chat_bubble_outline' },
-  { key: 'forks', word: 'Forks', icon: 'alt_route' },
-  { key: 'details', word: 'Details', icon: 'tune' }
+  { key: 'comments', wordKey: 'viewer.thread.comments', icon: 'chat_bubble_outline' },
+  { key: 'forks', wordKey: 'viewer.thread.forks', icon: 'alt_route' },
+  { key: 'details', wordKey: 'viewer.thread.details', icon: 'tune' }
 ]
 // The narrow layout's FIRST tab (2026-12-08, mobile redesign T2): the
 // references box folded into the thread's bar — SideReferences' own glyph.
-const REFERENCES = { key: 'references', word: 'References', icon: 'account_tree' }
+const REFERENCES = { key: 'references', wordKey: 'viewer.thread.references', icon: 'account_tree' }
 // The maker's comment-parent kind per element prefix (PostMakerSurface
 // routes node → its route, the skeleton family → the skeleton route, any
 // other kind → POST /refs/comment by address).
@@ -414,7 +415,15 @@ export default defineComponent({
     // SideMiniList (the references' list), paged off the same reads.
     const lists = ref({ comments: [], forks: [] })
     const paging = ref(false)
-    const listError = ref('')
+    const listFailure = ref(null) // { e, fallbackKey }
+    const listError = computed(() => {
+      const f = listFailure.value
+      return f ? errorText(f.e, { area: 'viewer', fallback: t(f.fallbackKey) }) : ''
+    })
+    const refusal = computed(() => {
+      const forks = threadSlot.value === 'forks'
+      return kindText(forks ? 'viewer.thread.kindTakesNoForks' : 'viewer.thread.kindTakesNoComments', kindWord.value)
+    })
     // A thread row → SideMiniList's row: a skeleton target (a comment, a
     // post fork) names itself by `path`, a node / label fork by `address`.
     const rowsOf = (slot) => lists.value[slot].map((it, i) => {
@@ -432,7 +441,7 @@ export default defineComponent({
       if (!el.value) return
       const my = ++seq
       loading.value = true
-      listError.value = ''
+      listFailure.value = null
       const [c, f] = await Promise.all([
         readSlot('comments', 0).catch(() => null),
         readSlot('forks', 0).catch(() => null)
@@ -444,7 +453,7 @@ export default defineComponent({
       lists.value = { comments: c?.items || [], forks: f?.items || [] }
       // an entity takes no comments: its own panels are what stands here
       if (el.value?.kind === 'entities' && section.value === 'comments' && !supported.value.comments) section.value = 'details'
-      if (!c && !f) listError.value = 'The thread could not be read'
+      if (!c && !f) listFailure.value = { e: null, fallbackKey: 'viewer.thread.failed' }
       if (card.value) {
         card.value = { ...card.value, comment_count: totals.value.comments, fork_count: totals.value.forks }
       }
@@ -461,7 +470,7 @@ export default defineComponent({
         const r = await readSlot(slot, lists.value[slot].length)
         if (my === seq) lists.value = { ...lists.value, [slot]: lists.value[slot].concat(r?.items || []) }
       } catch (e) {
-        if (my === seq) listError.value = e?.response?.data?.error?.message || 'The next page could not be read'
+        if (my === seq) listFailure.value = { e, fallbackKey: 'viewer.thread.nextFailed' }
       }
       paging.value = false
     }
@@ -508,7 +517,12 @@ export default defineComponent({
     // source's FORKS chain server-side); the new fork opens in its window.
     const forkConfirm = ref(false)
     const forking = ref(false)
-    const forkError = ref('')
+    const forkFailure = ref(null) // what the fork threw
+    const forkError = computed(() => {
+      const e = forkFailure.value
+      if (!e) return ''
+      return errorText(e, { area: 'viewer', fallback: e.message || t(e.refused ? 'viewer.thread.forkRefused' : 'viewer.thread.forkFailed') })
+    })
     // A FILLING face (2026-10-07: the label's unravel viewer) asks its card
     // for the full-height viewer inside it; since 2026-11-02 every card
     // stretches to the face's height anyway (the styles). The card says
@@ -530,7 +544,7 @@ export default defineComponent({
     const doFork = async () => {
       if (!el.value || forking.value) return
       forking.value = true
-      forkError.value = ''
+      forkFailure.value = null
       try {
         const k = el.value.kind
         const r = k === 'nodes'
@@ -538,13 +552,13 @@ export default defineComponent({
           : k === 'labels'
             ? await labelService.fork(el.value.id, {})
             : await skeletonService.forkOf(el.value.id, {})
-        if (!r?.success) throw new Error(r?.error?.message || 'The fork was refused')
+        if (!r?.success) throw Object.assign(new Error(''), { refused: true, error: r?.error })
         forkConfirm.value = false
         const made = r.skeleton?.path || r.node?.path || r.label?.path
         if (made) flyouts.spawnRef(made)
         await reload()
       } catch (e) {
-        forkError.value = e?.response?.data?.error?.message || e?.message || 'The fork failed'
+        forkFailure.value = e
       }
       forking.value = false
     }
@@ -554,7 +568,7 @@ export default defineComponent({
       skeletonOn.value = false
       pathRefs.value = { comments: null, forks: null }
       lists.value = { comments: [], forks: [] }
-      listError.value = ''
+      listFailure.value = null
       composing.value = false
       forkConfirm.value = false
       fills.value = false
@@ -608,8 +622,8 @@ export default defineComponent({
       const [sy0, sy1] = SPLIT_MIN.side.y
       const [tx0, tx1] = SPLIT_MIN.thread.x
       const [ty0, ty1] = SPLIT_MIN.thread.y
-      if (s.side?.x != null) out['--sev-side-w'] = `clamp(${sx0}px, ${s.side.x * 100}cqw, calc(100cqw - ${sx1}px))`
-      if (s.side?.y != null) out['--sev-side-h'] = `clamp(${sy0}px, ${s.side.y * 100}cqh, calc(100cqh - ${sy1}px))`
+      if (s.side?.x != null) out['--sev-side-w'] = `clamp(${sx0}px, ${s.side.x * 100}cqw, calc(100cqw - ${sx1}px))` // i18n-ok: a style
+      if (s.side?.y != null) out['--sev-side-h'] = `clamp(${sy0}px, ${s.side.y * 100}cqh, calc(100cqh - ${sy1}px))` // i18n-ok: a style
       if (s.thread?.y != null) {
         out['--sev-thread-flex-y'] = `0 0 clamp(${ty0}px, ${pct(s.thread.y)}, calc(100% - ${ty1}px))`
         out['--sev-thread-max-y'] = 'none'
@@ -730,6 +744,8 @@ export default defineComponent({
       card,
       el,
       kindWord,
+      kindText,
+      refusal,
       section,
       pathRefs,
       lists,
@@ -857,8 +873,9 @@ export default defineComponent({
 // pit takes the face's remaining height, on the frame like the other two
 // sections' pits. The card stays mounted under the fold.
 .side-element__face.is-skeleton {
+  // `height`: the embedded stream is 100% tall, which would push the grid out
   .side-element__card,
-  .side-element__card-host { flex: 0 0 auto; }
+  .side-element__card-host { flex: 0 0 auto; height: auto; }
   .side-element__card :deep(.feed-stream__well),
   .side-element__card :deep(.feed-stream),
   .side-element__card :deep(.feed-stream__block),
@@ -1212,6 +1229,11 @@ export default defineComponent({
   color: rgba(var(--ink-rgb), 0.62);
   cursor: pointer;
   font: inherit;
+  // a longer language: the word gives way, the count and the glyph stay
+  min-width: 0;
+  white-space: nowrap;
+  > span:not(.side-element__tab-n) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  > .q-icon, .side-element__tab-n { flex: 0 0 auto; }
   &:hover { color: rgba(var(--ink-rgb), 0.92); background: rgba(var(--ink-rgb), 0.06); }
 }
 

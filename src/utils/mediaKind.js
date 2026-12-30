@@ -1,5 +1,6 @@
 import { entityGlyph, entityHandle } from 'src/utils/entityKind'
 import { kindFor } from 'src/utils/kinds'
+import { kindWord } from 'src/i18n'
 
 // What a media node IS, for display (docs/plans/floating-media-viewer.md).
 // ONE branch decision, shared: the viewer body picks its renderer off
@@ -134,17 +135,18 @@ export function iconForTarget (target) {
 export function titleOfTarget (target) {
   if (!target) return ''
   if (target.kind === 'node') return titleOf(target.node)
-  if (target.kind === 'post') return target.item?.title || ('post #' + target.item?.skeleton_id)
+  if (target.kind === 'post') return target.item?.title || `${kindWord('post')} #${target.item?.skeleton_id}`
   if (target.kind === 'entity') return entityHandle(target.entity)
   if (target.kind === 'ref') {
     const ref = String(target.ref).replace(/^pathos:/, '')
     const hash = ref.split('/').pop() || ''
-    const word = ref.startsWith('nodes/') ? 'node ' : (ref.startsWith('entities/') ? 'entity ' : 'skeleton ')
-    return word + hash.slice(0, 8)
+    const word = ref.startsWith('nodes/') ? 'node' : (ref.startsWith('entities/') ? 'entity' : 'skeleton')
+    return `${kindWord(word)} ${hash.slice(0, 8)}`
   }
   return ''
 }
 
+// Its fallback stays English: the window saves its title with the visit.
 export function titleOf (node) {
   if (!node) return ''
   const e = node.embed

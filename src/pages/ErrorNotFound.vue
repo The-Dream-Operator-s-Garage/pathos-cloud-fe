@@ -11,26 +11,25 @@
       <img
         class="octo-banner__art octo-banner__art--wide"
         :src="octoWide"
-        alt="Talavero, the porcelain octopus, guarding a path that does not exist"
+        :alt="$t('pages.notFound.art')"
       >
       <img
         class="octo-banner__art octo-banner__art--tall"
         :src="octoTall"
-        alt="Talavero, the porcelain octopus, guarding a path that does not exist"
+        :alt="$t('pages.notFound.art')"
       >
 
       <div class="octo-banner__msg">
         <div class="nasalization octo-banner__code">404</div>
         <p class="octo-banner__text">
-          Path not found in the pathchain. Talavero has looked everywhere —
-          whatever stood here was never minted, or its address is mistyped.
+          {{ $t('pages.notFound.text') }}
         </p>
       </div>
 
       <div class="octo-banner__cta">
         <q-btn
           unelevated no-caps color="primary" icon="arrow_back"
-          label="Back to feed" to="/feed"
+          :label="$t('pages.notFound.back')" to="/feed"
         />
       </div>
     </div>

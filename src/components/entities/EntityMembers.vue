@@ -22,17 +22,17 @@
         :data-entity="row.node.id"
       >
         <span v-if="sky" class="entity-members__thread" aria-hidden="true" />
-        <router-link :to="`/entities/${row.node.id}`" class="entity-members__who" :title="`open ${row.node.name || 'entity'}`">
+        <router-link :to="`/entities/${row.node.id}`" class="entity-members__who" :title="$t('entities.members.open', { name: row.node.name || $t('vocab.kind.entity', 1) })">
           <EntityAvatar
             :entity="row.node.photo ? { id: row.node.id, display_name: row.node.name, photo: row.node.photo } : null"
             :id="row.node.id"
             :size="sky ? 30 : 24"
           />
-          <span class="entity-members__name">{{ row.node.name || `entity #${row.node.id}` }}</span>
+          <span class="entity-members__name">{{ row.node.name || $t('entities.numbered', { id: row.node.id }) }}</span>
         </router-link>
         <span class="entity-members__roles mono">{{ row.roles }}</span>
         <span v-if="row.years" class="entity-members__years mono">{{ row.years }}</span>
-        <span v-if="row.node.sounds" class="entity-members__sounds mono" :title="`${row.node.sounds} public sound${row.node.sounds === 1 ? '' : 's'}`">
+        <span v-if="row.node.sounds" class="entity-members__sounds mono" :title="$t('entities.members.sounds', { count: row.node.sounds }, row.node.sounds)">
           <q-icon name="graphic_eq" size="11px" /> {{ row.node.sounds }}
         </span>
       </div>
@@ -44,10 +44,11 @@
 import { defineComponent, ref, computed, watch } from 'vue'
 import { entityService } from 'src/services/entity.service'
 import EntityAvatar from './EntityAvatar.vue'
+import { t } from 'src/i18n'
 
 // A role as a reader says it. FOUNDER first: it is the stronger fact.
-const ROLE_WORD = { FOUNDER: 'founder', MEMBER: 'member', 'FORMER MEMBER': 'former member' }
-const ROLE_ORDER = ['FOUNDER', 'MEMBER', 'FORMER MEMBER']
+const ROLE_KEY = { FOUNDER: 'entities.members.founder', MEMBER: 'entities.members.member', 'FORMER MEMBER': 'entities.members.formerMember' } // i18n-ok
+const ROLE_ORDER = ['FOUNDER', 'MEMBER', 'FORMER MEMBER'] // i18n-ok
 
 export default defineComponent({
   name: 'EntityMembers',
@@ -79,10 +80,10 @@ export default defineComponent({
         .filter((e) => (side === 'members' ? e.org === me : e.member === me))
         .map((e) => {
           const node = byId.get(side === 'members' ? e.member : e.org) || { id: side === 'members' ? e.member : e.org }
-          const roles = ROLE_ORDER.filter((r) => e.roles.includes(r)).map((r) => ROLE_WORD[r]).join(' · ')
+          const roles = ROLE_ORDER.filter((r) => e.roles.includes(r)).map((r) => t(ROLE_KEY[r])).join(' · ')
           const from = e.from ? String(e.from).slice(0, 4) : null
           const to = e.to ? String(e.to).slice(0, 4) : null
-          const years = from && to ? `${from}–${to}` : from ? `since ${from}` : to ? `until ${to}` : ''
+          const years = from && to ? `${from}–${to}` : from ? t('entities.members.since', { year: from }) : to ? t('entities.members.until', { year: to }) : ''
           return { node, roles, years }
         })
     }
@@ -91,8 +92,8 @@ export default defineComponent({
       const out = []
       const members = rowsFor('members')
       const bands = rowsFor('bands')
-      if (members.length) out.push({ key: 'members', title: 'Members', icon: 'groups', rows: members })
-      if (bands.length) out.push({ key: 'bands', title: 'Member of', icon: 'music_note', rows: bands })
+      if (members.length) out.push({ key: 'members', title: t('entities.members.title'), icon: 'groups', rows: members })
+      if (bands.length) out.push({ key: 'bands', title: t('entities.members.memberOf'), icon: 'music_note', rows: bands })
       return out
     })
 

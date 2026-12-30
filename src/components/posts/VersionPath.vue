@@ -2,7 +2,7 @@
   <div class="version-path pathos-card q-pa-sm">
     <div class="row items-center q-pa-xs version-path-header" @click="open = !open" style="cursor:pointer;">
       <q-icon name="history" size="14px" class="text-accent q-mr-sm" />
-      <span class="nasalization text-accent" style="font-size:0.78em;">Version history</span>
+      <span class="nasalization text-accent" style="font-size:0.78em;">{{ $t('posts.versions.history') }}</span>
       <q-badge v-if="versions.length" outline color="primary" class="q-ml-sm" style="font-size:0.62em;">
         {{ versions.length }}
       </q-badge>
@@ -19,7 +19,7 @@
         <div v-else-if="versions.length === 0"
           class="text-center text-dim q-py-sm"
           style="font-size:0.78em;">
-          No prior versions.
+          {{ $t('posts.versions.noPrior') }}
         </div>
 
         <div v-else class="version-list q-mt-sm">
@@ -50,6 +50,7 @@ import { defineComponent, ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { postService } from 'src/services/post.service'
 import { bodyOf } from 'src/utils/nodeContent'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'VersionPath',
@@ -98,11 +99,12 @@ export default defineComponent({
       if (!ts) return ''
       const diff = Date.now() - new Date(ts).getTime()
       const m = Math.floor(diff / 60000)
-      if (m < 1) return 'just now'
-      if (m < 60) return `${m}m ago`
+      if (m < 1) return t('common.time.justNow')
+      if (m < 60) return t('common.time.minutesAgo', { count: m }, m)
       const h = Math.floor(m / 60)
-      if (h < 24) return `${h}h ago`
-      return `${Math.floor(h / 24)}d ago`
+      if (h < 24) return t('common.time.hoursAgo', { count: h }, h)
+      const days = Math.floor(h / 24)
+      return t('common.time.daysAgo', { count: days }, days)
     }
 
     const goToVersion = (v) => router.push('/nodes/' + v.node.id)

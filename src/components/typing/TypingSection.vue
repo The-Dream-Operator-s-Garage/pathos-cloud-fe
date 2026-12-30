@@ -29,8 +29,8 @@
   >
     <div class="typing-section__title">
       <q-icon name="keyboard" size="14px" />
-      <span class="typing-section__name">typing</span>
-      <span v-if="response" class="typing-section__count" title="blocks of typing on this text's versions">{{ response.total_blocks }}</span>
+      <span class="typing-section__name">{{ $t('typing.section.title') }}</span>
+      <span v-if="response" class="typing-section__count" :title="$t('typing.section.countHint')">{{ response.total_blocks }}</span>
       <q-spinner-dots v-if="state === 'loading'" size="14px" class="typing-section__spin" />
       <span
         v-if="publicWord"
@@ -56,8 +56,8 @@
 
     <div v-if="state === 'error'" class="typing-section__error" data-testid="typing-error">
       <q-icon name="cloud_off" size="12px" />
-      <span>the typing trace could not be read</span>
-      <button type="button" class="typing-section__retry" @click.stop.prevent="load">retry</button>
+      <span>{{ $t('typing.section.unread') }}</span>
+      <button type="button" class="typing-section__retry" @click.stop.prevent="load">{{ $t('common.action.retry') }}</button>
     </div>
 
     <template v-else-if="response">
@@ -86,6 +86,7 @@ import { defineComponent, ref, computed, watch } from 'vue'
 import api from 'src/services/api'
 import { replayChain } from 'src/utils/typingReplay'
 import { sectionState, isStub } from 'src/utils/typingView'
+import { t, has } from 'src/i18n'
 import TypingVerdictLine from './TypingVerdictLine.vue'
 import TypingVersion from './TypingVersion.vue'
 import TypingPublish from './TypingPublish.vue'
@@ -190,16 +191,17 @@ export default defineComponent({
     const publicWord = computed(() => {
       const r = response.value
       if (!r || r.grant !== 'owner') return ''
-      if (partlyPublished.value) return 'published in part'
-      return r.public && r.public !== 'none' ? `public: ${r.public}` : 'private'
+      if (partlyPublished.value) return t('typing.section.partial')
+      if (!r.public || r.public === 'none') return t('typing.private')
+      return t('typing.publicGrant', { grant: has(`typing.grant.${r.public}`) ? t(`typing.grant.${r.public}`) : r.public })
     })
     const publicTitle = computed(() => {
       const r = response.value
       if (!r) return ''
-      if (partlyPublished.value) return 'blocks typed after the last publish are private until the trace is published again'
-      if (r.public === 'verdict') return 'everybody may read the counts, the timing and the status; the typed and deleted text stays private'
-      if (r.public === 'replay') return 'everybody may replay this trace, every abandoned draft and deleted word included'
-      return 'only you can read this trace'
+      if (partlyPublished.value) return t('typing.section.partialHint')
+      if (r.public === 'verdict') return t('typing.section.verdictHint')
+      if (r.public === 'replay') return t('typing.section.replayHint')
+      return t('typing.section.privateHint')
     })
 
     // What "publish again" repeats: the grant the already-published blocks

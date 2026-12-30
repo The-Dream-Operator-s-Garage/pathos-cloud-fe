@@ -12,7 +12,7 @@
   <section v-if="reference" class="entity-reference">
     <header class="entity-reference__head">
       <q-icon name="menu_book" size="14px" class="q-mr-xs" />
-      <span>Reference</span>
+      <span>{{ $t('entities.reference.title') }}</span>
       <span class="entity-reference__source mono">{{ sourceName }}</span>
     </header>
     <div class="entity-reference__body">

@@ -15,70 +15,74 @@
   <div v-if="state !== 'hidden'" class="tier" data-testid="storage-tier" :data-state="state" :data-walled="walled ? '1' : '0'">
     <div class="tier__head nasalization">
       <q-icon name="data_usage" size="13px" />
-      <span>Your tier</span>
+      <span>{{ $t('storage.tier.title') }}</span>
       <span class="tier__fill" />
-      <button type="button" class="tier__refresh" title="Count it again" aria-label="Refresh" @click="load">
+      <button type="button" class="tier__refresh" :title="$t('storage.tier.refresh')" :aria-label="$t('common.action.refresh')" @click="load">
         <q-icon name="refresh" size="12px" />
       </button>
     </div>
 
-    <p v-if="state === 'loading'" class="tier__note">Counting what your tree holds…</p>
-    <p v-else-if="state === 'error'" class="tier__note">The storage tier could not be read.</p>
+    <p v-if="state === 'loading'" class="tier__note">{{ $t('storage.tier.loading') }}</p>
+    <p v-else-if="state === 'error'" class="tier__note">{{ $t('storage.tier.unread') }}</p>
     <template v-else>
       <div class="tier__row" :class="{ 'is-full': over, 'is-near': near }" data-testid="storage-tier-row" :data-used="el.charged" :data-limit="el.allowance">
-        <span class="tier__name">elements on this server</span>
-        <span class="tier__num mono" data-testid="storage-tier-count">{{ fmtInt(el.charged) }} of {{ fmtInt(el.allowance) }}</span>
-        <span class="tier__bar" role="progressbar" :aria-valuemin="0" :aria-valuemax="el.allowance" :aria-valuenow="Math.min(el.charged, el.allowance)" aria-label="elements on this server">
+        <span class="tier__name">{{ $t('storage.tier.elements') }}</span>
+        <span class="tier__num mono" data-testid="storage-tier-count">{{ $t('common.count.of', { used: fmtInt(el.charged), limit: fmtInt(el.allowance) }) }}</span>
+        <span class="tier__bar" role="progressbar" :aria-valuemin="0" :aria-valuemax="el.allowance" :aria-valuenow="Math.min(el.charged, el.allowance)" :aria-label="$t('storage.tier.elements')">
           <span class="tier__bar-fill" :style="{ width: pct + '%' }" />
         </span>
       </div>
       <p v-if="el.grandfathered" class="tier__note" data-testid="storage-tier-grandfathered">
-        {{ fmtInt(el.grandfathered) }} elements you already held are not counted.
+        {{ $t('storage.tier.grandfathered', { count: fmtInt(el.grandfathered) }, el.grandfathered) }}
       </p>
       <p class="tier__note mono" data-testid="storage-tier-bytes">
-        packs {{ fmtBytes(usage.bytes.packs) }} · loose {{ fmtBytes(usage.bytes.plain) }} · uploads {{ fmtBytes(usage.bytes.uploads) }} · index about {{ fmtBytes(usage.bytes.sql) }}
+        {{ $t('storage.tier.packs', { size: fmtBytes(usage.bytes.packs) }) }} · {{ $t('storage.tier.loose', { size: fmtBytes(usage.bytes.plain) }) }} · {{ $t('storage.tier.uploads', { size: fmtBytes(usage.bytes.uploads) }) }} · {{ $t('storage.tier.index', { size: fmtBytes(usage.bytes.sql) }) }}
       </p>
 
       <p v-if="walled" class="tier__note tier__note--wall" data-testid="storage-tier-wall">
-        Your tier is full, so new posts, notes, uploads and comments are refused. Everything you have stays readable. Buy a plan below, or link your Google Drive above.
+        {{ $t('storage.tier.full') }}
       </p>
-      <p v-else-if="usage.exempt" class="tier__note" data-testid="storage-tier-exempt">This identity is never limited.</p>
-      <p v-else-if="!usage.wall.enabled" class="tier__note" data-testid="storage-tier-off">No limit is enforced on this server yet. This is the tier that would apply.</p>
+      <p v-else-if="usage.exempt" class="tier__note" data-testid="storage-tier-exempt">{{ $t('storage.tier.exempt') }}</p>
+      <p v-else-if="!usage.wall.enabled" class="tier__note" data-testid="storage-tier-off">{{ $t('storage.tier.notEnforced') }}</p>
 
       <p class="tier__note" data-testid="storage-tier-card">
-        {{ fmtDog(card.dog) }} DOG adds {{ fmtInt(card.elements) }} elements for {{ card.days }} days.
-        Free tier: {{ fmtInt(card.free_elements) }} element{{ card.free_elements === 1 ? '' : 's' }}.
-        <span class="tier__soft">{{ card.source === 'card' ? 'Signed rate card.' : 'Default price: no rate card is signed yet.' }}</span>
+        {{ $t('storage.tier.price', { dog: fmtDog(card.dog), elements: fmtInt(card.elements), days: card.days }) }}
+        {{ $t('storage.tier.free', { count: fmtInt(card.free_elements) }, card.free_elements) }}
+        <span class="tier__soft">{{ card.source === 'card' ? $t('storage.tier.signedCard') : $t('storage.tier.defaultCard') }}</span>
       </p>
 
       <ul v-if="usage.plans.length" class="tier__plans" data-testid="storage-tier-plans">
-        <li v-for="p in usage.plans" :key="p.id" class="tier__plan mono">+{{ fmtInt(p.elements) }} until {{ day(p.until) }}<template v-if="endsSoon(p)"> · ends soon</template></li>
+        <li v-for="p in usage.plans" :key="p.id" class="tier__plan mono">{{ $t('storage.tier.plan', { count: fmtInt(p.elements), day: day(p.until) }) }}<template v-if="endsSoon(p)"> · {{ $t('storage.tier.endsSoon') }}</template></li>
       </ul>
 
       <div v-if="usage.wall.plans_on_sale" class="tier__acts">
         <button v-if="!confirming" type="button" class="tier__btn" data-testid="storage-tier-buy" :disabled="busy" @click="confirming = true">
           <q-icon name="add" size="11px" />
-          <span>Buy {{ fmtInt(card.elements) }} more · {{ fmtDog(card.dog) }} DOG</span>
+          <span>{{ $t('storage.tier.buy', { count: fmtInt(card.elements), dog: fmtDog(card.dog) }) }}</span>
         </button>
         <template v-else>
           <button type="button" class="tier__btn tier__btn--pay" data-testid="storage-tier-pay" :disabled="busy" @click="buy">
             <q-spinner v-if="busy" size="10px" />
             <q-icon v-else name="check" size="11px" />
-            <span>Pay {{ fmtDog(card.dog) }} DOG to the Garage</span>
+            <span>{{ $t('storage.tier.pay', { dog: fmtDog(card.dog) }) }}</span>
           </button>
-          <button type="button" class="tier__btn tier__btn--quiet" :disabled="busy" @click="confirming = false">Not now</button>
+          <button type="button" class="tier__btn tier__btn--quiet" :disabled="busy" @click="confirming = false">{{ $t('common.action.notNow') }}</button>
         </template>
       </div>
       <p v-if="notice" class="tier__note" :class="{ 'tier__note--wall': noticeBad }" data-testid="storage-tier-notice">{{ notice }}</p>
 
       <p class="tier__note" data-testid="storage-tier-record">
         <template v-if="usage.record">
-          Signed record of {{ usage.record.day }}: {{ fmtInt(usage.record.record?.elements?.total) }} elements in {{ usage.record.record?.segments?.count }} segments,
-          Merkle root <span class="mono">{{ String(usage.record.record?.merkle_root || '').slice(0, 12) }}</span>.
-          <button type="button" class="tier__link" data-testid="storage-tier-check" :disabled="checking" @click="check">{{ checking ? 'Checking…' : 'Check it' }}</button>
+          <i18n-t keypath="storage.tier.record" scope="global">
+            <template #day>{{ usage.record.day }}</template>
+            <template #elements>{{ fmtInt(usage.record.record?.elements?.total) }}</template>
+            <template #segments>{{ usage.record.record?.segments?.count }}</template>
+            <template #root><span class="mono">{{ String(usage.record.record?.merkle_root || '').slice(0, 12) }}</span></template>
+          </i18n-t>
+          <button type="button" class="tier__link" data-testid="storage-tier-check" :disabled="checking" @click="check">{{ checking ? $t('storage.tier.checking') : $t('storage.tier.check') }}</button>
           <span v-if="checked" class="tier__soft" data-testid="storage-tier-checked">{{ checked }}</span>
         </template>
-        <template v-else><span class="tier__soft">No signed daily record yet.</span></template>
+        <template v-else><span class="tier__soft">{{ $t('storage.tier.noRecord') }}</span></template>
       </p>
     </template>
   </div>
@@ -88,15 +92,16 @@
 import { defineComponent, ref, computed, onMounted, watch } from 'vue'
 import { storageService } from 'src/services/storage.service'
 import { storageWall } from 'src/utils/storageWall'
+import { errorText, formatNumber, t, sizeText } from 'src/i18n'
 import { fmtDog } from 'src/utils/dog'
 
-const fmtInt = (n) => (Number(n) || 0).toLocaleString('en-US')
+const fmtInt = (n) => formatNumber(n)
 const fmtBytes = (n) => {
   const b = Number(n) || 0
-  if (b < 1024) return b + ' B'
-  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB'
-  if (b < 1024 * 1024 * 1024) return (b / 1024 / 1024).toFixed(1) + ' MB'
-  return (b / 1024 / 1024 / 1024).toFixed(2) + ' GB'
+  if (b < 1024) return sizeText(b, 0, 'B')
+  if (b < 1024 * 1024) return sizeText(b / 1024, 1, 'KB')
+  if (b < 1024 * 1024 * 1024) return sizeText(b / 1024 / 1024, 1, 'MB')
+  return sizeText(b / 1024 / 1024 / 1024, 2, 'GB')
 }
 const day = (iso) => { try { return new Date(iso).toISOString().slice(0, 10) } catch (_) { return '' } }
 const WEEK = 7 * 24 * 3600 * 1000
@@ -109,10 +114,12 @@ export default defineComponent({
     const card = ref(null)
     const busy = ref(false)
     const confirming = ref(false)
-    const notice = ref('')
+    const said = ref(null)
+    const notice = computed(() => (said.value ? said.value() : ''))
     const noticeBad = ref(false)
     const checking = ref(false)
-    const checked = ref('')
+    const verdict = ref('') // the key of what the check found
+    const checked = computed(() => (verdict.value ? t(verdict.value) : ''))
 
     const load = async () => {
       try {
@@ -138,36 +145,36 @@ export default defineComponent({
 
     const buy = async () => {
       busy.value = true
-      notice.value = ''
+      said.value = null
       try {
         const r = await storageService.buyPlan({ units: 1, periods: 1 })
-        notice.value = `Bought: ${fmtInt(r.order.elements)} more elements until ${day(r.plan.until)}. ${fmtDog(r.balance)} DOG left.`
+        said.value = () => t('storage.tier.bought', { elements: fmtInt(r.order.elements), day: day(r.plan.until), balance: fmtDog(r.balance) })
         noticeBad.value = false
         confirming.value = false
         await load()
       } catch (e) {
         const err = e?.response?.data?.error || {}
         noticeBad.value = true
-        notice.value = Number(err.code) === 40920
-          ? `Not enough DOG: this costs ${fmtDog(card.value.dog)} and you have ${fmtDog(err.balance)}.`
-          : (err.message || 'The plan could not be bought.')
+        said.value = () => (Number(err.code) === 40920
+          ? t('storage.tier.notEnough', { cost: fmtDog(card.value.dog), balance: fmtDog(err.balance) })
+          : errorText(err, { area: 'storage', fallback: t('storage.tier.buyFailed') }))
         confirming.value = false
       } finally { busy.value = false }
     }
 
     const check = async () => {
       checking.value = true
-      checked.value = ''
+      verdict.value = ''
       try {
         const r = await storageService.verify(usage.value.record.day)
         const sig = r.signature?.valid && r.signature?.signer_is_treasury && r.signature?.key_is_signers
-        checked.value = !sig
-          ? 'The signature does not hold.'
+        verdict.value = !sig
+          ? 'storage.tier.sigBad'
           : r.merkle?.match
-            ? 'The signature holds and your segments give the same root.'
-            : 'The signature holds. Your segments have changed since it was signed, so the root differs.'
+            ? 'storage.tier.sigMatch'
+            : 'storage.tier.sigChanged'
       } catch (_) {
-        checked.value = 'The record could not be checked.'
+        verdict.value = 'storage.tier.checkFailed'
       } finally { checking.value = false }
     }
 

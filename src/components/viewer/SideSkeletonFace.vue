@@ -19,7 +19,9 @@
        `enriched`, and laid out the way the flyout's last skeleton face was
        left (the shared `pathos_skeleton_layout` key; the table's corner
        flips it). -->
-  <div class="side-skeleton" aria-label="Skeleton">
+  <div class="side-skeleton" :aria-label="$t('shared.window.skeleton')">
+    <!-- the key stands in the card's cap over this face; its line comes here -->
+    <TranslateLine v-if="tableRef != null" class="side-skeleton__line" :address="at" :kind="item ? 'posts' : prefix" />
     <SkeletonTable
       v-if="walk"
       :skeleton="walk.skeleton"
@@ -31,6 +33,7 @@
     <SkeletonTable
       v-else-if="tableRef != null"
       :ref-or-id="tableRef"
+      :translated="translated"
       :layout="layout"
       enriched
       @update:layout="setLayout"
@@ -46,6 +49,8 @@
 import { defineComponent, ref, computed, watch } from 'vue'
 import SkeletonTable from 'src/components/skeletons/SkeletonTable.vue'
 import InfoChip from 'src/components/shared/InfoChip.vue'
+import TranslateLine from 'src/components/shared/TranslateLine.vue'
+import { translatedOf } from 'src/composables/useTranslation'
 import { refService } from 'src/services/ref.service'
 
 // The flyout's key: one layout for every skeleton face on this browser.
@@ -56,7 +61,7 @@ const readLayout = () => {
 
 export default defineComponent({
   name: 'SideSkeletonFace',
-  components: { SkeletonTable, InfoChip },
+  components: { SkeletonTable, InfoChip, TranslateLine },
   props: {
     // A feed row — the element is that POST.
     item: { type: Object, default: null },
@@ -97,7 +102,10 @@ export default defineComponent({
       try { localStorage.setItem(LAYOUT_KEY, layout.value) } catch (_) { /* this session only */ }
     }
 
-    return { prefix, tableRef, walk, failed, layout, setLayout }
+    const at = computed(() => props.item?.skeleton_path || props.address || '')
+    const translated = computed(() => (tableRef.value != null ? translatedOf(at.value) : null))
+
+    return { at, translated, prefix, tableRef, walk, failed, layout, setLayout }
   }
 })
 </script>
@@ -108,6 +116,7 @@ export default defineComponent({
 .side-skeleton {
   min-width: 0;
 }
+.side-skeleton__line { margin: 0 0 5px; }
 .side-skeleton__loading {
   display: flex;
   justify-content: center;

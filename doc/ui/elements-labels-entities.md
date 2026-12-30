@@ -121,7 +121,7 @@ An entity is anything that can own or author elements: a user, a bot, an organiz
 
 **`EntityMini`** — props `entity` (required), `to`.
 
-**`EntityCard`** — props `entity` (required), `moment`, `labels`, `organization`, plus `CARD_PROPS`. Glyph and type word come from `entityGlyph` and `entityTypeLabel`; the handle from `entityHandle`.
+**`EntityCard`** — props `entity` (required), `moment`, `labels`, `organization`, plus `CARD_PROPS`. Glyph and type word come from `entityGlyph` and `entityTypeWord`; the handle from `entityHandle`.
 
 
 **`EntityAnchors`** — props `entity` (required), `moment`. The account sections (wallet through `walletService.get`, invite status through `authService.inviteStatus`, minting through `authService.generateSecret`, sessions through `authService.sessions` and `authService.revokeSession`, the ledger through `secretService.mine`) load only when the profile is the signed-in user's own and the session is not a ghost. On an invitee's profile the inviter sees the recovery mint (`authService.mintRecoverySecret`).

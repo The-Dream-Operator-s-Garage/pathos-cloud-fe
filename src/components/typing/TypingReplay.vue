@@ -17,13 +17,13 @@
       <button
         type="button"
         class="typing-replay__key"
-        :title="playing ? 'pause' : (atEnd ? 'replay from the start' : 'play')"
+        :title="playing ? $t('typing.replay.pause') : (atEnd ? $t('typing.replay.again') : $t('typing.replay.play'))"
         data-testid="typing-replay-play"
         @click.stop.prevent="toggle"
       >
         <q-icon :name="playing ? 'pause' : (atEnd ? 'replay' : 'play_arrow')" size="13px" />
       </button>
-      <button type="button" class="typing-replay__key" title="one event back" :disabled="pos <= 0" data-testid="typing-replay-back" @click.stop.prevent="step(-1)">
+      <button type="button" class="typing-replay__key" :title="$t('typing.replay.back')" :disabled="pos <= 0" data-testid="typing-replay-back" @click.stop.prevent="step(-1)">
         <q-icon name="chevron_left" size="13px" />
       </button>
       <q-slider
@@ -37,10 +37,10 @@
         data-testid="typing-replay-slider"
         @update:model-value="seek"
       />
-      <button type="button" class="typing-replay__key" title="one event forward" :disabled="atEnd" data-testid="typing-replay-forward" @click.stop.prevent="step(1)">
+      <button type="button" class="typing-replay__key" :title="$t('typing.replay.forward')" :disabled="atEnd" data-testid="typing-replay-forward" @click.stop.prevent="step(1)">
         <q-icon name="chevron_right" size="13px" />
       </button>
-      <button type="button" class="typing-replay__key" title="to the end" :disabled="atEnd" data-testid="typing-replay-end" @click.stop.prevent="seek(max)">
+      <button type="button" class="typing-replay__key" :title="$t('typing.replay.end')" :disabled="atEnd" data-testid="typing-replay-end" @click.stop.prevent="seek(max)">
         <q-icon name="last_page" size="13px" />
       </button>
       <span class="typing-replay__pos mono" data-testid="typing-replay-pos">{{ pos }}/{{ max }}</span>
@@ -48,7 +48,7 @@
 
     <!-- one line, no whitespace between the runs: the pane's textContent IS
          the text at the scrub point -->
-    <div class="typing-replay__text" data-testid="typing-replay-text"><span v-for="(r, i) in runs" :key="i" class="typing-run" :class="'typing-tag--' + r.tag" :data-tag="r.tag" :title="tagTitle(r.tag)">{{ r.text }}</span><span v-if="!frame.text" class="typing-replay__empty">(empty)</span></div>
+    <div class="typing-replay__text" data-testid="typing-replay-text"><span v-for="(r, i) in runs" :key="i" class="typing-run" :class="'typing-tag--' + r.tag" :data-tag="r.tag" :title="tagTitle(r.tag)">{{ r.text }}</span><span v-if="!frame.text" class="typing-replay__empty">{{ $t('typing.emptyText') }}</span></div>
 
     <div class="typing-replay__foot">
       <span class="typing-replay__now" data-testid="typing-replay-now">{{ now }}</span>
@@ -65,6 +65,7 @@
 import { defineComponent, computed, ref, watch, onBeforeUnmount } from 'vue'
 import { frameAt, runsOf } from 'src/utils/typingReplay'
 import { TYPING_TAGS, TYPING_LEGEND, fmtDuration } from 'src/utils/typingView'
+import { t } from 'src/i18n'
 
 // Playback: the block's own rhythm, a long pause cut short.
 const MAX_PAUSE = 600
@@ -130,14 +131,14 @@ export default defineComponent({
 
     const now = computed(() => {
       const s = frame.value.step
-      if (!s) return props.entry.base ? 'the text this version started from' : 'before the first key'
-      if (s.kind === 'bridge') return 'the stored text: what the events do not explain is unaccounted'
+      if (!s) return props.entry.base ? t('typing.replay.startText') : t('typing.replay.beforeFirst')
+      if (s.kind === 'bridge') return t('typing.replay.bridge')
       const [, cause, at, del, ins] = s.event
       const what = [
         ins.length ? `+${ins.length}` : '',
         del ? `−${del}` : ''
       ].filter(Boolean).join(' ')
-      return `${TYPING_TAGS[cause]?.word || cause} ${what} at ${at} · ${fmtDuration(s.at)}`
+      return `${t('typing.replay.event', { cause: TYPING_TAGS[cause]?.word || cause, change: what, position: at })} · ${fmtDuration(s.at)}`
     })
 
     const present = computed(() => {

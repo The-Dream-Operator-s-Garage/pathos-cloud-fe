@@ -1,4 +1,5 @@
 import api from './api'
+import { errorText, formatNumber, t } from 'src/i18n'
 
 // ── PACKAGES (docs/concepts/packages.md, free trial T9) ─────────────────────
 // One entity's whole tree as one zip, `pathos-package-v1`.
@@ -113,29 +114,48 @@ export const packageService = {
 // What an import or an export refusal means, in words for a person.
 export function packageErrorText (error = {}) {
   const code = Number(error.code)
-  if (code === 40060) return 'This file is not a pathos bag.'
-  if (code === 40061 || code === 40062) return 'This bag is damaged or was changed after it was packed' + (error.member ? ` (${error.member}).` : '.')
+  if (code === 40060) return t('common.packageService.notABag')
+  if (code === 40061 || code === 40062) {
+    return error.member
+      ? t('common.packageService.damagedAt', { member: error.member })
+      : t('common.packageService.damaged')
+  }
   if (code === 40961) {
-    if (error.reason === 'alive') return 'This bag belongs to an identity that still exists here. A bag restores one that is gone.'
-    if (error.reason === 'held') return 'Someone has already imported this bag.'
-    return 'This bag is being imported right now. Try again in a moment.'
+    if (error.reason === 'alive') return t('common.packageService.alive')
+    if (error.reason === 'held') return t('common.packageService.held')
+    return t('common.packageService.importing')
   }
-  if (code === 40960) return 'This bag conflicts with content that is already here.'
-  if (code === 41330) return 'This bag is too large to import here.'
-  if (code === 42260) {
-    // a whole root from another install: what has no equivalent here, by the name it had there
-    const names = (error.missing_named || []).map((m) => m.name || (m.role ? `the ${String(m.role).replace(/_/g, ' ')} of that install` : null)).filter(Boolean)
-    const what = names.length ? `: ${names.slice(0, 4).join(', ')}${error.missing_total > names.slice(0, 4).length ? `, and ${error.missing_total - Math.min(4, names.length)} more` : ''}` : (error.missing_total ? ` (${error.missing_total} missing)` : '')
-    return (error.foreign ? 'This was packed on another pathos install and cites things this one does not have' : 'This bag cites things this install does not have') + what + '. Nothing was imported.'
+  if (code === 40960) return t('common.packageService.conflict')
+  if (code === 41330) return t('common.packageService.tooLarge')
+  if (code === 42260) return missingText(error)
+  if (code === 50710 && error.kind === 'import') {
+    return t('common.packageService.noRoom', {
+      count: formatNumber(error.would_add),
+      left: formatNumber(Math.max(0, Number(error.limit || 0) - Number(error.used || 0)))
+    }, Number(error.would_add) || 0)
   }
-  if (code === 50710 && error.kind === 'import') return `Your storage tier has no room for this: it would add ${Number(error.would_add || 0).toLocaleString()} elements and you have ${Math.max(0, Number(error.limit || 0) - Number(error.used || 0)).toLocaleString()} left. Nothing was imported.`
-  if (code === 50710) return 'Your own storage budget is too small for this bag.'
-  if (code === 50324) return 'Part of this tree is kept on its own storage, which did not answer. Nothing is lost: try again when it does.'
-  if (code === 40963) return 'Something in this tree names a secret, and a package never carries one. Nothing was packed.'
-  if (code === 50712) return 'This server has no room to receive a file of this size right now.'
-  if (code === 40962) return 'A bag is already being packed for you. Try again in a moment.'
-  if (error.status === 403) return 'Only a person signed in with their own login can import a bag.'
-  if (error.reason === 'broken') return 'The download was cut short. Try again.'
-  if (!error.status) return 'The server did not answer. Try again.'
-  return error.message || `It could not be done (${error.status}).`
+  if (code === 50710) return t('common.packageService.budget')
+  if (code === 50324) return t('common.packageService.storageSilent')
+  if (code === 40963) return t('common.packageService.secret')
+  if (code === 50712) return t('common.packageService.serverFull')
+  if (code === 40962) return t('common.packageService.packing')
+  if (error.status === 403) return t('common.packageService.ownLogin')
+  if (error.reason === 'broken') return t('common.packageService.cutShort')
+  if (!error.status) return t('common.packageService.silent')
+  return errorText(error, { fallback: t('common.packageService.other', { status: error.status }) })
+}
+
+// 42260: what a package cites and this install does not have. What a whole
+// root from another install lacks here goes by the name it had there.
+function missingText (error) {
+  const names = (error.missing_named || [])
+    .map((m) => m.name || (m.role ? t('common.packageService.roleThere', { role: String(m.role).replace(/_/g, ' ') }) : null))
+    .filter(Boolean).slice(0, 4)
+  const from = error.foreign ? 'foreign' : 'here'
+  const listed = names.join(', ')
+  const total = error.missing_total
+  if (names.length && total > names.length) return t(`common.packageService.${from}.namedMore`, { names: listed, count: total - names.length }, total - names.length)
+  if (names.length) return t(`common.packageService.${from}.named`, { names: listed })
+  if (total) return t(`common.packageService.${from}.counted`, { count: total }, total)
+  return t(`common.packageService.${from}.plain`)
 }

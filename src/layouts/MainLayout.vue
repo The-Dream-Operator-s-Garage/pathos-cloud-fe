@@ -88,35 +88,35 @@
 
           <q-item clickable v-ripple :to="'/feed'" active-class="my-menu-link" exact>
             <q-item-section avatar><q-icon name="dynamic_feed" /></q-item-section>
-            <q-item-section>Feed</q-item-section>
+            <q-item-section>{{ $t('shell.menu.feed') }}</q-item-section>
           </q-item>
 
           <FriezeBar class="drawer-frieze" />
-          <q-item-label header class="drawer-section-header">EXPLORE</q-item-label>
+          <q-item-label header class="drawer-section-header">{{ $t('shell.menu.explore') }}</q-item-label>
 
           <q-item clickable v-ripple :to="'/paths'" active-class="my-menu-link">
             <q-item-section avatar><q-icon name="route" /></q-item-section>
-            <q-item-section>Paths</q-item-section>
+            <q-item-section>{{ $t('shell.menu.paths') }}</q-item-section>
           </q-item>
 
           <q-item clickable v-ripple :to="'/nodes'" active-class="my-menu-link">
             <q-item-section avatar><q-icon name="adjust" /></q-item-section>
-            <q-item-section>Nodes</q-item-section>
+            <q-item-section>{{ $t('shell.menu.nodes') }}</q-item-section>
           </q-item>
 
           <q-item clickable v-ripple :to="'/labels'" active-class="my-menu-link">
             <q-item-section avatar><q-icon name="label" /></q-item-section>
-            <q-item-section>Labels</q-item-section>
+            <q-item-section>{{ $t('shell.menu.labels') }}</q-item-section>
           </q-item>
 
           <q-item clickable v-ripple :to="'/skeletons'" active-class="my-menu-link">
             <q-item-section avatar><q-icon name="sym_o_mitre" /></q-item-section>
-            <q-item-section>Skeletons</q-item-section>
+            <q-item-section>{{ $t('shell.menu.skeletons') }}</q-item-section>
           </q-item>
 
           <q-item clickable v-ripple :to="'/files'" active-class="my-menu-link">
             <q-item-section avatar><q-icon name="folder_open" /></q-item-section>
-            <q-item-section>Files</q-item-section>
+            <q-item-section>{{ $t('shell.menu.files') }}</q-item-section>
           </q-item>
 
           <!-- ⚠ THE IDENTITY SECTION LEFT THIS DRAWER FOR GOOD (2026-08-31,
@@ -155,7 +155,7 @@
             @click="drawer = false"
           >
             <q-icon name="menu_open" size="15px" />
-            <q-tooltip anchor="center right" self="center left">Hide the menu</q-tooltip>
+            <q-tooltip anchor="center right" self="center left">{{ $t('shell.menu.hide') }}</q-tooltip>
           </q-btn>
         </div>
         <!-- The hairline that closes the rail block: 41px + this = 42px =
@@ -290,6 +290,7 @@ import { rememberReturn, takeGoogleReturn } from 'src/utils/signInReturn'
 import { joinDoor } from 'src/utils/joinDoor'
 import { useAuthStore } from 'src/stores/auth'
 import { obs } from 'src/utils/obsClient'
+import { errorText, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'MainLayout',
@@ -426,9 +427,9 @@ export default defineComponent({
         const { takeClaimNotice } = await import('src/utils/session')
         const claim = takeClaimNotice()
         if (claim?.ok) {
-          $q.notify({ type: 'positive', icon: 'card_travel', timeout: 10000, message: `Your visit came with you. ${claim.name || 'Your guest'} is now your alter-ego, with everything it made: switch to it from the identity window.`, attrs: { 'data-testid': 'claim-notice' } })
+          $q.notify({ type: 'positive', icon: 'card_travel', timeout: 10000, message: t('shell.visit.came', { name: claim.name || t('shell.visit.yourGuest') }), attrs: { 'data-testid': 'claim-notice' } })
         } else if (claim) {
-          $q.notify({ type: 'warning', icon: 'card_travel', timeout: 10000, message: `Your visit could not be brought along. ${claim.message || ''}`.trim(), attrs: { 'data-testid': 'claim-notice-refused' } })
+          $q.notify({ type: 'warning', icon: 'card_travel', timeout: 10000, message: `${t('shell.visit.refused')} ${claim.message || ''}`.trim(), attrs: { 'data-testid': 'claim-notice-refused' } })
         }
       }
       // THE GOOGLE LINK'S RETURN (plan S4, 2026-11-01): the API's callback
@@ -452,9 +453,9 @@ export default defineComponent({
               noteGhostGoogle(r)
               useAuthStore().adoptSession()
               obs.door('google')
-              $q.notify({ type: 'positive', icon: 'add_to_drive', timeout: 9000, message: `Your visit is kept with Google (${r.google?.email || 'your account'}). A copy of what you make goes to the folder pathos.cloud in your Drive. Your trial limits stay for now.` })
+              $q.notify({ type: 'positive', icon: 'add_to_drive', timeout: 9000, message: t('shell.visit.kept', { account: r.google?.email || t('shell.google.yourAccount') }) })
             } catch (e) {
-              $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'The Google link could not be completed' })
+              $q.notify({ type: 'negative', message: errorText(e, { area: 'shell', fallback: t('shell.google.failed') }) })
             }
           } else {
             const code = String(q.google_error)
@@ -469,11 +470,11 @@ export default defineComponent({
               const { openAuthInSideViewer } = await import('src/stores/flyoutViewers')
               openAuthInSideViewer({ reason: 'bound' })
             } else {
-              const why = code === '40109' ? 'Google did not grant the Drive permission. Try again and keep the box ticked.'
-                : code === '40108' ? 'That attempt expired or was already used. Try again.'
-                  : code === '50321' ? 'Google Drive refused to create the folder.'
-                    : code === '40972' ? 'Your things are on another Google account\'s Drive. Keep with that account again.'
-                      : `Keeping the visit with Google failed (code ${code}).`
+              const why = code === '40109' ? t('shell.visit.noPermission')
+                : code === '40108' ? t('shell.visit.expired')
+                  : code === '50321' ? t('shell.visit.noFolder')
+                    : code === '40972' ? t('shell.visit.otherDrive')
+                      : t('shell.visit.keepFailed', { code })
               $q.notify({ type: 'negative', message: why, timeout: 6000 })
             }
           }
@@ -486,22 +487,22 @@ export default defineComponent({
             const r = await identity.redeemGoogleLink(String(q.gticket))
             if (r.success) {
               const res = r.result || {}
-              const door = res.login_enabled ? ' You can also sign in with Google now.' : (res.login_conflict ? ' (That Google account already signs in another pathos account — storage only.)' : '')
-              $q.notify({ type: 'positive', icon: 'add_to_drive', timeout: 6000, message: `Google Drive linked — ${res.email || 'your account'} · folder ${res.folder_name || 'pathos.cloud'}.${door}` })
+              const door = res.login_enabled ? ' ' + t('shell.google.signInToo') : (res.login_conflict ? ' ' + t('shell.google.signInElsewhere') : '')
+              $q.notify({ type: 'positive', icon: 'add_to_drive', timeout: 6000, message: t('shell.google.linked', { account: res.email || t('shell.google.yourAccount'), folder: res.folder_name || 'pathos.cloud' }) + door })
             } else {
-              $q.notify({ type: 'negative', message: r.error?.message || 'The Google link could not be completed' })
+              $q.notify({ type: 'negative', message: errorText(r.error, { area: 'shell', fallback: t('shell.google.failed') }) })
             }
           } catch (e) {
-            $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'The Google link could not be completed' })
+            $q.notify({ type: 'negative', message: errorText(e, { area: 'shell', fallback: t('shell.google.failed') }) })
           }
         } else {
           const code = String(q.google_error)
-          const why = code === '40109' ? 'Google did not grant the Drive permission — try again and keep the box ticked'
-            : code === '40108' ? 'That link attempt expired or was already used — try again'
-              : code === '40330' ? 'Your organization\'s storage policy locks the backend for its masks'
-                : code === '50321' ? 'Google Drive refused to create the folder'
-                  : code === '40972' ? 'Your tree is on another Google account\'s Drive — link that account again, or bring the tree back first'
-                    : `The Google link failed (code ${code})`
+          const why = code === '40109' ? t('shell.google.noPermission')
+            : code === '40108' ? t('shell.google.expired')
+              : code === '40330' ? t('shell.google.policy')
+                : code === '50321' ? t('shell.google.noFolder')
+                  : code === '40972' ? t('shell.google.otherDrive')
+                    : t('shell.google.linkFailed', { code })
           $q.notify({ type: 'negative', message: why, timeout: 6000 })
         }
         await router.replace(clean)

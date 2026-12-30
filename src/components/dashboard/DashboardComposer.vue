@@ -14,31 +14,31 @@
         v-model="name"
         type="text"
         class="dash-composer__name"
-        placeholder="name this board (optional)"
+        :placeholder="$t('dashboard.composer.name')"
         @keydown.enter.prevent="create"
       >
-      <select v-model="templateId" class="dash-composer__select" title="The template — DASHBOARD is one free slot; a template lists its components">
-        <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.name }}{{ t.components.length ? ` · ${t.components.length} components` : '' }}</option>
+      <select v-model="templateId" class="dash-composer__select" :title="$t('dashboard.composer.templateTitle')">
+        <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.name }}{{ t.components.length ? ' · ' + $t('dashboard.composer.components', { count: t.components.length }, t.components.length) : '' }}</option>
       </select>
     </div>
 
     <div v-if="!picked" class="dash-composer__fields">
       <div v-for="c in components" :key="c.name" class="dash-composer__field">
-        <span class="dash-composer__field-name mono">{{ c.name }}<span v-if="c.kind" class="dash-composer__field-kind"> · {{ c.kind }}</span></span>
+        <span class="dash-composer__field-name mono">{{ c.name }}<span v-if="c.kind" class="dash-composer__field-kind"> · {{ kindsWord(c.kind) }}</span></span>
         <div v-if="fills[c.name]" class="dash-composer__filled">
           <InfoChip :address="fills[c.name]" dense />
-          <button type="button" class="dash-composer__x" title="clear" @click="fills[c.name] = ''"><q-icon name="close" size="11px" /></button>
+          <button type="button" class="dash-composer__x" :title="$t('dashboard.composer.clear')" @click="fills[c.name] = ''"><q-icon name="close" size="11px" /></button>
         </div>
-        <SlotPicker v-else compact :kind-hint="c.kind || ''" :placeholder="`find a ${c.kind || 'element'} for ${c.name}`" @pick="(ref) => { fills[c.name] = ref }" />
+        <SlotPicker v-else compact :kind-hint="c.kind || ''" :placeholder="c.kind ? kindText('dashboard.composer.findKind', kindFor(c.kind).kind, { slot: c.name }) : $t('dashboard.composer.findElement', { slot: c.name })" @pick="(ref) => { fills[c.name] = ref }" />
       </div>
     </div>
 
     <div v-else class="dash-composer__fields">
       <div class="dash-composer__field">
-        <span class="dash-composer__field-name mono">THE FIRST SLOT</span>
+        <span class="dash-composer__field-name mono">{{ $t('dashboard.composer.firstSlot') }}</span>
         <div v-if="firstRef" class="dash-composer__filled">
           <InfoChip :address="firstRef" dense />
-          <button type="button" class="dash-composer__x" title="clear" @click="firstRef = ''"><q-icon name="close" size="11px" /></button>
+          <button type="button" class="dash-composer__x" :title="$t('dashboard.composer.clear')" @click="firstRef = ''"><q-icon name="close" size="11px" /></button>
         </div>
         <SlotPicker v-else autofocus @pick="(ref) => { firstRef = ref }" />
       </div>
@@ -47,9 +47,9 @@
     <div class="dash-composer__foot">
       <span class="dash-composer__hint">{{ hint }}</span>
       <q-space />
-      <button type="button" class="dash-composer__btn" @click="$emit('cancel')">Cancel</button>
+      <button type="button" class="dash-composer__btn" @click="$emit('cancel')">{{ $t('common.action.cancel') }}</button>
       <button type="button" class="dash-composer__btn dash-composer__btn--go" :disabled="!ready || busy" @click="create">
-        <q-icon name="dashboard_customize" size="13px" /> Create board
+        <q-icon name="dashboard_customize" size="13px" /> {{ $t('dashboard.composer.create') }}
       </button>
     </div>
     <div v-if="error" class="dash-composer__error">{{ error }}</div>
@@ -61,6 +61,8 @@ import { defineComponent, ref, reactive, computed, onMounted, watch } from 'vue'
 import InfoChip from 'src/components/shared/InfoChip.vue'
 import SlotPicker from './SlotPicker.vue'
 import { dashboardService } from 'src/services/dashboard.service'
+import { kindFor, kindsWord } from 'src/utils/kinds'
+import { errorText, kindText, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'DashboardComposer',
@@ -73,7 +75,10 @@ export default defineComponent({
     const firstRef = ref('')
     const fills = reactive({})
     const busy = ref(false)
-    const error = ref('')
+    // What was refused, as a function that says it (the language may change).
+    const refused = ref(null)
+    const error = computed(() => (refused.value ? refused.value() : ''))
+    const refuse = (cause) => { refused.value = () => errorText(cause, { area: 'dashboard', fallback: t('dashboard.composer.failed') }) }
 
     onMounted(async () => {
       try {
@@ -93,27 +98,27 @@ export default defineComponent({
 
     const ready = computed(() => (picked.value ? !!firstRef.value : Object.values(fills).some(Boolean)))
     const hint = computed(() => (picked.value
-      ? 'a board needs its first element — the root slot; split it once it exists'
-      : `fill at least one of the template's ${components.value.length} components`))
+      ? t('dashboard.composer.needsFirst')
+      : t('dashboard.composer.needsOne', { count: components.value.length }, components.value.length)))
 
     const create = async () => {
       if (!ready.value || busy.value) return
       busy.value = true
-      error.value = ''
+      refused.value = null
       try {
         const payload = { name: name.value.trim() || null, templateId: templateId.value }
         if (picked.value) payload.ref = firstRef.value
         else payload.fills = Object.fromEntries(Object.entries(fills).filter(([, v]) => v))
         const r = await dashboardService.create(payload)
-        if (!r.success) error.value = r.error?.message || 'the board did not mint'
+        if (!r.success) refuse(r)
         else emit('created', r.dashboard)
       } catch (e) {
-        error.value = e?.response?.data?.error?.message || 'the board did not mint'
+        refuse(e)
       }
       busy.value = false
     }
 
-    return { name, templates, templateId, firstRef, fills, busy, error, components, picked, ready, hint, create }
+    return { name, templates, templateId, firstRef, fills, busy, error, components, picked, ready, hint, create, kindFor, kindText, kindsWord }
   }
 })
 </script>

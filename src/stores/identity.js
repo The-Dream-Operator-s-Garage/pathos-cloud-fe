@@ -44,6 +44,7 @@ export const useIdentityStore = defineStore('identity', {
     // state like `isOpen`, the creation docks' pair.
     isMinimized: false,
     isMaximized: false,
+    spot: '',
     organizations: [],
     // DELEGATED READS (S3, 2026-10-31 — docs/concepts/access.md § Delegated
     // reads): the acting seat's live delegations, both directions. `given`
@@ -132,6 +133,13 @@ export const useIdentityStore = defineStore('identity', {
       // to this seat at birth), so every open re-reads them even when the
       // orgs were loaded at mount and load() returns early.
       if (this.loaded) { this.loadDelegations(); this.loadStorage(); this.loadKeys() }
+    },
+
+    // Open on one section: its component scrolls itself into view when it is
+    // drawn and clears `spot` (AgentKeyWell).
+    openAt (spot) {
+      this.spot = spot
+      this.open()
     },
 
     close () {
@@ -223,7 +231,7 @@ export const useIdentityStore = defineStore('identity', {
       if (!chrome) {
         const made = await entityService.createAlterEgo(root, {
           name: 'Chrome',
-          bio: 'Records the pages I visit in Chrome — the Garage extension\'s history upload.'
+          bio: 'Records the pages I visit in Chrome — the Garage extension\'s history upload.' // i18n-ok: saved on the entity
         })
         if (!made.success) return made
         chrome = made.entity

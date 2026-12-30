@@ -2,8 +2,8 @@
   <div class="label-picker" :class="{ 'is-compact': compact }">
     <div v-if="!compact" class="picker-label">
       <q-icon name="label" size="13px" class="q-mr-xs" />
-      <span>Add label</span>
-      <span v-if="loading" class="text-dim q-ml-sm" style="font-size:.92em;">loading…</span>
+      <span>{{ $t('maker.labelPicker.title') }}</span>
+      <span v-if="loading" class="text-dim q-ml-sm" style="font-size:.92em;">{{ $t('common.word.loading') }}</span>
     </div>
 
     <q-select
@@ -18,7 +18,7 @@
       fill-input
       dense outlined :dark="false"
       :loading="loading"
-      placeholder="Search labels…"
+      :placeholder="$t('maker.labelPicker.search')"
       class="picker-select"
       popup-content-class="picker-popup-light"
       :hide-dropdown-icon="false"
@@ -43,7 +43,7 @@
       <template #no-option>
         <q-item dense>
           <q-item-section class="text-dim" style="font-size:0.82em;">
-            No matching labels
+            {{ $t('maker.labelPicker.noMatch') }}
           </q-item-section>
         </q-item>
       </template>

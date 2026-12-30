@@ -51,6 +51,8 @@
       mandates it) each with a revoke; RECEIVED = whose reads this seat
       holds (a root lists its alter-egos) each with a drop. SEAT-STRICT
       like the API: put on a mask and both lists change.
+    · LANGUAGE — the interface's language (LanguageSwitch.vue), under the
+      profile card; a guest's window has it over the form.
     · TRASH (2026-12-14) — the bins (components/trash/TrashPanel.vue):
       the private TRASH tree, the picked bin's items with their origin,
       restore / move / erase.
@@ -76,20 +78,20 @@
       <header class="dock-bar">
         <div class="traffic">
           <button data-obs="dock.identity.close" type="button" class="traffic__dot traffic__dot--red"
-            title="Close" @click="identity.close()">
+            :title="$t('common.action.close')" @click="identity.close()">
             <q-icon name="close" />
           </button>
           <button data-obs="dock.identity.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            title="Minimize to the identity section" @click="identity.minimize()">
+            :title="$t('identity.window.minimize')" @click="identity.minimize()">
             <q-icon name="remove" />
           </button>
           <button data-obs="dock.identity.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="identity.isMaximized ? 'Restore size' : 'Maximize'" @click="identity.toggleMaximize()">
+            :title="identity.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')" @click="identity.toggleMaximize()">
             <q-icon :name="identity.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
           </button>
         </div>
         <q-icon name="person" size="14px" class="dock-bar__icon" />
-        <span class="dock-bar__title nasalization">Identity</span>
+        <span class="dock-bar__title nasalization">{{ $t('identity.window.title') }}</span>
         <q-space />
         <span class="dock-bar__meta mono">{{ handle }}</span>
       </header>
@@ -114,14 +116,14 @@
           <EntityAvatar :entity="user" :size="40" />
           <div class="identity-dock__who">
             <span class="identity-dock__name">{{ name }}</span>
-            <span class="identity-dock__handle mono">guest</span>
+            <span class="identity-dock__handle mono">{{ $t('identity.guest.name') }}</span>
           </div>
         </div>
         <p v-if="ghostKept" class="identity-dock__ghost-note" data-testid="identity-ghost-kept">
-          You are visiting as a guest, and this visit is kept with Google: what you make stays, within the trial's limits. Join with an invite secret for a full account: your visit comes with you.
+          {{ $t('identity.guest.noteKept') }}
         </p>
         <p v-else class="identity-dock__ghost-note">
-          You are visiting as a guest. What you make here is yours for this visit and is erased after it. Keep the visit with Google, or log in or join with an invite secret: your visit comes with you.
+          {{ $t('identity.guest.note') }}
         </p>
         <!-- THE TRIAL'S BUDGET (free trial T5): what the visit gives and
              how much of it is used. It is read when the window opens. -->
@@ -132,13 +134,13 @@
           v-if="ghostHasWork"
           type="button"
           class="identity-dock__btn identity-dock__keep"
-          title="Keep what you made: download it as a bag"
+          :title="$t('identity.guest.keepTitle')"
           data-obs="identity.ghost.keep"
           data-testid="identity-ghost-keep"
           @click="openFarewell"
         >
           <q-icon name="shopping_bag" size="13px" />
-          <span>Keep what I made</span>
+          <span>{{ $t('identity.guest.keep') }}</span>
         </button>
         <!-- KEEP THE VISIT WITH GOOGLE (free trial T12): the consent and
              its act, or the kept visit's account, copy and release. -->
@@ -148,10 +150,11 @@
         <div v-if="ghostKept" class="identity-dock__well" data-testid="identity-ghost-bag-well">
           <div class="identity-dock__well-head nasalization">
             <q-icon name="shopping_bag" size="13px" />
-            <span>Bring back a bag</span>
+            <span>{{ $t('identity.bag.title') }}</span>
           </div>
           <PackageImport />
         </div>
+        <LanguageSwitch />
         <AuthForm :head="false" class="identity-dock__ghost-form" @authenticated="onGhostAuthenticated" />
       </div>
 
@@ -164,13 +167,13 @@
             <span class="identity-dock__handle mono">{{ handle }}</span>
           </div>
           <div class="identity-dock__actions">
-            <button type="button" class="identity-dock__btn" title="Open your profile" @click="goToProfile">
+            <button type="button" class="identity-dock__btn" :title="$t('identity.profile.openTitle')" @click="goToProfile">
               <q-icon name="badge" size="13px" />
-              <span>Profile</span>
+              <span>{{ $t('identity.profile.open') }}</span>
             </button>
-            <button type="button" class="identity-dock__btn identity-dock__btn--quiet" title="Log out" @click="handleLogout">
+            <button type="button" class="identity-dock__btn identity-dock__btn--quiet" :title="$t('identity.profile.logOut')" @click="handleLogout">
               <q-icon name="logout" size="13px" />
-              <span>Log out</span>
+              <span>{{ $t('identity.profile.logOut') }}</span>
             </button>
           </div>
         </div>
@@ -180,8 +183,10 @@
           <q-icon name="theater_comedy" size="15px" />
           <div class="identity-dock__acting-text">
             <span class="identity-dock__acting-line">
-              Wearing a mask
-              <template v-if="identity.actingOrg"> — in <b>{{ identity.actingOrg.name }}</b></template>
+              <i18n-t v-if="identity.actingOrg" keypath="identity.mask.wearingIn" scope="global">
+                <template #org><b>{{ identity.actingOrg.name }}</b></template>
+              </i18n-t>
+              <template v-else>{{ $t('identity.mask.wearing') }}</template>
             </span>
             <span v-if="identity.actingOrg?.role_title" class="identity-dock__acting-title">
               {{ identity.actingOrg.role_title }}
@@ -189,17 +194,20 @@
           </div>
           <button type="button" class="identity-dock__btn" :disabled="switching !== null" @click="takeOffMask">
             <q-icon name="logout" size="13px" />
-            <span>Take it off</span>
+            <span>{{ $t('identity.mask.takeOff') }}</span>
           </button>
         </div>
+
+        <!-- ── The interface's language (doc/ui/i18n.md) ────── -->
+        <LanguageSwitch />
 
         <!-- ── Organizations ────────────────────────────────── -->
         <div class="identity-dock__well">
           <div class="identity-dock__well-head nasalization">
             <q-icon name="reduce_capacity" size="13px" />
-            <span>Organizations</span>
+            <span>{{ $t('identity.orgs.title') }}</span>
             <span v-if="identity.organizations.length" class="identity-dock__count mono">{{ identity.organizations.length }}</span>
-            <button type="button" class="identity-dock__refresh" title="Refresh" @click="identity.load(true)">
+            <button type="button" class="identity-dock__refresh" :title="$t('common.action.refresh')" @click="identity.load(true)">
               <q-icon name="refresh" size="12px" />
             </button>
           </div>
@@ -208,20 +216,20 @@
             <q-spinner size="14px" />
           </div>
           <div v-else-if="!identity.organizations.length" class="identity-dock__empty">
-            No organizations yet.
+            {{ $t('identity.orgs.empty') }}
           </div>
 
           <div v-for="o in identity.organizations" :key="o.member_id" class="identity-dock__org">
             <div class="identity-dock__org-head">
               <OrgLogoChip :org="{ id: o.id, name: o.name, logo: o.logo }" :size="16" :link="false" />
               <a class="identity-dock__org-name" href="#" @click.prevent="goToOrg(o)">{{ o.name }}</a>
-              <span v-if="o.is_admin" class="identity-dock__admin">admin</span>
+              <span v-if="o.is_admin" class="identity-dock__admin">{{ $t('identity.orgs.admin') }}</span>
               <span v-if="o.role_title" class="identity-dock__role">{{ o.role_title }}</span>
             </div>
             <div v-if="o.mask" class="identity-dock__org-mask">
               <q-icon name="theater_comedy" size="12px" />
               <span class="identity-dock__mask-name">{{ o.mask.display_name }}</span>
-              <span v-if="o.mask.acting" class="identity-dock__acting-chip">acting</span>
+              <span v-if="o.mask.acting" class="identity-dock__acting-chip">{{ $t('identity.mask.acting') }}</span>
               <button
                 v-else
                 type="button"
@@ -231,13 +239,13 @@
               >
                 <q-spinner v-if="switching === o.mask.id" size="10px" />
                 <q-icon v-else name="login" size="11px" />
-                <span>Put on the mask</span>
+                <span>{{ $t('identity.mask.putOn') }}</span>
               </button>
             </div>
           </div>
 
           <button type="button" class="identity-dock__all" @click="goToOrgs">
-            All organizations
+            {{ $t('identity.orgs.all') }}
             <q-icon name="arrow_forward" size="12px" />
           </button>
         </div>
@@ -262,34 +270,34 @@
         <div class="identity-dock__well identity-dock__well--storage" data-testid="identity-delegations">
           <div class="identity-dock__well-head nasalization">
             <q-icon :name="storage?.google?.linked ? 'cloud' : 'dns'" size="13px" />
-            <span>Storage</span>
-            <span v-if="storage" class="identity-dock__count mono" data-testid="identity-storage-backend">{{ storage.google?.linked ? 'drive · ' + storage.mode : 'this server' }}</span>
-            <button type="button" class="identity-dock__refresh" title="Refresh" @click="identity.loadStorage(); identity.loadDelegations()">
+            <span>{{ $t('identity.storage.title') }}</span>
+            <span v-if="storage" class="identity-dock__count mono" data-testid="identity-storage-backend">{{ storage.google?.linked ? $t('identity.storage.headDrive', { mode: modeWord }) : $t('identity.storage.thisServer') }}</span>
+            <button type="button" class="identity-dock__refresh" :title="$t('common.action.refresh')" @click="identity.loadStorage(); identity.loadDelegations()">
               <q-icon name="refresh" size="12px" />
             </button>
           </div>
 
           <div class="identity-dock__storage" data-testid="identity-storage">
-            <div v-if="!storage" class="identity-dock__empty">Reading where your bytes live…</div>
+            <div v-if="!storage" class="identity-dock__empty">{{ $t('identity.storage.loading') }}</div>
             <template v-else>
               <div class="identity-dock__storage-row">
                 <q-icon :name="storage.google.linked ? BRANDS.googleDrive : 'dns'" size="18px" class="identity-dock__storage-glyph" data-testid="identity-storage-glyph" />
                 <div class="identity-dock__storage-text">
                   <span class="identity-dock__storage-line" data-testid="identity-storage-line">
                     <template v-if="storage.google.linked">
-                      Stored on <b>Google Drive</b> · {{ storage.mode }}<template v-if="storage.google.email"> · <span class="mono">{{ storage.google.email }}</span></template>
+                      <i18n-t keypath="identity.storage.on" scope="global"><template #place><b>Google Drive</b></template></i18n-t> · {{ modeWord }}<template v-if="storage.google.email"> · <span class="mono">{{ storage.google.email }}</span></template>
                     </template>
                     <template v-else>
-                      Stored on <b>this server</b><template v-if="storage.packed"> · packed</template>
+                      <i18n-t keypath="identity.storage.on" scope="global"><template #place><b>{{ $t('identity.storage.thisServer') }}</b></template></i18n-t><template v-if="storage.packed"> · {{ $t('identity.storage.packed') }}</template>
                     </template>
                   </span>
                   <span v-if="storage.source === 'inherited' && storage.inherited_from" class="identity-dock__storage-meta" data-testid="identity-storage-inherited">
-                    stored where <b>{{ whoName(storage.inherited_from) }}</b> stores<template v-if="storage.can_link"> — link below to choose for this identity</template>
+                    <i18n-t keypath="identity.storage.inherited" scope="global"><template #who><b>{{ whoName(storage.inherited_from) }}</b></template></i18n-t><template v-if="storage.can_link"> — {{ $t('identity.storage.inheritedLink') }}</template>
                   </span>
                   <span v-else-if="storage.google.linked && storage.google.own" class="identity-dock__storage-meta mono">
-                    <template v-if="syncing">uploading to Drive<template v-if="sync.total != null"> · {{ sync.done }} of {{ sync.total }} files</template></template>
-                    <template v-else>{{ storage.google.state === 'ok' ? 'mirror' : storage.google.state }}<template v-if="storage.google.last_sync_at"> · synced {{ ago(storage.google.last_sync_at) }}</template><template v-else> · not synced yet</template></template>
-                    <template v-if="storage.google.folder_url"> · <a :href="storage.google.folder_url" target="_blank" rel="noopener noreferrer" class="identity-dock__storage-folder" data-testid="identity-storage-folder" title="Open your pathos.cloud folder in Google Drive (a new tab)"><q-icon :name="BRANDS.googleDrive" size="11px" />open in Drive</a></template>
+                    <template v-if="syncing">{{ $t('identity.storage.uploading') }}<template v-if="sync.total != null"> · {{ $t('identity.storage.filesDone', { done: sync.done, total: sync.total }) }}</template></template>
+                    <template v-else>{{ storage.google.state === 'ok' ? $t('identity.storage.mirror') : stateWord('identity.storage.state', storage.google.state) }}<template v-if="storage.google.last_sync_at"> · {{ $t('identity.storage.synced', { when: ago(storage.google.last_sync_at) }) }}</template><template v-else> · {{ $t('identity.storage.notSynced') }}</template></template>
+                    <template v-if="storage.google.folder_url"> · <a :href="storage.google.folder_url" target="_blank" rel="noopener noreferrer" class="identity-dock__storage-folder" data-testid="identity-storage-folder" :title="$t('identity.storage.openTitle')"><q-icon :name="BRANDS.googleDrive" size="11px" />{{ $t('identity.storage.open') }}</a></template>
                   </span>
                 </div>
               </div>
@@ -304,14 +312,14 @@
 
               <!-- the quota line: what this tree weighs here, and on Drive when linked -->
               <div class="identity-dock__storage-usage mono" data-testid="identity-storage-usage">
-                {{ fmtInt(storage.usage.elements) }} elements · {{ storage.usage.segments }} segment{{ storage.usage.segments === 1 ? '' : 's' }} · {{ fmtBytes(storage.usage.pack_bytes) }} on this server<template v-if="storage.usage.plain_files"> · {{ fmtInt(storage.usage.plain_files) }} plain files</template>
-                <template v-if="storage.google.quota?.reachable"> · Drive {{ fmtBytes(storage.google.quota.usage) }}<template v-if="storage.google.quota.limit"> of {{ fmtBytes(storage.google.quota.limit) }}</template></template>
-                <template v-else-if="storage.google.linked && storage.google.own && storage.google.quota"> · Drive unreachable</template>
+                {{ $t('identity.storage.elements', { count: fmtInt(storage.usage.elements) }, storage.usage.elements) }} · {{ $t('identity.storage.segments', { count: storage.usage.segments }, storage.usage.segments) }} · {{ $t('identity.storage.here', { size: fmtBytes(storage.usage.pack_bytes) }) }}<template v-if="storage.usage.plain_files"> · {{ $t('identity.storage.plainFiles', { count: fmtInt(storage.usage.plain_files) }, storage.usage.plain_files) }}</template>
+                <template v-if="storage.google.quota?.reachable"> · {{ storage.google.quota.limit ? $t('identity.storage.quotaOf', { used: fmtBytes(storage.google.quota.usage), limit: fmtBytes(storage.google.quota.limit) }) : $t('identity.storage.quota', { used: fmtBytes(storage.google.quota.usage) }) }}</template>
+                <template v-else-if="storage.google.linked && storage.google.own && storage.google.quota"> · {{ $t('identity.storage.unreachable') }}</template>
               </div>
               <!-- the alter-egos that store where this seat stores (no row of their own):
                    their packs ride this seat's mirror, each in its own sub-folder (E0) -->
               <div v-if="storage.usage.inheritors?.count" class="identity-dock__storage-usage mono" data-testid="identity-storage-inheritors" :title="storage.usage.inheritors.list.map((l) => l.handle).join(' · ')">
-                + {{ storage.usage.inheritors.count }} alter-ego{{ storage.usage.inheritors.count === 1 ? '' : 's' }} · {{ fmtInt(storage.usage.inheritors.elements) }} elements · {{ storage.usage.inheritors.segments }} segment{{ storage.usage.inheritors.segments === 1 ? '' : 's' }} · {{ fmtBytes(storage.usage.inheritors.pack_bytes) }}<template v-if="storage.google.linked && storage.google.own"> — mirrored into their own folders</template><template v-else> — stored with you</template>
+                {{ $t('identity.storage.inheritors', { count: storage.usage.inheritors.count }, storage.usage.inheritors.count) }} · {{ $t('identity.storage.elements', { count: fmtInt(storage.usage.inheritors.elements) }, storage.usage.inheritors.elements) }} · {{ $t('identity.storage.segments', { count: storage.usage.inheritors.segments }, storage.usage.inheritors.segments) }} · {{ fmtBytes(storage.usage.inheritors.pack_bytes) }}<template v-if="storage.google.linked && storage.google.own"> — {{ $t('identity.storage.inheritorsMirrored') }}</template><template v-else> — {{ $t('identity.storage.inheritorsWithYou') }}</template>
               </div>
               <!-- THE MODE (free trial T13): mirrored, or moved to the Drive, and
                    the two-press act each way -->
@@ -321,13 +329,13 @@
               <StorageTier v-if="identity.isOpen" />
               <!-- TAKE EVERYTHING (free trial T15): the whole root as one file -->
               <RootPackage v-if="identity.isOpen && storage.packages?.root" />
-              <div v-if="quotaPct !== null" class="identity-dock__bar" :title="quotaPct + '% of the Google account used'">
+              <div v-if="quotaPct !== null" class="identity-dock__bar" :title="$t('identity.storage.quotaUsed', { percent: quotaPct })">
                 <div class="identity-dock__bar-fill" :style="{ width: quotaPct + '%' }" />
               </div>
 
               <div v-if="storage.policy?.BACKEND_LOCKED === 'yes'" class="identity-dock__storage-lock" data-testid="identity-storage-lock">
                 <q-icon name="lock" size="11px" />
-                <span>{{ storage.policy.org?.name || 'the organization' }} chooses where its masks store</span>
+                <span>{{ storage.policy.org?.name ? $t('identity.storage.lockedBy', { org: storage.policy.org.name }) : $t('identity.storage.locked') }}</span>
               </div>
 
               <div class="identity-dock__storage-acts">
@@ -337,18 +345,18 @@
                   class="identity-dock__btn"
                   data-testid="identity-storage-link"
                   :disabled="storageBusy !== null"
-                  title="Link a Google account: your tree mirrors to one folder in its Drive, and you may sign in with it"
+                  :title="$t('identity.storage.linkTitle')"
                   @click="linkGoogle"
                 >
                   <q-spinner v-if="storageBusy === 'link'" size="11px" />
                   <q-icon v-else :name="BRANDS.googleDrive" size="13px" />
-                  <span>Link Google Drive</span>
+                  <span>{{ $t('identity.storage.link') }}</span>
                 </button>
                 <template v-else-if="storage.google.own">
-                  <button type="button" class="identity-dock__btn identity-dock__btn--tiny" data-testid="identity-storage-sync" :disabled="storageBusy !== null || syncing" :title="syncing ? 'A pass is running — the bar above follows it' : 'Upload every changed segment to your Drive now'" @click="syncStorage">
+                  <button type="button" class="identity-dock__btn identity-dock__btn--tiny" data-testid="identity-storage-sync" :disabled="storageBusy !== null || syncing" :title="syncing ? $t('identity.storage.syncRunning') : $t('identity.storage.syncTitle')" @click="syncStorage">
                     <q-spinner v-if="storageBusy === 'sync' || syncing" size="10px" />
                     <q-icon v-else name="sync" size="11px" />
-                    <span>Sync now</span>
+                    <span>{{ $t('identity.storage.sync') }}</span>
                   </button>
                   <button
                     v-if="storage.policy?.BACKEND_LOCKED !== 'yes'"
@@ -356,25 +364,23 @@
                     class="identity-dock__btn identity-dock__btn--tiny identity-dock__btn--quiet"
                     data-testid="identity-storage-unlink"
                     :disabled="storageBusy !== null || syncing"
-                    title="Unlink: revoke our access at Google, store on this server again, close the Google sign-in door"
+                    :title="$t('identity.storage.unlinkTitle')"
                     @click="unlinkGoogle"
                   >
                     <q-spinner v-if="storageBusy === 'unlink'" size="10px" />
                     <q-icon v-else name="link_off" size="11px" />
-                    <span>Unlink</span>
+                    <span>{{ $t('identity.storage.unlink') }}</span>
                   </button>
                 </template>
-                <span v-else-if="!storage.configured" class="identity-dock__storage-meta" data-testid="identity-storage-unconfigured">Google sign-in is not configured on this server</span>
+                <span v-else-if="!storage.configured" class="identity-dock__storage-meta" data-testid="identity-storage-unconfigured">{{ $t('identity.storage.unconfigured') }}</span>
               </div>
 
               <div v-if="storage.login?.google_linked" class="identity-dock__storage-meta" data-testid="identity-storage-login">
-                <q-icon :name="BRANDS.google" size="11px" /> You can also sign in with Google<template v-if="storage.login.google_email"> as <span class="mono">{{ storage.login.google_email }}</span></template>.
+                <q-icon :name="BRANDS.google" size="11px" /> <i18n-t v-if="storage.login.google_email" keypath="identity.storage.signInAs" scope="global"><template #email><span class="mono">{{ storage.login.google_email }}</span></template></i18n-t><template v-else>{{ $t('identity.storage.signIn') }}</template>
               </div>
 
               <div class="identity-dock__hint">
-                Your tree is sealed per record; a linked Drive holds the same
-                segments as this server (mirror). Recently read segments may be
-                cached on the server for up to an hour.
+                {{ $t('identity.storage.hint') }}
               </div>
             </template>
           </div>
@@ -382,13 +388,13 @@
           <!-- ── Delegated reads — who reads everything I own (S3) ──── -->
           <div class="identity-dock__deleg-head nasalization" data-testid="identity-delegations-head">
             <q-icon name="key" size="12px" />
-            <span>Delegated reads</span>
+            <span>{{ $t('identity.delegations.title') }}</span>
             <span v-if="identity.delegations.given.length" class="identity-dock__count mono">{{ identity.delegations.given.length }}</span>
           </div>
 
-          <div class="identity-dock__deleg-sub">Who can read everything you own</div>
+          <div class="identity-dock__deleg-sub">{{ $t('identity.delegations.given') }}</div>
           <div v-if="!identity.delegations.given.length" class="identity-dock__empty">
-            Nobody — your reads are yours alone.
+            {{ $t('identity.delegations.none') }}
           </div>
           <div
             v-for="d in identity.delegations.given"
@@ -400,33 +406,33 @@
             <div class="identity-dock__deleg-who">
               <span class="identity-dock__deleg-name">{{ whoName(d.grantee) }}</span>
               <span class="identity-dock__deleg-meta mono">
-                {{ d.kinds || 'everything' }}<template v-if="d.moment?.human"> · since {{ d.moment.human }}</template>
+                {{ d.kinds || $t('identity.delegations.everything') }}<template v-if="d.moment?.human"> · {{ $t('identity.delegations.since', { when: momentText(d.moment.human) }) }}</template>
               </span>
             </div>
             <span
               v-if="!d.revocable"
               class="identity-dock__deleg-lock"
-              :title="'Mandated by ' + (d.mandated_by_org?.name || 'the organization') + ' — not revocable while you are a member'"
+              :title="d.mandated_by_org?.name ? $t('identity.delegations.mandatedBy', { org: d.mandated_by_org.name }) : $t('identity.delegations.mandatedByOrg')"
             >
               <q-icon name="lock" size="11px" />
-              <span>{{ d.mandated_by_org?.name || 'mandated' }}</span>
+              <span>{{ d.mandated_by_org?.name || $t('identity.delegations.mandated') }}</span>
             </span>
             <button
               v-else
               type="button"
               class="identity-dock__btn identity-dock__btn--tiny identity-dock__deleg-revoke"
               :disabled="revoking !== null"
-              title="Stop this entity reading what you own"
+              :title="$t('identity.delegations.revokeTitle')"
               @click="revokeDelegation(d)"
             >
               <q-spinner v-if="revoking === d.id" size="10px" />
               <q-icon v-else name="key_off" size="11px" />
-              <span>Revoke</span>
+              <span>{{ $t('common.action.revoke') }}</span>
             </button>
           </div>
 
           <template v-if="identity.delegations.received.length">
-            <div class="identity-dock__deleg-sub">Reads you hold</div>
+            <div class="identity-dock__deleg-sub">{{ $t('identity.delegations.received') }}</div>
             <div
               v-for="d in identity.delegations.received"
               :key="'r' + d.id"
@@ -436,27 +442,25 @@
               <div class="identity-dock__deleg-who">
                 <span class="identity-dock__deleg-name">{{ whoName(d.grantor) }}</span>
                 <span class="identity-dock__deleg-meta mono">
-                  {{ d.kinds || 'everything' }}<template v-if="d.moment?.human"> · since {{ d.moment.human }}</template>
+                  {{ d.kinds || $t('identity.delegations.everything') }}<template v-if="d.moment?.human"> · {{ $t('identity.delegations.since', { when: momentText(d.moment.human) }) }}</template>
                 </span>
               </div>
               <button
                 type="button"
                 class="identity-dock__btn identity-dock__btn--tiny identity-dock__deleg-drop"
                 :disabled="revoking !== null"
-                title="Stop reading through this delegation"
+                :title="$t('identity.delegations.dropTitle')"
                 @click="revokeDelegation(d)"
               >
                 <q-spinner v-if="revoking === d.id" size="10px" />
                 <q-icon v-else name="key_off" size="11px" />
-                <span>Drop</span>
+                <span>{{ $t('identity.delegations.drop') }}</span>
               </button>
             </div>
           </template>
 
           <div class="identity-dock__hint">
-            A delegation is one revocable record, never a copy: whoever holds
-            it reads what you may read, and nothing else — they cannot post,
-            grant or edit as you.
+            {{ $t('identity.delegations.hint') }}
           </div>
         </div>
 
@@ -472,9 +476,9 @@
         <div class="identity-dock__well identity-dock__well--keys" data-testid="identity-keys">
           <div class="identity-dock__well-head nasalization">
             <q-icon name="vpn_key" size="13px" />
-            <span>Keys</span>
+            <span>{{ $t('identity.keys.title') }}</span>
             <span v-if="liveKeys.length" class="identity-dock__count mono" data-testid="identity-keys-count">{{ liveKeys.length }}</span>
-            <button type="button" class="identity-dock__refresh" title="Refresh" @click="identity.loadKeys()">
+            <button type="button" class="identity-dock__refresh" :title="$t('common.action.refresh')" @click="identity.loadKeys()">
               <q-icon name="refresh" size="12px" />
             </button>
           </div>
@@ -482,37 +486,32 @@
           <div v-if="freshKey" class="identity-dock__key-fresh" data-testid="identity-key-fresh">
             <div class="identity-dock__key-fresh-head">
               <q-icon name="new_releases" size="13px" />
-              <span>Copy this key now — it is shown once</span>
+              <span>{{ $t('identity.keys.copyNow') }}</span>
             </div>
             <div class="identity-dock__key-token mono" data-testid="identity-key-token">{{ freshKey.token }}</div>
             <div class="identity-dock__key-fresh-acts">
               <button type="button" class="identity-dock__btn identity-dock__btn--tiny" data-testid="identity-key-copy" @click="copyKey">
                 <q-icon :name="copied ? 'check' : 'content_copy'" size="11px" />
-                <span>{{ copied ? 'Copied' : 'Copy' }}</span>
+                <span>{{ copied ? $t('common.action.copied') : $t('common.action.copy') }}</span>
               </button>
               <MicroChip kind="secrets" :id="freshKey.secret.id" :path="freshKey.secret.path" collapsed data-testid="identity-key-receipt" />
-              <span class="identity-dock__deleg-meta mono">receipt · acts as {{ freshKey.alterEgo ? freshKey.alterEgo.display_name : 'you' }}</span>
-              <button type="button" class="identity-dock__btn identity-dock__btn--tiny identity-dock__key-done" data-testid="identity-key-done" @click="freshKey = null">Done</button>
+              <span class="identity-dock__deleg-meta mono">{{ freshKey.alterEgo ? $t('identity.keys.receiptAs', { name: freshKey.alterEgo.display_name }) : $t('identity.keys.receiptYou') }}</span>
+              <button type="button" class="identity-dock__btn identity-dock__btn--tiny identity-dock__key-done" data-testid="identity-key-done" @click="freshKey = null">{{ $t('common.action.done') }}</button>
             </div>
             <div v-if="freshKey.purpose === 'publish'" class="identity-dock__hint" data-testid="identity-key-hint-publish">
-              Paste it into the app's pathos connection. It acts as you, can publish one
-              file (audio, image or video) and a post embedding it to your profile at a
-              time, and can do nothing else — not read, not edit, not message.
+              {{ $t('identity.keys.hintPublish') }}
             </div>
             <div v-else-if="freshKey.purpose === 'translate'" class="identity-dock__hint" data-testid="identity-key-hint-translate">
-              Paste it into the other server's settings as TRANSLATE_REMOTE_KEY. It can only
-              ask for translations, paid with your DOG, up to a daily limit.
+              {{ $t('identity.keys.hintTranslate') }}
             </div>
             <div v-else class="identity-dock__hint">
-              Paste it into the Garage extension's options (pathos.cloud :: history upload).
-              It acts as {{ freshKey.alterEgo ? freshKey.alterEgo.display_name : 'you' }}, may only add visits to its own
-              history and pin pages onto your pins, and cannot publish anything.
+              {{ freshKey.alterEgo ? $t('identity.keys.hintChromeAs', { name: freshKey.alterEgo.display_name }) : $t('identity.keys.hintChromeYou') }}
             </div>
           </div>
 
-          <div v-if="!identity.keysLoaded" class="identity-dock__empty">Reading your keys…</div>
+          <div v-if="!identity.keysLoaded" class="identity-dock__empty">{{ $t('identity.keys.loading') }}</div>
           <div v-else-if="!identity.keys.length" class="identity-dock__empty">
-            No keys — a key lets a machine (the Chrome extension, an app that publishes your work) write to your pathchain, narrowly.
+            {{ $t('identity.keys.empty') }}
           </div>
           <div
             v-for="k in identity.keys"
@@ -525,7 +524,7 @@
             <div class="identity-dock__deleg-who">
               <span class="identity-dock__deleg-name">{{ k.label }}</span>
               <span class="identity-dock__deleg-meta mono">
-                {{ k.scopes.join(' · ') }} · {{ k.revoked_at ? 'revoked ' + ago(k.revoked_at) : (k.last_used_at ? 'used ' + ago(k.last_used_at) : 'never used') }}<template v-if="k.owner?.display_name"> · as {{ k.owner.display_name }}</template><template v-if="k.idle"> · idle 90 d</template>
+                {{ k.scopes.join(' · ') }} · {{ k.revoked_at ? $t('identity.keys.revokedWhen', { when: ago(k.revoked_at) }) : (k.last_used_at ? $t('identity.keys.used', { when: ago(k.last_used_at) }) : $t('identity.keys.neverUsed')) }}<template v-if="k.owner?.display_name"> · {{ $t('identity.keys.as', { name: k.owner.display_name }) }}</template><template v-if="k.idle"> · {{ $t('identity.keys.idle') }}</template>
               </span>
             </div>
             <button
@@ -533,11 +532,11 @@
               type="button"
               class="identity-dock__btn identity-dock__btn--tiny"
               data-testid="identity-key-open"
-              title="Open this key's history"
+              :title="$t('identity.keys.historyTitle')"
               @click="openKeyHistory(k)"
             >
               <q-icon name="history" size="11px" />
-              <span>History</span>
+              <span>{{ $t('identity.keys.history') }}</span>
             </button>
             <button
               v-if="!k.revoked_at && k.purpose === 'chrome-history'"
@@ -547,12 +546,12 @@
               data-testid="identity-key-pins"
               :disabled="keyBusy !== null"
               :aria-pressed="k.scopes.includes('pin') ? 'true' : 'false'"
-              :title="k.scopes.includes('pin') ? 'The extension\'s Pin button pins pages onto your pins — click to take it back' : 'Let the extension\'s Pin button pin pages onto your pins'"
+              :title="k.scopes.includes('pin') ? $t('identity.keys.pinsOnTitle') : $t('identity.keys.pinsOffTitle')"
               @click="toggleKeyPins(k)"
             >
               <q-spinner v-if="keyBusy === 'pins-' + k.id" size="10px" />
               <q-icon v-else name="push_pin" size="11px" />
-              <span>{{ k.scopes.includes('pin') ? 'Pins on' : 'Pins' }}</span>
+              <span>{{ k.scopes.includes('pin') ? $t('identity.keys.pinsOn') : $t('identity.keys.pins') }}</span>
             </button>
             <button
               v-if="!k.revoked_at"
@@ -560,12 +559,12 @@
               class="identity-dock__btn identity-dock__btn--tiny"
               data-testid="identity-key-revoke"
               :disabled="keyBusy !== null"
-              title="Revoke — the key stops working at once"
+              :title="$t('identity.keys.revokeTitle')"
               @click="revokeKey(k)"
             >
               <q-spinner v-if="keyBusy === k.id" size="10px" />
               <q-icon v-else name="key_off" size="11px" />
-              <span>Revoke</span>
+              <span>{{ $t('common.action.revoke') }}</span>
             </button>
           </div>
 
@@ -575,7 +574,7 @@
               class="identity-dock__key-label mono"
               data-typing="off"
               data-testid="identity-key-label"
-              placeholder="Chrome · this computer"
+              :placeholder="$t('identity.keys.labelPlaceholder')"
               maxlength="80"
             >
             <button
@@ -583,24 +582,24 @@
               class="identity-dock__btn"
               data-testid="identity-key-new"
               :disabled="keyBusy !== null"
-              title="Mint a key for the Garage Chrome extension's history upload — it acts as your Chrome alter-ego"
+              :title="$t('identity.keys.newChromeTitle')"
               @click="newChromeKey"
             >
               <q-spinner v-if="keyBusy === 'new'" size="11px" />
               <q-icon v-else :name="BRANDS.chrome" size="13px" />
-              <span>New key → Chrome history</span>
+              <span>{{ $t('identity.keys.newChrome') }}</span>
             </button>
             <button
               type="button"
               class="identity-dock__btn"
               data-testid="identity-key-new-publish"
               :disabled="keyBusy !== null"
-              title="Mint a key an app (motion.music, …) uses to publish one file + a post to THIS profile — it acts as the current seat"
+              :title="$t('identity.keys.newPublishTitle')"
               @click="newPublishKey"
             >
               <q-spinner v-if="keyBusy === 'new-publish'" size="11px" />
               <q-icon v-else name="publish" size="13px" />
-              <span>New key → App publish</span>
+              <span>{{ $t('identity.keys.newPublish') }}</span>
             </button>
             <button
               v-if="identity.keyTranslate"
@@ -608,22 +607,25 @@
               class="identity-dock__btn"
               data-testid="identity-key-new-translate"
               :disabled="keyBusy !== null"
-              title="Mint a key another server uses to order translations from the agents here, paid with your DOG"
+              :title="$t('identity.keys.newTranslateTitle')"
               @click="newTranslateKey"
             >
               <q-spinner v-if="keyBusy === 'new-translate'" size="11px" />
               <q-icon v-else name="translate" size="13px" />
-              <span>New key → Translate</span>
+              <span>{{ $t('identity.keys.newTranslate') }}</span>
             </button>
           </div>
         </div>
+
+        <!-- the key that pays for one's own translations -->
+        <AgentKeyWell v-if="identity.isOpen" />
 
         <!-- ── Bring back a bag (free trial T9) — a person's own login
              only: a package restores an identity under the importer. ── -->
         <div v-if="canImport" class="identity-dock__well" data-testid="identity-bag-well">
           <div class="identity-dock__well-head nasalization">
             <q-icon name="shopping_bag" size="13px" />
-            <span>Bring back a bag</span>
+            <span>{{ $t('identity.bag.title') }}</span>
           </div>
           <PackageImport />
         </div>
@@ -635,12 +637,12 @@
         <div class="identity-dock__well">
           <div class="identity-dock__well-head nasalization">
             <q-icon name="military_tech" size="13px" />
-            <span>Badges</span>
+            <span>{{ $t('identity.badges.title') }}</span>
             <span v-if="identity.badges.length" class="identity-dock__count mono">{{ identity.badges.length }}</span>
           </div>
 
           <div v-if="!identity.badges.length" class="identity-dock__empty">
-            No badges yet — organizations grant them as role titles.
+            {{ $t('identity.badges.empty') }}
           </div>
 
           <div v-for="b in identity.badges" :key="b.id" class="identity-dock__badge-row">
@@ -648,14 +650,14 @@
               <OrgLogoChip :org="b.org" :size="12" :link="false" />
               <!-- An untitled seat still names its role (2026-09-22 PM: every
                    seat is a badge now — the glyph on the chip says which). -->
-              <span class="identity-dock__badge-title">{{ b.title || (b.is_admin ? 'Admin' : 'Member') }}</span>
+              <span class="identity-dock__badge-title">{{ b.title || (b.is_admin ? $t('identity.badges.admin') : $t('identity.badges.member')) }}</span>
               <span class="identity-dock__badge-org">· {{ b.org.name }}</span>
             </span>
             <button
               type="button"
               class="identity-dock__eye"
               :class="{ 'is-on': b.shown }"
-              :title="b.shown ? 'Worn on your identity chip — click to hide' : 'Hidden — click to wear it on your identity chip'"
+              :title="b.shown ? $t('identity.badges.hide') : $t('identity.badges.wear')"
               @click="identity.toggleBadge(b.id)"
             >
               <q-icon :name="b.shown ? 'visibility' : 'visibility_off'" size="13px" />
@@ -663,8 +665,7 @@
           </div>
 
           <div v-if="identity.badges.length" class="identity-dock__hint">
-            Shown badges ride your identity chip on the bar (desktop) — the
-            seats your organizations gave you, worn unless you hide them.
+            {{ $t('identity.badges.hint') }}
           </div>
         </div>
       </div>
@@ -694,11 +695,15 @@ import { ghostMade } from 'src/utils/session'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import TrashPanel from 'src/components/trash/TrashPanel.vue'
 import AuthForm from 'src/components/auth/AuthForm.vue'
+import AgentKeyWell from './AgentKeyWell.vue'
+import LanguageSwitch from 'src/components/identity/LanguageSwitch.vue'
 import { BRANDS } from 'src/utils/brandIcons'
+import { errorText, formatNumber, has, t, sizeText } from 'src/i18n'
+import { momentText } from 'src/utils/time'
 
 export default defineComponent({
   name: 'IdentityDock',
-  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, PackageImport, BudgetMeter, GoogleKeep, StorageTier, StorageMode, RootPackage },
+  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, LanguageSwitch, AgentKeyWell, PackageImport, BudgetMeter, GoogleKeep, StorageTier, StorageMode, RootPackage },
   setup () {
     const $q = useQuasar()
     const router = useRouter()
@@ -751,14 +756,19 @@ export default defineComponent({
       if (s.total) return Math.min(100, Math.round((s.done / s.total) * 1000) / 10)
       return null
     })
+    // The server's word for a state or a mode; one it does not know is shown as sent.
+    const stateWord = (group, word) => (has(`${group}.${word}`) ? t(`${group}.${word}`) : String(word || '').replace(/_/g, ' '))
+    const modeWord = computed(() => stateWord('identity.storage.modes', storage.value?.mode))
     const syncText = computed(() => {
       const s = sync.value
       if (!s) return ''
-      if (s.total == null) return 'uploading to Google Drive · listing the folder…'
-      const bytes = s.bytes_total ? ` · ${fmtBytes(s.bytes_done)} of ${fmtBytes(s.bytes_total)}` : ''
-      return `uploading to Google Drive · ${s.done} of ${s.total} files${bytes}${s.current ? ' · ' + s.current : ''}`
+      if (s.total == null) return t('identity.sync.listing')
+      const facts = [t('identity.sync.uploading'), t('identity.storage.filesDone', { done: s.done, total: s.total })]
+      if (s.bytes_total) facts.push(t('identity.sync.bytesDone', { done: fmtBytes(s.bytes_done), total: fmtBytes(s.bytes_total) }))
+      if (s.current) facts.push(s.current)
+      return facts.join(' · ')
     })
-    const syncTitle = computed(() => (sync.value?.started_at ? `A mirror pass has run since ${ago(sync.value.started_at)} — a first pass can take minutes` : 'A mirror pass is running'))
+    const syncTitle = computed(() => (sync.value?.started_at ? t('identity.sync.runningSince', { when: ago(sync.value.started_at) }) : t('identity.sync.running')))
     let syncTimer = null
     const stopFollowing = () => { if (syncTimer) clearInterval(syncTimer); syncTimer = null }
     watch(syncing, (now, before) => {
@@ -767,34 +777,35 @@ export default defineComponent({
         stopFollowing()
         if (before) {
           const st = storage.value?.google?.state
-          if (st === 'ok') $q.notify({ type: 'positive', message: 'Synced to Google Drive — every segment matches', icon: 'cloud_done' })
-          else if (st) $q.notify({ type: 'negative', message: `The sync ended with ${String(st).replace(/_/g, ' ')}` })
+          if (st === 'ok') $q.notify({ type: 'positive', message: t('identity.sync.ok'), icon: 'cloud_done' })
+          else if (st) $q.notify({ type: 'negative', message: t('identity.sync.ended', { state: stateWord('identity.sync.state', st) }) })
         }
       }
     }, { immediate: true })
     onBeforeUnmount(stopFollowing)
-    const fmtInt = (n) => (Number(n) || 0).toLocaleString('en-US')
+    const fmtInt = (n) => formatNumber(n)
     const fmtBytes = (n) => {
       const b = Number(n) || 0
-      if (b < 1024) return b + ' B'
-      if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB'
-      if (b < 1024 * 1024 * 1024) return (b / 1024 / 1024).toFixed(1) + ' MB'
-      return (b / 1024 / 1024 / 1024).toFixed(2) + ' GB'
+      if (b < 1024) return sizeText(b, 0, 'B')
+      if (b < 1024 * 1024) return sizeText(b / 1024, 1, 'KB')
+      if (b < 1024 * 1024 * 1024) return sizeText(b / 1024 / 1024, 1, 'MB')
+      return sizeText(b / 1024 / 1024 / 1024, 2, 'GB')
     }
     const ago = (iso) => {
       const ms = Date.now() - new Date(iso).getTime()
-      if (!Number.isFinite(ms) || ms < 0) return 'just now'
+      if (!Number.isFinite(ms) || ms < 0) return t('common.time.justNow')
       const m = Math.round(ms / 60000)
-      if (m < 1) return 'just now'
-      if (m < 60) return m + ' min ago'
+      if (m < 1) return t('common.time.justNow')
+      if (m < 60) return t('identity.time.minutesAgo', { count: m }, m)
       const h = Math.round(m / 60)
-      if (h < 48) return h + ' h ago'
-      return Math.round(h / 24) + ' d ago'
+      if (h < 48) return t('identity.time.hoursAgo', { count: h }, h)
+      const d = Math.round(h / 24)
+      return t('identity.time.daysAgo', { count: d }, d)
     }
     const name = computed(() =>
-      auth.user?.display_name || auth.user?.username || (auth.isGhost ? 'guest' : `entity #${auth.user?.id}`))
+      auth.user?.display_name || auth.user?.username || (auth.isGhost ? t('identity.guest.name') : t('entities.numbered', { id: auth.user?.id })))
     const handle = computed(() =>
-      auth.user?.username ? `@${auth.user.username}` : (auth.isGhost ? 'guest' : `entity #${auth.user?.id}`))
+      auth.user?.username ? `@${auth.user.username}` : (auth.isGhost ? t('identity.guest.name') : t('entities.numbered', { id: auth.user?.id })))
 
     // Navigations close the window first so the destination lands in full
     // view — the same row-activate-parks bargain the side widgets strike.
@@ -832,10 +843,10 @@ export default defineComponent({
       switching.value = mask.id
       try {
         await auth.switchIdentity(mask.id)
-        $q.notify({ type: 'positive', message: `Now acting as ${mask.display_name}`, icon: 'theater_comedy' })
+        $q.notify({ type: 'positive', message: t('identity.mask.nowActing', { name: mask.display_name }), icon: 'theater_comedy' })
         await identity.load(true)
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'switch failed' })
+        $q.notify({ type: 'negative', message: errorText(e, { area: 'identity', fallback: t('identity.mask.switchFailed') }) })
       } finally { switching.value = null }
     }
 
@@ -843,10 +854,10 @@ export default defineComponent({
       switching.value = 'root'
       try {
         await auth.switchIdentity(auth.rootEntityId)
-        $q.notify({ type: 'positive', message: 'Back to yourself', icon: 'person' })
+        $q.notify({ type: 'positive', message: t('identity.mask.backToYourself'), icon: 'person' })
         await identity.load(true)
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'switch failed' })
+        $q.notify({ type: 'negative', message: errorText(e, { area: 'identity', fallback: t('identity.mask.switchFailed') }) })
       } finally { switching.value = null }
     }
 
@@ -857,44 +868,44 @@ export default defineComponent({
       storageBusy.value = 'link'
       try {
         const r = await identity.linkGoogle()
-        if (!r.success) $q.notify({ type: 'negative', message: r.error?.message || 'could not start the Google link' })
+        if (!r.success) $q.notify({ type: 'negative', message: errorText(r.error, { area: 'identity', fallback: t('identity.storage.linkFailed') }) })
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'could not start the Google link' })
+        $q.notify({ type: 'negative', message: errorText(e, { area: 'identity', fallback: t('identity.storage.linkFailed') }) })
       } finally { storageBusy.value = null }
     }
     const unlinkGoogle = async () => {
       storageBusy.value = 'unlink'
       try {
         const r = await identity.unlinkGoogle()
-        if (r.success) $q.notify({ type: 'positive', message: 'Google Drive unlinked — stored on this server again', icon: 'link_off' })
-        else $q.notify({ type: 'negative', message: r.error?.message || 'unlink failed' })
+        if (r.success) $q.notify({ type: 'positive', message: t('identity.storage.unlinked'), icon: 'link_off' })
+        else $q.notify({ type: 'negative', message: errorText(r.error, { area: 'identity', fallback: t('identity.storage.unlinkFailed') }) })
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'unlink failed' })
+        $q.notify({ type: 'negative', message: errorText(e, { area: 'identity', fallback: t('identity.storage.unlinkFailed') }) })
       } finally { storageBusy.value = null }
     }
     const syncStorage = async () => {
       storageBusy.value = 'sync'
       try {
         const r = await identity.syncStorage()
-        if (r.success && r.accepted) $q.notify({ type: 'info', message: 'Uploading to Google Drive — a first pass can take minutes; the bar in the well follows it', icon: 'sync' })
-        else if (r.success) $q.notify({ type: 'positive', message: `Synced: ${r.uploaded} uploaded · ${r.updated} updated · ${r.unchanged} unchanged${r.failed?.length ? ' · ' + r.failed.length + ' failed' : ''}`, icon: 'sync' })
-        else $q.notify({ type: 'negative', message: r.error?.message || 'sync failed' })
+        if (r.success && r.accepted) $q.notify({ type: 'info', message: t('identity.sync.accepted'), icon: 'sync' })
+        else if (r.success) $q.notify({ type: 'positive', message: t(r.failed?.length ? 'identity.sync.doneFailed' : 'identity.sync.done', { uploaded: r.uploaded, updated: r.updated, unchanged: r.unchanged, failed: r.failed?.length }), icon: 'sync' })
+        else $q.notify({ type: 'negative', message: errorText(r.error, { area: 'identity', fallback: t('identity.sync.failed') }) })
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'sync failed' })
+        $q.notify({ type: 'negative', message: errorText(e, { area: 'identity', fallback: t('identity.sync.failed') }) })
       } finally { storageBusy.value = null }
     }
 
     // DELEGATED READS (S3): the row leaves on the server's word; a mandated
     // record answers 403 code 40330 and the window says whose rule it is.
-    const whoName = (c) => c?.display_name || c?.username || ('entity #' + (c?.id ?? '?'))
+    const whoName = (c) => c?.display_name || c?.username || t('entities.numbered', { id: c?.id ?? '?' })
     const revokeDelegation = async (d) => {
       revoking.value = d.id
       try {
         const r = await identity.revokeDelegation(d.id)
-        if (r.success) $q.notify({ type: 'positive', message: 'Delegation revoked', icon: 'key_off' })
-        else $q.notify({ type: 'negative', message: r.error?.message || 'revoke failed' })
+        if (r.success) $q.notify({ type: 'positive', message: t('identity.delegations.revoked'), icon: 'key_off' })
+        else $q.notify({ type: 'negative', message: errorText(r.error, { area: 'identity', fallback: t('identity.delegations.revokeFailed') }) })
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'revoke failed' })
+        $q.notify({ type: 'negative', message: errorText(e, { area: 'identity', fallback: t('identity.delegations.revokeFailed') }) })
       } finally { revoking.value = null }
     }
 
@@ -910,16 +921,16 @@ export default defineComponent({
     const newChromeKey = async () => {
       keyBusy.value = 'new'
       try {
-        const label = newKeyLabel.value.trim() || 'Chrome · this computer'
+        const label = newKeyLabel.value.trim() || 'Chrome · this computer' // i18n-ok (saved)
         const r = await identity.newChromeKey({ label })
         if (r.success && r.token) {
           freshKey.value = { token: r.token, secret: r.secret, alterEgo: r.alterEgo, purpose: 'chrome-history' }
           copied.value = false
           newKeyLabel.value = ''
-          if (r.created) $q.notify({ type: 'info', message: 'Your Chrome alter-ego was minted — it delegates its reads to you', icon: 'travel_explore' })
-        } else $q.notify({ type: 'negative', message: r.error?.message || 'could not mint the key' })
+          if (r.created) $q.notify({ type: 'info', message: t('identity.keys.chromeMinted'), icon: 'travel_explore' })
+        } else $q.notify({ type: 'negative', message: errorText(r.error, { area: 'identity', fallback: t('identity.keys.mintFailed') }) })
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'could not mint the key' })
+        $q.notify({ type: 'negative', message: errorText(e, { area: 'identity', fallback: t('identity.keys.mintFailed') }) })
       } finally { keyBusy.value = null }
     }
     // a key of the current seat, no alter-ego: for an app that publishes, or
@@ -933,13 +944,13 @@ export default defineComponent({
           freshKey.value = { token: r.token, secret: r.secret, alterEgo: null, purpose }
           copied.value = false
           newKeyLabel.value = ''
-        } else $q.notify({ type: 'negative', message: r.error?.message || 'could not mint the key' })
+        } else $q.notify({ type: 'negative', message: errorText(r.error, { area: 'identity', fallback: t('identity.keys.mintFailed') }) })
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'could not mint the key' })
+        $q.notify({ type: 'negative', message: errorText(e, { area: 'identity', fallback: t('identity.keys.mintFailed') }) })
       } finally { keyBusy.value = null }
     }
-    const newPublishKey = () => newSeatKey('publish', 'App publish', identity.newPublishKey)
-    const newTranslateKey = () => newSeatKey('translate', 'Translate', identity.newTranslateKey)
+    const newPublishKey = () => newSeatKey('publish', 'App publish', identity.newPublishKey) // i18n-ok (saved)
+    const newTranslateKey = () => newSeatKey('translate', 'Translate', identity.newTranslateKey) // i18n-ok (saved)
     const copyKey = async () => {
       try { await navigator.clipboard.writeText(freshKey.value.token); copied.value = true } catch (_) { copied.value = false }
     }
@@ -947,10 +958,10 @@ export default defineComponent({
       keyBusy.value = k.id
       try {
         const r = await identity.revokeKey(k.id)
-        if (r.success) $q.notify({ type: 'positive', message: `Key revoked — ${k.label} stops at once`, icon: 'key_off' })
-        else $q.notify({ type: 'negative', message: r.error?.message || 'revoke failed' })
+        if (r.success) $q.notify({ type: 'positive', message: t('identity.keys.revoked', { label: k.label }), icon: 'key_off' })
+        else $q.notify({ type: 'negative', message: errorText(r.error, { area: 'identity', fallback: t('identity.delegations.revokeFailed') }) })
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'revoke failed' })
+        $q.notify({ type: 'negative', message: errorText(e, { area: 'identity', fallback: t('identity.delegations.revokeFailed') }) })
       } finally { keyBusy.value = null }
     }
     const toggleKeyPins = async (k) => {
@@ -958,10 +969,10 @@ export default defineComponent({
       keyBusy.value = 'pins-' + k.id
       try {
         const r = await identity.setKeyPins(k.id, on)
-        if (r.success) $q.notify({ type: 'positive', message: on ? `${k.label} can pin pages onto your pins` : `${k.label} no longer pins`, icon: 'push_pin' })
-        else $q.notify({ type: 'negative', message: r.error?.message || 'could not change the key' })
+        if (r.success) $q.notify({ type: 'positive', message: t(on ? 'identity.keys.canPin' : 'identity.keys.noLongerPins', { label: k.label }), icon: 'push_pin' })
+        else $q.notify({ type: 'negative', message: errorText(r.error, { area: 'identity', fallback: t('identity.keys.changeFailed') }) })
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'could not change the key' })
+        $q.notify({ type: 'negative', message: errorText(e, { area: 'identity', fallback: t('identity.keys.changeFailed') }) })
       } finally { keyBusy.value = null }
     }
     // The door: the key's CHROME_HISTORY instance in a window (its grid
@@ -970,6 +981,9 @@ export default defineComponent({
     const openKeyHistory = (k) => { flyouts.spawnRef(k.skeleton.path || String(k.skeleton.id), { flyout: true }) }
 
     return {
+      momentText,
+      stateWord,
+      modeWord,
       identity,
       windows,
       switching,

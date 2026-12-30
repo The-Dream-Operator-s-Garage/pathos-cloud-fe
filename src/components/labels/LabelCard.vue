@@ -16,7 +16,7 @@
       <CardCap
         kind="labels"
         :icons="icons"
-        :icons-title="label.system_label ? 'A label of the platform\'s own vocabulary (verified)' : 'A label'"
+        :icons-title="label.system_label ? $t('labels.card.systemIcon') : $t('labels.card.icon')"
         :origins="origins"
         :title="name"
         :title-tip="label.path || name"
@@ -38,8 +38,8 @@
           <span class="element-card__stat" :title="chainTitle">
             <q-icon name="account_tree" size="11px" />{{ depthWord }}
           </span>
-          <span v-if="label.system_label" class="element-card__stat" title="A system label — the platform's own vocabulary">
-            <q-icon name="verified" size="11px" />system
+          <span v-if="label.system_label" class="element-card__stat" :title="$t('labels.card.systemTip')">
+            <q-icon name="verified" size="11px" />{{ $t('labels.card.system') }}
           </span>
         </template>
       </CardFoot>
@@ -60,6 +60,7 @@ import CardFoot from 'src/components/shared/CardFoot.vue'
 import LabelUnravel from './LabelUnravel.vue'
 import CommentMaker from 'src/components/comments/CommentMaker.vue'
 import { recoverAncestry } from 'src/utils/labelChain'
+import { t } from 'src/i18n'
 import { entitySummary } from 'src/utils/entityDisplay'
 import { absoluteTime } from 'src/utils/time'
 import { useElementCard, CARD_PROPS, CARD_EMITS } from 'src/composables/useElementCard'
@@ -74,7 +75,8 @@ export default defineComponent({
   },
   emits: CARD_EMITS,
   setup (props, { emit }) {
-    const name = computed(() => props.label.name || props.label.text || `label #${props.label.id}`)
+    const ownName = computed(() => props.label.name || props.label.text || '')
+    const name = computed(() => ownName.value || t('labels.numbered', { id: props.label.id }))
     const icons = computed(() => (props.label.system_label ? ['label', 'verified'] : ['label']))
 
     // The ancestry [root, …, this] — the cap's parent clause, the rail's
@@ -85,9 +87,9 @@ export default defineComponent({
 
     const parent = computed(() => (chain.value.length > 1 ? chain.value[chain.value.length - 2] : null))
     const origins = computed(() => (parent.value
-      ? [{ word: 'Child of', kind: 'labels', id: parent.value.id, path: parent.value.path || '', display: parent.value.name || '' }]
+      ? [{ word: t('labels.card.childOf'), kind: 'labels', id: parent.value.id, path: parent.value.path || '', display: parent.value.name || '' }]
       : []))
-    const depthWord = computed(() => (chain.value.length > 1 ? `depth ${chain.value.length - 1}` : (chain.value.length === 1 ? 'root' : '…')))
+    const depthWord = computed(() => (chain.value.length > 1 ? t('labels.card.depth', { count: chain.value.length - 1 }) : (chain.value.length === 1 ? t('labels.card.root') : '…')))
     const chainTitle = computed(() => chain.value.map((c) => c.name).join(' › '))
 
     // The author — resolved by id through the summary cache.
@@ -123,7 +125,7 @@ export default defineComponent({
       kind: 'labels',
       address: props.label.path || '',
       id: props.label.id,
-      label: name.value,
+      label: ownName.value || `label #${props.label.id}`, // saved with a pin, so English: i18n-ok
       ownerId: authorId.value
     }))
 

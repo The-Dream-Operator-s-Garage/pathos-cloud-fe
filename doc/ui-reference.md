@@ -18,6 +18,7 @@ The dashboard is documented in small packs under `dashboard/doc/ui/`, one per ar
 | Chat, capture, identity | `dashboard/doc/ui/chat-capture-identity.md` |
 | Typing trace | `dashboard/doc/ui/typing.md` |
 | Trial, storage, organizations, trash, bugs, auth, assets | `dashboard/doc/ui/trial-storage-orgs.md` |
+| The interface's language: moving text into the catalogs, dates, errors | `dashboard/doc/ui/i18n.md` |
 | Stores and composables | `dashboard/doc/ui/state.md` |
 | CSS and design tokens | `dashboard/doc/ui/tokens.md` |
 | Utilities | `dashboard/doc/ui/utils-a.md`, `dashboard/doc/ui/utils-b.md` |

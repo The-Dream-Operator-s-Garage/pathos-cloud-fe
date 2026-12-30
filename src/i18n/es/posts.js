@@ -1,0 +1,270 @@
+export default {
+  // The feed's head box: its bar, the lens box, the manual switch.
+  head: {
+    barLabel: 'Cabecera del feed: arrástrala, o usa las flechas del teclado, para moverla',
+    barHint: 'Arrástrame hacia arriba o hacia abajo',
+    title: 'Feed público',
+    trialTitle: 'Feed',
+    join: 'unirse',
+    joinHint: 'Inicia sesión o únete con un secreto de invitación',
+    lineHint: '{line} · abre el chat para ver la transcripción',
+    standingHint: 'El lente de Talavero: haz clic para escribir un ajuste; cierra una ficha para quitar esa condición',
+    thinking: 'Talavero está pensando…',
+    askPlaceholder: 'Pídele a Talavero que filtre…',
+    askHint: 'Pide un lente con tus palabras: Enter envía, Shift+Enter cambia de línea',
+    askLabel: 'Pedir a Talavero que filtre el feed',
+    askLabelNoSeat: 'Filtrar (su puesto no está instalado aquí)',
+    ask: 'Pedir',
+    noSeat: 'Su puesto no está instalado aquí',
+    manualHint: 'Filtros manuales: tira de la manija para abrir la mesa de trabajo; ahí están los lentes, la búsqueda de etiquetas, la escoba y la papelera',
+    sweepHint: 'Barrer las dos bandejas: quita las etiquetas activas y vacía la papelera',
+    sweepLabel: 'Quitar todos los filtros de etiqueta, activos y descartados'
+  },
+  // Which of Talavero's agents answers.
+  agent: {
+    list: 'Los agentes de Talavero',
+    title: 'Agente: {name}, {state}. Elige quién responde',
+    lastAnswer: 'última respuesta: {seconds} s',
+    state: {
+      ready: 'listo',
+      signedOut: 'sin sesión en el servidor',
+      limited: 'en su límite de uso',
+      failing: 'su última respuesta falló',
+      offline: 'desconectado'
+    }
+  },
+  // What the head box says after an ask.
+  ask: {
+    noAnswer: '{name} no respondió: prueba con el otro agente',
+    stillWaiting: 'tu primera petición aún espera a Talavero: está en el chat',
+    declined: 'rechazaste el chat de Talavero: acéptalo en la ventana de chat para volver a pedir',
+    unreachable: 'no se pudo contactar al agente: inténtalo de nuevo',
+    switchFailed: 'no se pudo cambiar de agente: inténtalo de nuevo',
+    lastMatched: 'Última petición: coincidió por nombre, sin necesidad de un agente',
+    last: 'Última petición: {name}',
+    lastIn: 'Última petición: {name} en {seconds} s',
+    trashKeptOut: 'sin lo descartado',
+    notHeard: 'Talavero no alcanzó a oír eso: inténtalo de nuevo.'
+  },
+  // The feed's filters. Every `mark…` is the short form drawn on a button
+  // 13px high: keep it to about five letters.
+  lens: {
+    from: 'desde',
+    to: 'hasta',
+    apply: 'aplicar',
+    label: {
+      placeholder: 'Etiqueta…',
+      field: 'Filtrar el feed por una etiqueta',
+      hint: 'Escribe el nombre de una etiqueta y luego filtra',
+      active: 'Filtro activo: {name}',
+      clear: 'Filtro activo: {name}; presiona para quitarlo',
+      trash: 'Filtro activo: {name}; haz clic para descartarlo',
+      trashed: '{name}: descartada, las nuevas peticiones no la aplicarán. Haz clic para aplicarla ahora.',
+      apply: 'Filtrar el feed por esta etiqueta',
+      applyLabel: 'Aplicar el filtro de etiqueta',
+      none: 'no hay etiqueta con ese nombre'
+    },
+    trust: {
+      button: 'Lente de confianza: filtra por distancia en la cadena de invitaciones',
+      titleAll: 'Lente de confianza: toda autoría (sin límite de distancia)',
+      title: 'Lente de confianza: solo autorías a {count} salto de ti en la cadena de invitaciones | Lente de confianza: solo autorías a {count} saltos o menos de ti en la cadena de invitaciones',
+      all: 'cualquiera',
+      hop1: '≤1 salto',
+      hop2: '≤2 saltos',
+      hop3: '≤3 saltos'
+    },
+    date: {
+      button: 'Lente de fecha: filtra el feed por días',
+      titleAll: 'Lente de tiempo: todos los momentos (sin periodo)',
+      titleWindow: 'Lente de tiempo: un periodo',
+      title: 'Lente de tiempo: {window}',
+      titleRange: 'Lente de tiempo: {window} ({range})',
+      any: 'cualquier fecha',
+      today: 'hoy',
+      yesterday: 'ayer',
+      thisMorning: 'esta mañana',
+      thisWeek: 'esta semana',
+      last7: 'últimos 7 días',
+      last30: 'últimos 30 días',
+      lastDays: 'último {count} día | últimos {count} días',
+      since: 'desde {day}',
+      before: 'antes de {day}',
+      markToday: 'hoy',
+      markYesterday: 'ayer',
+      markMorning: 'a. m.',
+      markWeek: 'sem.',
+      mark7: '7 d',
+      mark30: '30 d',
+      markRange: 'rango',
+      markSince: 'desde',
+      markUntil: 'hasta'
+    },
+    time: {
+      button: 'Lente de hora: filtra el feed por la hora del día',
+      titleAll: 'Lente de hora: todas las horas (sin horario)',
+      title: 'Lente de hora: {window}, en tu propia hora',
+      titleMidnight: 'Lente de hora: {window} (cruza la medianoche), en tu propia hora',
+      fromHour: 'desde las {time}',
+      beforeHour: 'antes de las {time}',
+      any: 'cualquier hora',
+      morning: 'mañana',
+      afternoon: 'tarde',
+      evening: 'noche',
+      night: 'madrugada',
+      work: 'horario laboral',
+      markMorning: 'a. m.',
+      markAfternoon: 'p. m.',
+      markEvening: 'noche',
+      markNight: 'madr.',
+      markWork: '9–17'
+    },
+    who: {
+      button: 'Lente de identidad: filtra el feed por quién publica',
+      titleAll: 'Lente de identidad: busca a alguien y lee solo sus publicaciones',
+      title: 'Lente de identidad: solo publicaciones de {names}',
+      placeholder: 'Buscar una identidad…',
+      field: 'Buscar una identidad para filtrar',
+      stop: 'Dejar de filtrar por {name}',
+      none: 'nadie con ese nombre'
+    },
+    madeBy: {
+      everyone: 'Cualquiera',
+      noGhosts: 'Ocultar contenido de fantasmas',
+      originals: 'Solo originales'
+    },
+    kinds: {
+      button: 'Qué contiene este feed: publicaciones o todo tipo de elementos',
+      title: 'Tipos: este feed contiene {kinds}, no solo publicaciones',
+      titlePosts: 'Tipos: este feed contiene publicaciones (mostrar todo tipo de elementos)',
+      posts: 'publicaciones',
+      everything: 'todo',
+      uploads: 'subidas',
+      labels: 'etiquetas',
+      schemas: 'esquemas',
+      boards: 'paneles',
+      people: 'personas',
+      paths: 'rutas',
+      moments: 'momentos',
+      links: 'enlaces',
+      secrets: 'secretos'
+    },
+    sort: {
+      button: 'Ordenar el feed',
+      title: 'Orden: {order}',
+      newest: 'lo más reciente',
+      oldest: 'lo más antiguo',
+      heat: 'calor'
+    },
+    depth: {
+      button: 'Cuántas capas de minis dibujan las tarjetas',
+      title: 'Profundidad: {count} capa de minis debajo de cada tarjeta (normal: {usual}) | Profundidad: {count} capas de minis debajo de cada tarjeta (normal: {usual})',
+      none: '0: cada referencia es una ficha mínima',
+      one: '1: los elementos incluidos se ven como minis',
+      two: '2: minis dentro de minis (normal)',
+      three: '3: tres capas de minis',
+      four: '4: cuatro capas de minis'
+    },
+    // What a post holds, as Talavero's lens names it.
+    content: {
+      image: 'imagen',
+      file: 'archivo',
+      video: 'video',
+      link: 'enlace',
+      embed: 'incrustado'
+    },
+    // One clause of the lens, drawn as a chip.
+    chip: {
+      remove: '{clause}: haz clic para quitar esta condición',
+      clearAll: 'Quitar todo el lente',
+      oneTitle: 'Una publicación, desplegada, por su dirección: haz clic para soltarla',
+      labelTitle: '{name} · peso {weight}: haz clic para quitarla',
+      labelTreeTitle: '{name} (y todo lo que tiene debajo) · peso {weight}: haz clic para quitarla',
+      author: 'de {name}',
+      notAuthor: 'no de {name}',
+      mine: 'mías',
+      notSite: 'sin {site}',
+      notSiteTitle: 'Sin publicaciones con enlaces a {site}: haz clic para quitar',
+      titled: 'titulada “{title}”',
+      first: 'primeras {count}',
+      withEntity: 'con {name}',
+      entityTitle: 'Publicaciones relacionadas con {name}: haz clic para quitar',
+      entityRoleTitle: 'Publicaciones relacionadas con {name} como {role}: haz clic para quitar',
+      read: '{count} elegida al leer | {count} elegidas al leer',
+      readTitle: 'Talavero leyó las publicaciones filtradas y se quedó con {count}. Haz clic para volver a mostrar todo el filtro | Talavero leyó las publicaciones filtradas y se quedó con {count}, las mejores primero. Haz clic para volver a mostrar todo el filtro',
+      readForTitle: '“{asked}”: Talavero leyó las publicaciones filtradas y se quedó con {count}. Haz clic para volver a mostrar todo el filtro | “{asked}”: Talavero leyó las publicaciones filtradas y se quedó con {count}, las mejores primero. Haz clic para volver a mostrar todo el filtro'
+    }
+  },
+  stream: {
+    empty: 'Aún no hay publicaciones.',
+    emptyKinds: 'Aún no hay nada aquí.'
+  },
+  card: {
+    edit: 'Editar esta publicación: abre su esqueleto en la ventana flotante',
+    share: 'Compartir esta publicación en una conversación',
+    pin: 'Fijar esta publicación',
+    unpin: 'Desfijar esta publicación',
+    trash: 'Tirar esta publicación a la papelera (se puede restaurar)',
+    untrash: 'Restaurar esta publicación de la papelera',
+    open: 'Abrir esta publicación en la ventana flotante, junto al feed',
+    heat: 'Calor {heat}: la suma de los pesos de las etiquetas de este lente que tiene esta publicación',
+    filterBy: 'Filtrar el feed por {name}',
+    addLabel: 'Agregar una etiqueta',
+    references: 'Referencias: todos los elementos que forman esta publicación',
+    comments: '{count} comentario: ver / escribir | {count} comentarios: ver / escribir',
+    forks: '{count} fork: ver | {count} forks: ver',
+    skeletonWindow: 'Mostrar el esqueleto de esta publicación en la ventana flotante',
+    showSkeleton: 'Mostrar el esqueleto de esta publicación',
+    showPost: 'Mostrar la publicación',
+    kindPost: 'Una publicación',
+    kindOriginal: 'Una publicación original',
+    kindComment: 'Un comentario en otro elemento',
+    kindFork: 'Un fork de otra publicación',
+    kindBoth: 'Un comentario y un fork',
+    titleOpen: '{title}: haz clic para abrir esta publicación en el visor lateral',
+    titleRelease: '{title}: haz clic para soltar esta publicación y volver al feed',
+    titleExpand: '{title}: haz clic para desplegar esta publicación; el feed la muestra sola',
+    noWords: '(sin texto: abre la publicación)',
+    forkedFrom: 'fork de la publicación #{id}'
+  },
+  attached: {
+    head: 'Adjuntos',
+    empty: 'No hay adjuntos',
+    inherited: 'heredado',
+    inheritedHint: 'Adjuntado antes de la versión actual',
+    path: 'Ruta',
+    node: 'Nodo',
+    label: 'Etiqueta',
+    link: 'Enlace'
+  },
+  versions: {
+    head: 'Versiones',
+    history: 'Historial de versiones',
+    none: 'Aún no hay versiones',
+    noPrior: 'No hay versiones anteriores.',
+    newest: 'más reciente',
+    deprecated: 'obsoleta'
+  },
+  // The panel beside a feed: one post and everything it carries.
+  panel: {
+    head: 'Publicación',
+    open: 'abrir',
+    empty: 'Elige una publicación para ver todo lo que lleva.',
+    content: 'contenido',
+    noContent: '(sin contenido)',
+    identity: 'identidad',
+    author: 'autoría',
+    unknown: 'se desconoce',
+    post: 'publicación',
+    node: 'nodo',
+    moment: 'momento',
+    origin: 'origen',
+    thread: 'hilo',
+    commentsOn: 'comenta',
+    forkedFrom: 'fork de',
+    labels: 'etiquetas',
+    activity: 'actividad',
+    comments: 'comentario | comentarios',
+    forks: 'fork | forks',
+    openFull: 'Abrir la publicación completa'
+  }
+}

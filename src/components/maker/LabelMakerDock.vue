@@ -16,23 +16,23 @@
              itself the way the feed's post cards do. -->
         <span class="dock-bar__plate">
           <q-icon name="label" size="13px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization">Label maker</span>
+          <span class="dock-bar__title nasalization" :title="$t('maker.labelDock.title')">{{ $t('maker.labelDock.title') }}</span>
         </span>
         <span class="dock-bar__meta mono">
-          {{ selected ? selected.name : 'the vocabulary workshop' }}
+          {{ selected ? selected.name : $t('maker.labelDock.workshop') }}
         </span>
         <q-space />
         <div class="traffic">
           <button data-obs="dock.label-maker.close" type="button" class="traffic__dot traffic__dot--red"
-            title="Close" @click="store.close()">
+            :title="$t('common.action.close')" @click="store.close()">
             <q-icon name="close" />
           </button>
           <button data-obs="dock.label-maker.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            title="Minimize" @click="store.minimize()">
+            :title="$t('common.window.minimize')" @click="store.minimize()">
             <q-icon name="remove" />
           </button>
           <button data-obs="dock.label-maker.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="store.isMaximized ? 'Restore size' : 'Maximize'"
+            :title="store.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')"
             @click="store.toggleMaximize()">
             <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
           </button>
@@ -52,7 +52,7 @@
              every unraveled layer ends with an add row — inline create on
              owned layers, suggest/fork hand-off on foreign ones. ── -->
         <section class="label-dock__tree">
-          <div class="dock-section-label">Browse the label forest</div>
+          <div class="dock-section-label">{{ $t('maker.labelDock.browse') }}</div>
           <LabelTreeMini
             :selected-id="selected?.id || null"
             :refresh-key="refreshKey"
@@ -67,10 +67,9 @@
         <aside class="label-dock__panel">
           <!-- Nothing selected: plant a new root -->
           <template v-if="!selected">
-            <div class="dock-section-label">New root label</div>
+            <div class="dock-section-label">{{ $t('maker.labelDock.newRoot') }}</div>
             <p class="label-dock__hint">
-              Roots start vocabularies. Pick any label on the left to grow,
-              rename, move or fork its tree — or plant a fresh root here.
+              {{ $t('maker.labelDock.newRootHint') }}
             </p>
             <LabelMiniMaker :parent="null" @created="onCreated" />
           </template>
@@ -87,11 +86,11 @@
                 </template>
               </div>
               <div class="label-dock__badges">
-                <span v-if="selected.system_label" class="ltm-badge ltm-badge--sys">system</span>
-                <span v-else-if="isMine" class="ltm-badge ltm-badge--mine">yours</span>
-                <span v-else class="ltm-badge">entity #{{ selected.owner_id }}</span>
+                <span v-if="selected.system_label" class="ltm-badge ltm-badge--sys">{{ $t('maker.labelDock.system') }}</span>
+                <span v-else-if="isMine" class="ltm-badge ltm-badge--mine">{{ $t('maker.labelDock.yours') }}</span>
+                <span v-else class="ltm-badge">{{ $t('maker.labelDock.entity', { id: selected.owner_id }) }}</span>
                 <router-link class="label-dock__open" :to="`/labels/${selected.id}`">
-                  open viewer <q-icon name="north_east" size="10px" />
+                  {{ $t('maker.labelDock.openViewer') }} <q-icon name="north_east" size="10px" />
                 </router-link>
               </div>
             </div>
@@ -99,43 +98,43 @@
             <!-- Action strip -->
             <div class="label-dock__actions">
               <button type="button" class="label-act" :class="{ 'is-on': mode === 'child' }"
-                title="Append a child label under this one"
+                :title="$t('maker.labelDock.childTip')"
                 @click="setMode('child')">
-                <q-icon name="subdirectory_arrow_right" size="14px" /> child
-              </button>
+                <q-icon name="subdirectory_arrow_right" size="14px" /> {{ $t('maker.labelDock.child') }}
+                </button>
               <button type="button" class="label-act" :class="{ 'is-on': mode === 'sibling' }"
-                title="Append a brother label beside this one"
+                :title="$t('maker.labelDock.brotherTip')"
                 @click="setMode('sibling')">
-                <q-icon name="account_tree" size="14px" /> brother
-              </button>
+                <q-icon name="account_tree" size="14px" /> {{ $t('maker.labelDock.brother') }}
+                </button>
               <button type="button" class="label-act" :class="{ 'is-on': mode === 'rename' }"
-                :disabled="!canEdit" title="Rename (owner only, not system)"
+                :disabled="!canEdit" :title="$t('maker.labelDock.renameTip')"
                 @click="setMode('rename')">
-                <q-icon name="drive_file_rename_outline" size="14px" /> rename
-              </button>
+                <q-icon name="drive_file_rename_outline" size="14px" /> {{ $t('maker.labelDock.rename') }}
+                </button>
               <button type="button" class="label-act" :class="{ 'is-on': mode === 'move' }"
-                :disabled="!canEdit" title="Assign a different ancestor (owner only)"
+                :disabled="!canEdit" :title="$t('maker.labelDock.moveTip')"
                 @click="setMode('move')">
-                <q-icon name="move_up" size="14px" /> move
-              </button>
+                <q-icon name="move_up" size="14px" /> {{ $t('maker.labelDock.move') }}
+                </button>
               <button v-if="!isMine" type="button" class="label-act"
                 :class="{ 'is-on': mode === 'suggest' }"
-                title="Suggest a label for this layer — the owner decides via a poll"
+                :title="$t('maker.labelDock.suggestTip')"
                 @click="setMode('suggest')">
-                <q-icon name="how_to_vote" size="14px" /> suggest
-              </button>
+                <q-icon name="how_to_vote" size="14px" /> {{ $t('maker.labelDock.suggest') }}
+                </button>
               <button type="button" class="label-act label-act--fork"
-                title="Deep-copy this tree into labels you own"
+                :title="$t('maker.labelDock.forkTip')"
                 @click="forkTree">
                 <q-spinner v-if="forking" size="12px" />
-                <q-icon v-else name="call_split" size="14px" /> fork tree
-              </button>
+                <q-icon v-else name="call_split" size="14px" /> {{ $t('maker.labelDock.fork') }}
+                </button>
               <button v-if="canEdit" type="button" class="label-act label-act--delete"
                 :class="{ 'is-danger': mode === 'delete' }"
-                title="Delete this label and its whole branch"
+                :title="$t('maker.labelDock.removeTip')"
                 @click="setMode('delete')">
-                <q-icon name="delete_forever" size="14px" /> delete
-              </button>
+                <q-icon name="delete_forever" size="14px" /> {{ $t('maker.labelDock.remove') }}
+                </button>
             </div>
 
             <!-- ── Mode panels ── -->
@@ -156,41 +155,40 @@
             </div>
 
             <div v-else-if="mode === 'suggest'" class="label-dock__mode">
-              <div class="dock-section-label">Suggest a label under '{{ selected.name }}'</div>
+              <div class="dock-section-label">{{ $t('maker.labelDock.suggestHead', { name: selected.name }) }}</div>
               <p class="label-dock__hint">
-                The owner gets a poll in your chat — yes plants your label in
-                their tree, exactly where you point.
+                {{ $t('maker.labelDock.suggestHint') }}
               </p>
               <q-input
                 v-model="suggestName" :dark="false" outlined dense autofocus
-                label="Label name"
+                :label="$t('maker.labelDock.labelName')"
                 @keydown.enter.prevent="sendSuggestion"
               />
               <q-input
                 v-model="suggestMsg" :dark="false" outlined dense autogrow
-                type="textarea" label="Message to the owner (optional)"
+                type="textarea" :label="$t('maker.labelDock.suggestMessage')"
               />
               <div class="label-dock__mode-actions">
-                <q-btn flat dense no-caps size="sm" icon="call_split" label="Fork instead"
+                <q-btn flat dense no-caps size="sm" icon="call_split" :label="$t('maker.labelDock.forkInstead')"
                   :loading="forking" @click="forkTree" />
                 <q-space />
                 <q-btn data-obs="dock.label-maker.suggest" unelevated dense no-caps size="sm" color="primary" icon="how_to_vote"
-                  label="Send suggestion" :loading="busy" :disable="!suggestName.trim()"
+                  :label="$t('maker.labelDock.sendSuggestion')" :loading="busy" :disable="!suggestName.trim()"
                   @click="sendSuggestion" />
               </div>
             </div>
 
             <div v-else-if="mode === 'delete'" class="label-dock__mode label-dock__mode--danger">
-              <div class="dock-section-label">Delete this branch</div>
+              <div class="dock-section-label">{{ $t('maker.labelDock.removeHead') }}</div>
               <p class="label-dock__hint">
-                Deletes <b>'{{ selected.name }}'</b> and every label beneath it,
-                including their attachments to elements. Branches that key
-                skeleton fields are protected. This cannot be undone.
+                <i18n-t keypath="maker.labelDock.removeHint" scope="global">
+                  <template #name><b>'{{ selected.name }}'</b></template>
+                </i18n-t>
               </p>
               <div class="label-dock__mode-actions">
                 <q-space />
                 <q-btn unelevated dense no-caps size="sm" color="negative" icon="delete_forever"
-                  :label="`Delete '${selected.name}' branch`" :loading="busy"
+                  :label="$t('maker.labelDock.removeConfirm', { name: selected.name })" :loading="busy"
                   @click="deleteBranch" />
               </div>
             </div>
@@ -198,32 +196,32 @@
             <div v-else-if="mode === 'rename'" class="label-dock__mode">
               <q-input
                 v-model="renameText" :dark="false" outlined dense autofocus
-                label="New name"
+                :label="$t('maker.labelDock.newName')"
                 @keydown.enter.prevent="rename"
               />
               <div class="label-dock__mode-actions">
                 <q-space />
                 <q-btn unelevated dense no-caps size="sm" color="primary"
-                  label="Rename" :loading="busy" :disable="!renameText.trim()"
+                  :label="$t('common.action.rename')" :loading="busy" :disable="!renameText.trim()"
                   @click="rename" />
               </div>
             </div>
 
             <div v-else-if="mode === 'move'" class="label-dock__mode label-dock__mode--move">
-              <div class="dock-section-label">Pick the new ancestor (one of your labels)</div>
+              <div class="dock-section-label">{{ $t('maker.labelDock.moveHead') }}</div>
               <LabelTreeMini
                 class="label-dock__move-tree"
-                placeholder="Search for the new parent…"
+                :placeholder="$t('maker.labelDock.movePlaceholder')"
                 :selected-id="moveTarget?.id || null"
                 :refresh-key="refreshKey"
                 @select="moveTarget = $event"
               />
               <div class="label-dock__mode-actions">
-                <q-btn flat dense no-caps size="sm" icon="south_west" label="Detach to root"
+                <q-btn flat dense no-caps size="sm" icon="south_west" :label="$t('maker.labelDock.detach')"
                   :loading="busy" @click="reparent(null)" />
                 <q-space />
                 <q-btn unelevated dense no-caps size="sm" color="primary" icon="move_up"
-                  :label="moveTarget ? `Move under ${moveTarget.name}` : 'Move'"
+                  :label="moveTarget ? $t('maker.labelDock.moveUnder', { name: moveTarget.name }) : $t('maker.labelDock.moveConfirm')"
                   :loading="busy" :disable="!moveTarget"
                   @click="reparent(moveTarget)" />
               </div>
@@ -231,14 +229,13 @@
 
             <p v-else class="label-dock__hint">
               <template v-if="isMine">
-                This label is yours — append children or brothers (the add rows
-                at the end of each unraveled layer work too), rename it, move
-                its whole branch elsewhere, or delete the branch outright.
+                {{ $t('maker.labelDock.mineHint') }}
               </template>
               <template v-else>
-                You don't own this tree. <b>Suggest</b> sends the owner a poll
-                with your label; <b>fork</b> deep-copies the tree into labels
-                you own and opens it here for editing.
+                <i18n-t keypath="maker.labelDock.foreignHint" scope="global">
+                  <template #suggest><b>{{ $t('maker.labelDock.foreignSuggest') }}</b></template>
+                  <template #fork><b>{{ $t('maker.labelDock.foreignFork') }}</b></template>
+                </i18n-t>
               </template>
             </p>
 
@@ -261,6 +258,7 @@ import { useWindowsStore } from 'src/stores/windows'
 import { useAuthStore } from 'src/stores/auth'
 import { labelService } from 'src/services/label.service'
 import { useNavStore } from 'src/stores/navigation'
+import { errorText, t } from 'src/i18n'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import LabelTreeMini from 'src/components/labels/LabelTreeMini.vue'
 import LabelMiniMaker from 'src/components/labels/LabelMiniMaker.vue'
@@ -347,7 +345,7 @@ export default defineComponent({
     const bump = () => { refreshKey.value++ }
 
     const onCreated = (label) => {
-      flash(`Created '${label.name}'.`)
+      flash(t('maker.labelDock.created', { name: label.name }))
       // THE SUB-STACK (2026-09-06 PM): every write this workshop makes is
       // an act in the stop you stand in — created / forked / suggested /
       // deleted / renamed / re-hung, each targeting the label it touched.
@@ -362,7 +360,7 @@ export default defineComponent({
     // A mini-maker fork (from the child/brother flows) — focus the copy:
     // the maker IS the editor, so the forked tree opens ready to grow.
     const onForked = (forkRoot) => {
-      flash(`Forked into '${forkRoot.name}' — now yours.`)
+      flash(t('maker.labelDock.forkedInto', { name: forkRoot.name }))
       try {
         useNavStore().recordAction('LABEL_FORK', { targetType: 'label', targetId: forkRoot?.id ?? null, targetLabel: forkRoot?.name || 'label', targetPath: forkRoot?.path || null })
       } catch (_) { /* a label write must never fail because its log did */ }
@@ -380,14 +378,14 @@ export default defineComponent({
           message: suggestMsg.value.trim() || undefined
         })
         if (r.success) {
-          flash(`Suggestion sent — the owner of '${selected.value.name}' got a poll in your chat.`)
+          flash(t('maker.labelDock.suggested', { name: selected.value.name }))
           try {
             useNavStore().recordAction('LABEL_SUGGEST', { targetType: 'label', targetId: selected.value?.id ?? null, targetLabel: suggestName.value.trim() || 'label', targetPath: selected.value?.path || null })
           } catch (_) { /* a label write must never fail because its log did */ }
           mode.value = 'info'
-        } else flash('', r.error?.message || 'Suggestion failed')
+        } else flash('', errorText(r, { fallback: t('maker.labelDock.suggestFailed') }))
       } catch (e) {
-        flash('', e?.response?.data?.error?.message || 'Suggestion failed')
+        flash('', errorText(e, { fallback: t('maker.labelDock.suggestFailed') }))
       } finally { busy.value = false }
     }
 
@@ -396,16 +394,16 @@ export default defineComponent({
       try {
         const r = await labelService.remove(selected.value.id)
         if (r.success) {
-          flash(`Deleted '${r.root.name}' — ${r.deleted} label${r.deleted === 1 ? '' : 's'} gone.`)
+          flash(t('maker.labelDock.removed', { name: r.root.name, count: r.deleted }, r.deleted))
           try {
             useNavStore().recordAction('LABEL_DELETE', { targetType: 'label', targetId: null, targetLabel: r.root?.name || 'label', targetPath: null })
           } catch (_) { /* a label write must never fail because its log did */ }
           store.select(null)
           mode.value = 'info'
           bump()
-        } else flash('', r.error?.message || 'Delete failed')
+        } else flash('', errorText(r, { fallback: t('maker.labelDock.removeFailed') }))
       } catch (e) {
-        flash('', e?.response?.data?.error?.message || 'Delete failed')
+        flash('', errorText(e, { fallback: t('maker.labelDock.removeFailed') }))
       } finally { busy.value = false }
     }
 
@@ -418,12 +416,12 @@ export default defineComponent({
             useNavStore().recordAction('LABEL_RENAME', { targetType: 'label', targetId: selected.value?.id ?? null, targetLabel: renameText.value.trim(), targetPath: selected.value?.path || null })
           } catch (_) { /* a label write must never fail because its log did */ }
           store.select({ ...selected.value, name: renameText.value.trim() })
-          flash('Renamed.')
+          flash(t('maker.labelDock.renamed'))
           mode.value = 'info'
           bump()
-        } else flash('', r.error?.message || 'Rename failed')
+        } else flash('', errorText(r, { fallback: t('maker.labelDock.renameFailed') }))
       } catch (e) {
-        flash('', e?.response?.data?.error?.message || 'Rename failed')
+        flash('', errorText(e, { fallback: t('maker.labelDock.renameFailed') }))
       } finally { busy.value = false }
     }
 
@@ -432,16 +430,16 @@ export default defineComponent({
       try {
         const r = await labelService.update(selected.value.id, { ancestorId: target ? target.id : null })
         if (r.success) {
-          flash(target ? `Moved under '${target.name}'.` : 'Detached into a root.')
+          flash(target ? t('maker.labelDock.movedUnder', { name: target.name }) : t('maker.labelDock.detached'))
           try {
             useNavStore().recordAction('LABEL_MOVE', { targetType: 'label', targetId: selected.value?.id ?? null, targetLabel: selected.value?.name || 'label', targetPath: selected.value?.path || null })
           } catch (_) { /* a label write must never fail because its log did */ }
           mode.value = 'info'
           bump()
           loadChain()
-        } else flash('', r.error?.message || 'Move failed')
+        } else flash('', errorText(r, { fallback: t('maker.labelDock.moveFailed') }))
       } catch (e) {
-        flash('', e?.response?.data?.error?.message || 'Move failed')
+        flash('', errorText(e, { fallback: t('maker.labelDock.moveFailed') }))
       } finally { busy.value = false }
     }
 
@@ -458,13 +456,13 @@ export default defineComponent({
               targetPath: r.label?.path || null
             })
           } catch (_) { /* the fork stands whether or not the log does */ }
-          flash(`Forked ${r.count} label${r.count === 1 ? '' : 's'} — the copy is yours.`)
+          flash(t('maker.labelDock.forked', { count: r.count }, r.count))
           store.select(r.label)
           mode.value = 'info'
           bump()
-        } else flash('', r.error?.message || 'Fork failed')
+        } else flash('', errorText(r, { fallback: t('maker.labelDock.forkFailed') }))
       } catch (e) {
-        flash('', e?.response?.data?.error?.message || 'Fork failed')
+        flash('', errorText(e, { fallback: t('maker.labelDock.forkFailed') }))
       } finally { forking.value = false }
     }
 

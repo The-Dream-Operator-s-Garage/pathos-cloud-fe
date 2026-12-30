@@ -10,6 +10,8 @@
 // null, same_as?: { entity_id } } — or null for everyone else. `reference`
 // (2026-12-05) is the Wikipedia / fandom.com page that backs a PERSON.
 
+import { has, t } from 'src/i18n'
+
 export const PLATONIC_ICON = 'account_balance'
 
 // One line for a title / a caption: "platonic channel · stewarded by DOG
@@ -17,9 +19,11 @@ export const PLATONIC_ICON = 'account_balance'
 // entity is not platonic.
 export function platonicLine (platonic) {
   if (!platonic) return ''
-  const kind = platonic.kind ? ` ${String(platonic.kind).toLowerCase()}` : ''
-  const steward = platonic.steward?.name || 'the DOG Library'
-  return `platonic${kind} · stewarded by ${steward} — read from public links, not written by them`
+  const steward = platonic.steward?.name || t('common.platonic.library')
+  if (!platonic.kind) return t('common.platonic.line', { steward })
+  const raw = String(platonic.kind).toLowerCase()
+  const key = `common.platonic.kind.${raw}`
+  return t('common.platonic.lineOf', { kind: has(key) ? t(key) : raw, steward })
 }
 
 // The account address the entity was keyed from (its first key), if any.

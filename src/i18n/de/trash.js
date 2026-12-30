@@ -1,0 +1,42 @@
+export default {
+  title: 'Papierkorb',
+  reading: 'Liest deine Körbe…',
+  empty: 'Noch nichts weggeworfen. Die Papierkorb-Taste an einem Beitrag, einem Knoten, einer Liste oder einem Link schickt es hierher; gelöscht wird nichts, bis du es in einem Korb ausdrücklich verlangst.',
+  silent: 'der Papierkorb hat nicht geantwortet',
+  // ── the bins ──
+  root: 'Papierkorb',
+  rootHint: 'Der Papierkorb',
+  nameNew: 'ein neuer Korb',
+  namePicked: 'neuer Name, oder ein Korb darin',
+  add: 'Neuer Korb',
+  addHint: 'Ein neuer Korb im gewählten',
+  renameHint: 'Den gewählten Korb umbenennen',
+  // the act: to empty a bin
+  emptyBin: 'Leeren',
+  emptyBinHint: 'Alles in diesem Korb und in den Körben darin endgültig löschen',
+  emptyBinAsk: '{name} leeren?',
+  emptyRootAsk: 'Den Papierkorb leeren?',
+  emptyBinWarning: 'Alles darin und in den Körben darin wird vernichtet und lässt sich nicht zurückholen. Worauf andere aufgebaut haben, wird abgelehnt und bleibt. Von jeder Löschung bleibt ein signierter Eintrag.',
+  emptyBinWarningSize: 'Alles darin ({size}) und in den Körben darin wird vernichtet und lässt sich nicht zurückholen. Worauf andere aufgebaut haben, wird abgelehnt und bleibt. Von jeder Löschung bleibt ein signierter Eintrag.',
+  eraseAll: 'Alles löschen',
+  refused: '{count} Element konnte nicht gelöscht werden: {reason} | {count} Elemente konnten nicht gelöscht werden: {reason}',
+  refusedReason: 'abgelehnt',
+  // ── a bin's items ──
+  binEmpty: 'Dieser Korb ist leer.',
+  gone: 'weg',
+  restore: 'Zurückholen',
+  restoreHint: 'Genau dorthin zurück, wo es stand',
+  move: 'Verschieben…',
+  moveHint: 'In einen anderen Korb verschieben',
+  erase: 'Löschen',
+  eraseHint: 'Endgültig löschen: Die Bytes verschwinden, der Eintrag über die Löschung bleibt',
+  eraseAsk: 'Endgültig löschen?',
+  eraseWarning: 'Die Bytes werden vernichtet und lassen sich nicht zurückholen. Es bleibt ein signierter Eintrag, dass es existiert hat und dass du es gelöscht hast.',
+  // where an item stood: {name} is a list's, {door} is what threw it
+  stoodIn: 'stand in {name}',
+  stoodInMore: 'stand in {name} und {count} weiteren',
+  stoodInLists: 'stand in {count} Liste | stand in {count} Listen',
+  withParts: 'mit {count} Teil | mit {count} Teilen',
+  thrownThrough: 'weggeworfen über {door}',
+  thrownByOwner: 'von der Identität weggeworfen, der es gehört'
+}

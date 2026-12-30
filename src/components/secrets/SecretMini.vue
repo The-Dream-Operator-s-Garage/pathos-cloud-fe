@@ -19,7 +19,7 @@
         :id="secret.id"
         :path="secret.path"
         :integrity="secret.integrity || null"
-        :name="`secret #${secret.id}`"
+        :name="$t('secrets.numbered', { id: secret.id })"
       />
     </template>
 
@@ -27,7 +27,7 @@
       <div class="secret-mini__body">
         <span class="secret-mini__state" :class="secret.used_at ? 'is-used' : 'is-open'">
           <q-icon :name="secret.used_at ? 'lock' : 'lock_open'" size="11px" />
-          {{ secret.used_at ? 'consumed' : 'open invitation' }}
+          {{ secret.used_at ? $t('secrets.state.consumed') : $t('secrets.state.open') }}
         </span>
         <span v-if="owner || receiver" class="secret-mini__parties">
           <EntityName v-if="owner" :entity="owner" :bold="false" />
@@ -52,6 +52,7 @@ import MiniPanel from 'src/components/shared/MiniPanel.vue'
 import MiniHead from 'src/components/shared/MiniHead.vue'
 import MiniFoot from 'src/components/shared/MiniFoot.vue'
 import EntityName from 'src/components/entities/EntityName.vue'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'SecretMini',
@@ -66,8 +67,8 @@ export default defineComponent({
   setup (props) {
     const targetRoute = computed(() => props.to || `/secrets/${props.secret.id}`)
     const footFacts = computed(() => [
-      props.secret.created_at && { text: 'minted ' + timeAgo(props.secret.created_at), title: props.secret.created_at },
-      props.secret.used_at && { text: 'consumed ' + timeAgo(props.secret.used_at), title: props.secret.used_at }
+      props.secret.created_at && { text: t('secrets.fact.mintedWhen', { when: timeAgo(props.secret.created_at) }), title: props.secret.created_at },
+      props.secret.used_at && { text: t('secrets.fact.consumedWhen', { when: timeAgo(props.secret.used_at) }), title: props.secret.used_at }
     ].filter(Boolean))
     return { targetRoute, footFacts }
   }

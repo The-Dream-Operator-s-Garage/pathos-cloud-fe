@@ -20,15 +20,15 @@
     @keydown.esc="close"
   >
     <header class="guest-notice__head">
-      <button type="button" class="traffic__dot traffic__dot--red guest-notice__close" title="Close" aria-label="Close" data-obs="guest-notice.close" @click="close" />
-      <h2 id="guest-notice-title" class="guest-notice__title nasalization">You're visiting as a guest</h2>
+      <button type="button" class="traffic__dot traffic__dot--red guest-notice__close" :title="$t('common.action.close')" :aria-label="$t('common.action.close')" data-obs="guest-notice.close" @click="close" />
+      <h2 id="guest-notice-title" class="guest-notice__title nasalization">{{ $t('trial.guest.title') }}</h2>
     </header>
     <FriezeChecker :rows="2" class="guest-notice__frieze" />
     <p class="guest-notice__text">
-      We measure how the trial is used, and your work is erased after a day of inactivity unless you keep it.
-      <a class="guest-notice__link" href="/#/privacy" target="_blank" rel="noopener" data-obs="guest-notice.privacy">Privacy</a>
+      {{ $t('trial.guest.text') }}
+      <a class="guest-notice__link" href="/#/privacy" target="_blank" rel="noopener" data-obs="guest-notice.privacy">{{ $t('trial.guest.privacy') }}</a>
     </p>
-    <button type="button" class="guest-notice__act" data-obs="guest-notice.ok" data-testid="guest-notice-ok" @click="close">Got it</button>
+    <button type="button" class="guest-notice__act" data-obs="guest-notice.ok" data-testid="guest-notice-ok" @click="close">{{ $t('trial.guest.ok') }}</button>
   </section>
 </template>
 

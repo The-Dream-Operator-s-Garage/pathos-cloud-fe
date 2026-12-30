@@ -6,8 +6,8 @@
   <div class="invite-card" :class="'is-' + status.toLowerCase()">
     <div class="invite-card__head">
       <q-icon name="reduce_capacity" size="15px" />
-      <span>Organization invite</span>
-      <span class="invite-card__status">{{ status.toLowerCase() }}</span>
+      <span>{{ $t('organizations.invite.title') }}</span>
+      <span class="invite-card__status">{{ statusWord }}</span>
     </div>
 
     <div class="invite-card__body">
@@ -16,23 +16,23 @@
         :to="`/organizations/${invite.org.id}`"
         class="invite-card__org"
       >{{ invite.org.name }}</router-link>
-      <span v-if="invite.role_title" class="invite-card__role">as “{{ invite.role_title }}”</span>
+      <span v-if="invite.role_title" class="invite-card__role">{{ $t('organizations.invite.asRole', { role: invite.role_title }) }}</span>
     </div>
 
     <div v-if="canAnswer" class="invite-card__actions">
       <q-btn
         unelevated dense no-caps size="sm" color="positive" icon="theater_comedy"
-        label="Accept — put on the mask" :loading="acting === 'accept'" :disable="!!acting"
+        :label="$t('common.action.accept')" :loading="acting === 'accept'" :disable="!!acting"
         @click="answer('accept')"
       />
       <q-btn
         outline dense no-caps size="sm" color="negative" icon="close"
-        label="Decline" :loading="acting === 'decline'" :disable="!!acting"
+        :label="$t('common.action.decline')" :loading="acting === 'decline'" :disable="!!acting"
         @click="answer('decline')"
       />
     </div>
     <div v-else-if="status === 'PENDING'" class="invite-card__wait">
-      waiting for their answer…
+      {{ $t('organizations.invite.waiting') }}
     </div>
     <div v-if="errorMsg" class="invite-card__err">{{ errorMsg }}</div>
   </div>
@@ -41,6 +41,7 @@
 <script>
 import { defineComponent, ref, computed } from 'vue'
 import { orgService } from 'src/services/org.service'
+import { errorText, has, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'OrgInviteCard',
@@ -54,17 +55,22 @@ export default defineComponent({
   emits: ['answered'],
   setup (props, { emit }) {
     const acting = ref(null)
-    const errorMsg = ref('')
+    const failure = ref(null)
+    const errorMsg = computed(() => (failure.value ? failure.value() : ''))
     const localStatus = ref(null)
 
     const invite = computed(() => props.item.invite || {})
     const status = computed(() => localStatus.value || invite.value.status || 'PENDING')
+    const statusWord = computed(() => (has(`organizations.invite.status.${status.value}`)
+      ? t(`organizations.invite.status.${status.value}`)
+      : status.value.toLowerCase()))
     const canAnswer = computed(() =>
       status.value === 'PENDING' && props.viewerIds.includes(invite.value.invitee_id))
 
     const answer = async (verb) => {
       acting.value = verb
-      errorMsg.value = ''
+      failure.value = null
+      const failed = () => t(verb === 'accept' ? 'organizations.invite.acceptFailed' : 'organizations.invite.declineFailed')
       try {
         const r = verb === 'accept'
           ? await orgService.acceptInvite(invite.value.id)
@@ -73,14 +79,14 @@ export default defineComponent({
           localStatus.value = verb === 'accept' ? 'ACCEPTED' : 'DECLINED'
           emit('answered', { verb, result: r })
         } else {
-          errorMsg.value = r.error?.message || `${verb} failed`
+          failure.value = () => errorText(r.error, { area: 'organizations', fallback: failed() })
         }
       } catch (e) {
-        errorMsg.value = e?.response?.data?.error?.message || e?.message || `${verb} failed`
+        failure.value = () => errorText(e, { area: 'organizations', fallback: e?.message || failed() })
       } finally { acting.value = null }
     }
 
-    return { invite, status, canAnswer, acting, errorMsg, answer }
+    return { invite, status, statusWord, canAnswer, acting, errorMsg, answer }
   }
 })
 </script>

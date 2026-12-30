@@ -1,0 +1,42 @@
+export default {
+  title: 'Lixeira',
+  reading: 'Lendo suas lixeiras…',
+  empty: 'Nada foi jogado fora. O botão de lixeira em um post, nó, lista ou link o envia para cá; nada é apagado até você mandar, de dentro de uma lixeira.',
+  silent: 'a lixeira não respondeu',
+  // ── the bins ──
+  root: 'Lixeira',
+  rootHint: 'A lixeira',
+  nameNew: 'uma nova lixeira',
+  namePicked: 'novo nome, ou uma lixeira dentro dela',
+  add: 'Nova lixeira',
+  addHint: 'Uma nova lixeira dentro da escolhida',
+  renameHint: 'Renomear a lixeira escolhida',
+  // the act: to empty a bin
+  emptyBin: 'Esvaziar',
+  emptyBinHint: 'Apagar para sempre tudo o que está nesta lixeira e nas que estão dentro dela',
+  emptyBinAsk: 'Esvaziar {name}?',
+  emptyRootAsk: 'Esvaziar a lixeira?',
+  emptyBinWarning: 'Tudo o que está nela e nas lixeiras dentro dela é destruído e não pode ser recuperado. Aquilo que outras pessoas usaram como base é recusado e permanece. Fica um registro assinado de cada exclusão.',
+  emptyBinWarningSize: 'Tudo o que está nela ({size}) e nas lixeiras dentro dela é destruído e não pode ser recuperado. Aquilo que outras pessoas usaram como base é recusado e permanece. Fica um registro assinado de cada exclusão.',
+  eraseAll: 'Apagar tudo',
+  refused: 'Não foi possível apagar {count} item: {reason} | Não foi possível apagar {count} itens: {reason}',
+  refusedReason: 'recusado',
+  // ── a bin's items ──
+  binEmpty: 'Esta lixeira está vazia.',
+  gone: 'apagado',
+  restore: 'Restaurar',
+  restoreHint: 'De volta exatamente para onde estava',
+  move: 'Mover para…',
+  moveHint: 'Mover para outra lixeira',
+  erase: 'Apagar',
+  eraseHint: 'Apagar para sempre: os bytes somem, o registro da exclusão fica',
+  eraseAsk: 'Apagar para sempre?',
+  eraseWarning: 'Os bytes são destruídos e não podem ser recuperados. Fica um registro assinado de que isto existiu e de que você o apagou.',
+  // where an item stood: {name} is a list's, {door} is what threw it
+  stoodIn: 'estava em {name}',
+  stoodInMore: 'estava em {name} e em mais {count}',
+  stoodInLists: 'estava em {count} lista | estava em {count} listas',
+  withParts: 'com {count} parte | com {count} partes',
+  thrownThrough: 'jogado fora por {door}',
+  thrownByOwner: 'jogado fora pela entidade dona'
+}

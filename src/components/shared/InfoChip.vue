@@ -12,7 +12,7 @@
     class="info-chip"
     :class="['kind-' + meta.kind, { 'is-link': !!route, 'is-dense': dense, 'is-loading': loading, 'pioneer-gold': isPioneer, 'is-locked': isLocked }]"
     :style="accentStyle"
-    :title="isLocked ? 'Private element — click to request access' : tooltip"
+    :title="isLocked ? $t('shared.chip.locked') : tooltip"
     :data-nav-focus="route || null"
     @click.stop
   >
@@ -30,7 +30,7 @@
       v-if="claimStatus"
       class="info-chip__status"
       :class="'status-' + claimStatus"
-      :title="'claim · ' + claimStatus"
+      :title="$t('shared.chip.claim', { status: claimStatus })"
     >{{ claimStatus }}</span>
     <!-- The integrity traffic light (integrity-debt plan): green = proof
          verified, red = a check contradicted (click → Talavero's report);
@@ -56,6 +56,8 @@ import { useRouter } from 'vue-router'
 import { kindFor, prefixFor, hashOf, shortHash } from 'src/utils/kinds'
 import { refService } from 'src/services/ref.service'
 import RequestAccessPanel from './RequestAccessPanel.vue'
+import { t, kindWord } from 'src/i18n'
+import { momentText } from 'src/utils/time'
 
 export default defineComponent({
   name: 'InfoChip',
@@ -122,8 +124,8 @@ export default defineComponent({
       shortHash(props.hashStr || props.address, 10))
 
     const primaryLine = computed(() =>
-      props.label || props.primary || resolved.value?.primary ||
-      (loading.value ? '…' : (fallbackHash.value || meta.value.kind)))
+      props.label || momentText(props.primary || resolved.value?.primary) ||
+      (loading.value ? '…' : (fallbackHash.value || kindWord(meta.value.kind))))
 
     const secondaryLine = computed(() =>
       props.secondary || resolved.value?.secondary || '')
@@ -180,23 +182,23 @@ export default defineComponent({
     })
     const integrityTitle = computed(() => {
       if (integrityState.value === 'chained') {
-        return `chained to the pathchain (${props.chain?.origin}) — the value is the chain's own fact, re-derived and verified`
+        return t('shared.integrity.chained', { origin: props.chain?.origin })
       }
       if (chainState.value === 'violated') {
-        return `chain contradicted (${props.chain?.origin}): the chain says ${props.chain?.expected}, the record binds ${props.chain?.actual || 'nothing'}`
+        return t('shared.integrity.contradicted', { origin: props.chain?.origin, expected: props.chain?.expected, actual: props.chain?.actual || t('shared.integrity.nothing') })
       }
       if (integrityState.value === 'ok') {
         // Names the depth of the proof, as MicroChip does: the unsigned four
         // kinds verify on their chain file alone.
         return resolved.value?.integrity?.proof === 'file'
-          ? 'proof verified — chain file present and decodable (this kind is not signed)'
-          : 'proof verified'
+          ? t('shared.integrity.verifiedFile')
+          : t('shared.integrity.verified')
       }
       if (integrityState.value !== 'violated') return null
-      const check = resolved.value?.integrity?.check || 'integrity'
+      const check = resolved.value?.integrity?.check || t('shared.integrity.check')
       return resolved.value?.integrity?.report
-        ? `integrity violated: ${check} — click for Talavero's report`
-        : `integrity violated: ${check} — report unavailable`
+        ? t('shared.integrity.violatedReport', { check })
+        : t('shared.integrity.violatedNoReport', { check })
     })
     const onIntegrityClick = () => {
       const report = resolved.value?.integrity?.report

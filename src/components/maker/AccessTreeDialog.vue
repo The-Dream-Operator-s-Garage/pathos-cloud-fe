@@ -10,11 +10,9 @@
       <q-card-section class="access-tree__head">
         <q-icon :name="share ? 'group' : 'public'" size="18px" />
         <div>
-          <div class="access-tree__title">Who can see this?</div>
+          <div class="access-tree__title">{{ $t('maker.access.title') }}</div>
           <div class="access-tree__sub">
-            {{ share
-              ? "The message reaches this conversation's members. Toggle which of your referenced elements they may open too."
-              : 'Everything is private by default — only you (and entities you grant) can read it. Toggle the world icon to publish.' }}
+            {{ share ? $t('maker.access.introShare') : $t('maker.access.introPost') }}
           </div>
         </div>
       </q-card-section>
@@ -25,7 +23,7 @@
         <!-- Base of the tree: the post itself (share mode: the message —
              its audience is the conversation, not a choice). -->
         <div class="access-row is-root">
-          <span v-if="share" class="world-badge is-public" title="Goes to the conversation's members">
+          <span v-if="share" class="world-badge is-public" :title="$t('maker.access.shareTip')">
             <q-icon name="group" size="15px" />
           </span>
           <button
@@ -33,21 +31,21 @@
             type="button"
             class="world-toggle"
             :class="{ 'is-on': rootPublic }"
-            :title="rootPublic ? 'Public — click to keep private' : 'Private — click to make public'"
+            :title="rootPublic ? $t('maker.access.publicTip') : $t('maker.access.privateTip')"
             @click="toggleRoot"
           >
             <q-icon :name="rootPublic ? 'public' : 'lock'" size="15px" />
           </button>
           <span class="access-row__label">
-            <strong>{{ title || (share ? 'This message' : 'This post') }}</strong>
+            <strong>{{ title || (share ? $t('maker.access.thisMessage') : $t('maker.access.thisPost')) }}</strong>
             <span class="access-row__state">
-              {{ share ? "the conversation's members" : (rootPublic ? 'public to the world' : 'private — only you') }}
+              {{ share ? $t('maker.access.stateShare') : (rootPublic ? $t('maker.access.statePublic') : $t('maker.access.statePrivate')) }}
             </span>
           </span>
         </div>
 
         <div v-if="loading" class="access-tree__loading">
-          <q-spinner size="16px" color="primary" /> reading the reference tree…
+          <q-spinner size="16px" color="primary" /> {{ $t('maker.access.loading') }}
         </div>
 
         <template v-else>
@@ -63,18 +61,18 @@
               type="button"
               class="world-toggle"
               :class="{ 'is-on': choices[row.node.address] }"
-              :title="choices[row.node.address] ? 'Will be published' : 'Stays private'"
+              :title="choices[row.node.address] ? $t('maker.access.willPublishTip') : $t('maker.access.staysPrivateTip')"
               @click="choices[row.node.address] = !choices[row.node.address]"
             >
               <q-icon :name="choices[row.node.address] ? 'public' : 'lock'" size="14px" />
             </button>
-            <span v-else-if="row.node.public" class="world-badge is-public" title="Already public">
+            <span v-else-if="row.node.public" class="world-badge is-public" :title="$t('maker.access.alreadyPublicTip')">
               <q-icon name="public" size="14px" />
             </span>
-            <span v-else-if="!row.node.owned" class="world-badge" title="Someone else's element — its owner controls access">
+            <span v-else-if="!row.node.owned" class="world-badge" :title="$t('maker.access.notYoursTip')">
               <q-icon :name="row.node.summary?.locked ? 'lock' : 'person'" size="14px" />
             </span>
-            <span v-else class="world-badge" title="Not access-gated">
+            <span v-else class="world-badge" :title="$t('maker.access.notGatedTip')">
               <q-icon name="sell" size="14px" />
             </span>
 
@@ -86,12 +84,12 @@
               dense
             />
             <span v-if="row.node.owned && row.node.gated && !row.node.public" class="access-row__state">
-              {{ choices[row.node.address] ? (share ? 'sharing' : 'publishing') : 'stays private' }}
+              {{ choices[row.node.address] ? (share ? $t('maker.access.sharing') : $t('maker.access.publishing')) : $t('maker.access.staysPrivate') }}
             </span>
           </div>
 
           <div v-if="!rows.length" class="access-tree__empty">
-            No references in this post — only its own visibility to decide.
+            {{ $t('maker.access.empty') }}
           </div>
         </template>
       </q-card-section>
@@ -99,10 +97,10 @@
       <q-separator />
 
       <q-card-actions align="right" class="access-tree__actions">
-        <q-btn flat dense no-caps label="Cancel" @click="cancel" />
+        <q-btn flat dense no-caps :label="$t('common.action.cancel')" @click="cancel" />
         <q-btn
           unelevated dense no-caps color="primary" icon="send"
-          :label="share ? 'Send' : (rootPublic ? 'Publish' : 'Post privately')"
+          :label="share ? $t('maker.access.send') : (rootPublic ? $t('common.action.publish') : $t('maker.access.postPrivately'))"
           @click="confirm"
         />
       </q-card-actions>

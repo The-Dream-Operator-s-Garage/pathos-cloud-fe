@@ -3,7 +3,7 @@
     <q-input
       v-model="query" data-typing-surface="SEARCH" data-typing-field="label-filter" :dark="false" outlined dense clearable
       class="ltm__search"
-      :placeholder="placeholder"
+      :placeholder="placeholder || $t('labels.tree.search')"
       @update:model-value="onQueryInput"
     >
       <template #prepend><q-icon name="search" size="15px" /></template>
@@ -13,7 +13,7 @@
       <!-- Search mode: flat matches across the whole system -->
       <template v-if="query && query.trim()">
         <div v-if="searching" class="ltm__state"><q-spinner size="16px" color="primary" /></div>
-        <div v-else-if="!results.length" class="ltm__state">No label matches.</div>
+        <div v-else-if="!results.length" class="ltm__state">{{ $t('labels.tree.noMatch') }}</div>
         <button
           v-else
           v-for="l in results"
@@ -26,15 +26,15 @@
           <q-icon name="label" size="13px" class="ltm-row__icon"
             :class="{ 'is-system': l.system_label, 'is-mine': isMine(l) }" />
           <span class="ltm-row__name">{{ l.name }}</span>
-          <span v-if="l.system_label" class="ltm-badge ltm-badge--sys">sys</span>
-          <span v-else-if="isMine(l)" class="ltm-badge ltm-badge--mine">yours</span>
+          <span v-if="l.system_label" class="ltm-badge ltm-badge--sys">{{ $t('labels.tree.system') }}</span>
+          <span v-else-if="isMine(l)" class="ltm-badge ltm-badge--mine">{{ $t('labels.tree.yours') }}</span>
         </button>
       </template>
 
       <!-- Tree mode: roots, recursive lazy expansion -->
       <template v-else>
         <div v-if="loadingRoots" class="ltm__state"><q-spinner size="16px" color="primary" /></div>
-        <div v-else-if="!roots.length && !appendable" class="ltm__state">No labels yet — create a root.</div>
+        <div v-else-if="!roots.length && !appendable" class="ltm__state">{{ $t('labels.tree.empty') }}</div>
         <template v-else>
           <LabelTreeMiniNode
             v-for="root in roots"
@@ -57,22 +57,22 @@
               <q-input
                 v-model="newRootName" :dark="false" outlined dense autofocus
                 class="ltm__add-input"
-                placeholder="New root label…"
+                :placeholder="$t('labels.tree.rootPlaceholder')"
                 :loading="creatingRoot"
                 @keydown.enter.prevent="createRoot"
                 @keydown.esc.prevent="addingRoot = false"
               />
-              <button type="button" class="ltm__add-go" title="Create"
+              <button type="button" class="ltm__add-go" :title="$t('common.action.create')"
                 :disabled="!newRootName.trim() || creatingRoot" @click="createRoot">
                 <q-icon name="check" size="13px" />
               </button>
-              <button type="button" class="ltm__add-go" title="Cancel" @click="addingRoot = false">
+              <button type="button" class="ltm__add-go" :title="$t('common.action.cancel')" @click="addingRoot = false">
                 <q-icon name="close" size="13px" />
               </button>
             </template>
             <button v-else type="button" class="ltm__add-btn"
-              title="Plant a new root vocabulary" @click="addingRoot = true">
-              <q-icon name="add" size="12px" /> new root label
+              :title="$t('labels.tree.rootTip')" @click="addingRoot = true">
+              <q-icon name="add" size="12px" /> {{ $t('labels.tree.newRoot') }}
             </button>
             <span v-if="rootError" class="ltm__add-err">{{ rootError }}</span>
           </div>
@@ -85,6 +85,7 @@
 <script>
 import { defineComponent, ref, computed, onMounted, watch } from 'vue'
 import { labelService } from 'src/services/label.service'
+import { errorText, t } from 'src/i18n'
 import { useAuthStore } from 'src/stores/auth'
 import LabelTreeMiniNode from './LabelTreeMiniNode.vue'
 
@@ -98,7 +99,7 @@ export default defineComponent({
   components: { LabelTreeMiniNode },
   props: {
     selectedId: { type: Number, default: null },
-    placeholder: { type: String, default: 'Search labels — or browse the trees' },
+    placeholder: { type: String, default: '' }, // empty = the catalog's own
     // Bump to force the roots (and expanded branches) to reload after a
     // mutation in the hosting maker.
     refreshKey: { type: Number, default: 0 },
@@ -127,10 +128,10 @@ export default defineComponent({
           await loadRoots()
           emit('created', r.label)
         } else {
-          rootError.value = r.error?.message || 'Could not create label'
+          rootError.value = errorText(r, { fallback: t('labels.tree.createFailed') })
         }
       } catch (e) {
-        rootError.value = e?.response?.data?.error?.message || 'Could not create label'
+        rootError.value = errorText(e, { fallback: t('labels.tree.createFailed') })
       } finally {
         creatingRoot.value = false
         if (rootError.value) setTimeout(() => { rootError.value = '' }, 4000)

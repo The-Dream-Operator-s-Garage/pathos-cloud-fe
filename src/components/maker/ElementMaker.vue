@@ -12,9 +12,9 @@
 
       <!-- Fork-only source banner -->
       <div v-if="mode === 'fork' && sourceId" class="text-dim q-mb-md" style="font-size:0.8em;">
-        Forking <span class="mono" style="color:var(--ink);">#{{ sourceId }}</span>
-        — a new owned copy. Comments, sub-forks and attachments come along tagged
-        as inherited. Votes start at 0.
+        <i18n-t keypath="maker.element.forking" scope="global">
+          <template #id><span class="mono" style="color:var(--ink);">#{{ sourceId }}</span></template>
+        </i18n-t>
       </div>
 
       <!-- Author + labels (shared across all targetTypes that need attribution) -->
@@ -32,12 +32,12 @@
 
         <!-- LABEL: name only (v1 scope) -->
         <template v-if="targetType === 'label'">
-          <q-input v-model="form.name" label="Label name" :dark="false" outlined dense autofocus
+          <q-input v-model="form.name" :label="$t('maker.element.labelName')" :dark="false" outlined dense autofocus
             :readonly="mode === 'fork'"
-            :rules="[v => !!v?.trim() || 'Required']" />
+            :rules="nameRules" reactive-rules />
           <q-input v-if="mode === 'make'"
-            v-model="parentSearch" data-typing-surface="SEARCH" data-typing-field="label-filter" label="Parent label (optional)" :dark="false" outlined dense
-            placeholder="Search for parent…" @update:model-value="searchParents" clearable>
+            v-model="parentSearch" data-typing-surface="SEARCH" data-typing-field="label-filter" :label="$t('maker.element.parentLabel')" :dark="false" outlined dense
+            :placeholder="$t('maker.element.parentPlaceholder')" @update:model-value="searchParents" clearable>
             <template #append><q-icon name="search" /></template>
           </q-input>
           <div v-if="parentResults.length" class="label-scroll-row q-mb-xs">
@@ -46,16 +46,18 @@
               @click="pickParent(l)">{{ l.name }}</span>
           </div>
           <div v-if="selectedParent" class="text-dim" style="font-size:0.8em;">
-            Parent: <span class="text-accent">{{ selectedParent.name }}</span>
+            <i18n-t keypath="maker.element.parent" scope="global">
+              <template #name><span class="text-accent">{{ selectedParent.name }}</span></template>
+            </i18n-t>
           </div>
           <div v-if="mode === 'edit' && sourceIsSystemLabel" class="text-warning" style="font-size:0.8em;">
-            Default labels cannot be edited.
+            {{ $t('maker.element.systemLabel') }}
           </div>
         </template>
 
         <!-- NODE: typeId picker + content -->
         <template v-else-if="targetType === 'node'">
-          <q-select v-model="form.typeId" :options="nodeTypeOptions" label="Type"
+          <q-select v-model="form.typeId" :options="nodeTypeOptions" :label="$t('maker.element.type')"
             :dark="false" outlined dense emit-value map-options :disable="mode !== 'make'" />
           <!-- THE TYPING TRACE (docs/concepts/typing.md § 6.2): the body is
                the field of an edit of `editingRef`; it stays read-only until
@@ -75,11 +77,11 @@
 
         <!-- POST: title + typeId picker + content -->
         <template v-else-if="targetType === 'post'">
-          <q-input v-model="form.title" label="Title (optional)" :dark="false" outlined dense
+          <q-input v-model="form.title" :label="$t('maker.element.titleField')" :dark="false" outlined dense
             data-typing-surface="FIELD" data-typing-field="post-title"
             :readonly="mode === 'fork'" />
           <q-select v-if="mode === 'make'"
-            v-model="form.typeId" :options="nodeTypeOptions" label="Type"
+            v-model="form.typeId" :options="nodeTypeOptions" :label="$t('maker.element.type')"
             :dark="false" outlined dense emit-value map-options />
           <NoteEditor v-if="form.typeId === 1"
             ref="bodyRef"
@@ -96,10 +98,10 @@
 
         <!-- SKELETON: name (v1 minimal) -->
         <template v-else-if="targetType === 'skeleton'">
-          <q-input v-model="form.name" label="Skeleton name" :dark="false" outlined dense autofocus
-            :rules="[v => !!v?.trim() || 'Required']" />
+          <q-input v-model="form.name" :label="$t('maker.element.skeletonName')" :dark="false" outlined dense autofocus
+            :rules="nameRules" reactive-rules />
           <div class="text-dim" style="font-size:0.8em;">
-            Skeleton slot bindings are edited inline on the skeleton page after creation.
+            {{ $t('maker.element.skeletonNote') }}
           </div>
         </template>
 
@@ -109,12 +111,12 @@
           <span class="text-dim">{{ draftStatusLine }}</span>
           <q-space />
           <q-btn v-if="hasDraft" flat dense no-caps size="sm" color="negative"
-            label="Discard draft" :loading="draftBusy" @click="onDiscardDraft" />
+            :label="$t('maker.element.discardDraft')" :loading="draftBusy" @click="onDiscardDraft" />
         </div>
 
         <!-- Footer actions -->
         <div class="row justify-end q-gutter-sm q-mt-md">
-          <q-btn flat dense no-caps size="sm" label="Cancel" @click="$emit('close')" />
+          <q-btn flat dense no-caps size="sm" :label="$t('common.action.cancel')" @click="$emit('close')" />
 
           <!-- MAKE -->
           <q-btn v-if="mode === 'make'"
@@ -126,11 +128,11 @@
           <template v-else-if="mode === 'edit'">
             <q-btn v-if="targetType === 'label'"
               type="submit" unelevated dense no-caps size="sm" color="primary"
-              icon="save" label="Save" :loading="loading"
+              icon="save" :label="$t('common.action.save')" :loading="loading"
               :disable="!form.name?.trim() || sourceIsSystemLabel" />
             <q-btn v-else
               unelevated dense no-caps size="sm" color="primary"
-              icon="publish" label="Promote to current"
+              icon="publish" :label="$t('maker.element.promote')"
               :loading="loading" :disable="!hasDraft"
               @click="onPromote" />
           </template>
@@ -138,7 +140,7 @@
           <!-- FORK -->
           <q-btn v-else-if="mode === 'fork'"
             type="submit" unelevated dense no-caps size="sm" color="primary"
-            icon="call_split" label="Create fork" :loading="loading" />
+            icon="call_split" :label="$t('maker.element.createFork')" :loading="loading" />
         </div>
       </q-form>
 
@@ -156,16 +158,31 @@ import { labelService } from 'src/services/label.service'
 import { nodeService } from 'src/services/node.service'
 import { postService } from 'src/services/post.service'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
+import { errorText, t } from 'src/i18n'
 
 const TYPE_TO_LABEL_NAME = { 1: 'NOTE', 2: 'FILE', 3: 'LINK', 4: 'LINK' }
 const NODE_TYPE_OPTIONS = [
-  { label: 'Note', value: 1 },
-  { label: 'File', value: 2 },
-  { label: 'URL/Link', value: 3 },
-  { label: 'Reference', value: 4 }
+  { labelKey: 'maker.element.typeNote', value: 1 },
+  { labelKey: 'maker.element.typeFile', value: 2 },
+  { labelKey: 'maker.element.typeLink', value: 3 },
+  { labelKey: 'maker.element.typeReference', value: 4 }
 ]
 
 // Debounce util — no lodash dependency.
+// The dialog's title and its make button, by mode and element kind.
+const HEAD_KEYS = {
+  make: { label: 'maker.element.makeLabel', node: 'maker.element.makeNode', post: 'maker.element.makePost', skeleton: 'maker.element.makeSkeleton' },
+  edit: { label: 'maker.element.editLabel', node: 'maker.element.editNode', post: 'maker.element.editPost', skeleton: 'maker.element.editSkeleton' },
+  fork: { label: 'maker.element.forkLabel', node: 'maker.element.forkNode', post: 'maker.element.forkPost', skeleton: 'maker.element.forkSkeleton' }
+}
+const SUBMIT_KEYS = {
+  label: 'maker.element.submitLabel',
+  node: 'maker.element.submitNode',
+  post: 'maker.element.submitPost',
+  skeleton: 'maker.element.submitSkeleton'
+}
+const CONTENT_KEYS = { 2: 'maker.element.filePath', 3: 'maker.element.url', 4: 'maker.element.referencePath' }
+
 const debounce = (fn, ms) => {
   let t = null
   return (...args) => {
@@ -203,7 +220,13 @@ export default defineComponent({
   setup (props, { emit }) {
     const loading = ref(false)
     const draftBusy = ref(false)
-    const errorMsg = ref('')
+    // What went wrong, as a function that says it: the line follows a change of
+    // language while it stands.
+    const failure = ref(null)
+    const errorMsg = computed(() => (failure.value ? failure.value() : ''))
+    const failWith = (error, key) => {
+      failure.value = () => errorText(error, { fallback: error?.message || t(key) })
+    }
     const successMsg = ref('')
     const hasDraft = ref(false)
     const lastSavedAt = ref(null)
@@ -227,13 +250,11 @@ export default defineComponent({
     const headerIcon = computed(() => {
       if (props.mode === 'fork') return 'call_split'
       if (props.mode === 'edit') return 'edit'
-      return { label: 'label', node: 'article', post: 'article', skeleton: 'view_module' }[props.targetType]
+      return { label: 'label', node: 'article', post: 'article', skeleton: 'view_module' }[props.targetType] // i18n-ok
     })
 
     const headerTitle = computed(() => {
-      const action = props.mode === 'make' ? 'Make' : (props.mode === 'edit' ? 'Edit' : 'Fork')
-      const typeName = { label: 'label', node: 'node', post: 'post', skeleton: 'skeleton' }[props.targetType]
-      return `${action} ${typeName}`
+      return t(HEAD_KEYS[props.mode][props.targetType])
     })
 
     const makerHeaderKind = computed(() => {
@@ -242,21 +263,18 @@ export default defineComponent({
     })
 
     const submitIcon = computed(() => ({
-      label: 'add', node: 'add', post: 'add', skeleton: 'add'
+      label: 'add', node: 'add', post: 'add', skeleton: 'add' // i18n-ok
     }[props.targetType]))
 
-    const submitLabel = computed(() => ({
-      label: 'Create label',
-      node: 'Post node',
-      post: 'Post',
-      skeleton: 'Create skeleton'
-    }[props.targetType]))
+    const submitLabel = computed(() => t(SUBMIT_KEYS[props.targetType]))
 
-    const nodeTypeOptions = NODE_TYPE_OPTIONS
+    const nodeTypeOptions = computed(() => NODE_TYPE_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value })))
+    const nameRules = computed(() => {
+      const required = t('common.word.required')
+      return [v => !!v?.trim() || required]
+    })
 
-    const nodeContentLabel = computed(() => ({
-      2: 'File path', 3: 'URL', 4: 'Reference path'
-    }[form.typeId] || 'Content'))
+    const nodeContentLabel = computed(() => t(CONTENT_KEYS[form.typeId] || 'maker.element.content'))
 
     // ── Canonic labels (display-only system chips in MakerHeader) ──
     const allLeaves = ref([])
@@ -369,7 +387,7 @@ export default defineComponent({
       if (props.targetType !== 'node' && props.targetType !== 'post') return
       if (!props.sourceId) return
       draftBusy.value = true
-      errorMsg.value = ''
+      failure.value = null
       try {
         const svc = props.targetType === 'node' ? nodeService : postService
         draftDirty = false
@@ -378,10 +396,10 @@ export default defineComponent({
           hasDraft.value = true
           lastSavedAt.value = new Date()
         } else {
-          errorMsg.value = r.error?.message || 'Auto-save failed'
+          failWith(r, 'maker.element.autoSaveFailed')
         }
       } catch (e) {
-        errorMsg.value = e?.response?.data?.error?.message || e?.message || 'Auto-save failed'
+        failWith(e, 'maker.element.autoSaveFailed')
       } finally { draftBusy.value = false }
     }, 600)
 
@@ -399,19 +417,19 @@ export default defineComponent({
     })
 
     const draftStatusLine = computed(() => {
-      if (draftBusy.value) return 'Auto-saving…'
+      if (draftBusy.value) return t('maker.element.autoSaving')
       if (hasDraft.value && lastSavedAt.value) {
-        const t = lastSavedAt.value
-        const hh = String(t.getHours()).padStart(2, '0')
-        const mm = String(t.getMinutes()).padStart(2, '0')
-        return `Auto-saved · draft at ${hh}:${mm}`
+        const at = lastSavedAt.value
+        const hh = String(at.getHours()).padStart(2, '0')
+        const mm = String(at.getMinutes()).padStart(2, '0')
+        return t('maker.element.autoSaved', { time: `${hh}:${mm}` })
       }
-      if (hasDraft.value) return 'Working draft (unpromoted)'
-      return 'Editing — changes auto-save as a draft. Promote to publish.'
+      if (hasDraft.value) return t('maker.element.workingDraft')
+      return t('maker.element.editing')
     })
 
     const onDiscardDraft = async () => {
-      if (!confirm('Discard your working draft? This cannot be undone.')) return
+      if (!confirm(t('maker.element.discardConfirm'))) return
       draftBusy.value = true
       try {
         const svc = props.targetType === 'node' ? nodeService : postService
@@ -423,18 +441,18 @@ export default defineComponent({
         hasDraft.value = false
         form.content = props.sourceContent || ''
         form.typeId = props.sourceTypeId || 1
-        successMsg.value = 'Draft discarded'
+        successMsg.value = t('maker.element.draftDiscarded')
         setTimeout(() => (successMsg.value = ''), 1200)
       } catch (e) { fail(e) } finally { draftBusy.value = false }
     }
 
     const onPromote = async () => {
       if (!hasDraft.value) {
-        errorMsg.value = 'Nothing to promote — make some changes first.'
+        failure.value = () => t('maker.element.nothingToPromote')
         return
       }
       loading.value = true
-      errorMsg.value = ''
+      failure.value = null
       try {
         const svc = props.targetType === 'node' ? nodeService : postService
         // The promote publishes the server's draft: make that draft the text
@@ -445,18 +463,18 @@ export default defineComponent({
         if (draftDirty || stream) {
           draftDirty = false
           const d = await svc.saveDraft(props.sourceId, draftPayload())
-          if (!d.success) { errorMsg.value = d.error?.message || 'Auto-save failed'; return }
+          if (!d.success) { failWith(d, 'maker.element.autoSaveFailed'); return }
         }
         if (stream) await typing.seal(stream, body)
         const r = await svc.promote(props.sourceId, typing.saveFields(stream))
         if (r.success) {
           const promoted = props.targetType === 'node' ? (r.promoted || r.node) : r.skeleton
           if (stream) typing.retire(stream, (r.promoted || r.node || r.contentNode)?.path || null, body)
-          successMsg.value = 'Promoted to current version'
+          successMsg.value = t('maker.element.promoted')
           emit('updated', promoted)
           setTimeout(() => emit('close'), 900)
         } else {
-          errorMsg.value = r.error?.message || 'Promote failed'
+          failWith(r, 'maker.element.promoteFailed')
         }
       } catch (e) { fail(e) } finally { loading.value = false }
     }
@@ -469,11 +487,11 @@ export default defineComponent({
     })
 
     const fail = (err) => {
-      errorMsg.value = err?.response?.data?.error?.message || err?.message || 'Something went wrong'
+      failWith(err, 'common.error.unknown')
     }
 
     const onSubmit = async () => {
-      errorMsg.value = ''
+      failure.value = null
       if (props.mode === 'make') return submitMake()
       if (props.mode === 'fork') return submitFork()
       if (props.mode === 'edit' && props.targetType === 'label') return submitLabelEdit()
@@ -491,7 +509,7 @@ export default defineComponent({
           // Creation moved to the dedicated maker family: UploaderDock
           // (files/links/notes) and MakerDock. ElementMaker keeps only the
           // edit/fork lifecycle for these kinds.
-          errorMsg.value = 'Use the Upload or Make post buttons to create nodes and posts.'
+          failure.value = () => t('maker.element.useButtons')
           loading.value = false
           return
         } else if (props.targetType === 'skeleton') {
@@ -502,17 +520,17 @@ export default defineComponent({
           if (r.success) emit('created', r.skeleton)
         }
         if (r?.success) {
-          successMsg.value = 'Created!'
+          successMsg.value = t('maker.element.created')
           setTimeout(() => emit('close'), 800)
         } else {
-          errorMsg.value = r?.error?.message || 'Failed'
+          failWith(r, 'maker.element.failed')
         }
       } catch (e) { fail(e) } finally { loading.value = false }
     }
 
     const submitFork = async () => {
       if (props.targetType !== 'node' && props.targetType !== 'post') {
-        errorMsg.value = 'Forking is not supported for this element type.'
+        failure.value = () => t('maker.element.forkUnsupported')
         return
       }
       loading.value = true
@@ -526,12 +544,12 @@ export default defineComponent({
             authorEntityId: form.authorEntityId, labelIds: form.labelIds
           })
         if (r.success) {
-          successMsg.value = 'Fork created'
+          successMsg.value = t('maker.element.forkCreated')
           const forked = props.targetType === 'node' ? r.node : r.skeleton
           emit('forked', forked)
           setTimeout(() => emit('close'), 800)
         } else {
-          errorMsg.value = r.error?.message || 'Fork failed'
+          failWith(r, 'maker.element.forkFailed')
         }
       } catch (e) { fail(e) } finally { loading.value = false }
     }
@@ -541,11 +559,11 @@ export default defineComponent({
       try {
         const r = await labelService.update(props.sourceId, { name: form.name })
         if (r.success) {
-          successMsg.value = 'Label updated'
+          successMsg.value = t('maker.element.labelUpdated')
           emit('updated', r.label)
           setTimeout(() => emit('close'), 800)
         } else {
-          errorMsg.value = r.error?.message || 'Update failed'
+          failWith(r, 'maker.element.updateFailed')
         }
       } catch (e) { fail(e) } finally { loading.value = false }
     }
@@ -568,6 +586,7 @@ export default defineComponent({
       submitLabel,
       canSubmitMake,
       nodeTypeOptions,
+      nameRules,
       nodeContentLabel,
       canonicLabels,
       parentSearch,

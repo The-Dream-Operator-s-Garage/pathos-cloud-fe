@@ -34,7 +34,7 @@
     <div class="obs-table__head">
       <q-icon :name="isGrid ? 'grid_on' : 'table_chart'" size="13px" class="obs-table__mark" />
       <span class="obs-table__title nasalization" data-testid="obs-table-title">{{ title }}</span>
-      <span v-if="windowText" class="obs-table__window mono" :title="'The days this table reads'">{{ windowText }}</span>
+      <span v-if="windowText" class="obs-table__window mono" :title="$t('dashboard.obs.window')">{{ windowText }}</span>
       <span class="obs-table__fill" />
       <!-- THE DOOR: the table is a skeleton, and its slots are the spec. A
            mask that may write them gets the table's own chip, which opens the
@@ -47,7 +47,7 @@
         :path="address"
         collapsed
         dense
-        title="Open this table's skeleton to edit its slots"
+        :title="$t('dashboard.obs.edit')"
         data-obs="obs.table.edit"
         data-testid="obs-table-edit"
       />
@@ -56,8 +56,8 @@
         class="obs-table__refresh"
         :class="{ 'is-busy': loading }"
         :disabled="loading"
-        title="Read the table again"
-        aria-label="Refresh"
+        :title="$t('dashboard.obs.refresh')"
+        :aria-label="$t('common.action.refresh')"
         data-obs="obs.table.refresh"
         data-testid="obs-table-refresh"
         @click="load"
@@ -82,7 +82,7 @@
         <div v-if="data.problem" class="obs-table__problem" data-testid="obs-table-problem">
           <q-icon name="build" size="13px" />
           <span>{{ data.problem.message }}</span>
-          <span v-if="canWrite" class="obs-table__problem-hint">Open the table's skeleton (the chip above) and correct the slot.</span>
+          <span v-if="canWrite" class="obs-table__problem-hint">{{ $t('dashboard.obs.fix') }}</span>
         </div>
 
         <div v-else-if="isGrid" class="obs-table__screen" data-testid="obs-table-grid">
@@ -100,7 +100,7 @@
             </div>
           </div>
           <div class="obs-table__legend mono">
-            <span>· 0</span><span>░ ▒ ▓ █ up to {{ gridMax }}</span><span>{{ gridTotal }} clicks</span>
+            <span>· 0</span><span>░ ▒ ▓ █ {{ $t('dashboard.obs.upTo', { count: formatNumber(data.grid.max) }) }}</span><span>{{ $t('dashboard.obs.clicks', { count: formatNumber(data.grid.total) }, Number(data.grid.total) || 0) }}</span>
           </div>
         </div>
 
@@ -116,7 +116,7 @@
 
     <div v-if="note || builtText" class="obs-table__foot">
       <span v-if="note" class="obs-table__note" data-testid="obs-table-note">{{ note }}</span>
-      <span v-if="builtText" class="obs-table__built mono" :title="'When the newest day of this window was last rolled up'">{{ builtText }}</span>
+      <span v-if="builtText" class="obs-table__built mono" :title="$t('dashboard.obs.builtTitle')">{{ builtText }}</span>
     </div>
   </div>
 </template>
@@ -126,6 +126,7 @@ import { defineComponent, ref, computed, onMounted, watch } from 'vue'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import { obsService } from 'src/services/obs.service'
+import { formatDate, formatNumber, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'ObsTableCard',
@@ -161,14 +162,14 @@ export default defineComponent({
     // The four ways a read is turned away, each with what to do about it.
     const refusal = computed(() => {
       const { status, code } = refused.value
-      if (code === 40311) return { icon: 'masks', text: 'Admins of the organization this table is about read it. Switch into your admin mask of it (the identity chip), then refresh.' }
-      if (status === 403) return { icon: 'lock', text: 'This table is not shared with the identity you are acting as.' }
-      if (status === 404) return { icon: 'visibility_off', text: 'Observability is not running on this server, or this address is not a table.' }
-      if (!status) return { icon: 'cloud_off', text: 'The server did not answer. Refresh to try again.' }
-      return { icon: 'error_outline', text: 'The table could not be read (' + status + '). Refresh to try again.' }
+      if (code === 40311) return { icon: 'masks', text: t('dashboard.obs.refusal.admins') }
+      if (status === 403) return { icon: 'lock', text: t('dashboard.obs.refusal.notShared') }
+      if (status === 404) return { icon: 'visibility_off', text: t('dashboard.obs.refusal.absent') }
+      if (!status) return { icon: 'cloud_off', text: t('dashboard.obs.refusal.silent') }
+      return { icon: 'error_outline', text: t('dashboard.obs.refusal.other', { status }) }
     })
 
-    const title = computed(() => data.value?.table?.title || 'Observability table')
+    const title = computed(() => data.value?.table?.title || t('dashboard.obs.title'))
     const note = computed(() => data.value?.table?.note || '')
     const canWrite = computed(() => !!data.value?.table?.can_write)
     const isGrid = computed(() => data.value?.shape === 'grid' && Array.isArray(data.value?.grid?.lines))
@@ -180,17 +181,15 @@ export default defineComponent({
     const builtText = computed(() => {
       const d = data.value?.built_at ? new Date(data.value.built_at) : null
       if (!d || Number.isNaN(d.getTime())) return ''
-      return 'built ' + d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+      return t('dashboard.obs.built', { when: formatDate(d, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) })
     })
 
     // 14 lines of 24 glyphs → rows of cells under a column ruler.
     const gridRows = computed(() => (data.value?.grid?.lines || []).map((line) => [...line]))
     const gridCols = computed(() => data.value?.grid?.cols || 24)
-    const gridLabel = computed(() => `Clicks by screen cell, ${gridCols.value} columns by ${gridRows.value.length} rows`)
-    const gridMax = computed(() => Number(data.value?.grid?.max || 0).toLocaleString())
-    const gridTotal = computed(() => Number(data.value?.grid?.total || 0).toLocaleString())
+    const gridLabel = computed(() => t('dashboard.obs.gridLabel', { cols: gridCols.value, rows: gridRows.value.length }))
 
-    return { data, loading, state, load, refusal, title, note, canWrite, isGrid, windowText, builtText, gridRows, gridCols, gridLabel, gridMax, gridTotal }
+    return { data, loading, state, load, refusal, title, note, canWrite, isGrid, windowText, builtText, gridRows, gridCols, gridLabel, formatNumber }
   }
 })
 </script>

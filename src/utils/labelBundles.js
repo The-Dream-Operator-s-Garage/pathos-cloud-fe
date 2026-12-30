@@ -23,6 +23,8 @@
 // `{ key, root, platform, by, owner (the face), items: [{ id, address, path, names }] }`.
 // `bundleOrigin(b, nameOf)` → the plate head's words (tooltip / aria).
 
+import { kindWord, t } from 'src/i18n'
+
 export function labelPaths (labels) {
   const rows = (labels || [])
     .filter((l) => l && (l.chain?.length || l.name))
@@ -76,8 +78,8 @@ export function labelBundles (labels) {
   return [...groups.values()]
 }
 
-export function bundleOrigin (b, nameOf = (o) => o?.display_name || o?.username || `entity #${o?.id}`) {
-  if (b.platform) return `${b.root} — the platform's own labels (verified)`
-  if (b.by) return `labels added by ${nameOf(b.owner)}`
-  return b.owner ? `${b.root} — labels by ${nameOf(b.owner)}` : b.root
+export function bundleOrigin (b, nameOf = (o) => o?.display_name || o?.username || `${kindWord('entity')} #${o?.id}`) {
+  if (b.platform) return t('common.labelBundles.platform', { root: b.root })
+  if (b.by) return t('common.labelBundles.addedBy', { name: nameOf(b.owner) })
+  return b.owner ? t('common.labelBundles.by', { root: b.root, name: nameOf(b.owner) }) : b.root
 }

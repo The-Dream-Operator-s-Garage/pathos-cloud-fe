@@ -9,18 +9,18 @@
   <div v-if="visible" class="access-contract">
     <div class="access-contract__head">
       <q-icon name="policy" size="13px" />
-      <span>who can read this</span>
+      <span>{{ $t('shared.access.who') }}</span>
       <q-icon
         v-if="data.public"
         name="public" size="12px"
         class="access-contract__globe"
-        title="public — the world is on the path"
+        :title="$t('shared.access.public')"
       />
       <router-link
         v-if="data.access_path_id"
         :to="`/paths/${data.access_path_id}`"
         class="access-contract__history"
-        title="grant history — the on-chain ACCESS path"
+        :title="$t('shared.access.history')"
       ><q-icon name="history" size="12px" /></router-link>
     </div>
 
@@ -31,22 +31,22 @@
         class="access-contract__row"
       >
         <q-icon :name="e.public ? 'public' : 'person'" size="12px" />
-        <span class="access-contract__who">{{ e.public ? 'the world' : (e.username || `#${e.entity_id}`) }}</span>
-        <span class="access-contract__when" :title="e.moment ? e.moment.human : ''">
-          <template v-if="e.granted_by_username">by {{ e.granted_by_username }}</template>
-          <template v-if="e.moment"> · {{ e.moment.human }}</template>
+        <span class="access-contract__who">{{ e.public ? $t('shared.access.world') : (e.username || `#${e.entity_id}`) }}</span>
+        <span class="access-contract__when" :title="e.moment ? momentText(e.moment.human) : ''">
+          <template v-if="e.granted_by_username">{{ $t('shared.fact.by', { name: e.granted_by_username }) }}</template>
+          <template v-if="e.moment"> · {{ momentText(e.moment.human) }}</template>
         </span>
         <q-btn
           flat dense size="xs" icon="close" no-caps
           class="access-contract__revoke"
           :loading="revoking === e.entity_id"
-          :title="e.public ? 'Unpublish — take the world off the path' : `Revoke ${e.username || 'this grant'}`"
+          :title="e.public ? $t('shared.access.unpublish') : (e.username ? $t('shared.access.revoke', { name: e.username }) : $t('shared.access.revokeGrant'))"
           @click="revoke(e)"
         />
       </div>
     </div>
     <div v-else class="access-contract__hint">
-      Only you — no grants recorded on this element.
+      {{ $t('shared.access.onlyYou') }}
     </div>
   </div>
 </template>
@@ -54,6 +54,7 @@
 <script>
 import { defineComponent, ref, computed, watch } from 'vue'
 import { accessService } from 'src/services/access.service'
+import { momentText } from 'src/utils/time'
 
 export default defineComponent({
   name: 'AccessContractPanel',
@@ -94,7 +95,7 @@ export default defineComponent({
       revoking.value = null
     }
 
-    return { data, visible, revoking, revoke }
+    return { data, visible, revoking, revoke, momentText }
   }
 })
 </script>

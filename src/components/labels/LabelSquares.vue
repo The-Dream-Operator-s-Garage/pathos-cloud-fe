@@ -21,7 +21,7 @@
         @click.stop="toggle"
       />
       <span class="label-square__name" :title="label.path">{{ label.name }}</span>
-      <q-icon v-if="label.system_label" name="verified" size="11px" class="label-square__sys" title="system label" />
+      <q-icon v-if="label.system_label" name="verified" size="11px" class="label-square__sys" :title="$t('labels.squares.system')" />
       <q-space />
       <span v-if="childCount !== null" class="label-square__count">{{ childCount }}</span>
       <q-spinner v-if="loadingChildren" size="12px" color="primary" />
@@ -41,7 +41,7 @@
         />
       </template>
       <div v-else-if="!loadingChildren" class="label-square__leaf">
-        <q-icon name="label" size="11px" class="q-mr-xs" /> leaf — no sons
+        <q-icon name="label" size="11px" class="q-mr-xs" /> {{ $t('labels.squares.leaf') }}
       </div>
     </div>
   </div>

@@ -15,7 +15,7 @@
       <CardCap
         kind="paths"
         :icons="['route']"
-        icons-title="A path — elements bonded in order"
+        :icons-title="$t('paths.card.kind')"
         :title="pathLabel"
         :title-tip="row.path || pathLabel"
         :acts="[modeAct, layoutAct, shareAct, trashAct, skeletonAct, openAct]"
@@ -33,7 +33,7 @@
     <template #pit>
       <div class="path-card__lane" :class="{ 'is-horizontal': shownLayout === 'horizontal', 'mode-reference': shownMode === 'reference' }">
         <div v-if="loading" class="path-card__note"><q-spinner size="14px" color="primary" /></div>
-        <div v-else-if="!walked.length" class="path-card__note">(empty path)</div>
+        <div v-else-if="!walked.length" class="path-card__note">{{ $t('paths.empty') }}</div>
         <PathLane
           v-else
           :steps="walked"
@@ -54,7 +54,7 @@
               @click.stop="more"
             >
               <q-spinner v-if="moreLoading" size="10px" />
-              <span v-else>+{{ remaining }} more</span>
+              <span v-else>{{ $t('common.count.plusMore', { count: remaining }, remaining) }}</span>
             </button>
           </template>
         </PathLane>
@@ -65,7 +65,7 @@
       <CardFoot kind="paths" :id="row.id" :path="row.path" :stats="threadStats" @stat="onStat">
         <template #end>
           <span class="element-card__stat mono" :title="kindTally">
-            <q-icon name="route" size="11px" />{{ stepCount }} {{ stepCount === 1 ? 'step' : 'steps' }}
+            <q-icon name="route" size="11px" />{{ $t('paths.steps', { count: stepCount }, stepCount) }}
           </span>
         </template>
       </CardFoot>
@@ -89,6 +89,7 @@ import { pathService, PATH_PREVIEW } from 'src/services/path.service'
 import { hashOf, isHash } from 'src/utils/kinds'
 import { absoluteTime } from 'src/utils/time'
 import { useElementCard, CARD_PROPS, CARD_EMITS } from 'src/composables/useElementCard'
+import { kindWord, t } from 'src/i18n'
 
 // The Mini's two preference keys — one setting per surface family.
 const LAYOUT_KEY = 'pathos_path_layout'
@@ -100,7 +101,6 @@ const readPref = (key, allowed, fallback) => {
   } catch (_) { return fallback }
 }
 const writePref = (key, v) => { try { localStorage.setItem(key, v) } catch (_) { /* preference only */ } }
-const PLURAL = { node: 'nodes', label: 'labels', entity: 'entities', path: 'paths', skeleton: 'skeletons', post: 'posts', moment: 'moments', secret: 'secrets', link: 'links' }
 
 export default defineComponent({
   name: 'PathCard',
@@ -151,12 +151,13 @@ export default defineComponent({
       } catch (_) { /* the pill stays; a click retries */ }
       moreLoading.value = false
     }
-    const pathLabel = computed(() => {
-      const t = String(row.value?.title || '').trim()
-      if (t) return t
-      const n = stepCount.value
-      return `path${row.value?.id != null ? ' #' + row.value.id : ''} · ${n} ${n === 1 ? 'step' : 'steps'}`
-    })
+    const ownTitle = computed(() => String(row.value?.title || '').trim())
+    const idMark = computed(() => (row.value?.id != null ? ' #' + row.value.id : ''))
+    const pathLabel = computed(() => ownTitle.value ||
+      `${kindWord('path')}${idMark.value} · ${t('paths.steps', { count: stepCount.value }, stepCount.value)}`)
+    // The same line in English: a comment on this path saves it.
+    const savedLabel = computed(() => ownTitle.value ||
+      `path${idMark.value} · ${stepCount.value} ${stepCount.value === 1 ? 'step' : 'steps'}`)
 
     // ── the two switches, as acts ─────────────────────────────────────
     const localLayout = ref(readPref(LAYOUT_KEY, ['vertical', 'horizontal'], 'vertical'))
@@ -175,8 +176,8 @@ export default defineComponent({
       key: 'mode',
       icon: shownMode.value === 'enriched' ? 'short_text' : 'view_agenda',
       title: shownMode.value === 'enriched'
-        ? 'Show the members as references — their nano chips'
-        : 'Show the members enriched — their mini viewers',
+        ? t('paths.switch.toReference')
+        : t('paths.switch.toEnriched'),
       on: shownMode.value === 'reference',
       onClick: toggleMode
     }))
@@ -184,8 +185,8 @@ export default defineComponent({
       key: 'layout',
       icon: shownLayout.value === 'horizontal' ? 'swap_vert' : 'swap_horiz',
       title: shownLayout.value === 'horizontal'
-        ? 'Lay the path out vertically — the members down a column'
-        : 'Lay the path out horizontally — the members along a row',
+        ? t('paths.card.toVertical')
+        : t('paths.card.toHorizontal'),
       on: shownLayout.value === 'horizontal',
       onClick: toggleLayout
     }))
@@ -208,7 +209,7 @@ export default defineComponent({
       }
       return Object.entries(counts)
         .sort((a, b) => b[1] - a[1])
-        .map(([k, n]) => `${n} ${n === 1 ? k : (PLURAL[k] || k)}`)
+        .map(([k, n]) => `${n} ${kindWord(k, n)}`)
         .join(' · ')
     })
 
@@ -216,7 +217,7 @@ export default defineComponent({
       kind: 'paths',
       address: row.value?.path || '',
       id: row.value?.id,
-      label: pathLabel.value,
+      label: savedLabel.value,
       ownerId: row.value?.owner_id ?? author.value?.id ?? null
     }))
 

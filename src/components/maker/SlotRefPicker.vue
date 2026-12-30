@@ -1,7 +1,7 @@
 <template>
   <div class="slot-picker">
     <div class="slot-picker__section-label">
-      Element search
+      {{ $t('maker.refs.slotTitle') }}
       <span v-if="hint" class="slot-picker__hint mono">{{ hint }}</span>
     </div>
 
@@ -18,14 +18,14 @@
         @click="setKind(k.key)"
       >
         <q-icon :name="k.icon" size="13px" />
-        <span>{{ k.label }}</span>
+        <span>{{ $t(k.labelKey) }}</span>
       </button>
     </div>
 
     <q-input
       v-model="query" data-typing-surface="SEARCH" data-typing-field="ref-search" :dark="false" outlined dense
       class="slot-picker__search"
-      :placeholder="`Search ${kindLabel} by title or hash…`"
+      :placeholder="$t('maker.refs.slotSearch', { kind: kindLabel })"
       clearable
       @update:model-value="onQueryInput"
     >
@@ -38,7 +38,7 @@
         <q-spinner size="18px" color="primary" />
       </div>
       <div v-else-if="results.length === 0" class="slot-picker__state">
-        {{ query ? 'No ' + kindLabel + ' matches.' : 'Newest ' + kindLabel + ' appear here.' }}
+        {{ kindText(query ? 'maker.refs.noMatch' : 'maker.refs.newest', kind) }}
       </div>
       <button
         v-else
@@ -47,7 +47,7 @@
         type="button"
         class="ref-result"
         draggable="true"
-        :title="'Click to fill the selected slot — or drag onto any slot'"
+        :title="$t('maker.refs.slotFill')"
         @dragstart="onDragStart(r, $event)"
         @click="$emit('pick', r)"
       >
@@ -67,18 +67,19 @@
 import { defineComponent, ref, computed, watch, onMounted } from 'vue'
 import { refService } from 'src/services/ref.service'
 import { kindFor } from 'src/utils/kinds'
+import { kindText, t } from 'src/i18n'
 
 // Every referenceable pathchain kind (mirrors the API's VALID_SLOT_KINDS —
 // secrets stay out: their hash is the invite credential).
 const KIND_TABS = [
-  { key: 'entities', label: 'People', icon: 'person', color: '#546e7a' }, // = kinds.js entities.color (2026-09-22 PM; the purple was a shadow palette)
-  { key: 'posts', label: 'Posts', icon: 'article', color: '#6c4d72' },
-  { key: 'nodes', label: 'Nodes', icon: 'adjust', color: '#2C3D4E' },
-  { key: 'labels', label: 'Labels', icon: 'label', color: '#00829c' },
-  { key: 'paths', label: 'Paths', icon: 'route', color: '#4d8a83' },
-  { key: 'skeletons', label: 'Skels', icon: 'sym_o_mitre', color: '#6d4c41' }, // brown-7 + the mitre since 2026-09-21 PM6 (slate + `schema` before)
-  { key: 'moments', label: 'Moments', icon: 'schedule', color: '#c79a00' },
-  { key: 'links', label: 'Links', icon: 'link', color: '#7d8995' }
+  { key: 'entities', labelKey: 'maker.refs.tab.entities', wordKey: 'maker.refs.word.entities', icon: 'person', color: '#546e7a' }, // = kinds.js entities.color (2026-09-22 PM; the purple was a shadow palette)
+  { key: 'posts', labelKey: 'maker.refs.tab.posts', wordKey: 'maker.refs.word.posts', icon: 'article', color: '#6c4d72' },
+  { key: 'nodes', labelKey: 'maker.refs.tab.nodes', wordKey: 'maker.refs.word.nodes', icon: 'adjust', color: '#2C3D4E' },
+  { key: 'labels', labelKey: 'maker.refs.tab.labels', wordKey: 'maker.refs.word.labels', icon: 'label', color: '#00829c' },
+  { key: 'paths', labelKey: 'maker.refs.tab.paths', wordKey: 'maker.refs.word.paths', icon: 'route', color: '#4d8a83' },
+  { key: 'skeletons', labelKey: 'maker.refs.tab.skeletons', wordKey: 'maker.refs.word.skeletons', icon: 'sym_o_mitre', color: '#6d4c41' }, // brown-7 + the mitre since 2026-09-21 PM6 (slate + `schema` before)
+  { key: 'moments', labelKey: 'maker.refs.tab.moments', wordKey: 'maker.refs.word.moments', icon: 'schedule', color: '#c79a00' },
+  { key: 'links', labelKey: 'maker.refs.tab.links', wordKey: 'maker.refs.word.links', icon: 'link', color: '#7d8995' }
 ]
 
 // The schema builder's search column: like the maker's RefBrowser but it
@@ -105,7 +106,7 @@ export default defineComponent({
     let searchSeq = 0
 
     const kindLabel = computed(() =>
-      KIND_TABS.find(t => t.key === kind.value)?.label.toLowerCase() || 'element')
+      t(KIND_TABS.find(tab => tab.key === kind.value)?.wordKey || 'maker.refs.word.other'))
 
     const runSearch = async () => {
       const seq = ++searchSeq
@@ -150,6 +151,7 @@ export default defineComponent({
       kindTabs: KIND_TABS,
       kind,
       kindLabel,
+      kindText,
       query,
       results,
       searching,

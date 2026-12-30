@@ -3,6 +3,7 @@ import { leaveToAuth } from 'src/utils/leaveToAuth'
 import { beginLogout } from 'src/utils/signInReturn'
 import { clearGhost, storeGhost, ghostUser, sessionToken, isGhostSession, carriedGhost, noteClaim } from 'src/utils/session'
 import { sessionState } from 'src/utils/farewell'
+import { errorText, t } from 'src/i18n'
 
 // ── THE VISIT COMES WITH THE PERSON (2026-12-27, free trial T16). A sign-in
 // from a browser that holds a ghost claims it: the ghost becomes the
@@ -16,7 +17,7 @@ async function claimCarried (carried, via) {
     const { data } = await api.post('/trial/claim', { ghostToken: carried.token, via })
     return data
   } catch (e) {
-    return e?.response?.data || { success: false, error: { message: 'Your visit could not be brought along.' } }
+    return e?.response?.data || { success: false, error: { message: t('common.authService.visitLost') } }
   }
 }
 function sayClaim (carried, claim) {
@@ -25,7 +26,7 @@ function sayClaim (carried, claim) {
     ok: !!claim.success,
     name: claim.alter_ego?.display_name || carried.name,
     reason: claim.error?.reason || null,
-    message: claim.success ? null : (claim.error?.message || null)
+    message: claim.success ? null : (claim.error?.message ? errorText(claim) : null)
   })
 }
 // A NEW account has no windows of its own: it opens on the ones the visit

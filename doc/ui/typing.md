@@ -98,7 +98,7 @@ When events are present the section replays the whole chain in the browser with 
 
 ### `TypingVerdictLine.vue`
 
-Props: `verdict` (Object), `totalBlocks` (Number), `state` (String). It draws the status word (`complete`, `partial`, `broken`, `untraced`), the typed, pasted and unaccounted counts (and the program count when present), the totals, and `TYPING_HONESTY`: a trace is evidence of how a text was produced, not a certificate.
+Props: `verdict` (Object), `totalBlocks` (Number), `state` (String). It draws the status word (`complete`, `partial`, `broken`, `untraced`), the typed, pasted and unaccounted counts (and the program count when present), the totals, and the honesty line of the catalog: a trace is evidence of how a text was produced, not a certificate.
 
 ### `TypingVersion.vue`
 

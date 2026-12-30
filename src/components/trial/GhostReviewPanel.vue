@@ -27,9 +27,9 @@
   <div class="ghost-review" data-obs="trial.review" data-testid="ghost-review" :data-state="state">
     <div class="ghost-review__head">
       <q-icon name="fact_check" size="13px" class="ghost-review__mark" />
-      <span class="ghost-review__title nasalization">Ghost content</span>
+      <span class="ghost-review__title nasalization" :title="$t('trial.review.title')">{{ $t('trial.review.title') }}</span>
       <span class="ghost-review__fill" />
-      <div class="ghost-review__tabs" role="tablist" aria-label="Which pieces">
+      <div class="ghost-review__tabs" role="tablist" :aria-label="$t('trial.review.tabs')">
         <button
           v-for="t in TABS"
           :key="t.v"
@@ -42,10 +42,10 @@
           :data-testid="'ghost-review-tab-' + t.v"
           @click="setTab(t.v)"
         >
-          {{ t.label }}
+          {{ $t(t.labelKey) }}
         </button>
       </div>
-      <button type="button" class="ghost-review__btn" :disabled="loading" title="Read the list again" aria-label="Refresh" data-obs="trial.review.refresh" data-testid="ghost-review-refresh" @click="reload">
+      <button type="button" class="ghost-review__btn" :disabled="loading" :title="$t('trial.review.refresh')" :aria-label="$t('common.action.refresh')" data-obs="trial.review.refresh" data-testid="ghost-review-refresh" @click="reload">
         <q-icon name="refresh" size="13px" />
       </button>
     </div>
@@ -58,7 +58,7 @@
       </div>
       <div v-else-if="!items.length" class="ghost-review__quiet" data-testid="ghost-review-empty">
         <q-icon name="inbox" size="15px" />
-        <span>{{ tab === 'published' ? 'Nothing a ghost made is published.' : tab === 'pending' ? 'Nothing is waiting for review.' : 'No ghost has made anything yet.' }}</span>
+        <span>{{ tab === 'published' ? $t('trial.review.nonePublished') : tab === 'pending' ? $t('trial.review.nonePending') : $t('trial.review.none') }}</span>
       </div>
 
       <template v-else>
@@ -74,36 +74,36 @@
             data-testid="ghost-review-row"
           >
             <div class="ghost-review__meta">
-              <span class="ghost-review__ghost" :title="'Ghost entity #' + it.ghost.entity_id">{{ it.ghost.display_name || 'ghost' }}</span>
+              <span class="ghost-review__ghost" :title="$t('trial.review.ghostEntity', { id: it.ghost.entity_id })">{{ it.ghost.display_name || $t('trial.review.ghost') }}</span>
               <MadeByChip kind="ghost" />
               <span class="ghost-review__what mono">{{ whatOf(it) }}</span>
               <span class="ghost-review__fill" />
               <span class="ghost-review__state" :class="'is-' + it.review.state" data-testid="ghost-review-state">
-                {{ it.review.state === 'published' ? 'published' + whenOf(it) : 'pending' }}
+                {{ stateOf(it) }}
               </span>
               <button
                 v-if="it.review.state !== 'published'"
                 type="button"
                 class="ghost-review__act ghost-review__act--publish"
                 :disabled="busy === it.address"
-                title="Publish: the Garage co-holds this piece and everyone can read it"
+                :title="$t('trial.review.publishHint')"
                 data-obs="trial.review.publish"
                 data-testid="ghost-review-publish"
                 @click="publish(it)"
               >
-                Publish
+                {{ $t('common.action.publish') }}
               </button>
               <button
                 v-else
                 type="button"
                 class="ghost-review__act"
                 :disabled="busy === it.address"
-                title="Take the publication back: only the ghost and the Garage read it again"
+                :title="$t('trial.review.unpublishHint')"
                 data-obs="trial.review.unpublish"
                 data-testid="ghost-review-unpublish"
                 @click="unpublish(it)"
               >
-                Unpublish
+                {{ $t('common.action.unpublish') }}
               </button>
             </div>
             <div class="ghost-review__mini">
@@ -115,9 +115,9 @@
     </div>
 
     <div v-if="state === 'ready' && total" class="ghost-review__foot">
-      <span class="mono" data-testid="ghost-review-count">{{ items.length }} of {{ total }}</span>
+      <span class="mono" data-testid="ghost-review-count">{{ $t('trial.review.count', { shown: items.length, total }) }}</span>
       <span class="ghost-review__fill" />
-      <button v-if="items.length < total" type="button" class="ghost-review__act" :disabled="loading" data-obs="trial.review.more" data-testid="ghost-review-more" @click="more">Show more</button>
+      <button v-if="items.length < total" type="button" class="ghost-review__act" :disabled="loading" data-obs="trial.review.more" data-testid="ghost-review-more" @click="more">{{ $t('common.action.showMore') }}</button>
     </div>
   </div>
 </template>
@@ -126,12 +126,13 @@
 import { defineComponent, defineAsyncComponent, ref, computed, onMounted } from 'vue'
 import MadeByChip from 'src/components/shared/MadeByChip.vue'
 import { trialService } from 'src/services/trial.service'
+import { t, errorText, formatDate } from 'src/i18n'
 
 const PAGE = 20
 const TABS = [
-  { v: 'pending', label: 'pending' },
-  { v: 'published', label: 'published' },
-  { v: 'all', label: 'all' }
+  { v: 'pending', labelKey: 'trial.review.tab.pending' },
+  { v: 'published', labelKey: 'trial.review.tab.published' },
+  { v: 'all', labelKey: 'trial.review.tab.all' }
 ]
 
 export default defineComponent({
@@ -145,7 +146,8 @@ export default defineComponent({
     const state = ref('loading') // loading | ready | refused
     const loading = ref(false)
     const busy = ref('')
-    const notice = ref('')
+    const refusedAct = ref(null) // why an act failed, as a function that says it
+    const notice = computed(() => (refusedAct.value ? refusedAct.value() : ''))
     const tab = ref('pending')
     const items = ref([])
     const total = ref(0)
@@ -154,10 +156,10 @@ export default defineComponent({
 
     const refusal = computed(() => {
       const { status, code } = refused.value
-      if (code === 40348 || status === 403) return { icon: 'masks', text: "Only the Dream Operator's Garage itself reviews ghost content. A Garage admin switches into the Garage's own identity (the identity chip), not into their admin mask." }
-      if (status === 404) return { icon: 'visibility_off', text: 'The free trial is not running on this server, so there is no ghost content to review.' }
-      if (!status) return { icon: 'cloud_off', text: 'The server did not answer. Refresh to try again.' }
-      return { icon: 'error_outline', text: 'The list could not be read (' + status + '). Refresh to try again.' }
+      if (code === 40348 || status === 403) return { icon: 'masks', text: t('trial.review.refusedSeat') }
+      if (status === 404) return { icon: 'visibility_off', text: t('trial.review.refusedOff') }
+      if (!status) return { icon: 'cloud_off', text: t('trial.review.refusedSilent') }
+      return { icon: 'error_outline', text: t('trial.review.refusedStatus', { status }) }
     })
 
     const fetchPage = async (n) => {
@@ -182,22 +184,22 @@ export default defineComponent({
     onMounted(() => fetchPage(1))
 
     const whatOf = (it) => {
-      if (it.kind === 'node') return it.file ? 'file' : 'note'
-      if (it.is_comment || it.comment_of || it.parent) return 'comment'
-      if (it.forked_from_id || it.fork_of) return 'fork'
-      return 'post'
+      if (it.kind === 'node') return it.file ? t('trial.review.kind.file') : t('trial.review.kind.note')
+      if (it.is_comment || it.comment_of || it.parent) return t('vocab.kind.comment', 1)
+      if (it.forked_from_id || it.fork_of) return t('vocab.kind.fork', 1)
+      return t('trial.review.kind.post')
     }
-    const whenOf = (it) => {
-      const d = it.review?.published_at ? new Date(it.review.published_at) : null
-      if (!d || Number.isNaN(d.getTime())) return ''
-      return ' ' + d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    const stateOf = (it) => {
+      if (it.review.state !== 'published') return t('trial.review.state.pending')
+      const when = formatDate(it.review.published_at, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+      return when ? t('trial.review.state.publishedOn', { when }) : t('trial.review.state.published')
     }
 
     // Both acts are idempotent on the server; the row takes the answer.
-    const turn = async (it, fn, fallback) => {
+    const turn = async (it, fn, fallbackKey) => {
       if (busy.value) return
       busy.value = it.address
-      notice.value = ''
+      refusedAct.value = null
       try {
         const r = await fn(it.address)
         it.review = { ...it.review, state: r.published ? 'published' : 'pending', held: r.held, public: r.public, published_by: r.published_by, published_at: r.published_at }
@@ -207,14 +209,14 @@ export default defineComponent({
           total.value = Math.max(0, total.value - 1)
         }
       } catch (e) {
-        notice.value = e?.response?.data?.error?.message || fallback
+        refusedAct.value = () => errorText(e, { fallback: t(fallbackKey) })
       }
       busy.value = ''
     }
-    const publish = (it) => turn(it, trialService.publish, 'This piece could not be published.')
-    const unpublish = (it) => turn(it, trialService.unpublish, 'The publication could not be taken back.')
+    const publish = (it) => turn(it, trialService.publish, 'trial.review.publishFailed')
+    const unpublish = (it) => turn(it, trialService.unpublish, 'trial.review.unpublishFailed')
 
-    return { TABS, state, loading, busy, notice, tab, items, total, refusal, reload, more, setTab, whatOf, whenOf, publish, unpublish }
+    return { TABS, state, loading, busy, notice, tab, items, total, refusal, reload, more, setTab, whatOf, stateOf, publish, unpublish }
   }
 })
 </script>
@@ -243,7 +245,7 @@ export default defineComponent({
 .ghost-review__head { min-height: 24px; padding: 3px 4px 3px 8px; border-bottom: 1px solid var(--grey-5); }
 .ghost-review__foot { padding: 3px 8px; border-top: 1px solid var(--grey-5); font-size: 0.66em; color: var(--orange-8); }
 .ghost-review__mark { flex: none; color: var(--orange-8); }
-.ghost-review__title { font-size: 0.72em; font-weight: 600; white-space: nowrap; }
+.ghost-review__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 0.72em; font-weight: 600; white-space: nowrap; }
 .ghost-review__fill { flex: 1 1 auto; }
 
 .ghost-review__tabs {

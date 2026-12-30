@@ -1,7 +1,7 @@
 <template>
-  <figure class="world-map" :title="caption || 'somewhere on Earth'">
+  <figure class="world-map" :title="caption || $t('moments.map.somewhere')">
     <svg class="world-map__globe" :viewBox="`0 0 ${cols} ${rows}`" role="img"
-      :aria-label="caption ? `map pin near ${caption}` : 'world map'">
+      :aria-label="caption ? $t('moments.map.pin', { place: caption }) : $t('moments.map.world')">
       <!-- the tiny world -->
       <circle
         v-for="(d, i) in landDots" :key="i"

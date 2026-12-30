@@ -16,32 +16,32 @@
         v-if="canUnravel"
         type="button"
         class="label-unravel__btn"
-        :title="`Wrap the view inside ${nextParentName}`"
+        :title="$t('labels.unravel.outTip', { name: nextParentName })"
         @click.stop.prevent="unravelOut"
       >
         <q-icon name="unfold_more" size="13px" />
-        <span class="label-unravel__btn-word">unravel</span>
+        <span class="label-unravel__btn-word">{{ $t('labels.unravel.out') }}</span>
         <span class="label-unravel__btn-name">{{ nextParentName }}</span>
       </button>
       <span v-else-if="chain.length" class="label-unravel__root">
-        <q-icon name="flag" size="12px" /> at the root
+        <q-icon name="flag" size="12px" /> {{ $t('labels.unravel.atRoot') }}
       </span>
       <q-space />
       <button
         v-if="outSteps > 0"
         type="button"
         class="label-unravel__btn label-unravel__btn--back"
-        title="Wrap back down toward this label"
+        :title="$t('labels.unravel.backTip')"
         @click.stop.prevent="wrapBack"
       >
         <q-icon name="unfold_less" size="13px" />
-        <span class="label-unravel__btn-word">wrap back</span>
+        <span class="label-unravel__btn-word">{{ $t('labels.unravel.back') }}</span>
       </button>
     </div>
 
     <div ref="well" class="label-unravel__well">
       <div v-if="loading" class="label-unravel__loading">
-        <q-spinner-dots size="14px" /> recovering ancestry…
+        <q-spinner-dots size="14px" /> {{ $t('labels.unravel.loading') }}
       </div>
       <LabelSquares
         v-else-if="displayedRoot"

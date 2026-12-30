@@ -9,8 +9,8 @@
   <div class="poll-card" :class="'is-' + status">
     <div class="poll-card__head">
       <q-icon :name="kind === 'label' ? 'new_label' : kind === 'approval' ? 'fact_check' : 'how_to_vote'" size="15px" />
-      <span>{{ kind === 'label' ? 'Label suggestion' : kind === 'approval' ? 'Approval' : 'Access poll' }}</span>
-      <span class="poll-card__status">{{ status }}</span>
+      <span>{{ kind === 'label' ? $t('chat.poll.kindLabel') : kind === 'approval' ? $t('chat.poll.kindApproval') : $t('chat.poll.kindAccess') }}</span>
+      <span class="poll-card__status">{{ statusWord }}</span>
     </div>
 
     <MarkdownBody class="poll-card__q" :text="item.poll?.question || ''" ref-display="info" />
@@ -18,13 +18,13 @@
     <div v-if="canDecide" class="poll-card__actions">
       <q-btn
         unelevated dense no-caps size="sm" color="positive" icon="check"
-        :label="kind === 'label' ? 'Yes — add the label' : kind === 'approval' ? 'Yes — approve' : 'Yes — grant access'"
+        :label="kind === 'label' ? $t('chat.poll.yesLabel') : kind === 'approval' ? $t('chat.poll.yesApprove') : $t('chat.poll.yesGrant')"
         :loading="voting === 'yes'" :disable="!!voting"
         @click="cast('yes')"
       />
       <q-btn
         outline dense no-caps size="sm" color="negative" icon="close"
-        label="No" :loading="voting === 'no'" :disable="!!voting"
+        :label="$t('chat.poll.no')" :loading="voting === 'no'" :disable="!!voting"
         @click="cast('no')"
       />
       <!-- The transformation face's THIRD affordance (phase 7): polls
@@ -33,7 +33,7 @@
       <q-btn
         v-if="isTransformation"
         outline dense no-caps size="sm" color="grey-8" icon="edit"
-        label="Modify" :loading="voting === 'modify'" :disable="!!voting"
+        :label="$t('chat.poll.modify')" :loading="voting === 'modify'" :disable="!!voting"
         @click="modify"
       />
     </div>
@@ -42,21 +42,21 @@
     <div v-else-if="isTransformation && status === 'approved' && isDecider && !applied" class="poll-card__actions">
       <q-btn
         unelevated dense no-caps size="sm" color="primary" icon="play_arrow"
-        label="Apply the transformation"
+        :label="$t('chat.poll.apply')"
         :loading="applying" @click="applyTransformation"
       />
     </div>
-    <div v-else-if="applied" class="poll-card__wait">applied ✓</div>
+    <div v-else-if="applied" class="poll-card__wait">{{ $t('chat.poll.applied') }}</div>
     <div v-else-if="canReverse" class="poll-card__actions">
       <q-btn
         outline dense no-caps size="sm" icon="undo"
         :color="status === 'granted' ? 'negative' : 'positive'"
-        :label="status === 'granted' ? 'Reverse — revoke access' : 'Reverse — grant access'"
+        :label="status === 'granted' ? $t('chat.poll.reverseRevoke') : $t('chat.poll.reverseGrant')"
         :loading="reversing" @click="doReverse"
       />
     </div>
     <div v-else-if="status === 'pending'" class="poll-card__wait">
-      {{ kind === 'approval' ? 'waiting for the decision…' : "waiting for the owner's answer…" }}
+      {{ kind === 'approval' ? $t('chat.poll.waitingDecision') : $t('chat.poll.waitingOwner') }}
     </div>
     <div v-if="errorMsg" class="poll-card__err">{{ errorMsg }}</div>
   </div>
@@ -68,6 +68,7 @@ import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 import { pollService } from 'src/services/poll.service'
 import { refService } from 'src/services/ref.service'
 import { transformationService } from 'src/services/transformation.service'
+import { errorText, has, t } from 'src/i18n'
 
 // The transformation face's discovery seam: the receipt chip the server
 // appends to the poll QUESTION (transformService — keep in step).
@@ -90,7 +91,11 @@ export default defineComponent({
   setup (props, { emit }) {
     const voting = ref(null)
     const reversing = ref(false)
-    const errorMsg = ref('')
+    const failure = ref(null)
+    const errorMsg = computed(() => (failure.value ? failure.value() : ''))
+    const fail = (error, key) => {
+      failure.value = () => errorText(error, { area: 'chat', fallback: (error instanceof Error && error.message) || t(key) })
+    }
     const localStatus = ref(null)
     const applying = ref(false)
     const applied = ref(false)
@@ -100,6 +105,8 @@ export default defineComponent({
     // ref for polls fetched before the server learned to send it.
     const kind = computed(() => props.item.poll?.kind ||
       (String(props.item.poll?.target_ref || '').startsWith('labels/') ? 'label' : 'access'))
+    // The status is data (it names a class too); the known ones have a word.
+    const statusWord = computed(() => (has(`chat.poll.status.${status.value}`) ? t(`chat.poll.status.${status.value}`) : status.value))
     const isDecider = computed(() => props.viewerIds.includes(props.item.poll?.decider_id))
     const canDecide = computed(() => status.value === 'pending' && isDecider.value)
     // Label suggestions are one-shot — pruning the branch is the undo.
@@ -109,33 +116,33 @@ export default defineComponent({
 
     const cast = async (answer) => {
       voting.value = answer
-      errorMsg.value = ''
+      failure.value = null
       try {
         const r = await pollService.vote(props.item.id, answer)
         if (r.success) {
           localStatus.value = r.status
           emit('voted', r)
         } else {
-          errorMsg.value = r.error?.message || 'vote failed'
+          fail(r.error, 'chat.poll.voteFailed')
         }
       } catch (e) {
-        errorMsg.value = e?.response?.data?.error?.message || e?.message || 'vote failed'
+        fail(e, 'chat.poll.voteFailed')
       } finally { voting.value = null }
     }
 
     const doReverse = async () => {
       reversing.value = true
-      errorMsg.value = ''
+      failure.value = null
       try {
         const r = await pollService.reverse(props.item.id)
         if (r.success) {
           localStatus.value = r.status
           emit('voted', r)
         } else {
-          errorMsg.value = r.error?.message || 'reverse failed'
+          fail(r.error, 'chat.poll.reverseFailed')
         }
       } catch (e) {
-        errorMsg.value = e?.response?.data?.error?.message || e?.message || 'reverse failed'
+        fail(e, 'chat.poll.reverseFailed')
       } finally { reversing.value = false }
     }
 
@@ -152,7 +159,7 @@ export default defineComponent({
 
     const applyTransformation = async () => {
       applying.value = true
-      errorMsg.value = ''
+      failure.value = null
       try {
         const id = await receiptId()
         if (id == null) throw new Error('receipt unresolvable')
@@ -163,11 +170,11 @@ export default defineComponent({
         } else if (r.error?.code === 40904) {
           applied.value = true
         } else {
-          errorMsg.value = r.error?.message || 'apply failed'
+          fail(r.error, 'chat.poll.applyFailed')
         }
       } catch (e) {
         if (e?.response?.data?.error?.code === 40904) applied.value = true
-        else errorMsg.value = e?.response?.data?.error?.message || e?.message || 'apply failed'
+        else fail(e, 'chat.poll.applyFailed')
       } finally { applying.value = false }
     }
 
@@ -176,7 +183,7 @@ export default defineComponent({
     // agent input with the original prompt.
     const modify = async () => {
       voting.value = 'modify'
-      errorMsg.value = ''
+      failure.value = null
       try {
         const r = await pollService.vote(props.item.id, 'no')
         if (r.success) localStatus.value = r.status
@@ -184,7 +191,7 @@ export default defineComponent({
         if (id != null) await transformationService.decline(id).catch(() => {})
         emit('modify', { receiptRef: receiptRef.value, receiptId: id })
       } catch (e) {
-        errorMsg.value = e?.response?.data?.error?.message || e?.message || 'modify failed'
+        fail(e, 'chat.poll.modifyFailed')
       } finally { voting.value = null }
     }
 
@@ -193,6 +200,7 @@ export default defineComponent({
       reversing,
       errorMsg,
       status,
+      statusWord,
       kind,
       canDecide,
       canReverse,

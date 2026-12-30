@@ -11,9 +11,9 @@
 
       <!-- a post stays pinned to the body it was published with -->
       <div v-if="newerBody && isOwner" class="side-details__row">
-        <span class="side-details__fill">A newer version of this post's body exists.</span>
+        <span class="side-details__fill">{{ $t('viewer.details.newerBody') }}</span>
         <button type="button" class="side-details__act" :disabled="busy" @click="useLatest">
-          <q-icon name="update" size="13px" /><span>Use latest</span>
+          <q-icon name="update" size="13px" /><span>{{ $t('viewer.details.useLatest') }}</span>
         </button>
       </div>
 
@@ -48,7 +48,7 @@
       <!-- fill in an instance of your own: dates, references, a search -->
       <SkeletonInstanceEditor
         v-if="isInstance && isOwner && editable"
-        :skeleton-id="el.id" :slots="slots" @changed="load(true)"
+        :skeleton-id="el.id" :slots="slots" @changed="edited"
       />
 
       <AccessContractPanel :address="el.address" />
@@ -60,7 +60,7 @@
         <template v-else-if="!isGhost">
           <div v-if="!egosOpen" class="side-details__row">
             <button type="button" class="side-details__act" @click="egosOpen = true">
-              <q-icon name="theater_comedy" size="13px" /><span>Show alter-egos</span>
+              <q-icon name="theater_comedy" size="13px" /><span>{{ $t('viewer.details.showAlterEgos') }}</span>
             </button>
           </div>
           <AlterEgoPanel v-else :entity-id="entity.id" class="side-details__panel" />
@@ -68,7 +68,7 @@
         <!-- on one's own profile it is the wallet, keys, sessions and secrets -->
         <div v-if="isSelf && !anchorsOpen" class="side-details__row">
           <button type="button" class="side-details__act" @click="anchorsOpen = true">
-            <q-icon name="key" size="13px" /><span>Show wallet, keys and sessions</span>
+            <q-icon name="key" size="13px" /><span>{{ $t('viewer.details.showWallet') }}</span>
           </button>
         </div>
         <EntityAnchors v-else :entity="entity" :moment="moment" class="side-details__panel" />
@@ -85,15 +85,15 @@
       <TypingPanel v-if="post" :address="el.address" />
 
       <section v-if="versions.length" class="side-details__group">
-        <h3 class="side-details__head">Versions <span>{{ versions.length }}</span></h3>
+        <h3 class="side-details__head">{{ $t('viewer.details.versions') }} <span>{{ versions.length }}</span></h3>
         <SideMiniList :items="versions" />
       </section>
 
       <section v-if="isSchema" class="side-details__group">
-        <h3 class="side-details__head">Instances <span>{{ instancesTotal }}</span></h3>
+        <h3 class="side-details__head">{{ $t('viewer.details.instances') }} <span>{{ instancesTotal }}</span></h3>
         <SideMiniList
           :items="instances"
-          empty="Nothing has been made from this schema yet."
+          :empty="$t('viewer.details.noInstances')"
           :more="Math.max(instancesTotal - instances.length, 0)"
           @more="loadInstances(instances.length)"
         />
@@ -104,6 +104,7 @@
 
 <script>
 import { defineComponent, ref, computed, watch } from 'vue'
+import { forgetTranslation } from 'src/composables/useTranslation'
 import { useRouter } from 'vue-router'
 import ElementActions from 'src/components/maker/ElementActions.vue'
 import AccessContractPanel from 'src/components/shared/AccessContractPanel.vue'
@@ -127,6 +128,7 @@ import { entityService } from 'src/services/entity.service'
 import { skeletonService } from 'src/services/skeleton.service'
 import { refService } from 'src/services/ref.service'
 import { useAuthStore } from 'src/stores/auth'
+import { t, errorText } from 'src/i18n'
 
 const INSTANCE_PAGE = 20
 const asRows = (list) => (list || []).filter((x) => x?.path).map((x) => ({ key: x.path, address: x.path }))
@@ -145,7 +147,11 @@ export default defineComponent({
     const auth = useAuthStore()
     const loading = ref(true)
     const busy = ref(false)
-    const error = ref('')
+    const failure = ref(null) // { e, fallbackKey }
+    const error = computed(() => {
+      const f = failure.value
+      return f ? errorText(f.e, { area: 'viewer', fallback: f.e?.message || t(f.fallbackKey) }) : ''
+    })
     const row = ref({}) // the element's own row: a node, label or skeleton
     const slots = ref([])
     const file = ref(null)
@@ -178,14 +184,15 @@ export default defineComponent({
       return isSkeleton.value && row.value.name !== 'POST' ? 'skeleton' : null
     })
 
-    const say = (e, fallback) => { error.value = e?.response?.data?.error?.message || e?.message || fallback }
+    const say = (e, fallbackKey) => { failure.value = { e, fallbackKey } }
+    const refused = (r) => Object.assign(new Error(''), { error: r.error })
 
     const loadInstances = async (offset = 0) => {
       try {
         const r = await skeletonService.listInstances(props.el.id, { limit: INSTANCE_PAGE, offset })
         instances.value = offset ? instances.value.concat(asRows(r.instances)) : asRows(r.instances)
         instancesTotal.value = r.total || instances.value.length
-      } catch (e) { say(e, 'The instances could not be read') }
+      } catch (e) { say(e, 'viewer.details.instancesFailed') }
     }
 
     // A post's CONTENT names one version of its body; has a newer one been saved?
@@ -229,7 +236,7 @@ export default defineComponent({
     // `quiet` keeps what is on screen while it reads again after a save
     const load = async (quiet = false) => {
       const my = ++seq
-      error.value = ''
+      failure.value = null
       if (quiet !== true) {
         loading.value = true
         row.value = {}
@@ -240,52 +247,55 @@ export default defineComponent({
       }
       try {
         await readers[props.el.kind]?.(props.el.id)
-      } catch (e) { say(e, 'The details could not be read') }
+      } catch (e) { say(e, 'viewer.details.failed') }
       if (my === seq) loading.value = false
     }
     watch(() => props.el.address, () => { egosOpen.value = anchorsOpen.value = false; load() }, { immediate: true })
 
-    const run = (fn, fallback) => async () => {
+    const run = (fn, fallbackKey) => async () => {
       if (busy.value) return
       busy.value = true
-      error.value = ''
-      try { await fn() } catch (e) { say(e, fallback) }
+      failure.value = null
+      try { await fn() } catch (e) { say(e, fallbackKey) }
       busy.value = false
     }
     const useLatest = run(async () => {
       const r = await skeletonService.setSlot(props.el.id, 'CONTENT', newerBody.value.path)
-      if (!r.success) throw new Error(r.error?.message || 'The body could not be updated')
+      if (!r.success) throw refused(r)
       await load()
-    }, 'The body could not be updated')
+    }, 'viewer.details.bodyFailed')
     const instantiate = run(async () => {
       const r = await skeletonService.instantiateById(props.el.id, {})
-      if (!r.success) throw new Error(r.error?.message || 'The instance could not be made')
+      if (!r.success) throw refused(r)
       router.push('/skeletons/' + r.skeleton.id)
-    }, 'The instance could not be made')
+    }, 'viewer.details.instanceFailed')
     // The element leaves as a JSON file: three layers with their chain
     // evidence (`bundle`), or the instances as a table (`rows`).
     const download = (format) => run(async () => {
       const r = await skeletonService.exportDeep(props.el.id, { format, depth: 3 })
-      if (!r.success) throw new Error(r.error?.message || 'The export failed')
+      if (!r.success) throw refused(r)
       const name = (row.value.name || 'skeleton').toLowerCase().replace(/[^a-z0-9]+/g, '-')
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([JSON.stringify(r.export, null, 2)], { type: 'application/json' }))
       a.download = `pathos-${name}-${props.el.id}-${format}.json`
       a.click()
       URL.revokeObjectURL(a.href)
-    }, 'The export failed')
+    }, 'viewer.details.exportFailed')
 
     const acts = computed(() => {
       if (!isSkeleton.value) return []
       const out = []
-      if (isSchema.value) out.push({ key: 'new', icon: 'add', word: 'New instance', title: 'Make an instance of this schema', run: instantiate })
-      out.push({ key: 'bundle', icon: 'download', word: 'Export', title: 'Download it with its chain evidence, three layers deep', run: download('bundle') })
-      out.push({ key: 'rows', icon: 'table_rows', word: 'Export rows', title: 'Download its instances as a table', run: download('rows') })
+      if (isSchema.value) out.push({ key: 'new', icon: 'add', word: t('viewer.details.newInstance'), title: t('viewer.details.newInstanceHint'), run: instantiate })
+      out.push({ key: 'bundle', icon: 'download', word: t('viewer.details.export'), title: t('viewer.details.exportHint'), run: download('bundle') })
+      out.push({ key: 'rows', icon: 'table_rows', word: t('viewer.details.exportRows'), title: t('viewer.details.exportRowsHint'), run: download('rows') })
       return out
     })
     const onForked = (made) => { if (made?.id) router.push(`/${props.el.kind}/${made.id}`) }
 
-    return { loading, busy, error, row, slots, file, provable, isInstance, versions, instances, instancesTotal, newerBody, egosOpen, anchorsOpen, entity, entityLabels, moment, organization, orgAccess, isOwner, isSelf, isGhost, isSchema, isClaim, editable, acts, load, loadInstances, useLatest, onForked }
+    // a translation was of the text before this edit
+    const edited = () => { forgetTranslation(props.el?.address); load(true) }
+
+    return { edited, loading, busy, error, row, slots, file, provable, isInstance, versions, instances, instancesTotal, newerBody, egosOpen, anchorsOpen, entity, entityLabels, moment, organization, orgAccess, isOwner, isSelf, isGhost, isSchema, isClaim, editable, acts, load, loadInstances, useLatest, onForked }
   }
 })
 </script>

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { useWindowsStore } from './windows'
 import { useNavStore } from './navigation'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
+import { kindWord, t } from 'src/i18n'
 
 // The post maker's in-progress state. Every unposted draft is a tab in the
 // MakerDock; the whole set survives reloads via localStorage so half-written
@@ -16,11 +17,13 @@ const LS_KEY = 'pathos_maker_drafts'
 // drafts (parent set) fall back to a "comment on …" placeholder so the
 // tab reads as a reply even before any text exists.
 export const draftLabel = (d) => {
-  if (!d) return 'untitled'
-  const t = (d.title || '').trim() ||
+  if (!d) return t('common.word.untitled')
+  const own = (d.title || '').trim() ||
     (d.content || '').split('\n').map(s => s.replace(/^#+\s*/, '').trim()).find(Boolean) || ''
-  const fallback = d.parent ? `comment on ${d.parent.kind} #${d.parent.id}` : 'untitled'
-  return t.length > 24 ? t.slice(0, 23) + '…' : (t || fallback)
+  const fallback = d.parent
+    ? t('common.maker.commentOn', { kind: kindWord(d.parent.kind), id: d.parent.id })
+    : t('common.word.untitled')
+  return own.length > 24 ? own.slice(0, 23) + '…' : (own || fallback)
 }
 
 const newId = () =>

@@ -32,10 +32,10 @@
          in flight. A link clicked in the page steps the frame in place
          (the navigator script → `pathos-page-nav` → POST …/visit). -->
     <div v-if="isHtml" class="embed-frame__nav">
-      <button type="button" class="embed-frame__nav-btn" :disabled="pos <= 0" title="back" @click.stop.prevent="go(-1)">
+      <button type="button" class="embed-frame__nav-btn" :disabled="pos <= 0" :title="$t('shared.embed.back')" @click.stop.prevent="go(-1)">
         <q-icon name="arrow_back" size="13px" />
       </button>
-      <button type="button" class="embed-frame__nav-btn" :disabled="pos >= stack.length - 1" title="forward" @click.stop.prevent="go(1)">
+      <button type="button" class="embed-frame__nav-btn" :disabled="pos >= stack.length - 1" :title="$t('shared.embed.forward')" @click.stop.prevent="go(1)">
         <q-icon name="arrow_forward" size="13px" />
       </button>
       <a
@@ -48,7 +48,7 @@
       >
         <q-spinner v-if="stepping" size="10px" class="q-mr-xs" />{{ prettyCurrent }}
       </a>
-      <span v-if="stepError" class="embed-frame__nav-err" :title="stepError">!</span>
+      <span v-if="stepError" class="embed-frame__nav-err" :title="stepErrorText">!</span>
     </div>
     <div v-if="isCard || isFit" ref="budgetEl" class="embed-frame__budget" :style="budgetStyle" aria-hidden="true" />
     <div
@@ -82,7 +82,7 @@
       />
       <div v-else-if="isHtml" class="embed-frame__doc-wait" :class="{ 'is-failed': pageFailed }">
         <q-spinner v-if="!pageFailed" size="18px" />
-        <span v-else>page unavailable · <a :href="current.url" target="_blank" rel="noopener" @click.stop>open it in a tab</a></span>
+        <span v-else>{{ $t('shared.embed.unavailable') }} · <a :href="current.url" target="_blank" rel="noopener" @click.stop>{{ $t('shared.embed.openTab') }}</a></span>
       </div>
       <iframe
         v-else
@@ -124,6 +124,7 @@
 import { defineComponent, computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { nodeService } from 'src/services/node.service'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
+import { t, errorText } from 'src/i18n'
 
 // The HTML page displayer's reads, shared by every frame on the screen: the
 // same node quoted in a card, its side viewer and its window fetches once.
@@ -230,7 +231,10 @@ export default defineComponent({
     const stack = ref([])
     const pos = ref(0)
     const stepping = ref(false)
-    const stepError = ref(null)
+    const stepError = ref(null) // what the step threw
+    const stepErrorText = computed(() => (stepError.value
+      ? errorText(stepError.value, { area: 'shared', fallback: stepError.value.message || t('shared.embed.failed') })
+      : ''))
     const current = computed(() => stack.value[pos.value] || { doc: props.embed?.doc, url: props.embed?.url || '' })
     const prettyCurrent = computed(() => String(current.value.url || '').replace(/^https?:\/\/(www\.)?/, ''))
     watch(() => (isHtml.value ? props.embed.doc : null), (doc) => {
@@ -280,7 +284,7 @@ export default defineComponent({
         stack.value = [...stack.value.slice(0, pos.value + 1), { doc: node.path, url: node.content || href }]
         pos.value = stack.value.length - 1
       } catch (e) {
-        stepError.value = e?.response?.data?.error?.message || e?.message || 'step failed'
+        stepError.value = e
       } finally {
         stepping.value = false
       }
@@ -497,7 +501,7 @@ export default defineComponent({
       return raw.replace(/^https?:\/\/(www\.)?/, '')
     })
 
-    return { provider, isHtml, pageHtml, pageTitle, pageFailed, stack, pos, current, prettyCurrent, stepping, stepError, go, isPage, isCard, isFit, fitGeom, frameEl, boxStyle, budgetEl, budgetStyle, prettyUrl, ownR, ownStyle }
+    return { provider, isHtml, pageHtml, pageTitle, pageFailed, stack, pos, current, prettyCurrent, stepping, stepError, stepErrorText, go, isPage, isCard, isFit, fitGeom, frameEl, boxStyle, budgetEl, budgetStyle, prettyUrl, ownR, ownStyle }
   }
 })
 </script>

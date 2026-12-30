@@ -22,7 +22,7 @@
         :name="headline"
         :name-title="nameTitle"
         :openable="doors"
-        copy-title="copy the full block hash"
+        :copy-title="$t('typing.block.copyHash')"
       >
         <template #chip>
           <TypingBlockMicro :block="block" collapsed :verify="verify" :expand="doors" />
@@ -36,7 +36,7 @@
           kind="moments"
           dense
           :display="started"
-          :full-address="`started ${block.started_at} (the client's clock)`"
+          :full-address="$t('typing.block.started', { when: whenText(block.started_at) })"
           :expand="false"
           :verify="false"
           class="typing-block-mini__start"
@@ -67,7 +67,19 @@ import MiniHead from 'src/components/shared/MiniHead.vue'
 import MiniFoot from 'src/components/shared/MiniFoot.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import TypingBlockMicro from './TypingBlockMicro.vue'
-import { fmtDuration, fmtStamp, plural } from 'src/utils/typingView'
+import { fmtDuration, fmtStamp, surfaceWord, whenText } from 'src/utils/typingView'
+import { t, has } from 'src/i18n'
+
+// How a block fails to replay, by utils/typingReplay.js `kind`.
+const REPLAY_WORD = {
+  base: 'typing.block.replay.base',
+  range: 'typing.block.replay.range',
+  result: 'typing.block.replay.result',
+  file: 'typing.block.replay.file',
+  sequence: 'typing.block.replay.sequence'
+}
+// A grant's word (none, verdict, replay); one it does not know stays as it is.
+const grantWord = (grant) => (has(`typing.grant.${grant}`) ? t(`typing.grant.${grant}`) : grant)
 
 export default defineComponent({
   name: 'TypingBlockMini',
@@ -88,47 +100,41 @@ export default defineComponent({
   setup (props) {
     const duration = computed(() => fmtDuration(props.block.duration_ms))
     const headline = computed(() =>
-      [props.block.surface, props.block.field, duration.value].filter(Boolean).join(' · '))
-    const nameTitle = computed(() =>
-      `typed on the ${props.block.surface} surface${props.block.field ? `, field ${props.block.field}` : ''}, over ${duration.value}`)
+      [surfaceWord(props.block.surface), props.block.field, duration.value].filter(Boolean).join(' · '))
+    const nameTitle = computed(() => (props.block.field
+      ? t('typing.block.whereField', { surface: surfaceWord(props.block.surface), field: props.block.field, duration: duration.value })
+      : t('typing.block.where', { surface: surfaceWord(props.block.surface), duration: duration.value })))
     const started = computed(() => fmtStamp(props.block.started_at))
 
     const counts = computed(() => {
       const c = props.block.counts || {}
       return [
-        { key: 'typed', n: c.typed ?? 0, word: 'typed', title: 'characters entered on the keyboard or through an input method during this block' },
-        { key: 'pasted', n: c.pasted ?? 0, word: 'pasted', title: 'characters pasted or dropped during this block' },
-        { key: 'deleted', n: c.deleted ?? 0, word: 'deleted', title: 'characters removed during this block' },
-        ...(c.other ? [{ key: 'other', n: c.other, word: 'program', title: 'characters inserted by the program during this block' }] : [])
+        { key: 'typed', n: c.typed ?? 0, word: t('typing.block.typed'), title: t('typing.block.typedHint') },
+        { key: 'pasted', n: c.pasted ?? 0, word: t('typing.block.pasted'), title: t('typing.block.pastedHint') },
+        { key: 'deleted', n: c.deleted ?? 0, word: t('typing.block.deleted'), title: t('typing.block.deletedHint') },
+        ...(c.other ? [{ key: 'other', n: c.other, word: t('typing.block.program'), title: t('typing.block.programHint') }] : [])
       ]
     })
 
-    const REPLAY_WORD = {
-      base: 'does not start from the text before it',
-      range: 'an event reaches past the text',
-      result: 'does not produce its stated text',
-      file: 'its events file did not pass the checks',
-      sequence: 'disagrees with the chain around it'
-    }
     const footFacts = computed(() => {
       const b = props.block
       const received = fmtStamp(b.received_at)
       return [
-        plural(b.counts?.events ?? 0, 'event'),
-        { text: `seq ${b.seq}`, mono: true, title: `block ${b.seq} of stream ${b.stream}` },
-        b.editing ? { text: 'an edit', title: `typed while editing ${b.editing}` } : '',
-        received && { text: `received ${received.split(' · ')[1]}`, title: `the server received this block at ${b.received_at}` },
-        b.late ? { text: 'late', warn: true, title: 'the block\'s own clock and the server\'s receipt are more than two minutes apart' } : '',
+        t('typing.count.events', { count: b.counts?.events ?? 0 }, b.counts?.events ?? 0),
+        { text: t('typing.block.seq', { number: b.seq }), mono: true, title: t('typing.block.seqHint', { number: b.seq, stream: b.stream }) },
+        b.editing ? { text: t('typing.block.edit'), title: t('typing.block.editHint', { address: b.editing }) } : '',
+        received && { text: t('typing.block.received', { time: new Date(b.received_at).toISOString().slice(11, 19) }), title: t('typing.block.receivedHint', { when: whenText(b.received_at) }) },
+        b.late ? { text: t('typing.block.late'), warn: true, title: t('typing.block.lateHint') } : '',
         props.replay && !props.replay.ok && REPLAY_WORD[props.replay.kind]
-          ? { text: REPLAY_WORD[props.replay.kind], warn: true }
+          ? { text: t(REPLAY_WORD[props.replay.kind]), warn: true }
           : '',
         b.grant === 'owner'
-          ? { text: `public: ${b.public || 'none'}`, title: 'what everybody holds on this block' }
-          : (b.grant ? { text: `${b.grant} grant`, title: b.can_replay ? 'you may read this block\'s events' : 'you may read this block\'s counts and timing, not its text' } : '')
+          ? { text: t('typing.publicGrant', { grant: grantWord(b.public || 'none') }), title: t('typing.block.publicHint') }
+          : (b.grant ? { text: t('typing.block.grant', { grant: grantWord(b.grant) }), title: b.can_replay ? t('typing.block.grantReplay') : t('typing.block.grantVerdict') } : '')
       ].filter(Boolean)
     })
 
-    return { headline, nameTitle, started, counts, footFacts }
+    return { headline, whenText, nameTitle, started, counts, footFacts }
   }
 })
 </script>

@@ -3,27 +3,24 @@
 
     <div class="fork-confirm-header">
       <q-icon name="alt_route" size="14px" class="q-mr-xs" />
-      <span>Fork this {{ kindLabel }}</span>
+      <span>{{ kindText('nodes.fork.title', word) }}</span>
     </div>
 
     <div class="fork-confirm-body">
       <template v-if="kind === 'path'">
-        A new <strong>owned path</strong> will be created for you — the title
-        is copied as your starting point and the underlying link chain is
-        shared so you see the same steps. Your fork's comments, votes, and
-        attachments are independent from the original.
+        <i18n-t keypath="nodes.fork.pathText" scope="global" tag="span">
+          <template #copy><strong>{{ $t('nodes.fork.ownedPath') }}</strong></template>
+        </i18n-t>
         <div class="fork-confirm-hint">
-          After confirming you'll land on your fork. Rename it, attach things,
-          or discuss it without affecting the source path.
+          {{ $t('nodes.fork.pathHint') }}
         </div>
       </template>
       <template v-else>
-        A new <strong>owned copy</strong> will be created for you — the current
-        content is inherited as your starting point. Comments and sub-forks come
-        along tagged as inherited. Votes start at zero.
+        <i18n-t keypath="nodes.fork.text" scope="global" tag="span">
+          <template #copy><strong>{{ $t('nodes.fork.ownedCopy') }}</strong></template>
+        </i18n-t>
         <div class="fork-confirm-hint">
-          After confirming you'll land on your fork. Edit its content from there
-          — each save creates a new version chained from the inherited node.
+          {{ $t('nodes.fork.hint') }}
         </div>
       </template>
     </div>
@@ -31,7 +28,7 @@
     <div class="row items-center q-mt-sm" style="gap:8px;">
       <q-space />
       <button type="button" class="bare-btn text-dim" :disabled="loading" @click="$emit('cancel')">
-        cancel
+        {{ $t('nodes.fork.cancel') }}
       </button>
       <button
         type="button"
@@ -41,7 +38,7 @@
       >
         <q-spinner v-if="loading" size="12px" class="q-mr-xs" />
         <q-icon v-else name="alt_route" size="13px" class="q-mr-xs" />
-        {{ loading ? 'forking…' : 'Confirm fork' }}
+        {{ loading ? $t('nodes.fork.busy') : $t('nodes.fork.confirm') }}
       </button>
     </div>
   </div>
@@ -49,6 +46,7 @@
 
 <script>
 import { defineComponent, computed } from 'vue'
+import { kindText } from 'src/i18n'
 
 export default defineComponent({
   name: 'ForkConfirmPanel',
@@ -59,14 +57,8 @@ export default defineComponent({
     loading: { type: Boolean, default: false }
   },
   setup (props) {
-    const kindLabel = computed(() => {
-      if (props.kind === 'node') return 'node'
-      if (props.kind === 'comment') return 'comment'
-      if (props.kind === 'fork') return 'fork'
-      if (props.kind === 'path') return 'path'
-      return 'post'
-    })
-    return { kindLabel }
+    const word = computed(() => (['node', 'comment', 'fork', 'path'].includes(props.kind) ? props.kind : 'post'))
+    return { word, kindText }
   }
 })
 </script>

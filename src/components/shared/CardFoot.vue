@@ -47,7 +47,7 @@
         type="button"
         class="element-card__foot-act element-card__foot-act--copy"
         :class="{ 'is-on': copied }"
-        :title="copied ? 'Address copied' : 'Copy the pathchain address'"
+        :title="copied ? $t('shared.foot.addressCopied') : $t('shared.foot.copyAddress')"
         @click.stop.prevent="copy"
       >
         <q-icon :name="copied ? 'check' : 'content_copy'" size="12px" />

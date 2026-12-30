@@ -15,7 +15,7 @@
     <div class="conv-picker">
       <div class="conv-picker__head">
         <q-icon name="ios_share" size="14px" />
-        <span class="nasalization">Share to a conversation</span>
+        <span class="nasalization">{{ $t('chat.picker.title') }}</span>
       </div>
 
       <div v-if="loading" class="conv-picker__loading">
@@ -23,8 +23,7 @@
       </div>
 
       <div v-else-if="!chats.length" class="conv-picker__empty">
-        No conversations yet — open one from a profile or the chat window
-        first.
+        {{ $t('chat.picker.empty') }}
       </div>
 
       <div v-else class="conv-picker__list">
@@ -48,6 +47,7 @@
 import { defineComponent, ref, computed, watch } from 'vue'
 import { chatService } from 'src/services/chat.service'
 import { useChatStore } from 'src/stores/chat'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'ConversationPicker',
@@ -81,7 +81,7 @@ export default defineComponent({
 
     const namesOf = (c) => {
       const others = (c.members || []).filter(m => !m.is_me)
-      return others.map(m => m.display_name || m.username || ('#' + m.id)).join(', ') || ('chat #' + c.id)
+      return others.map(m => m.display_name || m.username || ('#' + m.id)).join(', ') || t('chat.picker.numbered', { id: c.id })
     }
 
     const pick = (c) => {

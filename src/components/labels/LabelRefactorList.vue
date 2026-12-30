@@ -10,25 +10,25 @@
        something waits for this identity or was decided lately. -->
   <div v-if="waiting.length || recent.length" class="refactor-list">
     <div class="refactor-list__head mono">
-      <span>TREE CHANGES</span>
-      <span v-if="waiting.length" class="refactor-list__count">{{ waiting.length }} to decide</span>
+      <span>{{ $t('labels.refactor.head') }}</span>
+      <span v-if="waiting.length" class="refactor-list__count">{{ $t('labels.refactor.toDecide', { count: waiting.length }) }}</span>
     </div>
     <div v-for="r in waiting" :key="r.id" class="refactor-list__item" :data-refactor="r.id">
       <div class="refactor-list__tree">
         <q-icon :name="r.tree.private ? 'lock' : 'account_tree'" size="12px" />
         <span class="refactor-list__tree-name">{{ r.tree.name }}</span>
-        <span class="refactor-list__by">proposed by {{ r.proposed_by.display_name || 'an agent' }}</span>
+        <span class="refactor-list__by">{{ r.proposed_by.display_name ? $t('labels.refactor.proposedBy', { name: r.proposed_by.display_name }) : $t('labels.refactor.proposedByAgent') }}</span>
       </div>
       <div v-if="r.reason" class="refactor-list__reason">{{ r.reason }}</div>
       <ul class="refactor-list__ops">
         <li v-for="(o, i) in r.ops" :key="i" class="refactor-list__op">
-          <span class="refactor-list__verb mono">{{ o.op }}</span>
+          <span class="refactor-list__verb mono">{{ opWord(o.op) }}</span>
           <span>{{ opLine(o) }}</span>
         </li>
       </ul>
       <div class="refactor-list__actions">
-        <button type="button" class="refactor-list__btn refactor-list__btn--yes mono" :disabled="busy === r.id" title="Apply these changes to your tree, in this order. Nothing is deleted." @click.stop="decide(r, true)">APPROVE</button>
-        <button type="button" class="refactor-list__btn mono" :disabled="busy === r.id" title="Leave the tree as it is" @click.stop="decide(r, false)">DECLINE</button>
+        <button type="button" class="refactor-list__btn refactor-list__btn--yes mono" :disabled="busy === r.id" :title="$t('labels.refactor.approveTip')" @click.stop="decide(r, true)">{{ $t('labels.refactor.approve') }}</button>
+        <button type="button" class="refactor-list__btn mono" :disabled="busy === r.id" :title="$t('labels.refactor.declineTip')" @click.stop="decide(r, false)">{{ $t('labels.refactor.decline') }}</button>
       </div>
     </div>
     <div v-for="r in recent" :key="r.id" class="refactor-list__done" :class="`is-${r.status}`" :title="doneTitle(r)">
@@ -43,6 +43,20 @@
 import { defineComponent, ref, computed, watch, onMounted } from 'vue'
 import { useEventsStore } from 'src/stores/events'
 import { labelService } from 'src/services/label.service'
+import { t } from 'src/i18n'
+
+const OP_KEYS = {
+  MERGE: 'labels.refactor.verbMerge',
+  RENAME: 'labels.refactor.verbRename',
+  MOVE: 'labels.refactor.verbMove',
+  SPLIT: 'labels.refactor.verbSplit'
+}
+const STATUS_KEYS = {
+  proposed: 'labels.refactor.statusProposed',
+  declined: 'labels.refactor.declined',
+  applied: 'labels.refactor.statusApplied'
+}
+const opWord = (op) => (OP_KEYS[op] ? t(OP_KEYS[op]) : op)
 
 export default defineComponent({
   name: 'LabelRefactorList',
@@ -65,23 +79,25 @@ export default defineComponent({
     const waiting = computed(() => rows.value.filter((r) => r.mine_to_decide))
     const recent = computed(() => rows.value.filter((r) => !r.mine_to_decide).slice(0, 3))
 
-    const name = (o, key) => o[key + '_name'] || `label #${o[key]}`
+    const name = (o, key) => o[key + '_name'] || t('labels.numbered', { id: o[key] })
     // One operation as a sentence the owner can judge.
     const opLine = (o) => {
-      if (o.op === 'MERGE') return `${name(o, 'label')} into ${name(o, 'into')}`
-      if (o.op === 'RENAME') return `${name(o, 'label')} to ${o.name}`
-      if (o.op === 'MOVE') return `${name(o, 'label')} under ${name(o, 'under')}`
-      if (o.op === 'SPLIT') return `${name(o, 'label')} gains ${(o.into || []).join(', ')}`
+      if (o.op === 'MERGE') return t('labels.refactor.merge', { name: name(o, 'label'), into: name(o, 'into') })
+      if (o.op === 'RENAME') return t('labels.refactor.rename', { name: name(o, 'label'), to: o.name })
+      if (o.op === 'MOVE') return t('labels.refactor.move', { name: name(o, 'label'), under: name(o, 'under') })
+      if (o.op === 'SPLIT') return t('labels.refactor.split', { name: name(o, 'label'), names: (o.into || []).join(', ') })
       return name(o, 'label')
     }
     const doneWord = (r) => {
-      if (r.status === 'proposed') return 'waiting'
-      if (r.status === 'declined') return 'declined'
+      if (r.status === 'proposed') return t('labels.refactor.waiting')
+      if (r.status === 'declined') return t('labels.refactor.declined')
       const ran = (r.result || []).filter((x) => !x.skipped).length
-      return `${ran} of ${(r.result || r.ops).length} applied`
+      return t('labels.refactor.applied', { done: ran, total: (r.result || r.ops).length })
     }
     const doneTitle = (r) => (r.result || [])
-      .map((x) => `${x.op}: ${x.skipped ? 'skipped — ' + x.skipped : 'done'}`).join('\n') || r.status
+      .map((x) => (x.skipped
+        ? t('labels.refactor.opSkipped', { op: opWord(x.op), reason: x.skipped })
+        : t('labels.refactor.opDone', { op: opWord(x.op) }))).join('\n') || (STATUS_KEYS[r.status] ? t(STATUS_KEYS[r.status]) : r.status)
 
     const decide = async (r, yes) => {
       busy.value = r.id
@@ -97,7 +113,7 @@ export default defineComponent({
     onMounted(load)
     watch(() => events.lastEvent, (e) => { if (e && e.kind === 'labels.refactor') load() })
 
-    return { waiting, recent, busy, opLine, doneWord, doneTitle, decide, load }
+    return { waiting, recent, busy, opWord, opLine, doneWord, doneTitle, decide, load }
   }
 })
 </script>

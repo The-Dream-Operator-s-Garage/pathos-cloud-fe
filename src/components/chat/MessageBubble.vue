@@ -7,12 +7,12 @@
   <div class="msg-row" :class="{ 'is-mine': mine }">
     <div class="msg-bubble">
       <div v-if="!mine && author" class="msg-bubble__author">
-        {{ author.display_name || author.username || ('entity #' + author.id) }}
+        {{ author.display_name || author.username || $t('entities.numbered', { id: author.id }) }}
       </div>
       <MarkdownBody class="msg-bubble__body" :text="body" ref-display="mini" />
       <div class="msg-bubble__meta">
         <slot name="meta" />
-        <span v-if="when" :title="when.time_utc || ''">{{ when.human || when.time_utc || '' }}</span>
+        <span v-if="when" :title="when.time_utc || ''">{{ momentText(when.human) || when.time_utc || '' }}</span>
       </div>
     </div>
   </div>
@@ -20,6 +20,7 @@
 
 <script>
 import { defineComponent } from 'vue'
+import { momentText } from 'src/utils/time'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 
 export default defineComponent({
@@ -31,7 +32,8 @@ export default defineComponent({
     mine: { type: Boolean, default: false },
     // { human, time_utc } from the feed item's moment.
     when: { type: Object, default: null }
-  }
+  },
+  setup () { return { momentText } }
 })
 </script>
 

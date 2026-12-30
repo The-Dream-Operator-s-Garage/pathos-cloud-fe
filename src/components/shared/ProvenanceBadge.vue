@@ -43,6 +43,7 @@
 import { defineComponent, ref, computed, onMounted, watch } from 'vue'
 import { verifyService } from 'src/services/verify.service'
 import HashInspection from './HashInspection.vue'
+import { t } from 'src/i18n'
 
 const VERIFIABLE = /^(paths|links|nodes)\/[0-9a-f]{64}$/
 
@@ -62,22 +63,22 @@ export default defineComponent({
     const hashOf = computed(() => String(props.refPath || '').split('/').pop() || '')
 
     const label = computed(() => {
-      if (state.value === 'verifying') return 'verifying'
-      if (state.value === 'verified') return 'chain verified'
-      if (state.value === 'invalid') return 'chain broken'
-      return 'unsigned'
+      if (state.value === 'verifying') return t('shared.provenance.verifying')
+      if (state.value === 'verified') return t('shared.provenance.verified')
+      if (state.value === 'invalid') return t('shared.provenance.broken')
+      return t('shared.provenance.unsigned')
     })
 
     const title = computed(() => {
       if (state.value === 'verified') {
-        return 'Signed by its author’s key and every cross-check holds — click to download the bundle and verify it yourself, offline'
+        return t('shared.provenance.verifiedTitle')
       }
       if (state.value === 'invalid') {
-        const why = checks.value?.signature_reason || (checks.value?.protobuf !== 'ok' ? 'chain file missing or unreadable' : 'a cross-check failed')
-        return `This element’s chain story does not hold (${why})`
+        const why = checks.value?.signature_reason || (checks.value?.protobuf !== 'ok' ? t('shared.provenance.missingFile') : t('shared.provenance.crossCheck'))
+        return t('shared.provenance.brokenTitle', { why })
       }
       if (state.value === 'unsigned') {
-        return 'Minted before the truth spine — consistent, but only the server vouches for it'
+        return t('shared.provenance.unsignedTitle')
       }
       return ''
     })

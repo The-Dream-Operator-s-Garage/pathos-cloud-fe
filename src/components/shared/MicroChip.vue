@@ -70,7 +70,7 @@
         :size="iconSize"
         class="micro-chip__type-icon"
       />
-      <span v-else class="micro-chip__type mono">{{ typeLabel || meta.kind }}</span>
+      <span v-else class="micro-chip__type mono">{{ typeLabel || kindWord(meta.kind) }}</span>
     </template>
     <!-- THE ONE SEAM (⭐ PM7): a `/` before the hash in both states — the
          address dialect's own separator (`post / hash`, `[node] / hash`).
@@ -137,7 +137,7 @@
     <span
       v-if="canOpen && !collapsed && !dense"
       class="micro-chip__open"
-      :title="'open this ' + meta.kind + ' in a flyout window'"
+      :title="kindText('shared.chip.openWindow', meta.kind)"
       @click.stop.prevent="openFlyout"
     >
       <q-icon name="open_in_new" size="8px" />
@@ -151,6 +151,7 @@ import { useRouter } from 'vue-router'
 import { kindFor, prefixFor, hashOf } from 'src/utils/kinds'
 import { elementSummary } from 'src/utils/elementSummary'
 import { useFlyoutViewersStore, openInSideViewer } from 'src/stores/flyoutViewers'
+import { t, kindText, kindWord } from 'src/i18n'
 
 // The collapsed state's hash cut: six digits, the house's "993fa6…" (2026-09-21
 // PM3, user ask: "make sure we're not displaying more than 6 hash digits").
@@ -286,7 +287,7 @@ export default defineComponent({
 
     const tooltip = computed(() => {
       const addr = props.fullAddress || props.path || `${meta.value.kind}/${hash.value}`
-      return props.claimStatus ? `${addr}\nclaim · ${props.claimStatus}` : addr
+      return props.claimStatus ? `${addr}\n${t('shared.chip.claim', { status: props.claimStatus })}` : addr
     })
 
     // THE KIND'S COLOUR IS kinds.js's (2026-09-21) — two custom properties on
@@ -334,10 +335,10 @@ export default defineComponent({
     })
     const integrityTitle = computed(() => {
       if (integrityState.value === 'chained') {
-        return `chained to the pathchain (${props.chain?.origin}) — the value is the chain's own fact, re-derived and verified`
+        return t('shared.integrity.chained', { origin: props.chain?.origin })
       }
       if (chainState.value === 'violated') {
-        return `chain contradicted (${props.chain?.origin}): the chain says ${props.chain?.expected}, the record binds ${props.chain?.actual || 'nothing'}`
+        return t('shared.integrity.contradicted', { origin: props.chain?.origin, expected: props.chain?.expected, actual: props.chain?.actual || t('shared.integrity.nothing') })
       }
       if (integrityState.value === 'ok') {
         // Green says the check that EXISTS for this kind passed: a signed
@@ -345,14 +346,14 @@ export default defineComponent({
         // the four kinds the truth spine never signs. The tooltip names
         // which, so the same colour never overstates.
         return integrityCard.value?.proof === 'file'
-          ? 'proof verified — chain file present and decodable (this kind is not signed)'
-          : 'proof verified'
+          ? t('shared.integrity.verifiedFile')
+          : t('shared.integrity.verified')
       }
       if (integrityState.value === 'violated') {
-        const check = integrityCard.value?.check || 'integrity'
+        const check = integrityCard.value?.check || t('shared.integrity.check')
         return integrityCard.value?.report
-          ? `integrity violated: ${check} — click for Talavero's report`
-          : `integrity violated: ${check} — report unavailable`
+          ? t('shared.integrity.violatedReport', { check })
+          : t('shared.integrity.violatedNoReport', { check })
       }
       return null
     })
@@ -405,7 +406,7 @@ export default defineComponent({
       if (t) useFlyoutViewersStore().spawn(t, { flyout: true })
     }
 
-    return { meta, hash, hashText, typeShown, route, tooltip, accentStyle, integrityState, integrityTitle, onIntegrityClick, canOpen, opensOnClick, onRootClick, openFlyout }
+    return { meta, kindText, kindWord, hash, hashText, typeShown, route, tooltip, accentStyle, integrityState, integrityTitle, onIntegrityClick, canOpen, opensOnClick, onRootClick, openFlyout }
   }
 })
 </script>

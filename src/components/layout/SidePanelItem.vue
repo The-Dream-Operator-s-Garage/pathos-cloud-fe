@@ -80,7 +80,7 @@
       </div>
       <div v-if="when || author" class="side-item__meta">
         <span v-if="when" class="side-item__when mono">{{ when }}</span>
-        <span v-if="author" class="side-item__author">by {{ author }}</span>
+        <span v-if="author" class="side-item__author">{{ $t('shell.panel.by', { name: author }) }}</span>
       </div>
     </div>
 

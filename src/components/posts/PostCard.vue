@@ -23,16 +23,16 @@
     @thread="(_, slot) => $emit('thread', slot)"
     @pins-changed="$emit('pins-changed')"
   />
-  <CardPanel v-else-if="post" kind="posts" :address="post.path" :open="isOpen" :fill="fill" class="post-card post-card--read">
+  <CardPanel v-else-if="post" kind="posts" :address="post.path" :open="isOpen" :fill="fill" :translate="!!body" class="post-card post-card--read">
     <template #cap>
       <CardCap
         kind="posts"
         :icons="icons"
-        :icons-title="post.forked_from_id != null ? 'A fork of another post' : 'A post'"
+        :icons-title="post.forked_from_id != null ? $t('posts.card.kindFork') : $t('posts.card.kindPost')"
         :origins="origins"
-        :title="title"
+        :title="translated?.fields.TITLE || title"
         :title-tip="post.path || title"
-        :acts="[shareAct, pinAct, trashAct, skeletonAct, openAct]"
+        :acts="[translateAct, shareAct, pinAct, trashAct, skeletonAct, openAct]"
       />
     </template>
 
@@ -44,11 +44,12 @@
       <MarkdownBody
         v-if="body"
         class="post-card__md"
-        :text="body"
+        :lang="translated?.lang || null"
+        :text="translated?.fields.CONTENT ?? body"
         :breaks="false"
         ref-display="auto"
       />
-      <div v-else class="post-card__empty">(no words — open the post)</div>
+      <div v-else class="post-card__empty">{{ $t('posts.card.noWords') }}</div>
     </template>
 
     <template #foot>
@@ -74,6 +75,7 @@ import { hashOf } from 'src/utils/kinds'
 import { entitySummary } from 'src/utils/entityDisplay'
 import { absoluteTime } from 'src/utils/time'
 import { useElementCard, CARD_PROPS, CARD_EMITS } from 'src/composables/useElementCard'
+import { t, kindWord } from 'src/i18n'
 
 export default defineComponent({
   name: 'PostCard',
@@ -92,10 +94,13 @@ export default defineComponent({
     // `select(target)` — a host spawning windows gets the store's target.
     const onSelectItem = (it) => { emit('select', { kind: 'post', item: it }) }
 
-    const title = computed(() => (props.post?.title || `post #${props.post?.id}`))
+    // `nameIn('post')` is the name pins and windows save; the title shows the
+    // reader's word for it.
+    const nameIn = (word) => props.post?.title || `${word} #${props.post?.id}`
+    const title = computed(() => nameIn(kindWord('post')))
     const icons = computed(() => (props.post?.forked_from_id != null ? ['sym_o_post', 'sym_o_alt_route'] : ['sym_o_post']))
     const origins = computed(() => (props.post?.forked_from_id != null
-      ? [{ word: 'Fork of', kind: 'posts', id: props.post.forked_from_id, path: '', display: `post #${props.post.forked_from_id}` }]
+      ? [{ word: t('shared.origin.forkOf'), relation: true, kind: 'posts', id: props.post.forked_from_id, path: '', display: `${kindWord('post')} #${props.post.forked_from_id}` }]
       : []))
     const body = computed(() => String(props.post?.body || props.post?.excerpt || ''))
 
@@ -114,8 +119,9 @@ export default defineComponent({
       kind: 'posts',
       address: props.post?.path ? `skeletons/${hashOf(props.post.path)}` : '',
       id: props.post?.id,
-      label: title.value,
-      ownerId: props.post?.owner_id ?? null
+      label: nameIn('post'),
+      ownerId: props.post?.owner_id ?? null,
+      text: !!body.value
     }))
 
     return { onSelectItem, title, icons, origins, body, author, when, ...card }

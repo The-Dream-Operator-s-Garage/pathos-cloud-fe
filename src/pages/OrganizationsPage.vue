@@ -3,9 +3,9 @@
     <div class="row justify-center">
       <div class="col-12 col-lg-10 orgs-page">
         <div class="orgs-page__head">
-          <div class="nasalization text-accent orgs-page__title">Organizations</div>
+          <div class="nasalization text-accent orgs-page__title">{{ $t('pages.orgs.title') }}</div>
           <q-btn
-            flat dense no-caps icon="add_business" label="Found an organization"
+            flat dense no-caps icon="add_business" :label="$t('pages.orgs.found')"
             :class="{ 'is-active': createOpen }"
             @click="createOpen = !createOpen"
           />
@@ -13,13 +13,13 @@
 
         <!-- ── Found a new organization ── -->
         <section v-if="createOpen" class="org-panel org-panel--form">
-          <div class="org-panel__head"><q-icon name="add_business" size="15px" /><span>new organization</span></div>
-          <q-input v-model="createForm.name" dense outlined :dark="false" label="Name" maxlength="255" />
-          <q-input v-model="createForm.ceoTitle" dense outlined :dark="false" label="Your role title" placeholder="CEO" />
-          <q-input v-model="createForm.bio" dense outlined :dark="false" type="textarea" autogrow label="About (optional)" />
+          <div class="org-panel__head"><q-icon name="add_business" size="15px" /><span>{{ $t('pages.orgs.new') }}</span></div>
+          <q-input v-model="createForm.name" dense outlined :dark="false" :label="$t('pages.orgs.name')" maxlength="255" />
+          <q-input v-model="createForm.ceoTitle" dense outlined :dark="false" :label="$t('pages.orgs.roleTitle')" placeholder="CEO" /> <!-- i18n-ok: the title the server saves when this is empty -->
+          <q-input v-model="createForm.bio" dense outlined :dark="false" type="textarea" autogrow :label="$t('pages.orgs.about')" />
           <div class="org-panel__actions">
             <q-btn
-              unelevated dense no-caps color="primary" icon="add_business" label="Found it"
+              unelevated dense no-caps color="primary" icon="add_business" :label="$t('pages.orgs.foundConfirm')"
               :loading="creating" :disable="!createForm.name.trim()"
               @click="createOrg"
             />
@@ -29,21 +29,21 @@
 
         <!-- ── Pending invitations ── -->
         <section v-if="invites.length" class="org-panel">
-          <div class="org-panel__head"><q-icon name="mail" size="15px" /><span>invitations</span></div>
+          <div class="org-panel__head"><q-icon name="mail" size="15px" /><span>{{ $t('pages.orgs.invitations') }}</span></div>
           <div v-for="inv in invites" :key="inv.id" class="org-invite-row">
             <q-icon name="reduce_capacity" size="15px" />
             <router-link v-if="inv.organization" :to="`/organizations/${inv.organization.id}`" class="org-invite-row__name">
               {{ inv.organization.name }}
             </router-link>
-            <span v-if="inv.role_title" class="org-invite-row__role">as “{{ inv.role_title }}”</span>
-            <span v-if="inv.inviter" class="org-invite-row__inviter">from {{ inv.inviter.display_name }}</span>
+            <span v-if="inv.role_title" class="org-invite-row__role">{{ $t('pages.orgs.inviteRole', { title: inv.role_title }) }}</span>
+            <span v-if="inv.inviter" class="org-invite-row__inviter">{{ $t('pages.orgs.inviteFrom', { name: inv.inviter.display_name }) }}</span>
             <span class="org-invite-row__spacer" />
             <q-btn
-              unelevated dense no-caps size="sm" color="positive" icon="theater_comedy" label="Accept"
+              unelevated dense no-caps size="sm" color="positive" icon="theater_comedy" :label="$t('common.action.accept')"
               :loading="answering === inv.id" @click="acceptInvite(inv)"
             />
             <q-btn
-              outline dense no-caps size="sm" color="negative" label="Decline"
+              outline dense no-caps size="sm" color="negative" :label="$t('common.action.decline')"
               :disable="answering === inv.id" @click="declineInvite(inv)"
             />
           </div>
@@ -52,29 +52,29 @@
         <!-- ── My organizations ── -->
         <section class="org-panel">
           <div class="org-panel__head">
-            <q-icon name="reduce_capacity" size="15px" /><span>my organizations</span>
+            <q-icon name="reduce_capacity" size="15px" /><span>{{ $t('pages.orgs.mine') }}</span>
             <q-btn flat dense round size="sm" icon="refresh" class="org-panel__refresh" @click="loadAll" />
           </div>
           <div v-if="!loading && !mine.length" class="org-panel__hint">
-            You belong to no organization yet — found one above, or redeem a join secret below.
+            {{ $t('pages.orgs.mineEmpty') }}
           </div>
           <div v-for="o in mine" :key="o.member_id" class="org-row">
             <q-icon :name="o.parent ? 'account_tree' : 'reduce_capacity'" size="17px" class="org-row__icon" />
             <div class="org-row__main">
               <router-link :to="`/organizations/${o.id}`" class="org-row__name">{{ o.name }}</router-link>
               <div class="org-row__meta">
-                <span v-if="o.parent">sub-org of {{ o.parent.name }} · </span>
+                <span v-if="o.parent">{{ $t('pages.org.subOf', { name: o.parent.name }) }} · </span>
                 <span v-if="o.role_title" class="org-row__title-txt">{{ o.role_title }}</span>
-                <span v-if="o.is_admin" class="org-row__admin">admin</span>
+                <span v-if="o.is_admin" class="org-row__admin">{{ $t('pages.orgs.admin') }}</span>
               </div>
             </div>
             <div v-if="o.mask" class="org-row__mask">
               <q-icon name="theater_comedy" size="14px" />
               <span>{{ o.mask.display_name }}</span>
-              <q-chip v-if="o.mask.acting" dense size="sm" color="accent" text-color="white">acting</q-chip>
+              <q-chip v-if="o.mask.acting" dense size="sm" color="accent" text-color="white">{{ $t('pages.org.acting') }}</q-chip>
               <q-btn
                 v-else
-                unelevated dense no-caps size="sm" color="primary" icon="login" label="Put on the mask"
+                unelevated dense no-caps no-wrap size="sm" color="primary" icon="login" :label="$t('pages.org.wear')"
                 :loading="switching === o.mask.id"
                 @click="wearMask(o.mask)"
               />
@@ -84,14 +84,14 @@
 
         <!-- ── Join with a secret ── -->
         <section class="org-panel org-panel--form">
-          <div class="org-panel__head"><q-icon name="key" size="15px" /><span>join with a secret</span></div>
+          <div class="org-panel__head"><q-icon name="key" size="15px" /><span>{{ $t('pages.orgs.join') }}</span></div>
           <div class="org-panel__hint">
-            Someone shared an organization join secret with you? Redeem it here — your mask is minted on the spot.
+            {{ $t('pages.orgs.joinHint') }}
           </div>
           <div class="org-join" data-typing="off">
-            <q-input v-model="joinSecret" dense outlined :dark="false" class="mono" label="Join secret (hash)" />
+            <q-input v-model="joinSecret" dense outlined :dark="false" class="mono" :label="$t('pages.orgs.joinSecret')" />
             <q-btn
-              unelevated dense no-caps color="primary" icon="key" label="Join"
+              unelevated dense no-caps color="primary" icon="key" :label="$t('pages.orgs.joinSubmit')"
               :loading="joining" :disable="!joinSecret.trim()"
               @click="joinWithSecret"
             />
@@ -104,11 +104,12 @@
 </template>
 
 <script>
-import { defineComponent, ref, onMounted } from 'vue'
+import { defineComponent, ref, computed, onMounted } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from 'src/stores/auth'
 import { orgService } from 'src/services/org.service'
+import { t, errorText } from 'src/i18n'
 
 export default defineComponent({
   name: 'OrganizationsPage',
@@ -123,12 +124,14 @@ export default defineComponent({
 
     const createOpen = ref(false)
     const creating = ref(false)
-    const createError = ref('')
+    const createFailure = ref(null) // what went wrong, as a function that says it
+    const createError = computed(() => (createFailure.value ? createFailure.value() : ''))
     const createForm = ref({ name: '', ceoTitle: '', bio: '' })
 
     const joinSecret = ref('')
     const joining = ref(false)
-    const joinError = ref('')
+    const joinFailure = ref(null)
+    const joinError = computed(() => (joinFailure.value ? joinFailure.value() : ''))
 
     const answering = ref(null)
     const switching = ref(null)
@@ -145,7 +148,7 @@ export default defineComponent({
 
     const createOrg = async () => {
       creating.value = true
-      createError.value = ''
+      createFailure.value = null
       try {
         const r = await orgService.create({
           name: createForm.value.name.trim(),
@@ -158,10 +161,10 @@ export default defineComponent({
           await loadAll()
           router.push(`/organizations/${r.organization.id}`)
         } else {
-          createError.value = r.error?.message || 'creation failed'
+          createFailure.value = () => errorText(r, { fallback: t('pages.orgs.foundFailed') })
         }
       } catch (e) {
-        createError.value = e?.response?.data?.error?.message || e?.message || 'creation failed'
+        createFailure.value = () => errorText(e, { fallback: e?.message || t('pages.orgs.foundFailed') })
       } finally { creating.value = false }
     }
 
@@ -170,13 +173,13 @@ export default defineComponent({
       try {
         const r = await orgService.acceptInvite(inv.id)
         if (r.success) {
-          $q.notify({ type: 'positive', message: 'Welcome in — your mask is ready.' })
+          $q.notify({ type: 'positive', message: t('pages.orgs.accepted') })
           await loadAll()
         } else {
-          $q.notify({ type: 'negative', message: r.error?.message || 'accept failed' })
+          $q.notify({ type: 'negative', message: errorText(r, { fallback: t('pages.orgs.acceptFailed') }) })
         }
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'accept failed' })
+        $q.notify({ type: 'negative', message: errorText(e, { fallback: t('pages.orgs.acceptFailed') }) })
       } finally { answering.value = null }
     }
 
@@ -191,18 +194,18 @@ export default defineComponent({
 
     const joinWithSecret = async () => {
       joining.value = true
-      joinError.value = ''
+      joinFailure.value = null
       try {
         const r = await orgService.join({ secret: joinSecret.value.trim() })
         if (r.success) {
           joinSecret.value = ''
-          $q.notify({ type: 'positive', message: 'Joined — your mask is ready.' })
+          $q.notify({ type: 'positive', message: t('pages.orgs.joined') })
           await loadAll()
         } else {
-          joinError.value = r.error?.message || 'join failed'
+          joinFailure.value = () => errorText(r, { fallback: t('pages.orgs.joinFailed') })
         }
       } catch (e) {
-        joinError.value = e?.response?.data?.error?.message || e?.message || 'join failed'
+        joinFailure.value = () => errorText(e, { fallback: e?.message || t('pages.orgs.joinFailed') })
       } finally { joining.value = false }
     }
 
@@ -210,10 +213,10 @@ export default defineComponent({
       switching.value = mask.id
       try {
         await auth.switchIdentity(mask.id)
-        $q.notify({ type: 'positive', message: `Now acting as ${mask.display_name}`, icon: 'theater_comedy' })
+        $q.notify({ type: 'positive', message: t('pages.org.nowActing', { name: mask.display_name }), icon: 'theater_comedy' })
         await loadAll()
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'switch failed' })
+        $q.notify({ type: 'negative', message: errorText(e, { fallback: t('pages.org.wearFailed') }) })
       } finally { switching.value = null }
     }
 

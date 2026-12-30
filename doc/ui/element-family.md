@@ -116,7 +116,7 @@ Every mini has the same three parts, so they read as one family:
 
 ## Tier 4 — the card
 
-`shared/CardPanel.vue` props: `kind` (required), `address`, `open`, `pitFit`, `fill`. Slots: `cap`, `byline`, `pit`, `foot`, `storey`. It sets `--card-accent` and `--card-ink` from the kind, provides `cardShare` (opens the conversation picker for an address) and mounts the agent seat when a host provides `cardAgentSeat`.
+`shared/CardPanel.vue` props: `kind` (required), `address`, `open`, `pitFit`, `fill`, `translate`. Slots: `cap`, `byline`, `pit`, `foot`, `storey`. It sets `--card-accent` and `--card-ink` from the kind, provides `cardShare` (opens the conversation picker for an address) and mounts the agent seat when a host provides `cardAgentSeat`.
 
 | Slot | Component | Content |
 |---|---|---|

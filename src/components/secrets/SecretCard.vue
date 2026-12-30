@@ -10,8 +10,8 @@
       <CardCap
         kind="secrets"
         :icons="['key']"
-        icons-title="A secret — an invitation"
-        :title="`secret #${secret.id}`"
+        :icons-title="$t('secrets.kindTitle')"
+        :title="$t('secrets.numbered', { id: secret.id })"
         :title-tip="secret.path"
         :acts="[shareAct, skeletonAct, openAct]"
       />
@@ -20,7 +20,7 @@
     <template #byline>
       <CardByline :author="owner" :when="when">
         <template #rail>
-          <span class="element-card__rail-text mono">{{ secret.used_at ? 'consumed' : 'open invitation' }}</span>
+          <span class="element-card__rail-text mono">{{ secret.used_at ? $t('secrets.state.consumed') : $t('secrets.state.open') }}</span>
         </template>
       </CardByline>
     </template>
@@ -29,11 +29,11 @@
       <div class="secret-card__body">
         <div class="secret-card__state" :class="secret.used_at ? 'is-used' : 'is-open'">
           <q-icon :name="secret.used_at ? 'lock' : 'lock_open'" size="14px" />
-          <span>{{ secret.used_at ? 'consumed — the invitation was taken' : 'open invitation — not yet taken' }}</span>
+          <span>{{ secret.used_at ? $t('secrets.state.consumedLong') : $t('secrets.state.openLong') }}</span>
         </div>
         <div class="secret-card__parties">
           <div class="secret-card__party">
-            <span class="secret-card__role">minted by</span>
+            <span class="secret-card__role">{{ $t('secrets.party.mintedBy') }}</span>
             <template v-if="owner">
               <EntityAvatar :entity="owner" :size="22" />
               <EntityName :entity="owner" :bold="false" />
@@ -42,17 +42,17 @@
           </div>
           <span class="secret-card__arrow">→</span>
           <div class="secret-card__party">
-            <span class="secret-card__role">taken by</span>
+            <span class="secret-card__role">{{ $t('secrets.party.takenBy') }}</span>
             <template v-if="receiver">
               <EntityAvatar :entity="receiver" :size="22" />
               <EntityName :entity="receiver" icon="person_add" :bold="false" />
             </template>
-            <span v-else class="secret-card__mute">nobody yet</span>
+            <span v-else class="secret-card__mute">{{ $t('secrets.party.nobody') }}</span>
           </div>
         </div>
         <dl class="secret-card__facts">
-          <dt>minted</dt><dd class="mono">{{ secret.created_at || '—' }}</dd>
-          <dt>consumed</dt><dd class="mono">{{ secret.used_at || '—' }}</dd>
+          <dt>{{ $t('secrets.fact.minted') }}</dt><dd class="mono">{{ secret.created_at || '—' }}</dd>
+          <dt>{{ $t('secrets.fact.consumed') }}</dt><dd class="mono">{{ secret.used_at || '—' }}</dd>
         </dl>
       </div>
     </template>
@@ -60,8 +60,8 @@
     <template #foot>
       <CardFoot kind="secrets" :id="secret.id" :path="secret.path" :stats="threadStats" @stat="onStat">
         <template #end>
-          <span v-if="minted" class="element-card__stat" :title="secret.created_at || ''">minted {{ minted }}</span>
-          <span v-if="consumed" class="element-card__stat" :title="secret.used_at || ''">consumed {{ consumed }}</span>
+          <span v-if="minted" class="element-card__stat" :title="secret.created_at || ''">{{ $t('secrets.fact.mintedWhen', { when: minted }) }}</span>
+          <span v-if="consumed" class="element-card__stat" :title="secret.used_at || ''">{{ $t('secrets.fact.consumedWhen', { when: consumed }) }}</span>
         </template>
       </CardFoot>
     </template>
@@ -78,6 +78,7 @@ import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import EntityName from 'src/components/entities/EntityName.vue'
 import { timeAgo, absoluteTime } from 'src/utils/time'
 import { useElementCard, CARD_PROPS, CARD_EMITS } from 'src/composables/useElementCard'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'SecretCard',
@@ -99,7 +100,7 @@ export default defineComponent({
       kind: 'secrets',
       address: props.secret.path || '',
       id: props.secret.id,
-      label: `secret #${props.secret.id}`,
+      label: t('secrets.numbered', { id: props.secret.id }),
       ownerId: props.secret.owner_id ?? props.owner?.id ?? null
     }))
 

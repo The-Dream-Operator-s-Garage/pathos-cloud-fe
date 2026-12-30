@@ -16,6 +16,10 @@ Paths are relative to `dashboard/src/`.
 | `components/shared/ElementFlyout.vue` | One floating window showing one target: drag, resize, dock, minimize, maximize, the element and skeleton faces. |
 | `components/shared/ElementFlyoutHost.vue` | Mounts the top rail, the top dock and one `ElementFlyout` per open viewer. |
 | `components/shared/EmbedFrame.vue` | The platform's only `iframe`: renders an embed descriptor. |
+| `components/shared/TranslateKey.vue` | The translate button of one element, with its panel. |
+| `components/shared/TranslatePanel.vue` | What a press opens: target language, agent, price, one act. |
+| `components/shared/TranslateLine.vue` | The line over a translated text: from what, by whom, and the way back. |
+| `components/shared/TranslateGlyph.vue` | The two-letter drawing of all three. |
 | `components/shared/HeldElsewhere.vue` | The note shown in place of a body kept on its author's own storage and not readable. |
 | `components/shared/LinkCatchList.vue` | The list of links and files caught while authoring, with add / use / dismiss actions. |
 | `components/shared/AccessDeniedBanner.vue` | The full-size surface shown instead of an element the viewer may not read. |
@@ -59,7 +63,7 @@ Emits `CARD_EMITS` (`select`, `thread`, `pins-changed`) and `resolved` with `{ k
 
 ### `CardPanel`
 
-Props: `kind` (required), `address`, `open` (lit: the element's window is open), `pitFit` (the pit grows with its content), `fill`. Slots, top to bottom: `cap`, `byline`, `pit` (the content), `foot`, `storey` (an extra floor under the foot).
+Props: `kind` (required), `address`, `open` (lit: the element's window is open), `pitFit` (the pit grows with its content), `fill`, `translate` (the card has a translate key: a `TranslateLine` is mounted between byline and pit). Slots, top to bottom: `cap`, `byline`, `pit` (the content), `foot`, `storey` (an extra floor under the foot).
 
 - Root: `article.element-card` with `element-card--<kind>`, `is-open`, `is-fill`, and `data-element` set to the address. Colours arrive as `--card-accent` and `--card-ink`.
 - Provides `cardShare(address)`: opens the `ConversationPicker` dialog to share that address to a conversation. `useElementCard` injects it.
@@ -71,14 +75,14 @@ Props: `kind` (required), `address`, `open` (lit: the element's window is open),
 | Prop | Meaning |
 |---|---|
 | `kind` | Required. Colours and default icon. |
-| `origins` | Rows `{ word, kind, id, path, display }` drawn before the title as "word chip ::" (for example a comment's parent). |
+| `origins` | Rows `{ word, relation, kind, id, path, display }` (`relation: true` marks a comment's parent or a fork's source) drawn before the title as "word chip ::" (for example a comment's parent). |
 | `icons`, `iconsTitle` | Icons inside the title pill; default is the kind icon. |
 | `title`, `titleTip`, `titleClass` | The title pill's text, tooltip, classes. |
 | `titleDoor` | True makes the pill a button that emits `title`. |
 | `titleOn` | The pill's lit state. |
-| `acts` | Action buttons `{ key, icon, title, on, disabled, hidden, cls, onClick }`. |
+| `acts` | Action buttons `{ key, icon, title, on, disabled, hidden, cls, onClick }`, or `{ key, is, props, hidden }` for an act that is a component of its own (`translateAct`). |
 
-Emits `title`. Slot: `main-end`. The action objects come ready-made from `useElementCard` (`openAct`, `shareAct`, `skeletonAct`, `pinAct`, `trashAct`).
+Emits `title`. Slot: `main-end`. The action objects come ready-made from `useElementCard` (`openAct`, `shareAct`, `skeletonAct`, `pinAct`, `trashAct`, `translateAct`).
 
 ### `CardByline`
 
@@ -122,7 +126,7 @@ What the well shows (`showing`):
 | `lane` | element face of a browsing-history skeleton | `SkeletonTable` |
 | `skeleton` | the skeleton face, or a target with no element face | `SkeletonTable`, enriched |
 
-The view (`element` or `skeleton`) is stored per viewer (`setView`). The swap button in the bar switches faces when the target has both. In the skeleton face a layout button switches the grid between vertical and horizontal; the choice is kept in `localStorage` under `pathos_skeleton_layout`.
+The view (`element` or `skeleton`) is stored per viewer (`setView`). The swap button in the bar switches faces when the target has both. In the skeleton face a `TranslateKey` stands before the layout button when the grid holds text, and a layout button switches the grid between vertical and horizontal; the choice is kept in `localStorage` under `pathos_skeleton_layout`.
 
 Foot actions, each shown only when it applies: open the element's page, copy a link, copy the pathchain path, pin, throw into the bin (`data-testid="trash-key"`), and for a skeleton target: comment, fork, share to a conversation, seal a version, list sealed versions. Votes show for node, post and skeleton targets.
 
@@ -155,6 +159,29 @@ The descriptor is produced by the API (on a node as `node.embed`, or from `POST 
 - The root stops and prevents clicks, because minis around it are doors and a click on a player must not open the panel.
 - `rimmed` draws a thin rule and shadow (`--embed-rule`, `--embed-rule-w`, `--embed-shadow`).
 - A provider that draws its own rounded corner declares `radius`; the frame then clips to it.
+
+## Translation
+
+A reader asks one of the two agents for a post, a text node or a populated skeleton in another language. The state is `useTranslation` (`dashboard/doc/ui/state.md`): one per address, so a card, the side viewer and a window of the same element always agree. The API is `api/doc/api/translation.md`.
+
+| Where | The key | The line |
+|---|---|---|
+| Post card (`FeedStream`, feed and embed) | cap, after edit and before share | over the pit |
+| `NodeCard`, `SkeletonCard`, `PostCard` | `translateAct` in the cap | `CardPanel` with `translate` |
+| Side viewer's skeleton face | the card's cap above it | top of `SideSkeletonFace` |
+| Window's skeleton face | the bar, before the layout button | top of the grid |
+
+Minis, micros and nanos have none. A schema, a file, a link and a node's surround have none.
+
+- **`TranslateKey`** — props `address` (required), `kind`, `bar` (sits in a window's bar), `obs`. `data-look` is `idle`, `ready`, `working`, `shown` or `failed`. A press shows a finished translation at once, free; without one it opens the panel. Every later press opens the panel. Nothing is requested before the first press. The key holds the live region that says the result; `aria-expanded` follows the panel, and closing it gives the focus back.
+- **`TranslatePanel`** — `data-view` is the `view` of `useTranslation`. It names one way to pay, DOG with the balance or the person's own key; when both exist a link swaps them. Where nothing can pay, the act opens the identity window at the key well (`identity.openAt('agent-key')`), if the server takes keys.
+- **`TranslateLine`** — props `address`, `kind`. Draws nothing until this reader has a translation, a failed run or a text that was already in the language. Showing the original and the translation again makes no request.
+
+The translated text is laid over the drawing only. `translatedOf(address)` answers `{ fields, lang }` or null, and a card draws `translated?.fields.CONTENT ?? body` through the component it always uses, with `lang` on it. Rows, stores, copy, share, pin, fork and window targets keep the original. The edit door calls `showOriginal(address)` first, and a grid cannot be edited while it shows a translation.
+
+With translations off on the server, the first press hides every key for the session.
+
+`node test/translate-key.mjs` witnesses all of it in a browser with the API's answers played by the script; `node test/overlay-walk.mjs` covers the overlay.
 
 ## Authoring and layout helpers
 

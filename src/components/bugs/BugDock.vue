@@ -32,21 +32,21 @@
       <header class="dock-bar">
         <span class="dock-bar__plate">
           <q-icon :name="ROACH" size="15px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization">Bugs</span>
+          <span class="dock-bar__title nasalization" :title="$t('bugs.dock.title')">{{ $t('bugs.dock.title') }}</span>
         </span>
         <span class="dock-bar__meta mono">{{ meta }}</span>
         <q-space />
         <div class="traffic">
           <button data-obs="dock.bugs.close" type="button" class="traffic__dot traffic__dot--red"
-            title="Close (the draft is kept on this device)" @click="store.close()">
+            :title="$t('bugs.dock.close')" @click="store.close()">
             <q-icon name="close" />
           </button>
           <button data-obs="dock.bugs.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            title="Minimize" @click="store.minimize()">
+            :title="$t('common.window.minimize')" @click="store.minimize()">
             <q-icon name="remove" />
           </button>
           <button data-obs="dock.bugs.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="store.isMaximized ? 'Restore size' : 'Maximize'"
+            :title="store.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')"
             @click="store.toggleMaximize()">
             <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
           </button>
@@ -71,8 +71,8 @@
         <q-space />
         <!-- The two feed lenses — every report filed, by kind (GET /feed?label=). -->
         <span v-if="store.meta" class="bug-lenses">
-          <a :href="lensHref('failure')" class="bug-lens" title="Every bug report on the feed">all bugs</a>
-          <a :href="lensHref('idea')" class="bug-lens" title="Every change request on the feed — the prompt layer's queue">all ideas</a>
+          <a :href="lensHref('failure')" class="bug-lens" :title="$t('bugs.dock.allBugsTitle')">{{ $t('bugs.dock.allBugs') }}</a>
+          <a :href="lensHref('idea')" class="bug-lens" :title="$t('bugs.dock.allIdeasTitle')">{{ $t('bugs.dock.allIdeas') }}</a>
         </span>
       </div>
 
@@ -84,7 +84,7 @@
           data-typing-field="bug-title"
           type="text"
           maxlength="140"
-          :placeholder="store.kind === 'idea' ? 'Idea — a name for it (optional)' : 'Bug — a name for it (optional)'"
+          :placeholder="store.kind === 'idea' ? $t('bugs.dock.ideaName') : $t('bugs.dock.bugName')"
           @input="store.patch({ title: $event.target.value })"
           @keydown="onKeydown"
         >
@@ -104,37 +104,37 @@
             v-if="!d.body.trim()"
             type="button"
             class="bug-outline"
-            :title="'Start from an outline: ' + META[store.kind].outline.replace(/\n+/g, ' ').trim()"
+            :title="$t('bugs.dock.outlineTitle', { outline: META[store.kind].outline.replace(/\n+/g, ' ').trim() })"
             @click="useOutline"
           >
             <q-icon name="format_list_bulleted" size="12px" />
-            outline
+            {{ $t('bugs.dock.outline') }}
           </button>
         </div>
 
         <!-- ── SCREENSHOTS — uploaded the moment they are added (capture=screen),
              private until the report publishes them with it. ── -->
         <div class="bug-row">
-          <span class="bug-row__label">Screenshots</span>
+          <span class="bug-row__label">{{ $t('bugs.dock.screenshots') }}</span>
           <div class="bug-row__items">
             <div v-for="s in d.shots" :key="s.key || s.id" class="bug-shot" :class="{ 'is-busy': s.busy, 'is-failed': s.error }" :title="s.error || s.name">
               <img v-if="s.preview || s.url" :src="s.preview || s.url" alt="" @error="s.preview = ''; s.url = ''">
               <q-icon v-else :name="ROACH" size="16px" class="bug-shot__ph" />
               <q-spinner v-if="s.busy" size="14px" class="bug-shot__spin" />
               <q-icon v-else-if="s.error" name="error_outline" size="14px" class="bug-shot__spin" />
-              <button type="button" class="bug-shot__x" title="Remove from the report" @click="store.removeShot(s.key || s.id)">
+              <button type="button" class="bug-shot__x" :title="$t('bugs.dock.removeShot')" @click="store.removeShot(s.key || s.id)">
                 <q-icon name="close" size="10px" />
               </button>
             </div>
-            <button v-if="canSnap" type="button" class="bug-act" :disabled="snapping || shotsFull" title="Capture this tab (the browser asks which screen to share; this window steps aside for the frame)" @click="snapScreen">
+            <button v-if="canSnap" type="button" class="bug-act" :disabled="snapping || shotsFull" :title="$t('bugs.dock.snapTitle')" @click="snapScreen">
               <q-icon name="screenshot_monitor" size="13px" />
-              Snap screen
+              {{ $t('bugs.dock.snap') }}
             </button>
-            <button type="button" class="bug-act" :disabled="shotsFull" title="Pick image files" @click="pickEl && pickEl.click()">
+            <button type="button" class="bug-act" :disabled="shotsFull" :title="$t('bugs.dock.pickTitle')" @click="pickEl && pickEl.click()">
               <q-icon name="add_photo_alternate" size="13px" />
-              Image
+              {{ $t('bugs.dock.pick') }}
             </button>
-            <span class="bug-row__hint">or paste / drop one here</span>
+            <span class="bug-row__hint">{{ $t('bugs.dock.orPaste') }}</span>
             <input ref="pickEl" type="file" accept="image/*" multiple class="bug-pick" @change="onPick">
           </div>
         </div>
@@ -142,33 +142,33 @@
         <!-- ── REFS — elements the report is about; they ride as chips and are
              never published along (refs never cascade). ── -->
         <div class="bug-row">
-          <span class="bug-row__label">Refs</span>
+          <span class="bug-row__label">{{ $t('bugs.dock.refs') }}</span>
           <div class="bug-row__items">
             <span v-for="r in d.refs" :key="r.ref" class="bug-ref">
               <MicroChip :kind="r.kind" :path="r.ref" :display="r.label || ''" dense />
-              <button type="button" class="bug-ref__x" title="Remove" @click="store.removeRef(r.ref)">
+              <button type="button" class="bug-ref__x" :title="$t('common.action.remove')" @click="store.removeRef(r.ref)">
                 <q-icon name="close" size="10px" />
               </button>
             </span>
-            <button v-if="pageRef" type="button" class="bug-act" :disabled="pageRefTaken" :title="'Add the element this page shows: ' + (pageRef.label || pageRef.ref)" @click="addPageRef">
+            <button v-if="pageRef" type="button" class="bug-act" :disabled="pageRefTaken" :title="$t('bugs.dock.thisPageTitle', { name: pageRef.label || pageRef.ref })" @click="addPageRef">
               <q-icon name="my_location" size="13px" />
-              This page
+              {{ $t('bugs.dock.thisPage') }}
             </button>
-            <button type="button" class="bug-act" :class="{ 'is-on': finding }" title="Search any element to reference" @click="finding = !finding">
+            <button type="button" class="bug-act" :class="{ 'is-on': finding }" :title="$t('bugs.dock.findTitle')" @click="finding = !finding">
               <q-icon name="search" size="13px" />
-              Find…
+              {{ $t('bugs.dock.find') }}
             </button>
           </div>
         </div>
         <div v-if="finding" class="bug-finder">
-          <SlotRefPicker hint="→ refs" @pick="onPickRef" />
+          <SlotRefPicker :hint="$t('bugs.dock.findHint')" @pick="onPickRef" />
         </div>
 
         <!-- ── CONTEXT — what the page looked like, so a failure can be found
              again; the browser's own name rides from the request. ── -->
         <label class="bug-row bug-row--context">
           <input type="checkbox" :checked="d.withContext" @change="store.patch({ withContext: $event.target.checked })">
-          <span class="bug-row__label">Context</span>
+          <span class="bug-row__label">{{ $t('bugs.dock.context') }}</span>
           <span class="bug-row__hint mono">{{ contextLine }}</span>
         </label>
       </div>
@@ -179,11 +179,11 @@
           dense
           size="sm"
           class="bug-public"
-          :label="d.isPublic ? 'Public' : 'Private'"
-          :title="d.isPublic ? 'Anyone can read the report — its screenshots go public with it' : 'Only you (and the inbox) — the post stays owner-only'"
+          :label="d.isPublic ? $t('bugs.dock.public') : $t('bugs.dock.private')"
+          :title="d.isPublic ? $t('bugs.dock.publicTitle') : $t('bugs.dock.privateTitle')"
           @update:model-value="store.patch({ isPublic: $event })"
         />
-        <span class="bug-mail mono" :title="'Every report is mailed to ' + mailTo">
+        <span class="bug-mail mono" :title="$t('bugs.dock.mailedTo', { address: mailTo })">
           <q-icon name="mail_outline" size="12px" /> {{ mailTo }}
         </span>
         <q-space />
@@ -194,7 +194,7 @@
           class="bug-file"
           :loading="filing"
           :disable="!canFile"
-          :title="'File it (' + (isMac ? '⌘' : 'Ctrl') + '+Enter)'"
+          :title="$t('bugs.dock.fileTitle', { key: isMac ? '⌘' : 'Ctrl' })"
           @click="file"
         >
           <q-icon :name="ROACH" size="14px" class="q-mr-xs" />
@@ -203,10 +203,10 @@
       </footer>
 
       <div v-if="store.receipts.length" class="bug-receipts">
-        <span class="bug-receipts__label">filed</span>
+        <span class="bug-receipts__label">{{ $t('bugs.dock.receipts') }}</span>
         <span v-for="r in store.receipts" :key="r.id" class="bug-receipt">
           <MicroChip kind="skeletons" :id="r.id" :path="r.path" :type-icon="META[r.kind].icon" />
-          <q-icon :name="r.mailed ? 'mark_email_read' : 'unsubscribe'" size="12px" class="bug-receipt__mail" :class="{ 'is-off': !r.mailed }" :title="r.mailed ? 'Mailed' : 'Not mailed — the post is filed'" />
+          <q-icon :name="r.mailed ? 'mark_email_read' : 'unsubscribe'" size="12px" class="bug-receipt__mail" :class="{ 'is-off': !r.mailed }" :title="r.mailed ? $t('bugs.dock.mailed') : $t('bugs.dock.notMailed')" />
         </span>
       </div>
     </section>
@@ -227,6 +227,7 @@ import { bugService } from 'src/services/bug.service'
 import { refService } from 'src/services/ref.service'
 import { uploadCapture, stamp, extForMime, stopStream } from 'src/components/capture/captureMedia'
 import { ROACH } from 'src/utils/glyphs'
+import { errorText, t } from 'src/i18n'
 
 // The routes whose page IS one element — `This page` adds it. Posts are
 // skeletons on the chain; the summary read takes either name.
@@ -265,7 +266,9 @@ export default defineComponent({
     const filing = ref(false)
     const snapping = ref(false)
     const dropping = ref(false)
-    const status = ref(null)
+    // The line under the note: its tone, and a function that says it.
+    const told = ref(null)
+    const status = computed(() => (told.value ? { tone: told.value.tone, text: told.value.text() } : null))
     const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform || '')
 
     // The labels + the address: one read the first time the window stands.
@@ -280,8 +283,8 @@ export default defineComponent({
     const mailTo = computed(() => store.meta?.mail_to || 'allegue@pathos.cloud')
     const meta = computed(() => {
       const n = store.receipts.length
-      if (n) return `${n} filed this sitting`
-      return d.value.isPublic ? 'public · mailed' : 'private · mailed'
+      if (n) return t('bugs.dock.filedCount', { count: n }, n)
+      return d.value.isPublic ? t('bugs.dock.metaPublic') : t('bugs.dock.metaPrivate')
     })
     const lensHref = (kind) => {
       const l = store.meta?.labels?.[kind]
@@ -303,7 +306,7 @@ export default defineComponent({
     // ── SCREENSHOTS ──
     const shotsFull = computed(() => d.value.shots.length >= MAX_SHOTS)
     const addImage = async (blob, name) => {
-      if (shotsFull.value) { status.value = { tone: 'warn', text: `${MAX_SHOTS} screenshots is the most a report carries` }; return }
+      if (shotsFull.value) { told.value = { tone: 'warn', text: () => t('bugs.dock.shotsFull', { count: MAX_SHOTS }) }; return }
       if (!String(blob.type || '').startsWith('image/')) return
       const key = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
       const preview = URL.createObjectURL(blob)
@@ -313,7 +316,7 @@ export default defineComponent({
       if (node) {
         store.settleShot(key, { id: node.id, path: node.path, url: node.file?.url || '', busy: false })
       } else {
-        store.settleShot(key, { busy: false, error: r?.error?.message || r?.errors?.[0]?.message || 'Upload failed' })
+        store.settleShot(key, { busy: false, error: errorText(r?.error || r?.errors?.[0], { area: 'bugs', fallback: t('bugs.dock.uploadFailed') }) })
       }
     }
     const filesOf = (list) => Array.from(list || []).filter(f => String(f.type || '').startsWith('image/'))
@@ -338,7 +341,7 @@ export default defineComponent({
     // shows the page, not the report about it.
     const canSnap = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia
     const snapScreen = async () => {
-      status.value = null
+      told.value = null
       let stream = null
       try {
         stream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser' }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include' })
@@ -362,7 +365,7 @@ export default defineComponent({
         const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
         if (blob) await addImage(blob, `screen-${stamp()}.png`)
       } catch (e) {
-        if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') status.value = { tone: 'warn', text: e?.message || 'Could not capture the screen' }
+        if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') told.value = { tone: 'warn', text: () => e?.message || t('bugs.dock.snapFailed') }
       } finally {
         stopStream(stream)
         snapping.value = false
@@ -404,7 +407,7 @@ export default defineComponent({
       }
     }
     const contextLine = computed(() => {
-      if (!d.value.withContext) return 'not attached'
+      if (!d.value.withContext) return t('bugs.dock.contextOff')
       // read the route reactively so the line follows navigation
       const c = { ...context(), route: '#' + route.fullPath }
       return [c.route, c.viewport, c.lang, c.tz].filter(Boolean).join(' · ')
@@ -416,7 +419,7 @@ export default defineComponent({
     const file = async () => {
       if (!canFile.value) return
       filing.value = true
-      status.value = null
+      told.value = null
       const kind = store.kind
       try {
         const body = d.value.body
@@ -432,7 +435,7 @@ export default defineComponent({
           context: d.value.withContext ? context() : null,
           public: d.value.isPublic
         })
-        if (!r?.success) throw new Error(r?.error?.message || 'Filing failed')
+        if (!r?.success) throw new Error(r?.error?.message || t('bugs.dock.filingFailed'))
         store.pushReceipt({ id: r.skeleton.id, path: r.skeleton.path, kind, mailed: !!r.mail?.ok })
         try {
           useNavStore().recordAction('FILE_BUG', {
@@ -447,11 +450,11 @@ export default defineComponent({
         typing.forget(noteEl.value) // the cleared note is new text again
         store.resetDraft()
         finding.value = false
-        status.value = r.mail?.ok
-          ? { tone: 'ok', text: `Filed — mailed to ${r.mail.to}` }
-          : { tone: 'warn', text: `Filed — the mail did not go (${r.mail?.error || 'unknown'})` }
+        told.value = r.mail?.ok
+          ? { tone: 'ok', text: () => t('bugs.dock.filedMailed', { address: r.mail.to }) }
+          : { tone: 'warn', text: () => t('bugs.dock.filedNotMailed', { reason: r.mail?.error || t('bugs.dock.unknownReason') }) }
       } catch (e) {
-        status.value = { tone: 'err', text: e?.response?.data?.error?.message || e?.message || 'Filing failed' }
+        told.value = { tone: 'err', text: () => errorText(e, { area: 'bugs', fallback: e?.message || t('bugs.dock.filingFailed') }) }
       } finally {
         filing.value = false
       }
@@ -461,7 +464,7 @@ export default defineComponent({
     }
 
     // a stale status line leaves as soon as the next report starts
-    watch(() => store.hasWork, (w) => { if (w && status.value?.tone === 'ok') status.value = null })
+    watch(() => store.hasWork, (w) => { if (w && status.value?.tone === 'ok') told.value = null })
 
     return {
       store,

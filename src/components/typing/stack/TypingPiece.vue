@@ -77,6 +77,7 @@ import { usePieceDrag } from 'src/composables/usePieceDrag'
 import TypingPulseCell from './TypingPulseCell.vue'
 import TypingStackPanel from './TypingStackPanel.vue'
 import TypingNotice from 'src/components/typing/recorder/TypingNotice.vue'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'TypingPiece',
@@ -90,13 +91,13 @@ export default defineComponent({
 
     const label = computed(() => {
       const tail = typing.dropped > 0 ? ` · ${dropsTitle.value}` : ''
-      if (face.value === 'on') return 'Typing trace: recording. Open the typing section' + tail
-      if (face.value === 'off') return 'Typing trace: off. Open the typing section to switch it on' + tail
-      if (typing.loaded) return 'Typing trace: waiting for your answer, nothing is recorded. Open the typing section'
-      return 'Typing trace: not recording' + (typing.error ? ` (${typing.error})` : '')
+      if (face.value === 'on') return t('typing.piece.on') + tail
+      if (face.value === 'off') return t('typing.piece.off') + tail
+      if (typing.loaded) return t('typing.piece.waiting')
+      return typing.error ? t('typing.piece.unreadError', { error: typing.error }) : t('typing.piece.unread')
     })
     const dropsTitle = computed(() =>
-      `${typing.dropped} typing block${typing.dropped === 1 ? '' : 's'} refused by the server this session`)
+      t('typing.piece.refused', { count: typing.dropped }, typing.dropped))
 
     // ── a piece of the row (the pair's own gesture, MediaTabsBar): 4px of
     // travel makes the press a drag, and the click that ends one is no press

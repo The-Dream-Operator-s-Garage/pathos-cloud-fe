@@ -12,34 +12,34 @@
 
     <!-- DERIVABLE (nodes): show the recomputation and whether it held. -->
     <dl v-if="inspection.derivable" class="hash-inspection__rows">
-      <dt>address recomputes as</dt>
+      <dt>{{ $t('shared.inspection.recomputes') }}</dt>
       <dd><code>{{ inspection.derivation }}</code></dd>
-      <dt>recomputation</dt>
+      <dt>{{ $t('shared.inspection.recomputation') }}</dt>
       <dd>
         <span :class="derivedClass">{{ derivedLabel }}</span>
       </dd>
-      <dt>the address binds</dt>
+      <dt>{{ $t('shared.inspection.binds') }}</dt>
       <dd>{{ inspection.binds.join(' · ') }}</dd>
-      <dt class="hash-inspection__warn">it does NOT bind</dt>
+      <dt class="hash-inspection__warn">{{ $t('shared.inspection.excludes') }}</dt>
       <dd class="hash-inspection__warn">{{ inspection.excludes.join(' · ') }}</dd>
     </dl>
 
     <!-- NON-DERIVABLE (links, paths): say so as a PROPERTY, never as a
          blank row. An empty "derivation" cell reads as a failed check. -->
     <dl v-else class="hash-inspection__rows">
-      <dt>address recomputes as</dt>
+      <dt>{{ $t('shared.inspection.recomputes') }}</dt>
       <dd class="hash-inspection__muted">
-        not derivable, by design — {{ inspection.non_derivable_reason }}
+        {{ $t('shared.inspection.notDerivable', { reason: inspection.non_derivable_reason }) }}
       </dd>
     </dl>
 
     <!-- The proof that actually carries the weight, for BOTH cases. -->
     <dl class="hash-inspection__rows hash-inspection__rows--sig">
-      <dt>signature covers</dt>
+      <dt>{{ $t('shared.inspection.covers') }}</dt>
       <dd><code>{{ inspection.signature_covers }}</code></dd>
-      <dt>signed fields</dt>
+      <dt>{{ $t('shared.inspection.fields') }}</dt>
       <dd>{{ inspection.signed_fields.join(', ') }}</dd>
-      <dt>signature</dt>
+      <dt>{{ $t('shared.inspection.signature') }}</dt>
       <dd><span :class="sigClass">{{ sigLabel }}</span></dd>
     </dl>
   </div>
@@ -68,6 +68,7 @@
 // text. That is not a nuance, it is the difference between a badge that
 // means something and a badge a reader over-trusts.
 import { defineComponent, computed } from 'vue'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'HashInspection',
@@ -87,9 +88,9 @@ export default defineComponent({
     // missing verdict is not a passing one.
     const derivedLabel = computed(() => {
       const d = props.checks?.hash_derived
-      if (d === true) return 'holds — the address matches its moment and author'
-      if (d === false) return 'CONTRADICTED — the address does not match'
-      return 'not available (no protobuf to recompute from)'
+      if (d === true) return t('shared.inspection.holds')
+      if (d === false) return t('shared.inspection.contradicted')
+      return t('shared.inspection.noProtobuf')
     })
     const derivedClass = computed(() => {
       const d = props.checks?.hash_derived
@@ -98,10 +99,10 @@ export default defineComponent({
 
     const sigLabel = computed(() => {
       const s = props.checks?.signature
-      if (s === 'signed-valid') return 'valid'
-      if (s === 'invalid') return `INVALID${props.checks?.signature_reason ? ` — ${props.checks.signature_reason}` : ''}`
-      if (s === 'unsigned') return 'unsigned (pre-truth-spine element — only the server vouches)'
-      return 'not available'
+      if (s === 'signed-valid') return t('shared.inspection.valid')
+      if (s === 'invalid') return props.checks?.signature_reason ? t('shared.inspection.invalidWhy', { reason: props.checks.signature_reason }) : t('shared.inspection.invalid')
+      if (s === 'unsigned') return t('shared.inspection.unsigned')
+      return t('shared.inspection.unavailable')
     })
     const sigClass = computed(() => {
       const s = props.checks?.signature

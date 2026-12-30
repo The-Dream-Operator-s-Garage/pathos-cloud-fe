@@ -47,6 +47,7 @@
 import { defineComponent, ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { recoverAncestry } from 'src/utils/labelChain'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'LabelViewer',
@@ -83,12 +84,12 @@ export default defineComponent({
     const showRightBtn = computed(() => isExpanded.value)
 
     const leftTitle = computed(() => {
-      if (!isExpanded.value) return 'Show ancestor'
+      if (!isExpanded.value) return t('labels.step.showAncestor')
       const next = chain.value[cursor.value + 2]
-      return next ? `Step up to: ${next.name}` : 'Already at root'
+      return next ? t('labels.step.up', { name: next.name }) : t('labels.step.atRoot')
     })
     const rightTitle = computed(() =>
-      cursor.value === 0 ? 'Contract' : 'Step back down'
+      cursor.value === 0 ? t('labels.step.contract') : t('labels.step.down')
     )
 
     // Preload the full ancestor chain once via the shared recursive

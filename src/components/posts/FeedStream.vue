@@ -146,9 +146,9 @@
               v-model="labelQuery" data-typing-surface="SEARCH" data-typing-field="label-filter"
               type="text"
               class="feed-stream__label-input"
-              placeholder="Label…"
-              :title="labelFilter ? 'Filtering by ' + labelFilter.name : 'Type a label name, then filter'"
-              aria-label="Filter the feed by a label"
+              :placeholder="$t('posts.lens.label.placeholder')"
+              :title="labelFilter ? $t('posts.lens.label.active', { name: labelFilter.name }) : $t('posts.lens.label.hint')"
+              :aria-label="$t('posts.lens.label.field')"
               @input="labelMenuOpen = true"
               @keydown.enter.prevent="applyLabelQuery"
               @keydown.esc="labelMenuOpen = false"
@@ -174,14 +174,14 @@
                   </q-item-section>
                 </q-item>
               </q-list>
-              <div v-else class="feed-stream__label-hit-empty">no label by that name</div>
+              <div v-else class="feed-stream__label-hit-empty">{{ $t('posts.lens.label.none') }}</div>
             </q-menu>
             <button data-obs="feed.lens.label"
               type="button"
               class="feed-stream__label-go"
               :class="{ 'is-on': !!labelFilter }"
-              :title="labelFilter ? 'Filtering by ' + labelFilter.name + ' — press to clear' : 'Filter the feed by this label'"
-              aria-label="Apply the label filter"
+              :title="labelFilter ? $t('posts.lens.label.clear', { name: labelFilter.name }) : $t('posts.lens.label.apply')"
+              :aria-label="$t('posts.lens.label.applyLabel')"
               @click="applyLabelQuery"
             >
               <q-icon name="filter_alt" size="13px" />
@@ -227,7 +227,7 @@
             class="feed-stream__lens-btn feed-stream__hops"
             :class="{ 'is-on': maxHops != null }"
             :title="hopsTitle"
-            aria-label="Trust lens — filter by invite-chain distance"
+            :aria-label="$t('posts.lens.trust.button')"
           >
             <q-icon name="connect_without_contact" size="13px" />
             <span class="feed-stream__lens-n nasalization">{{ hopsMark }}</span>
@@ -239,7 +239,7 @@
                   :class="{ 'is-current': maxHops === opt.v }"
                   @click="setLens(opt.v)"
                 >
-                  <q-item-section>{{ opt.label }}</q-item-section>
+                  <q-item-section>{{ $t(opt.labelKey) }}</q-item-section>
                 </q-item>
               </q-list>
             </q-menu>
@@ -274,7 +274,7 @@
             class="feed-stream__lens-btn feed-stream__when"
             :class="{ 'is-on': !!dateWin }"
             :title="dateTitle"
-            aria-label="Date lens — filter the feed by which days"
+            :aria-label="$t('posts.lens.date.button')"
           >
             <q-icon name="calendar_month" size="13px" />
             <span v-if="dateMark" class="feed-stream__lens-n nasalization">{{ dateMark }}</span>
@@ -287,7 +287,7 @@
                     :class="{ 'is-current': dateKey === opt.key }"
                     @click="setDateWin(opt.v)"
                   >
-                    <q-item-section>{{ opt.label }}</q-item-section>
+                    <q-item-section>{{ $t(opt.labelKey) }}</q-item-section>
                   </q-item>
                 </q-list>
                 <!-- THE CUSTOM RANGE. Native `date` fields (they were
@@ -301,11 +301,11 @@
                      ("since Tuesday", "before the 14th"). -->
                 <div class="feed-stream__when-custom">
                   <label class="feed-stream__when-row">
-                    <span class="feed-stream__when-tag nasalization">from</span>
+                    <span class="feed-stream__when-tag nasalization">{{ $t('posts.lens.from') }}</span>
                     <input v-model="customFrom" type="date" class="feed-stream__when-field">
                   </label>
                   <label class="feed-stream__when-row">
-                    <span class="feed-stream__when-tag nasalization">to</span>
+                    <span class="feed-stream__when-tag nasalization">{{ $t('posts.lens.to') }}</span>
                     <input v-model="customTo" type="date" class="feed-stream__when-field">
                   </label>
                   <button
@@ -313,7 +313,7 @@
                     class="feed-stream__when-apply nasalization"
                     :disabled="!customFrom && !customTo"
                     @click="applyCustom"
-                  >apply</button>
+                  >{{ $t('posts.lens.apply') }}</button>
                 </div>
               </div>
             </q-menu>
@@ -345,7 +345,7 @@
             class="feed-stream__lens-btn feed-stream__clock"
             :class="{ 'is-on': !!todWin }"
             :title="todTitle"
-            aria-label="Time lens — filter the feed by time of day"
+            :aria-label="$t('posts.lens.time.button')"
           >
             <q-icon name="schedule" size="13px" />
             <span v-if="todMark" class="feed-stream__lens-n nasalization">{{ todMark }}</span>
@@ -358,7 +358,7 @@
                     :class="{ 'is-current': todKey === opt.key }"
                     @click="setTodWin(opt.v)"
                   >
-                    <q-item-section>{{ opt.label }}</q-item-section>
+                    <q-item-section>{{ $t(opt.labelKey) }}</q-item-section>
                   </q-item>
                 </q-list>
                 <!-- The custom pair — plain `time` fields, the clock half of
@@ -368,11 +368,11 @@
                      mistake. -->
                 <div class="feed-stream__when-custom">
                   <label class="feed-stream__when-row">
-                    <span class="feed-stream__when-tag nasalization">from</span>
+                    <span class="feed-stream__when-tag nasalization">{{ $t('posts.lens.from') }}</span>
                     <input v-model="todFrom" type="time" class="feed-stream__when-field">
                   </label>
                   <label class="feed-stream__when-row">
-                    <span class="feed-stream__when-tag nasalization">to</span>
+                    <span class="feed-stream__when-tag nasalization">{{ $t('posts.lens.to') }}</span>
                     <input v-model="todTo" type="time" class="feed-stream__when-field">
                   </label>
                   <button
@@ -380,7 +380,7 @@
                     class="feed-stream__when-apply nasalization"
                     :disabled="!todFrom && !todTo"
                     @click="applyTodCustom"
-                  >apply</button>
+                  >{{ $t('posts.lens.apply') }}</button>
                 </div>
               </div>
             </q-menu>
@@ -405,7 +405,7 @@
             class="feed-stream__lens-btn feed-stream__who"
             :class="{ 'is-on': !!pickedEntities.length }"
             :title="whoTitle"
-            aria-label="Identity lens — filter the feed by author"
+            :aria-label="$t('posts.lens.who.button')"
           >
             <q-icon name="person_search" size="13px" />
             <span v-if="pickedEntities.length" class="feed-stream__lens-n nasalization">{{ pickedEntities.length }}</span>
@@ -416,8 +416,8 @@
                   v-model="whoQuery" data-typing-surface="SEARCH" data-typing-field="entity-search"
                   type="text"
                   class="feed-stream__who-input"
-                  placeholder="Search an identity…"
-                  aria-label="Search an identity to filter by"
+                  :placeholder="$t('posts.lens.who.placeholder')"
+                  :aria-label="$t('posts.lens.who.field')"
                   @input="searchEntities"
                 >
                 <!-- What the lens is currently under, removable one by one. -->
@@ -426,7 +426,7 @@
                     v-for="e in pickedEntities" :key="'who:' + e.id"
                     type="button"
                     class="feed-stream__who-chip nasalization"
-                    :title="'Stop filtering by ' + e.name"
+                    :title="$t('posts.lens.who.stop', { name: e.name })"
                     @click="dropEntity(e.id)"
                   >
                     <EntityAvatar :entity="e.card" :size="14" />
@@ -443,7 +443,7 @@
                     </button>
                   </li>
                   <li v-if="whoQuery && !whoResults.length" class="feed-stream__who-empty">
-                    nobody by that name
+                    {{ $t('posts.lens.who.none') }}
                   </li>
                 </ul>
               </div>
@@ -468,17 +468,17 @@
             data-testid="lens-made-by"
           >
             <q-icon name="how_to_reg" size="13px" />
-            <span class="feed-stream__lens-n nasalization" data-testid="lens-made-by-mark">{{ madeBy.mark.value }}</span>
+            <span class="feed-stream__lens-n nasalization" data-testid="lens-made-by-mark">{{ madeBy.markText.value }}</span>
             <q-menu anchor="bottom right" self="top right">
               <q-list dense class="feed-stream__sort-menu" data-testid="lens-made-by-menu">
                 <q-item v-close-popup clickable :class="{ 'is-current': !madeBy.on.value }" data-testid="made-by-all" @click="madeBy.save(madeBy.KINDS)">
-                  <q-item-section>Everyone</q-item-section>
+                  <q-item-section>{{ $t('posts.lens.madeBy.everyone') }}</q-item-section>
                 </q-item>
                 <q-item v-close-popup clickable :class="{ 'is-current': madeBy.mark.value === 'no ghost' }" data-testid="made-by-no-ghost" @click="madeBy.save(madeBy.KINDS.filter((k) => k !== 'ghost'))">
-                  <q-item-section>Hide ghost-made content</q-item-section>
+                  <q-item-section>{{ $t('posts.lens.madeBy.noGhosts') }}</q-item-section>
                 </q-item>
                 <q-item v-close-popup clickable :class="{ 'is-current': madeBy.mark.value === 'original' }" data-testid="made-by-originals" @click="madeBy.save(['original'])">
-                  <q-item-section>Originals only</q-item-section>
+                  <q-item-section>{{ $t('posts.lens.madeBy.originals') }}</q-item-section>
                 </q-item>
                 <q-separator />
                 <q-item
@@ -538,7 +538,7 @@
           class="feed-stream__sort feed-stream__kinds"
           :class="{ 'is-on': !!kindsLens }"
           :title="kindsTitle"
-          aria-label="What this feed holds — posts or every element kind"
+          :aria-label="$t('posts.lens.kinds.button')"
           :data-kinds="kindsLens || 'posts'"
           @pointerdown.stop
         >
@@ -553,7 +553,7 @@
                 @click="setKinds(opt.v)"
               >
                 <q-item-section avatar class="feed-stream__kinds-glyph"><q-icon :name="opt.icon" size="13px" /></q-item-section>
-                <q-item-section>{{ opt.label }}</q-item-section>
+                <q-item-section>{{ $t(opt.labelKey) }}</q-item-section>
               </q-item>
             </q-list>
           </q-menu>
@@ -562,8 +562,8 @@
           type="button"
           class="feed-stream__sort"
           :class="{ 'is-on': !!sortOrder }"
-          :title="'Sort by — ' + (sortOrder || 'newest')"
-          aria-label="Sort the feed"
+          :title="$t('posts.lens.sort.title', { order: $t(sortKey) })"
+          :aria-label="$t('posts.lens.sort.button')"
           @pointerdown.stop
         >
           <q-icon name="sym_o_flex_direction" size="13px" />
@@ -576,7 +576,7 @@
                 :class="{ 'is-current': sortOrder === opt.v }"
                 @click="setOrder(opt.v)"
               >
-                <q-item-section>{{ opt.label }}</q-item-section>
+                <q-item-section>{{ $t(opt.labelKey) }}</q-item-section>
               </q-item>
             </q-list>
           </q-menu>
@@ -599,8 +599,8 @@
           type="button"
           class="feed-stream__sort feed-stream__depth"
           :class="{ 'is-on': depth !== DEPTH_DEFAULT }"
-          :title="'Depth — ' + depth + ' layer' + (depth === 1 ? '' : 's') + ' of minis below each card (default ' + DEPTH_DEFAULT + ')'"
-          aria-label="How many layers of minis the cards draw"
+          :title="$t('posts.lens.depth.title', { count: depth, usual: DEPTH_DEFAULT }, depth)"
+          :aria-label="$t('posts.lens.depth.button')"
           :data-depth="depth"
           @pointerdown.stop
         >
@@ -615,7 +615,7 @@
                 :data-depth-opt="opt.v"
                 @click="setDepth(opt.v)"
               >
-                <q-item-section>{{ opt.label }}</q-item-section>
+                <q-item-section>{{ $t(opt.labelKey) }}</q-item-section>
               </q-item>
             </q-list>
           </q-menu>
@@ -657,7 +657,7 @@
             v-for="chip in lensChips" :key="chip.key"
             type="button"
             class="feed-stream__label-chip nasalization"
-            :title="chip.title || (chip.text + ' — click to remove this clause')"
+            :title="chip.title || $t('posts.lens.chip.remove', { clause: chip.text })"
             @click="chip.close()"
           >
             <q-icon :name="chip.icon" size="11px" />
@@ -668,7 +668,7 @@
             v-if="lensSpec"
             type="button"
             class="feed-stream__label-chip feed-stream__label-chip--clear nasalization"
-            title="Clear the whole lens"
+            :title="$t('posts.lens.chip.clearAll')"
             @click="clearLens"
           >
             <q-icon name="close" size="11px" />
@@ -678,7 +678,7 @@
           v-else-if="labelFilter"
           type="button"
           class="feed-stream__label-chip nasalization"
-          :title="'Filtering by ' + labelFilter.name + ' — click to trash it'"
+          :title="$t('posts.lens.label.trash', { name: labelFilter.name })"
           @click="dropUrlLabel"
         >
           <q-icon name="filter_alt" size="11px" />
@@ -696,7 +696,7 @@
           v-for="t in trashedLabels" :key="'trash:' + t.id"
           type="button"
           class="feed-stream__label-chip feed-stream__label-chip--trashed nasalization"
-          :title="t.name + ' — trashed: new asks won\'t re-apply it. Click to re-apply now.'"
+          :title="$t('posts.lens.label.trashed', { name: t.name })"
           @click="restoreLabel(t.id)"
         >
           <q-icon name="label_off" size="11px" />
@@ -713,7 +713,7 @@
 
       <div v-else-if="items.length === 0" class="feed-stream__empty">
         <q-icon name="route" size="48px" style="opacity:0.18;" />
-        <div class="q-mt-sm">{{ kindsLens ? 'Nothing here yet.' : 'Nothing posted yet.' }}</div>
+        <div class="q-mt-sm">{{ kindsLens ? $t('posts.stream.emptyKinds') : $t('posts.stream.empty') }}</div>
       </div>
 
       <!-- THE RING OF BLOCKS (2026-10-07): the cards stand in BLOCKS of ten
@@ -978,7 +978,7 @@
                     >
                       <q-icon v-for="ic in capIcons(item)" :key="ic" :name="ic" />
                     </span>
-                    <span class="post-square__cap-title-text">{{ capTitle(item) }}</span>
+                    <span class="post-square__cap-title-text" :lang="translatedOf(item.skeleton_path)?.fields.TITLE ? translatedOf(item.skeleton_path).lang : null">{{ translatedOf(item.skeleton_path)?.fields.TITLE || capTitle(item) }}</span>
                   </button>
                 </span>
               </div>
@@ -1011,7 +1011,7 @@
                     type="button"
                     class="post-square__cap-act post-square__cap-edit"
                     :class="{ 'is-on': isEditing(item) }"
-                    title="Edit this post — opens its skeleton in the flyout viewer"
+                    :title="$t('posts.card.edit')"
                     @click.stop="editPost(item)"
                   >
                     <q-icon name="edit" size="13px" />
@@ -1051,6 +1051,15 @@
                    as its slots and spine is still one press past the
                    flyout), and the FLYOUT took the card's right edge, the
                    pin displaced one cell in: share │ pin │ FLYOUT. -->
+              <!-- THE TRANSLATE KEY, after the owner's edit: the text itself, then
+                   what is done with it. Gone for the session where the install
+                   does not translate. -->
+              <template v-if="canTranslate(item)">
+                <div class="post-square__cap-cell">
+                  <TranslateKey :address="item.skeleton_path" kind="posts" obs="feed.card.translate" />
+                </div>
+                <span class="post-square__cap-rule" aria-hidden="true" />
+              </template>
               <!-- Share to chat (dashboards phase 5, 2026-08-10): the
                    conversation picker prefills a draft with this post's
                    chip; ChatDock's send flow grants through the share
@@ -1059,7 +1068,7 @@
                 <button data-obs="feed.card.share"
                   type="button"
                   class="post-square__cap-act"
-                  title="Share this post to a conversation"
+                  :title="$t('posts.card.share')"
                   @click.stop="openShare(item)"
                 >
                   <q-icon name="share" size="13px" />
@@ -1071,7 +1080,7 @@
                   type="button"
                   class="post-square__cap-act"
                   :class="{ 'is-on': pinnedIds.has(item.skeleton_id) }"
-                  :title="pinnedIds.has(item.skeleton_id) ? 'Unpin this post' : 'Pin this post'"
+                  :title="pinnedIds.has(item.skeleton_id) ? $t('posts.card.unpin') : $t('posts.card.pin')"
                   @click.stop="togglePin(item)"
                 >
                   <q-icon name="push_pin" size="13px" />
@@ -1086,7 +1095,7 @@
                     type="button"
                     class="post-square__cap-act"
                     :class="{ 'is-on': isThrown('skeleton', item.skeleton_id) }"
-                    :title="isThrown('skeleton', item.skeleton_id) ? 'Restore this post from the bin' : 'Throw this post into the bin (it can be restored)'"
+                    :title="isThrown('skeleton', item.skeleton_id) ? $t('posts.card.untrash') : $t('posts.card.trash')"
                     data-testid="trash-key"
                     @click.stop="toggleElement('skeleton', item.skeleton_id, 'post')"
                   >
@@ -1130,7 +1139,7 @@
                   type="button"
                   class="post-square__cap-act"
                   :class="{ 'is-on': isOpen(item) }"
-                  title="Open this post in the flyout viewer beside the feed"
+                  :title="$t('posts.card.open')"
                   @click.stop="$emit('select', item)"
                 >
                   <q-icon name="open_in_new" size="13px" />
@@ -1224,7 +1233,7 @@
                 <router-link data-obs="feed.card.author"
                   :to="'/entities/' + item.author.id"
                   class="post-square__identity-door"
-                  :title="authorName(item.author) + ' — open profile'"
+                  :title="$t('shared.byline.openProfile', { name: authorName(item.author) })"
                   @click.stop
                 >
                   <!-- 38px since 2026-10-16 (--row-h 16 → 20); 30px since 2026-09-22 PM (user ask: "the author profile pic
@@ -1251,7 +1260,7 @@
                     <a data-obs="feed.card.org"
                       :href="'#/entities/' + aff.org.entity_id"
                       class="post-square__seat-face"
-                      :title="aff.org.name + (aff.active ? ' — published under this seat' : '') + ' — open organization'"
+                      :title="$t(aff.active ? 'shared.byline.openSeatOrganization' : 'shared.byline.openOrganization', { name: aff.org.name })"
                       @click.stop
                     >
                       <OrgLogoChip :org="aff.org" :size="14" :link="false" />
@@ -1327,7 +1336,7 @@
                       :is="item.moment?.id ? 'router-link' : 'span'"
                       :to="item.moment?.id ? '/moments/' + item.moment.id : undefined"
                       class="post-square__when is-time"
-                      :title="momentWhen(item) + (item.moment?.id ? ' — open moment' : '')"
+                      :title="item.moment?.id ? $t('shared.byline.openMoment', { when: momentWhen(item) }) : momentWhen(item)"
                       @click.stop
                     >
                       <q-icon name="schedule" size="12px" class="post-square__pill-icon" />
@@ -1343,7 +1352,7 @@
                       :is="item.moment?.id ? 'router-link' : 'span'"
                       :to="item.moment?.id ? '/moments/' + item.moment.id : undefined"
                       class="post-square__when is-space"
-                      :title="item.moment.place + (item.moment?.id ? ' — open moment' : '')"
+                      :title="item.moment?.id ? $t('shared.byline.openMoment', { when: item.moment.place }) : item.moment.place"
                       @click.stop
                     >
                       <q-icon name="location_on" size="12px" class="post-square__pill-icon post-square__pill-pin" />
@@ -1353,7 +1362,7 @@
                   <span
                     v-if="sortOrder === 'heat' && item.heat != null"
                     class="post-square__heat"
-                    :title="'Heat ' + item.heat + ' — the sum of this lens\'s label weights this post matches'"
+                    :title="$t('posts.card.heat', { heat: item.heat })"
                   >
                     <q-icon name="local_fire_department" size="10px" />{{ item.heat }}
                   </span>
@@ -1434,7 +1443,7 @@
                           v-else-if="b.owner"
                           :href="'#/entities/' + b.owner.id"
                           class="post-square__bundle-face"
-                          :aria-label="bundleOrigin(b) + ' — open profile'"
+                          :aria-label="$t('shared.byline.openProfile', { name: bundleOrigin(b) })"
                           @click.stop
                         >
                           <EntityAvatar :entity="b.owner" :size="12" />
@@ -1492,7 +1501,7 @@
                           <button data-obs="feed.card.label-filter"
                             type="button"
                             class="post-square__label-filter"
-                            :title="'Filter the feed by ' + lp.names[lp.names.length - 1]"
+                            :title="$t('posts.card.filterBy', { name: lp.names[lp.names.length - 1] })"
                             @click.stop.prevent="setLabelFilter({ id: lp.id, name: lp.names[lp.names.length - 1] })"
                           >
                             <q-icon name="filter_alt" size="11px" />
@@ -1531,8 +1540,8 @@
                   <button data-obs="feed.card.label-add"
                     type="button"
                     class="post-square__cap-act post-square__rail-add"
-                    title="Add a label"
-                    aria-label="Add a label"
+                    :title="$t('posts.card.addLabel')"
+                    :aria-label="$t('posts.card.addLabel')"
                     @click.stop.prevent
                   >
                     <!-- ⚠ `new_label`, not `add` (2026-08-10, user ask) — and it
@@ -1558,6 +1567,8 @@
               :address="item.skeleton_path"
               @decided="onSuggestionDecided(item, $event)"
             />
+            <!-- THE TRANSLATION'S LINE: only once this reader has one -->
+            <TranslateLine :address="item.skeleton_path || ''" kind="posts" />
             <!-- THE CARD'S FRIEZE PAIR (2026-08-07, user ask) — the platform's
                  crown motif at the size the floating media viewer runs it
                  (`slim`), trimmed a further fifth, standing where the card's two
@@ -1622,7 +1633,8 @@
             <div data-obs="feed.card.pit" v-if="postBody(item)" class="post-square__pit" @click.stop>
               <MarkdownBody
                 class="post-square__md"
-                :text="postBody(item)"
+                :lang="translatedOf(item.skeleton_path)?.lang || null"
+                :text="translatedOf(item.skeleton_path)?.fields.CONTENT ?? postBody(item)"
                 :breaks="false"
                 ref-display="auto"
               />
@@ -1779,7 +1791,7 @@
                   type="button"
                   class="post-square__foot-act"
                   :class="{ 'is-on': isOpen(item) }"
-                  title="References — every element this post is made of"
+                  :title="$t('posts.card.references')"
                   @click.stop="$emit('select', item)"
                 >
                   <!-- `sym_o_` prefixed, i.e. Material SYMBOLS, not Material
@@ -1814,7 +1826,7 @@
                   type="button"
                   class="post-square__foot-act"
                   :class="{ 'is-on': copiedId === item.skeleton_id }"
-                  :title="copiedId === item.skeleton_id ? 'Address copied' : 'Copy the pathchain address'"
+                  :title="copiedId === item.skeleton_id ? $t('shared.foot.addressCopied') : $t('shared.foot.copyAddress')"
                   @click.stop="copyAddress(item)"
                 >
                   <q-icon :name="copiedId === item.skeleton_id ? 'check' : 'content_copy'" size="12px" />
@@ -1836,7 +1848,7 @@
                   type="button"
                   class="post-square__stat post-square__stat--door"
                   :class="{ 'is-on': threadOn === 'comments' }"
-                  :title="(item.comment_count || 0) + ' comments — show / write'"
+                  :title="$t('posts.card.comments', { count: item.comment_count || 0 }, item.comment_count || 0)"
                   @click.stop="onThread(item, 'comments')"
                 >
                   <q-icon name="chat_bubble_outline" size="11px" />{{ item.comment_count || 0 }}
@@ -1845,7 +1857,7 @@
                   type="button"
                   class="post-square__stat post-square__stat--door"
                   :class="{ 'is-on': threadOn === 'forks' }"
-                  :title="(item.fork_count || 0) + ' forks — show'"
+                  :title="$t('posts.card.forks', { count: item.fork_count || 0 }, item.fork_count || 0)"
                   @click.stop="onThread(item, 'forks')"
                 >
                   <q-icon name="alt_route" size="11px" />{{ item.fork_count || 0 }}
@@ -1854,10 +1866,10 @@
               <span class="post-square__foot-rule" aria-hidden="true" />
 
               <div data-obs="feed.card.votes" class="post-square__votes">
-                <span class="post-square__stat" title="up-votes">
+                <span class="post-square__stat" :title="$t('shared.votes.upVotes')">
                   <q-icon name="keyboard_arrow_up" size="11px" />{{ item.votes?.up || 0 }}
                 </span>
-                <span class="post-square__stat" title="down-votes">
+                <span class="post-square__stat" :title="$t('shared.votes.downVotes')">
                   <q-icon name="keyboard_arrow_down" size="11px" />{{ item.votes?.down || 0 }}
                 </span>
               </div>
@@ -1922,7 +1934,7 @@ import MadeByChip from 'src/components/shared/MadeByChip.vue'
 import { useMadeByLens } from 'src/composables/useMadeByLens'
 import { trialService } from 'src/services/trial.service'
 import { provideRenderDepth, readStoredDepth, storeDepth, DEPTH_MIN, DEPTH_MAX, DEPTH_DEFAULT } from 'src/composables/useRenderDepth'
-import { absoluteTime } from 'src/utils/time'
+import { absoluteTime, momentText } from 'src/utils/time'
 import { chainStart, seamRails } from 'src/composables/useSeamAnchor'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import { kindFor } from 'src/utils/kinds'
@@ -1943,8 +1955,13 @@ import PostMicro from 'src/components/posts/PostMicro.vue'
 // The cap chips a post's PARENT, which may be a post, a node or some other
 // element — so it reaches for the generic chip rather than PostMicro.
 import MicroChip from 'src/components/shared/MicroChip.vue'
+import TranslateKey from 'src/components/shared/TranslateKey.vue'
+import TranslateLine from 'src/components/shared/TranslateLine.vue'
+import { translatedOf, showOriginal, translationsOff, translatableAddress } from 'src/composables/useTranslation'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 import ConversationPicker from 'src/components/chat/ConversationPicker.vue'
+import { t, has, kindWord, formatDate, formatFixed, currentLocale } from 'src/i18n'
+import { SOURCE } from 'src/i18n/languages'
 // (`utils/labelRoots.js` — the root-MARK registry, the PATHCHAIN planet on
 // the rail's plates — was imported here 2026-08-10 → 2026-09-22 PM7 and
 // deleted with its one consumer: the plate's head states the tree's ORIGIN
@@ -1986,14 +2003,20 @@ const resolveWhenLocal = (when) => {
 }
 
 // The clause chips' one-line reading of a `when` object.
+const PRESET_KEYS = {
+  today: 'posts.lens.date.today',
+  yesterday: 'posts.lens.date.yesterday',
+  this_morning: 'posts.lens.date.thisMorning',
+  this_week: 'posts.lens.date.thisWeek'
+}
 const whenText = (w) => {
   if (!w) return ''
-  if (w.preset) return w.preset.replace(/_/g, ' ')
-  if (w.last_days) return `last ${w.last_days} days`
+  if (w.preset) return PRESET_KEYS[w.preset] ? t(PRESET_KEYS[w.preset]) : w.preset.replace(/_/g, ' ')
+  if (w.last_days) return t('posts.lens.date.lastDays', { count: w.last_days }, Number(w.last_days) || 0)
   if (w.month) return w.month
   if (w.from && w.to) return `${w.from} → ${w.to}`
-  if (w.from) return `since ${w.from}`
-  if (w.to) return `before ${w.to}`
+  if (w.from) return t('posts.lens.date.since', { day: w.from })
+  if (w.to) return t('posts.lens.date.before', { day: w.to })
   return ''
 }
 
@@ -2013,17 +2036,17 @@ const feedKeyOf = (it) => (it?.skeleton_id != null ? it.skeleton_id : `${it?.kin
 // default mix, "everything people make"). The words follow SideSearchBoard's
 // WHAT menu; the glyph is kinds.js'.
 const KINDS_OPTS = [
-  { v: null, label: 'posts', icon: 'sym_o_post' },
-  { v: 'all', label: 'everything', icon: 'apps', of: null },
-  { v: 'nodes', label: 'uploads', icon: 'adjust', of: 'nodes' },
-  { v: 'labels', label: 'labels', icon: 'label', of: 'labels' },
-  { v: 'skeletons', label: 'schemas', icon: 'sym_o_mitre', of: 'skeletons' },
-  { v: 'dashboards', label: 'boards', icon: 'dashboard', of: 'dashboards' },
-  { v: 'entities', label: 'people', icon: 'person', of: 'entities' },
-  { v: 'paths', label: 'paths', icon: 'route', of: 'paths' },
-  { v: 'moments', label: 'moments', icon: 'schedule', of: 'moments' },
-  { v: 'links', label: 'links', icon: 'link', of: 'links' },
-  { v: 'secrets', label: 'secrets', icon: 'key', of: 'secrets' }
+  { v: null, labelKey: 'posts.lens.kinds.posts', icon: 'sym_o_post' },
+  { v: 'all', labelKey: 'posts.lens.kinds.everything', icon: 'apps', of: null },
+  { v: 'nodes', labelKey: 'posts.lens.kinds.uploads', icon: 'adjust', of: 'nodes' },
+  { v: 'labels', labelKey: 'posts.lens.kinds.labels', icon: 'label', of: 'labels' },
+  { v: 'skeletons', labelKey: 'posts.lens.kinds.schemas', icon: 'sym_o_mitre', of: 'skeletons' },
+  { v: 'dashboards', labelKey: 'posts.lens.kinds.boards', icon: 'dashboard', of: 'dashboards' },
+  { v: 'entities', labelKey: 'posts.lens.kinds.people', icon: 'person', of: 'entities' },
+  { v: 'paths', labelKey: 'posts.lens.kinds.paths', icon: 'route', of: 'paths' },
+  { v: 'moments', labelKey: 'posts.lens.kinds.moments', icon: 'schedule', of: 'moments' },
+  { v: 'links', labelKey: 'posts.lens.kinds.links', icon: 'link', of: 'links' },
+  { v: 'secrets', labelKey: 'posts.lens.kinds.secrets', icon: 'key', of: 'secrets' }
 ]
 
 const KIND_ICONS = {
@@ -2034,9 +2057,13 @@ const KIND_ICONS = {
   embed: 'public'
 }
 
+// A lens names its content kinds by these keys; one it does not know is shown
+// as it came.
+const kindText = (k) => (has(`posts.lens.content.${k}`) ? t(`posts.lens.content.${k}`) : k)
+
 export default defineComponent({
   name: 'FeedStream',
-  components: { EntityAvatar, OrgLogoChip, PostMicro, MicroChip, MarkdownBody, FeedHeadBox, ConversationPicker, CommentMaker, FeedElement, SuggestionStrip, RelatedEntitiesStrip, MadeByChip },
+  components: { EntityAvatar, OrgLogoChip, PostMicro, MicroChip, MarkdownBody, FeedHeadBox, ConversationPicker, CommentMaker, FeedElement, SuggestionStrip, RelatedEntitiesStrip, MadeByChip, TranslateKey, TranslateLine },
   props: {
     // The posts whose flyout VIEWERS are open right now (2026-08-17, the
     // fusion — it was a single `selectedId` while the feed owned one box).
@@ -2137,11 +2164,11 @@ export default defineComponent({
       storeDepth(v)
     }
     const DEPTH_OPTS = [
-      { v: 0, label: '0 — every reference a nano pill' },
-      { v: 1, label: '1 — embedded elements as minis' },
-      { v: 2, label: '2 — minis inside minis (default)' },
-      { v: 3, label: '3 — three layers of minis' },
-      { v: 4, label: '4 — four layers of minis' }
+      { v: 0, labelKey: 'posts.lens.depth.none' },
+      { v: 1, labelKey: 'posts.lens.depth.one' },
+      { v: 2, labelKey: 'posts.lens.depth.two' },
+      { v: 3, labelKey: 'posts.lens.depth.three' },
+      { v: 4, labelKey: 'posts.lens.depth.four' }
     ]
 
     // StateHolder — remember where the well was scrolled, so hopping into a
@@ -2311,10 +2338,10 @@ export default defineComponent({
     // masks two rings out. `mark` is what the folded button prints beside
     // its glyph; the labels are the menu's words.
     const LENS_OPTS = [
-      { v: null, label: 'all authors', mark: '∞' },
-      { v: 1, label: '≤1 hop', mark: '1' },
-      { v: 2, label: '≤2 hops', mark: '2' },
-      { v: 3, label: '≤3 hops', mark: '3' }
+      { v: null, labelKey: 'posts.lens.trust.all', mark: '∞' },
+      { v: 1, labelKey: 'posts.lens.trust.hop1', mark: '1' },
+      { v: 2, labelKey: 'posts.lens.trust.hop2', mark: '2' },
+      { v: 3, labelKey: 'posts.lens.trust.hop3', mark: '3' }
     ]
     const maxHops = ref(null)
     const setLens = (v) => {
@@ -2328,21 +2355,21 @@ export default defineComponent({
     const hopsMark = computed(() =>
       LENS_OPTS.find((o) => o.v === maxHops.value)?.mark || '∞')
     const hopsTitle = computed(() => maxHops.value == null
-      ? 'Trust lens — every author (no distance limit)'
-      : `Trust lens — only authors within ${maxHops.value} invite-chain hop${maxHops.value === 1 ? '' : 's'} of you`)
+      ? t('posts.lens.trust.titleAll')
+      : t('posts.lens.trust.title', { count: maxHops.value }, maxHops.value))
 
     // ── THE TIME LENS (2026-08-07) ────────────────────────────────────
     // A hand-picked `when` object — the SAME shape the spoken lens's clause
     // uses, so `resolveWhenLocal` / `whenText` serve both and there is one
     // definition of "yesterday" on this surface. null = no window.
     const DATE_OPTS = [
-      { key: 'any', v: null, label: 'any time', mark: '' },
-      { key: 'today', v: { preset: 'today' }, label: 'today', mark: 'today' },
-      { key: 'yesterday', v: { preset: 'yesterday' }, label: 'yesterday', mark: 'yest' },
-      { key: 'this_morning', v: { preset: 'this_morning' }, label: 'this morning', mark: 'a.m.' },
-      { key: 'this_week', v: { preset: 'this_week' }, label: 'this week', mark: 'week' },
-      { key: 'd7', v: { last_days: 7 }, label: 'last 7 days', mark: '7d' },
-      { key: 'd30', v: { last_days: 30 }, label: 'last 30 days', mark: '30d' }
+      { key: 'any', v: null, labelKey: 'posts.lens.date.any', markKey: '' },
+      { key: 'today', v: { preset: 'today' }, labelKey: 'posts.lens.date.today', markKey: 'posts.lens.date.markToday' },
+      { key: 'yesterday', v: { preset: 'yesterday' }, labelKey: 'posts.lens.date.yesterday', markKey: 'posts.lens.date.markYesterday' },
+      { key: 'this_morning', v: { preset: 'this_morning' }, labelKey: 'posts.lens.date.thisMorning', markKey: 'posts.lens.date.markMorning' },
+      { key: 'this_week', v: { preset: 'this_week' }, labelKey: 'posts.lens.date.thisWeek', markKey: 'posts.lens.date.markWeek' },
+      { key: 'd7', v: { last_days: 7 }, labelKey: 'posts.lens.date.last7', markKey: 'posts.lens.date.mark7' },
+      { key: 'd30', v: { last_days: 30 }, labelKey: 'posts.lens.date.last30', markKey: 'posts.lens.date.mark30' }
     ]
     const dateWin = ref(null)
     const dateMenuOpen = ref(false)
@@ -2362,9 +2389,9 @@ export default defineComponent({
       const w = dateWin.value
       if (!w) return ''
       const opt = DATE_OPTS.find((o) => o.key === dateKey.value)
-      if (opt) return opt.mark
-      if (w.from && w.to) return 'range'
-      return w.from ? 'since' : 'until'
+      if (opt) return opt.markKey ? t(opt.markKey) : ''
+      if (w.from && w.to) return t('posts.lens.date.markRange')
+      return w.from ? t('posts.lens.date.markSince') : t('posts.lens.date.markUntil')
     })
     // The tooltip prints the RESOLVED window: a lens that says "this week"
     // should also be able to say which days that is. A hand-typed range is
@@ -2372,14 +2399,14 @@ export default defineComponent({
     // alone — `whenText` would only say the same thing again in ISO.
     const dateTitle = computed(() => {
       const w = dateWin.value
-      if (!w) return 'Time lens — every moment (no window)'
+      if (!w) return t('posts.lens.date.titleAll')
       const win = resolveWhenLocal(w)
       const fmt = (d) => d
-        ? d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        ? formatDate(d, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
         : '…'
       const range = win ? `${fmt(win.from)} → ${fmt(win.to)}` : ''
-      if (dateKey.value === 'custom') return `Time lens — ${range || 'a window'}`
-      return `Time lens — ${whenText(w)}${range ? ' (' + range + ')' : ''}`
+      if (dateKey.value === 'custom') return range ? t('posts.lens.date.title', { window: range }) : t('posts.lens.date.titleWindow')
+      return range ? t('posts.lens.date.titleRange', { window: whenText(w), range }) : t('posts.lens.date.title', { window: whenText(w) })
     })
 
     const setDateWin = (w) => {
@@ -2414,12 +2441,12 @@ export default defineComponent({
     // taught to speak hours, THIS is the state it would write and the
     // yield-and-drop dance in `applySpec`/`setDateWin` is the pattern.
     const TOD_OPTS = [
-      { key: 'any', v: null, label: 'any hour', mark: '' },
-      { key: 'morning', v: { from: '06:00', to: '12:00' }, label: 'morning', mark: 'a.m.' },
-      { key: 'afternoon', v: { from: '12:00', to: '18:00' }, label: 'afternoon', mark: 'p.m.' },
-      { key: 'evening', v: { from: '18:00', to: '23:59' }, label: 'evening', mark: 'eve' },
-      { key: 'night', v: { from: '22:00', to: '06:00' }, label: 'night', mark: 'night' },
-      { key: 'work', v: { from: '09:00', to: '17:00' }, label: 'working hours', mark: '9–5' }
+      { key: 'any', v: null, labelKey: 'posts.lens.time.any', markKey: '' },
+      { key: 'morning', v: { from: '06:00', to: '12:00' }, labelKey: 'posts.lens.time.morning', markKey: 'posts.lens.time.markMorning' },
+      { key: 'afternoon', v: { from: '12:00', to: '18:00' }, labelKey: 'posts.lens.time.afternoon', markKey: 'posts.lens.time.markAfternoon' },
+      { key: 'evening', v: { from: '18:00', to: '23:59' }, labelKey: 'posts.lens.time.evening', markKey: 'posts.lens.time.markEvening' },
+      { key: 'night', v: { from: '22:00', to: '06:00' }, labelKey: 'posts.lens.time.night', markKey: 'posts.lens.time.markNight' },
+      { key: 'work', v: { from: '09:00', to: '17:00' }, labelKey: 'posts.lens.time.work', markKey: 'posts.lens.time.markWork' }
     ]
     const todWin = ref(null)
     const todMenuOpen = ref(false)
@@ -2448,10 +2475,10 @@ export default defineComponent({
     })
     const todTitle = computed(() => {
       const w = todWin.value
-      if (!w) return 'Time lens — every hour (no time-of-day window)'
+      if (!w) return t('posts.lens.time.titleAll')
       const wraps = w.from && w.to && w.from > w.to
-      const span = w.from && w.to ? `${w.from} → ${w.to}` : w.from ? `from ${w.from}` : `before ${w.to}`
-      return `Time lens — ${span}${wraps ? ' (across midnight)' : ''}, in your own clock`
+      const span = w.from && w.to ? `${w.from} → ${w.to}` : w.from ? t('posts.lens.time.fromHour', { time: w.from }) : t('posts.lens.time.beforeHour', { time: w.to })
+      return t(wraps ? 'posts.lens.time.titleMidnight' : 'posts.lens.time.title', { window: span })
     })
 
     const setTodWin = (w) => {
@@ -2528,8 +2555,8 @@ export default defineComponent({
     }
 
     const whoTitle = computed(() => pickedEntities.value.length
-      ? 'Identity lens — only posts by ' + pickedEntities.value.map((e) => e.name).join(', ')
-      : 'Identity lens — search someone and read only their posts')
+      ? t('posts.lens.who.title', { names: pickedEntities.value.map((e) => e.name).join(', ') })
+      : t('posts.lens.who.titleAll'))
 
     // THE LABEL LENS state — `{ id, name }` or null. Shareable on purpose:
     // the id rides `/#/feed?label=` so a filtered feed is a link you can
@@ -2641,7 +2668,14 @@ export default defineComponent({
     const seat = ref(null) // lens-context seat card (null = stub install)
     const lensAgents = ref([]) // the seat's agents with their health
     const lensAgent = ref(null) // the picked one's key
-    const lensAnswered = ref(null) // who answered the last ask, in words
+    const lensAnswer = ref(null) // who answered the last ask: { by, ms }
+    const lensAnswered = computed(() => { // … in words
+      const a = lensAnswer.value
+      if (!a) return null
+      if (a.by === 'match') return t('posts.ask.lastMatched')
+      const name = agentName(a.by)
+      return a.ms >= 0 ? t('posts.ask.lastIn', { name, seconds: formatFixed(a.ms / 1000) }) : t('posts.ask.last', { name })
+    })
     const digestNames = ref(new Map()) // label id → name (lane chip text)
     const lensChatId = ref(null)
     const lensSpec = ref(null) // the validated spec, or null
@@ -2678,10 +2712,11 @@ export default defineComponent({
     let lineTimer = null
 
     const SORT_OPTS = [
-      { v: null, label: 'newest' },
-      { v: 'oldest', label: 'oldest' },
-      { v: 'heat', label: 'heat' }
+      { v: null, labelKey: 'posts.lens.sort.newest' },
+      { v: 'oldest', labelKey: 'posts.lens.sort.oldest' },
+      { v: 'heat', labelKey: 'posts.lens.sort.heat' }
     ]
+    const sortKey = computed(() => (SORT_OPTS.find((o) => o.v === sortOrder.value) || SORT_OPTS[0]).labelKey)
     const hasWeightedLabels = computed(() => !!lensSpec.value?.labels?.length)
 
     const showLine = (kind, text, ms = 6000) => {
@@ -2711,14 +2746,14 @@ export default defineComponent({
         thinkTimer = setTimeout(() => {
           thinking.value = false
           live.value = false
-          showLine('fail', `${agentName(lensAgent.value)} did not answer — try the other agent`, 9000)
+          showLine('fail', t('posts.ask.noAnswer', { name: agentName(lensAgent.value) }), 9000)
           refreshAgents()
         }, 30000)
       } catch (e) {
         const code = e?.response?.data?.error?.code
-        if (code === 40311) showLine('fail', "your first ask is still waiting for Talavero — it's in the chat", 9000)
-        else if (code === 40312) showLine('fail', "you declined Talavero's chat — accept it in ChatDock to ask again", 9000)
-        else showLine('fail', 'could not reach the seat — try again', 8000)
+        if (code === 40311) showLine('fail', t('posts.ask.stillWaiting'), 9000)
+        else if (code === 40312) showLine('fail', t('posts.ask.declined'), 9000)
+        else showLine('fail', t('posts.ask.unreachable'), 8000)
       }
     }
 
@@ -2737,7 +2772,7 @@ export default defineComponent({
         lensAgents.value = r.agents || lensAgents.value
       } catch (_) {
         lensAgent.value = was
-        showLine('fail', 'could not switch agents — try again')
+        showLine('fail', t('posts.ask.switchFailed'))
       }
     }
 
@@ -2759,10 +2794,7 @@ export default defineComponent({
       live.value = true
       eventsStore.ack([ev.id])
       // `match` = the seat matched the labels itself, no agent ran
-      const took = meta.ms >= 0 ? ` in ${(meta.ms / 1000).toFixed(1)} s` : ''
-      lensAnswered.value = meta.by === 'match'
-        ? 'Last ask: matched by name, no agent needed'
-        : meta.by ? `Last ask: ${agentName(meta.by)}${took}` : null
+      lensAnswer.value = meta.by ? { by: meta.by, ms: meta.ms } : null
       if (meta.mode === 'filtered') {
         const stripped = applySpec(meta.spec || {}, meta.lane_labels || [], meta.receipt)
         // The say line stays honest when the trash vetoed part of the
@@ -2772,12 +2804,12 @@ export default defineComponent({
         // Talavero's text, with the lens chips embedded after it. Written
         // AFTER applySpec on purpose: its branches null the standing line
         // (clearLens, afterMutation) and the fresh verdict outranks them.
-        standingSay.value = meta.say ? meta.say + (stripped ? ' · trash kept out' : '') : null
-        if (meta.say) showLine('say', meta.say + (stripped ? ' · trash kept out' : ''))
+        standingSay.value = meta.say ? meta.say + (stripped ? ' · ' + t('posts.ask.trashKeptOut') : '') : null
+        if (meta.say) showLine('say', meta.say + (stripped ? ' · ' + t('posts.ask.trashKeptOut') : ''))
       } else if (meta.mode === 'song') {
         showLine('song', '♪ ' + String(meta.verse || '').replace(/\n/g, ' · '), 9000)
       } else {
-        showLine('fail', meta.say || "Talavero couldn't hear that one — try again.", 8000)
+        showLine('fail', meta.say || t('posts.ask.notHeard'), 8000)
         refreshAgents()
       }
     })
@@ -2996,8 +3028,8 @@ export default defineComponent({
         chips.push({
           key: 'hash:local',
           icon: 'expand',
-          text: 'post ' + hashFilter.value.hash.slice(0, 10) + '…',
-          title: 'One post, expanded, by its address — click to release',
+          text: kindWord('post') + ' ' + hashFilter.value.hash.slice(0, 10) + '…',
+          title: t('posts.lens.chip.oneTitle'),
           close: () => { hashFilter.value = null; load() }
         })
       }
@@ -3008,44 +3040,45 @@ export default defineComponent({
           key: 'label:' + l.id,
           icon: 'label',
           text: l.name + (l.weight > 1 ? ' ×' + l.weight : ''),
-          title: `${l.name}${l.subtree ? ' (and everything under it)' : ''} · weight ${l.weight} — click to remove`,
+          title: t(l.subtree ? 'posts.lens.chip.labelTreeTitle' : 'posts.lens.chip.labelTitle', { name: l.name, weight: l.weight }),
           close: () => dropLabel(l.id)
         })
       }
       if (s.when) chips.push({ key: 'when', icon: 'schedule', text: whenText(s.when), close: () => dropClause('when') })
       const a = s.authors || {}
-      for (const n of a.names || []) chips.push({ key: 'a:' + n, icon: 'person', text: 'from ' + n, close: () => dropAuthorName('names', 'resolved', n) })
-      for (const n of a.exclude_names || []) chips.push({ key: 'x:' + n, icon: 'person_off', text: 'not ' + n, close: () => dropAuthorName('exclude_names', 'exclude_resolved', n) })
+      for (const n of a.names || []) chips.push({ key: 'a:' + n, icon: 'person', text: t('posts.lens.chip.author', { name: n }), close: () => dropAuthorName('names', 'resolved', n) })
+      for (const n of a.exclude_names || []) chips.push({ key: 'x:' + n, icon: 'person_off', text: t('posts.lens.chip.notAuthor', { name: n }), close: () => dropAuthorName('exclude_names', 'exclude_resolved', n) })
       if (a.org) chips.push({ key: 'org', icon: 'group', text: a.org, close: () => dropAuthorKey('org', 'org_ids') })
-      if (a.me) chips.push({ key: 'me', icon: 'person', text: 'mine', close: () => dropAuthorKey('me', 'me_ids') })
+      if (a.me) chips.push({ key: 'me', icon: 'person', text: t('posts.lens.chip.mine'), close: () => dropAuthorKey('me', 'me_ids') })
       for (const k of s.kinds || []) {
         chips.push({
           key: 'k:' + k,
           icon: KIND_ICONS[k] || 'category',
-          text: k + (k === 'embed' && s.embed_rule ? ' · ' + s.embed_rule : ''),
+          text: kindText(k) + (k === 'embed' && s.embed_rule ? ' · ' + s.embed_rule : ''),
           close: () => dropKind(k)
         })
       }
-      for (const n of s.exclude_sites || []) chips.push({ key: 'xs:' + n, icon: 'link_off', text: 'not ' + n, title: `No posts with links to ${n} — click to remove`, close: () => dropSite(n) })
+      for (const n of s.exclude_sites || []) chips.push({ key: 'xs:' + n, icon: 'link_off', text: t('posts.lens.chip.notSite', { site: n }), title: t('posts.lens.chip.notSiteTitle', { site: n }), close: () => dropSite(n) })
       if (s.text) chips.push({ key: 'q', icon: 'search', text: '"' + s.text + '"', close: () => dropClause('text') })
       if (s.hash) {
         chips.push({
           key: 'hash',
           icon: 'expand',
-          text: 'post ' + s.hash.slice(0, 10) + '…',
-          title: 'One post, expanded, by its address — click to release',
+          text: kindWord('post') + ' ' + s.hash.slice(0, 10) + '…',
+          title: t('posts.lens.chip.oneTitle'),
           close: () => dropClause('hash')
         })
       }
-      if (s.title) chips.push({ key: 'title', icon: 'title', text: 'titled "' + s.title + '"', close: () => dropClause('title') })
+      if (s.title) chips.push({ key: 'title', icon: 'title', text: t('posts.lens.chip.titled', { title: s.title }), close: () => dropClause('title') })
       if (s.geo?.place) chips.push({ key: 'place', icon: 'place', text: s.geo.place, close: () => dropClause('geo') })
-      if (s.limit) chips.push({ key: 'limit', icon: 'tag', text: 'first ' + s.limit, close: () => dropClause('limit') })
+      if (s.limit) chips.push({ key: 'limit', icon: 'tag', text: t('posts.lens.chip.first', { count: s.limit }), close: () => dropClause('limit') })
       for (const e of s.entities || []) {
+        const name = e.name || kindWord('entity') + ' #' + e.id
         chips.push({
           key: 'e:' + e.id + ':' + (e.role || ''),
           icon: 'account_balance',
-          text: (e.role ? e.role.toLowerCase() + ' ' : 'with ') + (e.name || 'entity #' + e.id),
-          title: `Posts related to ${e.name || 'entity #' + e.id}${e.role ? ' as ' + e.role : ''} — click to remove`,
+          text: e.role ? e.role.toLowerCase() + ' ' + name : t('posts.lens.chip.withEntity', { name }),
+          title: e.role ? t('posts.lens.chip.entityRoleTitle', { name, role: e.role }) : t('posts.lens.chip.entityTitle', { name }),
           close: () => {
             lensSpec.value.entities = lensSpec.value.entities.filter((x) => x !== e)
             if (!lensSpec.value.entities.length) delete lensSpec.value.entities
@@ -3059,8 +3092,8 @@ export default defineComponent({
         chips.push({
           key: 'read',
           icon: 'menu_book',
-          text: `${s.posts.length} picked by reading`,
-          title: `${s.read ? '“' + s.read + '” — ' : ''}Talavero read the filtered posts and kept ${s.posts.length}, best first. Click to show the whole filter again`,
+          text: t('posts.lens.chip.read', { count: s.posts.length }, s.posts.length),
+          title: t(s.read ? 'posts.lens.chip.readForTitle' : 'posts.lens.chip.readTitle', { count: s.posts.length, asked: s.read }, s.posts.length),
           close: () => { delete lensSpec.value.posts; delete lensSpec.value.read; afterMutation() }
         })
       }
@@ -3089,8 +3122,8 @@ export default defineComponent({
     const kindsLens = ref(null)
     const kindsOpt = computed(() => KINDS_OPTS.find((o) => o.v === kindsLens.value) || KINDS_OPTS[0])
     const kindsTitle = computed(() => (kindsLens.value
-      ? `Kinds — this feed holds ${kindsOpt.value.label}, not only posts`
-      : 'Kinds — this feed holds posts (show every element kind)'))
+      ? t('posts.lens.kinds.title', { kinds: t(kindsOpt.value.labelKey) })
+      : t('posts.lens.kinds.titlePosts')))
     const setKinds = (v) => {
       if (kindsLens.value === v) return
       kindsLens.value = v
@@ -3330,10 +3363,10 @@ export default defineComponent({
     // server-side precisely so every chip and viewer states a moment
     // identically. Only an item with no moment at all formats locally.
     const momentWhen = (item) => {
-      if (item.moment?.datetime) return item.moment.datetime
+      if (item.moment?.datetime) return momentText(item.moment.datetime)
       const ms = new Date(item.created_at).getTime()
       if (!Number.isFinite(ms)) return ''
-      return new Date(ms).toLocaleString(undefined, {
+      return formatDate(ms, {
         year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
       })
     }
@@ -3341,7 +3374,7 @@ export default defineComponent({
     // The tooltip still carries both halves in full — the line's spans
     // ellipsize under pressure, and hover is where the whole strings live.
     const momentTitle = (item) => {
-      const when = item.moment?.datetime || absoluteTime(item.created_at, item.moment)
+      const when = momentText(item.moment?.datetime) || absoluteTime(item.created_at, item.moment)
       return item.moment?.place ? `${when} · ${item.moment.place}` : when
     }
     // The byline's one-line moment run (2026-09-13): `when · where`, built
@@ -3378,13 +3411,16 @@ export default defineComponent({
     // hand it one, and the store is where the face lives.
     const auth = useAuthStore()
     const canEdit = (item) => item.owner_id != null && item.owner_id === auth.entityId
+    const canTranslate = (item) => !translationsOff.value && !!(item.title || postBody(item)) && translatableAddress(item.skeleton_path)
     const isEditing = (item) =>
       flyouts.editPostIds.some((id) => String(id) === String(item.skeleton_id))
     // ⭐ 2026-11-06: `flyout: true` — a press inside the side viewer armed
     // its sink, which swallowed the window and made the post a viewer stop
     // (the side viewer has no skeleton face). The skeleton door below is
     // the same call for every reader.
-    const editPost = (item) => { flyouts.spawnPost(item, { view: 'skeleton', flyout: true }) }
+    const openGrid = (item) => { flyouts.spawnPost(item, { view: 'skeleton', flyout: true }) }
+    // An edit is of the original: a shown translation steps aside first.
+    const editPost = (item) => { showOriginal(item.skeleton_path); openGrid(item) }
     // ⭐ SAME DAY — IN THE SIDE VIEWER THE DOOR FLIPS THE FACE (user ask:
     // "displayed inside the side viewer content viewer section … change the
     // icon on the header like the button the flyout does"): the host's
@@ -3399,13 +3435,13 @@ export default defineComponent({
     const faceOn = () => !!(skeletonFace && unref(skeletonFace.on))
     const showSkeleton = (item) => {
       if (skeletonFace) { skeletonFace.toggle(); return }
-      editPost(item)
+      openGrid(item)
     }
     const skeletonDoorOn = (item) => (skeletonFace ? faceOn() : isEditing(item))
     const skeletonDoorIcon = () => (faceOn() ? POST_GLYPH : SKELETON_GLYPH)
     const skeletonDoorTitle = () => {
-      if (!skeletonFace) return "Show this post's skeleton in the flyout viewer"
-      return faceOn() ? 'Show the post' : "Show this post's skeleton"
+      if (!skeletonFace) return t('posts.card.skeletonWindow')
+      return faceOn() ? t('posts.card.showPost') : t('posts.card.showSkeleton')
     }
 
     // ── THE FOOT'S COPY (2026-08-10, user ask) ──────────────────────────
@@ -3440,7 +3476,7 @@ export default defineComponent({
       id: item.skeleton_id,
       hash: String(item.skeleton_path || '').split('/').pop(),
       address: item.skeleton_path,
-      label: item.title || ('post #' + item.skeleton_id)
+      label: item.title || ('post #' + item.skeleton_id) // saved with the comment's action: i18n-ok
     })
     const onThread = (item, slot) => {
       if (props.threadHost) { emit('thread', item, slot); return }
@@ -3556,10 +3592,10 @@ export default defineComponent({
 
     const capKindTitle = (item) => {
       const rel = item.origin?.relation || ''
-      if (rel === 'comment') return 'A comment on another element'
-      if (rel === 'fork') return 'A fork of another post'
-      if (rel) return 'A comment and a fork'
-      return 'An original post'
+      if (rel === 'comment') return t('posts.card.kindComment')
+      if (rel === 'fork') return t('posts.card.kindFork')
+      if (rel) return t('posts.card.kindBoth')
+      return t('posts.card.kindOriginal')
     }
 
     // The ORIGIN CLAUSES — one per pointer the post carries, each a word and
@@ -3570,8 +3606,8 @@ export default defineComponent({
       const o = item.origin
       if (!o) return []
       const out = []
-      if (o.parent) out.push({ word: 'Comment on', target: o.parent })
-      if (o.forked_from) out.push({ word: 'Fork of', target: o.forked_from })
+      if (o.parent) out.push({ word: t('shared.origin.commentOn'), target: o.parent })
+      if (o.forked_from) out.push({ word: t('shared.origin.forkOf'), target: o.forked_from })
       return out
     }
 
@@ -3586,7 +3622,10 @@ export default defineComponent({
     // inventing one would say less than its address does.
     const originName = (target) => {
       if (!target || target.kind !== 'posts') return ''
-      return target.title || `post #${target.id}`
+      if (target.title) return target.title
+      // The chip's type word says the kind already; a longer one than "post"
+      // would push the number out of the chip.
+      return currentLocale() === SOURCE ? `${kindWord('post')} #${target.id}` : `#${target.id}`
     }
 
     // And the MARK it wears: the card's own post glyph, so the clause and
@@ -3649,18 +3688,18 @@ export default defineComponent({
     // relation). This one falls back to the ADDRESS: the relation is
     // already stated to its left, so what is missing here is only the name,
     // and a post with no title still has an id.
-    const capTitle = (item) => item.title || `post #${item.skeleton_id}`
+    const capTitle = (item) => item.title || `${kindWord('post')} #${item.skeleton_id}`
 
     // The name pill's tooltip since it became the EXPAND door (2026-09-23):
     // the full name first — the pill ellipsizes, so the tooltip is where a
     // long one is read whole — then what a press does, which flips with the
     // lens exactly as the expand lead's own tooltip did.
     // An embedded postcard's pill is no door (aria-disabled), so it says the name.
-    const capTitleTip = (item) => props.embedItem ? capTitle(item) : capTitle(item) + (props.threadHost
-      ? ' — click to open this post in the side viewer'
+    const capTitleTip = (item) => props.embedItem ? capTitle(item) : t(props.threadHost
+      ? 'posts.card.titleOpen'
       : isExpanded(item)
-        ? ' — click to release this post, back to the stream'
-        : ' — click to expand this post, the feed shows it alone')
+        ? 'posts.card.titleRelease'
+        : 'posts.card.titleExpand', { title: capTitle(item) })
 
     // ⭐ THE NAME OPENS THE SIDE VIEWER (2026-10-18, user ask: "remove the
     // side-viewer-extending button … Now, if the user clicks on the header,
@@ -3759,6 +3798,8 @@ export default defineComponent({
       roleBadgeTitle,
       isOpen,
       canEdit,
+      canTranslate,
+      translatedOf,
       isEditing,
       editPost,
       showSkeleton,
@@ -3864,6 +3905,7 @@ export default defineComponent({
       refreshAgents,
       openLensChat,
       SORT_OPTS,
+      sortKey,
       sortOrder,
       setOrder,
       hasWeightedLabels,
@@ -6369,6 +6411,14 @@ export default defineComponent({
     max-width: 100%;
     :deep(.micro-chip__hash) { min-width: 0; }
   }
+}
+
+// Other languages have longer words for the kinds: a cut one says so.
+html:not([lang^='en']) .post-square__cap-chip :deep(.micro-chip__type) {
+  flex-shrink: 1;
+  min-width: 4ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .post-square__cap-sep {

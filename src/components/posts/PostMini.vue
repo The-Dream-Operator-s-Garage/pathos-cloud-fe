@@ -44,7 +44,8 @@
         :id="post.id"
         :path="postAddress"
         :integrity="post.integrity || null"
-        :name="postLabel"
+        :name="postTitle"
+        :label="postLabel"
       />
     </template>
 
@@ -57,7 +58,7 @@
         :max-chars="400"
         ref-display="auto"
       />
-      <div v-else class="post-mini__empty">(no words — open the post)</div>
+      <div v-else class="post-mini__empty">{{ $t('posts.card.noWords') }}</div>
     </template>
 
     <template v-if="footFacts.length" #foot>
@@ -78,6 +79,7 @@ import { hashOf } from 'src/utils/kinds'
 import { timeAgo } from 'src/utils/time'
 import { entitySummary } from 'src/utils/entityDisplay'
 import { useRenderBudget, budgetExhausted } from 'src/composables/useRenderDepth'
+import { t, kindWord } from 'src/i18n'
 
 export default defineComponent({
   name: 'PostMini',
@@ -104,13 +106,16 @@ export default defineComponent({
       return h ? `posts/${h}` : ''
     })
 
-    const postLabel = computed(() => {
-      const t = String(props.post.title || '').trim()
-      if (t) return t
+    // `postLabel` is the name a pin saves, `postTitle` the one drawn.
+    const nameIn = (word) => {
+      const own = String(props.post.title || '').trim()
+      if (own) return own
       const n = String(props.post.name || '').trim()
       if (n && n !== 'POST') return n
-      return `post #${props.post.id}`
-    })
+      return `${word} #${props.post.id}`
+    }
+    const postLabel = computed(() => nameIn('post'))
+    const postTitle = computed(() => nameIn(kindWord('post')))
 
     // The post's WORDS: its RAW markdown, read through MarkdownBody's plain
     // tier (one run, refs as live slots — see the template note). Callers
@@ -137,17 +142,17 @@ export default defineComponent({
     })
     const when = computed(() => timeAgo(props.post.created_at || null) || '')
     const footFacts = computed(() => [
-      author.value && `by ${author.value}`,
+      author.value && t('shared.fact.by', { name: author.value }),
       when.value && { text: when.value, title: props.post.created_at || '' },
-      props.post.forked_from_id != null && { text: 'fork', title: `forked from post #${props.post.forked_from_id}` }
+      props.post.forked_from_id != null && { text: t('vocab.kind.fork', 1), title: t('posts.card.forkedFrom', { id: props.post.forked_from_id }) }
     ].filter(Boolean))
     const footTitle = computed(() => [
       props.post.path,
-      author.value && `by ${author.value}`,
+      author.value && t('shared.fact.by', { name: author.value }),
       props.post.created_at
     ].filter(Boolean).join(' · '))
 
-    return { targetRoute, postAddress, postLabel, excerptRaw, hostsMinis, footFacts, footTitle }
+    return { targetRoute, postAddress, postLabel, postTitle, excerptRaw, hostsMinis, footFacts, footTitle }
   }
 })
 </script>

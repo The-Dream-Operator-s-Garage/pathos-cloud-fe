@@ -124,7 +124,7 @@ export default defineComponent({
     plain: { type: Boolean, default: false },
     maxChars: { type: Number, default: 0 }
   },
-  setup (props) {
+  setup (props, { attrs }) {
     const root = ref(null)
     const chipSlots = ref([])
     // Bumped per render so teleport keys never collide across re-renders.
@@ -181,6 +181,8 @@ export default defineComponent({
       const slots = []
       els.forEach((el) => {
         const idx = parseInt(el.getAttribute('data-pathos-ref'), 10)
+        // a quoted element keeps its own language inside a translated body
+        if (attrs.lang) el.setAttribute('lang', '')
         const refInfo = parsed.value.refs[idx]
         if (refInfo) slots.push({ el, ref: refInfo, key: `${tick}:${idx}` })
       })

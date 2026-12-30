@@ -12,13 +12,13 @@
   <div v-if="rows.length || state === 'error'" class="budget" data-obs="trial.budget" data-testid="trial-budget" :data-state="state">
     <div class="budget__head nasalization">
       <q-icon name="data_usage" size="13px" />
-      <span>Your trial</span>
+      <span>{{ $t('trial.budget.title') }}</span>
       <span class="budget__fill" />
-      <button type="button" class="budget__refresh" title="Read it again" aria-label="Refresh" data-obs="trial.budget.refresh" @click="load">
+      <button type="button" class="budget__refresh" :title="$t('trial.budget.refresh')" :aria-label="$t('common.action.refresh')" data-obs="trial.budget.refresh" @click="load">
         <q-icon name="refresh" size="12px" />
       </button>
     </div>
-    <p v-if="state === 'error'" class="budget__note">The trial budget could not be read.</p>
+    <p v-if="state === 'error'" class="budget__note">{{ $t('trial.budget.unread') }}</p>
     <ul v-else class="budget__list">
       <li
         v-for="r in rows"
@@ -40,7 +40,7 @@
     <p v-if="lifted" class="budget__note" data-testid="trial-budget-lifted">{{ lifted }}</p>
     <p v-if="caps" class="budget__note" data-testid="trial-budget-caps">{{ caps }}</p>
     <p v-if="walled.length" class="budget__note budget__note--wall" data-testid="trial-budget-walled">
-      You have reached the limit of {{ walled.join(', ') }}. Reading stays open, and your bag still downloads.
+      {{ $t('trial.budget.walled', { counters: walled.join(', ') }) }}
     </p>
   </div>
 </template>
@@ -48,21 +48,22 @@
 <script>
 import { defineComponent, ref, computed, onMounted } from 'vue'
 import { trialService } from 'src/services/trial.service'
+import { t, sizeText } from 'src/i18n'
 import { fmtDog } from 'src/utils/dog'
 
-const mb = (b) => (b / 1048576 >= 10 ? Math.round(b / 1048576) : (b / 1048576).toFixed(1)) + ' MB'
+const mb = (b) => sizeText(b / 1048576, b / 1048576 >= 10 ? 0 : 1, 'MB')
 // The counters a guest spends, in the order the plan states them. `records`
 // is the chain's own ceiling: said plainly, it is "room".
 const NAMES = {
-  posts: 'posts',
-  comments: 'comments',
-  files: 'files',
-  'upload-bytes': 'uploads',
-  'lens-asks': 'questions to Talavero',
-  'typing-blocks': 'typing reports today',
-  transcriptions: 'transcriptions',
-  dog: 'DOG',
-  records: 'room in your tree'
+  posts: 'trial.budget.counter.posts',
+  comments: 'trial.budget.counter.comments',
+  files: 'trial.budget.counter.files',
+  'upload-bytes': 'trial.budget.counter.uploads',
+  'lens-asks': 'trial.budget.counter.questions',
+  'typing-blocks': 'trial.budget.counter.typingReports',
+  transcriptions: 'trial.budget.counter.transcriptions',
+  dog: 'trial.budget.counter.dog',
+  records: 'trial.budget.counter.records'
 }
 const ORDER = Object.keys(NAMES)
 
@@ -96,34 +97,35 @@ export default defineComponent({
         const pct = Math.max(0, Math.min(100, Math.round((used / limit) * 100)))
         return {
           counter: c.counter,
-          name: NAMES[c.counter],
+          name: t(NAMES[c.counter]),
           used,
           limit,
           pct,
           full: used >= limit,
           near: used < limit && pct >= 80,
-          text: bytes ? `${mb(used)} of ${mb(limit)}` : purse ? `${fmtDog(limit - used)} of ${fmtDog(limit)} left` : c.counter === 'records' ? `${pct}% used` : `${used} of ${limit}`
+          text: bytes ? t('common.count.of', { used: mb(used), limit: mb(limit) }) : purse ? t('trial.budget.left', { left: fmtDog(limit - used), limit: fmtDog(limit) }) : c.counter === 'records' ? t('trial.budget.percent', { percent: pct }) : t('common.count.of', { used, limit })
         }
       }))
 
     // The two per-item ceilings are not spent, they are stated.
     const caps = computed(() => {
       const cap = (n) => counters.value.find((c) => c.counter === n && c.kind === 'cap')
-      const parts = []
       // a ceiling with no limit (lifted, free trial T13) is not stated as a number
       const has = (n) => cap(n) && cap(n).limit != null
-      if (has('file-bytes')) parts.push(`a file can be up to ${mb(cap('file-bytes').limit)}`)
-      if (has('audio-seconds')) parts.push(`a recording up to ${Math.round(cap('audio-seconds').limit / 60)} minutes`)
-      return parts.length ? parts.join(', ').replace(/^a/, 'A') + '.' : ''
+      const size = has('file-bytes') ? mb(cap('file-bytes').limit) : ''
+      const minutes = has('audio-seconds') ? Math.round(cap('audio-seconds').limit / 60) : null
+      if (size && minutes != null) return t('trial.budget.capBoth', { size, minutes })
+      if (size) return t('trial.budget.capFile', { size })
+      return minutes != null ? t('trial.budget.capRecording', { minutes }) : ''
     })
     // A counter whose limit is NONE draws no bar (there is nothing to fill).
     // When the storage counters are the ones with no limit, the visit's
     // things live on its own Drive (free trial T13), and that is said.
     const lifted = computed(() => {
       const none = counters.value.filter((c) => ['records', 'files', 'upload-bytes'].includes(c.counter) && c.limit == null)
-      return none.length ? 'Your things live on your Drive: no limit on what you store. The rest of the trial is as above.' : ''
+      return none.length ? t('trial.budget.lifted') : ''
     })
-    const walled = computed(() => walledRaw.value.map((w) => NAMES[w] || String(w).replace(/-/g, ' ')))
+    const walled = computed(() => walledRaw.value.map((w) => NAMES[w] ? t(NAMES[w]) : String(w).replace(/-/g, ' ')))
 
     return { state, rows, caps, lifted, walled, load }
   }

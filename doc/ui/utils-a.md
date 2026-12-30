@@ -11,6 +11,7 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 | `dashboard/src/utils/elementRoute.js` | The element kinds and the reading of an element address |
 | `dashboard/src/utils/brandIcons.js` | Colour brand marks for hosts and browsers |
 | `dashboard/src/utils/commentSubmit.js` | The one route a comment takes to the API |
+| `dashboard/src/utils/overlayWalk.js` | A translation laid over an element's slot rows |
 | `dashboard/src/utils/dog.js` | A DOG amount as text |
 | `dashboard/src/utils/elementLabels.js` | Batched, cached labels of any element by address |
 | `dashboard/src/utils/elementShape.js` | Turn a reference into the per-kind row the viewers draw |
@@ -39,6 +40,7 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 | `dashboard/src/utils/pathosRefs.js` | The inline reference format |
 | `dashboard/src/utils/platonic.js` | The disclosure line of a platonic entity |
 | `dashboard/src/utils/roleBadges.js` | Glyph and title of an organization role badge |
+| `dashboard/src/utils/savedName.js` | A saved English window or stop name, drawn in the reader's language |
 | `dashboard/src/utils/session.js` | The two browser credentials: login and ghost |
 | `dashboard/src/utils/signInReturn.js` | The page to open after a sign-in |
 | `dashboard/src/utils/showable.js` | Whether a node's preview is the thing itself |
@@ -113,7 +115,7 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 | Export | Returns |
 |---|---|
 | `isPioneerEntity(e)` | True for the origin entity; never for an alter-ego, whose row may come without its parent |
-| `entityTypeLabel(e)`, `entityGlyph(e)` | The type's word and icon; the pioneer's star wins |
+| `entityTypeWord(e)`, `entityGlyph(e)` | The type's word in the reader's language, and its icon; the pioneer's star wins |
 | `entityDisplayName(e)` | The best display name the shape holds |
 | `entityUsername(e)` | The handle without its sigil, or null |
 | `entityHandle(e)` | `@handle` when there is one, else the display name |
@@ -155,9 +157,11 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 
 **`glyphs.js`.** `GLOBE_CLOCK` and `ROACH` are SVG path data for inline icons.
 
+**`overlayWalk.js`.** `overlayWalk(walk, fields)` answers a new walk with the translated text in the slots named by `fields`; the walk given is never changed.
+
 **`dog.js`.** `fmtDog(x)` writes a DOG amount grouped, with at most four decimals (`DOG_DECIMALS`) and no trailing zeros: `99.9`, `1,234.5`. Every DOG amount on screen goes through it, because a subtraction in the browser can answer `0.09999999999999964`.
 
-**`time.js`.** `timeAgo(createdAt, moment)` returns `just now`, seconds, minutes, hours or days ago, and a short absolute date after 30 days; an empty string for no input. `absoluteTime(createdAt, moment)` is the full form for tooltips. A moment object is preferred over the timestamp when given.
+**`time.js`.** `timeAgo(createdAt, moment)` returns `just now`, seconds, minutes, hours or days ago, and a short absolute date after 30 days; an empty string for no input. `absoluteTime(createdAt, moment)` is the full form for tooltips. A moment object is preferred over the timestamp when given. `momentText(datetime)` draws the API's moment text: unchanged in English, the same hour in another language's form otherwise; a bare ISO instant is treated the same way, in UTC. All speak the chosen language (`relativeTime` and `formatDate` in `dashboard/src/i18n/index.js`).
 
 ## Session and the free trial
 
@@ -194,13 +198,13 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 
 **`storageWall.js`.** `storageWall` is reactive `{ at, error }`; `raiseStorageWall(error)` sets it and opens the identity window when it is closed.
 
-**`madeBy.js`.** `MADE_BY_KINDS` lists the five author kinds: `original`, `alter_ego`, `agent`, `ghost`, `other`. `MADE_BY` holds their labels. `keptKinds(def)` turns a stored default into the kept set, `bodyFor(kept)` into the smallest request body, `markFor(kept)` into the lens button's text.
+**`madeBy.js`.** `MADE_BY_KINDS` lists the five author kinds: `original`, `alter_ego`, `agent`, `ghost`, `other`. `MADE_BY` holds their words, read in the chosen language. `keptKinds(def)` turns a stored default into the kept set, `bodyFor(kept)` into the smallest request body, `markFor(kept)` into the short English mark the feed's menu compares, `markText(kept)` into the same mark in the chosen language.
 
 **`obsClient.js`.** One buffer per page that posts batches to `POST /api/obs/batch`. `installObsClient()` starts it. It records visits, heartbeats of visible time, clicks (the nearest `data-obs` id, the element address, and a cell on a `GRID_COLS` by `GRID_ROWS` grid) and card views. It never reads typed text, URLs or page text. It records a ghost; an invited session stays silent unless the browser holds `TRIAL_SEEN_KEY` (written at a ghost's first batch) or the `pathos_obs` key set to `on`. `obs.door(name)` records a trial step, `obs.flush()` sends the buffer, `obs.pending()` and `obs.watching()` expose it for tests. `cellOf(x, y)`, `addressOf(el)` and `componentOf(el)` are the click's three readings.
 
 ## Navigation vocabulary and threads
 
-**`navActions.js`.** `ACTIONS` maps each action code to `label`, `icon` and `group`; `ACTION_GROUPS` names the seven groups (`nav`, `window`, `author`, `judge`, `curate`, `build`, `social`). `NAV_CODES` is the set of codes that become a trail stop instead of a sub-item; it mirrors the set of the same name in `api/services/navService.js`. `actionMeta(code)` never throws: an unknown code gets a neutral entry. `actionLabel`, `actionIcon`, `actionGroup` and `isNavCode` are shorthands. `DOCK_WINDOWS` maps a dock key (`maker`, `uploader`, `schemaBuilder`, `labelMaker`, `capture`, `bugs`) to its open and close codes. `uploadCodeFor(files)` picks the upload verb for a batch of files.
+**`navActions.js`.** `ACTIONS` maps each action code to `icon` and `group`; `ACTION_GROUPS` names the seven groups (`nav`, `window`, `author`, `judge`, `curate`, `build`, `social`). `NAV_CODES` is the set of codes that become a trail stop instead of a sub-item; it mirrors the set of the same name in `api/services/navService.js`. `actionMeta(code)` never throws: an unknown code gets a neutral entry. `actionLabel(code)` is the act's line in the chosen language, `actionName(code)` the same line in English, which is what the server records. `actionIcon`, `actionGroup` and `isNavCode` are shorthands. `DOCK_WINDOWS` maps a dock key (`maker`, `uploader`, `schemaBuilder`, `labelMaker`, `capture`, `bugs`) to its open and close codes. `uploadCodeFor(files)` picks the upload verb for a batch of files.
 
 **`commentSubmit.js`.** `submitComment(parent, { content, authorEntityId, labelIds, typing })` posts a comment. The parent is `{ kind, id, hash, address }`: a `node` goes to the node comment route, `post`, `comment` and `skeleton` to the skeleton comment route, any other kind to `POST /api/refs/comment` by address. On success it signals the maker store and records the act on the trail. `parentAddress(p)` is the parent's address.
 

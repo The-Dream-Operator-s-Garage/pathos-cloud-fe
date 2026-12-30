@@ -12,9 +12,9 @@
                 <router-link :to="`/entities/${org.entity_id}`" class="org-detail__entity mono">
                   {{ (org.path || '').split('/').pop().slice(0, 12) }}…
                 </router-link>
-                <span>· {{ org.member_count }} member{{ org.member_count === 1 ? '' : 's' }}</span>
+                <span>· {{ $t('pages.org.members', { count: org.member_count }, org.member_count) }}</span>
                 <router-link v-if="org.parent" :to="`/organizations/${org.parent.id}`" class="org-detail__parent">
-                  · sub-org of {{ org.parent.name }}
+                  · {{ $t('pages.org.subOf', { name: org.parent.name }) }}
                 </router-link>
               </div>
             </div>
@@ -26,10 +26,10 @@
             <q-icon name="theater_comedy" size="15px" />
             <span v-if="myMembership.role_title" class="org-detail__seat-title">{{ myMembership.role_title }}</span>
             <span v-if="myMembership.mask">— {{ myMembership.mask.display_name }}</span>
-            <q-chip v-if="myMembership.mask?.acting" dense size="sm" color="accent" text-color="white">acting</q-chip>
+            <q-chip v-if="myMembership.mask?.acting" dense size="sm" color="accent" text-color="white">{{ $t('pages.org.acting') }}</q-chip>
             <q-btn
               v-else-if="myMembership.mask"
-              unelevated dense no-caps size="sm" color="primary" icon="login" label="Put on the mask"
+              unelevated dense no-caps no-wrap size="sm" color="primary" icon="login" :label="$t('pages.org.wear')"
               :loading="switching" @click="wearMask"
             />
           </div>
@@ -39,8 +39,8 @@
         <section v-if="access === 'locked'" class="org-locked">
           <q-icon name="lock" size="22px" />
           <div>
-            <div class="org-locked__line">The inner life of {{ org.name }} belongs to its members.</div>
-            <div class="org-locked__hint">Membership travels by invitation — a member can send you one through chat, or share a join secret.</div>
+            <div class="org-locked__line">{{ $t('pages.org.locked', { name: org.name }) }}</div>
+            <div class="org-locked__hint">{{ $t('pages.org.lockedHint') }}</div>
           </div>
         </section>
 
@@ -48,7 +48,7 @@
           <!-- ══ Decision-making tree ══ -->
           <section class="org-band">
             <div class="org-band__head">
-              <q-icon name="account_tree" size="15px" /><span>decision-making tree</span>
+              <q-icon name="account_tree" size="15px" /><span>{{ $t('pages.org.tree') }}</span>
               <span class="org-band__count">{{ memberTotal }}</span>
             </div>
             <div class="org-band__tree">
@@ -66,27 +66,27 @@
             <!-- ══ Sub-organizations ══ -->
             <section class="org-band">
               <div class="org-band__head">
-                <q-icon name="lan" size="15px" /><span>sub-organizations</span>
+                <q-icon name="lan" size="15px" /><span>{{ $t('pages.org.subs') }}</span>
                 <span class="org-band__count">{{ subOrgs.length }}</span>
                 <q-btn
                   v-if="isAdmin" flat dense size="sm" icon="add" no-caps class="org-band__action"
-                  :class="{ 'is-active': subOpen }" title="New sub-organization"
+                  :class="{ 'is-active': subOpen }" :title="$t('pages.org.subNew')"
                   @click="subOpen = !subOpen"
                 />
               </div>
               <div v-if="subOpen" class="org-form">
-                <q-input v-model="subForm.name" dense outlined :dark="false" label="Sub-organization name" />
+                <q-input v-model="subForm.name" dense outlined :dark="false" :label="$t('pages.org.subName')" />
                 <q-select
                   v-model="subForm.leadMaskId" dense outlined :dark="false" emit-value map-options
-                  :options="maskOptions" label="Led by (mask)" clearable
+                  :options="maskOptions" :label="$t('pages.org.subLead')" clearable
                 />
                 <q-btn
-                  unelevated dense no-caps color="primary" icon="lan" label="Create"
+                  unelevated dense no-caps color="primary" icon="lan" :label="$t('common.action.create')"
                   :loading="subCreating" :disable="!subForm.name.trim()"
                   @click="createSub"
                 />
               </div>
-              <div v-if="!subOrgs.length" class="org-band__hint">No sub-organizations yet.</div>
+              <div v-if="!subOrgs.length" class="org-band__hint">{{ $t('pages.org.subsEmpty') }}</div>
               <router-link
                 v-for="s in subOrgs" :key="s.id"
                 :to="`/organizations/${s.id}`"
@@ -94,17 +94,17 @@
               >
                 <q-icon name="account_tree" size="14px" />
                 <span class="org-sub-row__name">{{ s.name }}</span>
-                <span class="org-sub-row__count">{{ s.member_count }} member{{ s.member_count === 1 ? '' : 's' }}</span>
+                <span class="org-sub-row__count">{{ $t('pages.org.members', { count: s.member_count }, s.member_count) }}</span>
               </router-link>
             </section>
 
             <!-- ══ Rules ══ -->
             <section class="org-band">
               <div class="org-band__head">
-                <q-icon name="gavel" size="15px" /><span>rules</span>
+                <q-icon name="gavel" size="15px" /><span>{{ $t('pages.org.rules') }}</span>
                 <span class="org-band__count">{{ rules.length }}</span>
               </div>
-              <div v-if="!rules.length" class="org-band__hint">No rules chained yet — publish as the org, then chain the post here.</div>
+              <div v-if="!rules.length" class="org-band__hint">{{ $t('pages.org.rulesEmpty') }}</div>
               <!-- Keyed by acting identity too: wearing the mask must
                    REMOUNT the minis (readability changes with the JWT). -->
               <ElementMini v-for="r in rules" :key="actingId + '-' + r" :address="r" />
@@ -114,33 +114,33 @@
           <!-- ══ Resource tree — what members shared to the org ══ -->
           <section class="org-band">
             <div class="org-band__head">
-              <q-icon name="inventory_2" size="15px" /><span>resource tree</span>
+              <q-icon name="inventory_2" size="15px" /><span>{{ $t('pages.org.resources') }}</span>
               <span class="org-band__count">{{ resources.length }}</span>
               <q-btn
                 flat dense size="sm" icon="ios_share" no-caps class="org-band__action"
-                :class="{ 'is-active': shareOpen }" label="share something"
+                :class="{ 'is-active': shareOpen }" :label="$t('pages.org.share')"
                 @click="shareOpen = !shareOpen"
               />
             </div>
             <div v-if="shareOpen" class="org-form org-form--share">
               <div class="org-band__hint">
-                Pick an element you own — it is granted to the organization and every member mask, and lands on the resource tree.
+                {{ $t('pages.org.shareHint') }}
               </div>
               <SlotRefPicker @pick="shareRef" />
               <div v-if="shareMsg" class="org-form__msg">{{ shareMsg }}</div>
             </div>
-            <div v-if="!resources.length" class="org-band__hint">Nothing shared yet.</div>
+            <div v-if="!resources.length" class="org-band__hint">{{ $t('pages.org.resourcesEmpty') }}</div>
             <ElementMini v-for="r in resources" :key="actingId + '-' + r" :address="r" />
           </section>
 
           <!-- ══ Invite (admins) ══ -->
           <section v-if="isAdmin" class="org-band">
             <div class="org-band__head">
-              <q-icon name="person_add" size="15px" /><span>invite an entity</span>
+              <q-icon name="person_add" size="15px" /><span>{{ $t('pages.org.invite') }}</span>
             </div>
             <div class="org-form org-form--invite">
               <q-input
-                v-model="inviteQuery" data-typing-surface="SEARCH" data-typing-field="entity-search" dense outlined :dark="false" label="Find an entity…"
+                v-model="inviteQuery" data-typing-surface="SEARCH" data-typing-field="entity-search" dense outlined :dark="false" :label="$t('pages.org.inviteFind')"
                 @update:model-value="searchInvitees"
               >
                 <template #prepend><q-icon name="search" size="14px" /></template>
@@ -155,16 +155,16 @@
                   <span>{{ e.primary }}</span>
                 </button>
               </div>
-              <q-input v-model="inviteForm.roleTitle" dense outlined :dark="false" label="Role title (data, e.g. “VP of Witchcraft and Propaganda”)" />
+              <q-input v-model="inviteForm.roleTitle" dense outlined :dark="false" :label="$t('pages.org.inviteRole')" />
               <q-select
                 v-model="inviteForm.reportsToMaskId" dense outlined :dark="false" emit-value map-options
-                :options="maskOptions" label="Reports to (mask)" clearable
+                :options="maskOptions" :label="$t('pages.org.inviteReports')" clearable
               />
-              <q-toggle v-model="inviteForm.admin" dense label="Admin seat" />
-              <q-input v-model="inviteForm.message" data-typing-surface="CHAT" data-typing-field="org-welcome-message" dense outlined :dark="false" label="Message (rides the invite chat)" />
+              <q-toggle v-model="inviteForm.admin" dense :label="$t('pages.org.inviteAdmin')" />
+              <q-input v-model="inviteForm.message" data-typing-surface="CHAT" data-typing-field="org-welcome-message" dense outlined :dark="false" :label="$t('pages.org.inviteMessage')" />
               <div class="org-panel__actions">
                 <q-btn
-                  unelevated dense no-caps color="primary" icon="send" label="Send invitation"
+                  unelevated dense no-caps color="primary" icon="send" :label="$t('pages.org.inviteSend')"
                   :loading="inviting" :disable="!inviteForm.entityId"
                   @click="sendInvite"
                 />
@@ -176,7 +176,7 @@
       </div>
 
       <div v-else-if="notFound" class="col-12 col-lg-10">
-        <div class="org-locked"><q-icon name="search_off" size="22px" /><div>No such organization.</div></div>
+        <div class="org-locked"><q-icon name="search_off" size="22px" /><div>{{ $t('pages.org.missing') }}</div></div>
       </div>
     </div>
   </q-page>
@@ -192,6 +192,7 @@ import { refService } from 'src/services/ref.service'
 import OrgMemberTreeNode from 'src/components/organizations/OrgMemberTreeNode.vue'
 import ElementMini from 'src/components/shared/ElementMini.vue'
 import SlotRefPicker from 'src/components/maker/SlotRefPicker.vue'
+import { t, errorText } from 'src/i18n'
 
 export default defineComponent({
   name: 'OrgDetailPage',
@@ -219,13 +220,17 @@ export default defineComponent({
     const subForm = ref({ name: '', leadMaskId: null })
 
     const shareOpen = ref(false)
-    const shareMsg = ref('')
+    // What an act answered, as a function that says it: it follows a change
+    // of language while it stands.
+    const shareSaid = ref(null)
+    const shareMsg = computed(() => (shareSaid.value ? shareSaid.value() : ''))
 
     const inviteQuery = ref('')
     const inviteResults = ref([])
     const invitePicked = ref(null)
     const inviting = ref(false)
-    const inviteMsg = ref('')
+    const inviteSaid = ref(null)
+    const inviteMsg = computed(() => (inviteSaid.value ? inviteSaid.value() : ''))
     const inviteForm = ref({ entityId: null, roleTitle: '', reportsToMaskId: null, admin: false, message: '' })
 
     const actingId = computed(() => parseInt(auth.user?.entityId ?? auth.user?.id, 10) || null)
@@ -280,10 +285,10 @@ export default defineComponent({
       switching.value = true
       try {
         await auth.switchIdentity(node.mask.id)
-        $q.notify({ type: 'positive', message: `Now acting as ${node.mask.display_name}`, icon: 'theater_comedy' })
+        $q.notify({ type: 'positive', message: t('pages.org.nowActing', { name: node.mask.display_name }), icon: 'theater_comedy' })
         await load()
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'switch failed' })
+        $q.notify({ type: 'negative', message: errorText(e, { fallback: t('pages.org.wearFailed') }) })
       } finally { switching.value = false }
     }
 
@@ -301,25 +306,25 @@ export default defineComponent({
           subForm.value = { name: '', leadMaskId: null }
           await load()
         } else {
-          $q.notify({ type: 'negative', message: r.error?.message || 'creation failed' })
+          $q.notify({ type: 'negative', message: errorText(r, { fallback: t('pages.org.subFailed') }) })
         }
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'creation failed' })
+        $q.notify({ type: 'negative', message: errorText(e, { fallback: t('pages.org.subFailed') }) })
       } finally { subCreating.value = false }
     }
 
     const shareRef = async (picked) => {
-      shareMsg.value = ''
+      shareSaid.value = null
       try {
         const r = await orgService.share(route.params.id, picked.address)
         if (r.success) {
-          shareMsg.value = `Shared — granted to ${r.granted_masks.length} mask${r.granted_masks.length === 1 ? '' : 's'}.`
+          shareSaid.value = () => t('pages.org.shared', { count: r.granted_masks.length }, r.granted_masks.length)
           await load()
         } else {
-          shareMsg.value = r.error?.message || 'share failed'
+          shareSaid.value = () => errorText(r, { fallback: t('pages.org.shareFailed') })
         }
       } catch (e) {
-        shareMsg.value = e?.response?.data?.error?.message || e?.message || 'share failed'
+        shareSaid.value = () => errorText(e, { fallback: e?.message || t('pages.org.shareFailed') })
       }
     }
 
@@ -338,7 +343,7 @@ export default defineComponent({
 
     const sendInvite = async () => {
       inviting.value = true
-      inviteMsg.value = ''
+      inviteSaid.value = null
       try {
         const r = await orgService.invite(route.params.id, {
           entityId: inviteForm.value.entityId,
@@ -348,15 +353,16 @@ export default defineComponent({
           message: inviteForm.value.message.trim() || undefined
         })
         if (r.success) {
-          inviteMsg.value = `Invitation sent${invitePicked.value ? ' to ' + invitePicked.value.primary : ''} — it rides their chat.`
+          const name = invitePicked.value?.primary
+          inviteSaid.value = () => (name ? t('pages.org.inviteSentTo', { name }) : t('pages.org.inviteSent'))
           inviteForm.value = { entityId: null, roleTitle: '', reportsToMaskId: null, admin: false, message: '' }
           inviteQuery.value = ''
           inviteResults.value = []
         } else {
-          inviteMsg.value = r.error?.message || 'invite failed'
+          inviteSaid.value = () => errorText(r, { fallback: t('pages.org.inviteFailed') })
         }
       } catch (e) {
-        inviteMsg.value = e?.response?.data?.error?.message || e?.message || 'invite failed'
+        inviteSaid.value = () => errorText(e, { fallback: e?.message || t('pages.org.inviteFailed') })
       } finally { inviting.value = false }
     }
 

@@ -9,7 +9,7 @@
       <q-icon name="lock" size="11px" />
     </span>
     <q-icon :name="meta.icon" size="13px" class="locked-chip__kind-icon" />
-    <span class="locked-chip__type">{{ meta.kind }}</span>
+    <span class="locked-chip__type">{{ kindWord(meta.kind) }}</span>
     <span class="locked-chip__hash mono">{{ shortHash }}</span>
 
     <q-menu anchor="bottom left" self="top left" :offset="[0, 4]">
@@ -22,6 +22,7 @@
 import { defineComponent, computed } from 'vue'
 import { kindFor } from 'src/utils/kinds'
 import RequestAccessPanel from './RequestAccessPanel.vue'
+import { kindWord } from 'src/i18n'
 
 export default defineComponent({
   name: 'LockedChip',
@@ -38,7 +39,7 @@ export default defineComponent({
     const meta = computed(() => kindFor(parts.value.kind))
     const shortHash = computed(() =>
       parts.value.hash ? parts.value.hash.slice(0, 10) + '…' : '')
-    return { meta, shortHash }
+    return { meta, shortHash, kindWord }
   }
 })
 </script>

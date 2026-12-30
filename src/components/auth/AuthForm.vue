@@ -32,7 +32,7 @@
     <template v-if="head">
       <header class="auth-box__head">
         <q-icon name="person" size="14px" />
-        <span>identity</span>
+        <span>{{ $t('auth.form.head') }}</span>
       </header>
       <FriezeChecker :rows="2" class="auth-box__frieze" />
     </template>
@@ -58,7 +58,7 @@
           @click="focusInvite"
         >
           <q-icon name="vpn_key" size="14px" />
-          <span>I've got an invite secret</span>
+          <span>{{ $t('auth.wall.invite') }}</span>
         </button>
         <!-- THE GOOGLE DOOR AT THE WALL (free trial T12). A guest keeps
              the visit: the door opens the consent (GoogleKeep), whose act
@@ -73,7 +73,7 @@
           @click="keeping = !keeping"
         >
           <span class="auth-google__mark" aria-hidden="true"><q-icon :name="BRANDS.google" size="12px" /></span>
-          <span>Keep it with Google</span>
+          <span>{{ $t('auth.google.keep') }}</span>
         </button>
         <a
           v-else-if="googleReady && !isGuest"
@@ -83,7 +83,7 @@
           data-obs="auth.banner.google"
         >
           <span class="auth-google__mark" aria-hidden="true"><q-icon :name="BRANDS.google" size="12px" /></span>
-          <span>Continue with Google</span>
+          <span>{{ $t('auth.google.continue') }}</span>
         </a>
       </div>
       <GoogleKeep v-if="keeping" bare class="auth-wall__keep" />
@@ -109,7 +109,7 @@
     <div class="auth-box__body">
       <section class="auth-half">
         <div class="auth-half__head">
-          <div class="auth-half__title nasalization">{{ recovering ? 'recover' : 'enter' }}</div>
+          <div class="auth-half__title nasalization">{{ recovering ? $t('auth.recover.title') : $t('auth.enter.title') }}</div>
         </div>
 
         <!-- THE VISIT COMES ALONG (free trial T16): a guest that made
@@ -117,20 +117,20 @@
              the visit with it. -->
         <p v-if="carrying && !recovering" class="auth-carry" data-testid="auth-carry-enter">
           <q-icon name="card_travel" size="13px" />
-          <span>Your visit comes with you: what you made as {{ carrying.name }} becomes an alter-ego of the account you enter.</span>
+          <span>{{ $t('auth.enter.carry', { name: carrying.name }) }}</span>
         </p>
         <q-form v-if="!recovering" class="auth-form" @submit.prevent="handleLogin">
-          <q-input v-model="loginForm.username" label="Username" outlined dense
+          <q-input v-model="loginForm.username" :label="$t('auth.enter.username')" outlined dense
             class="auth-field" label-color="orange-10" color="orange-8"
             data-obs="auth.enter.username"
-            :rules="[v => !!v || 'Required']" />
-          <q-input v-model="loginForm.password" label="Password" type="password" outlined dense
+            :rules="rules.required" reactive-rules />
+          <q-input v-model="loginForm.password" :label="$t('auth.enter.password')" type="password" outlined dense
             class="auth-field" label-color="orange-10" color="orange-8"
             data-obs="auth.enter.password"
-            :rules="[v => !!v || 'Required']" />
+            :rules="rules.required" reactive-rules />
           <q-btn type="submit" class="auth-cta auth-cta--enter nasalization full-width"
             data-obs="auth.enter.submit"
-            :loading="loading" label="Enter the pathchain" unelevated />
+            :loading="loading" :label="$t('auth.enter.submit')" unelevated />
           <!-- SIGN IN WITH GOOGLE (plan S4, decision 1, 2026-11-01): a
                linked ROOT's second way through the same door. A plain
                link, not a fetch — the API 302s to Google's consent
@@ -144,10 +144,10 @@
             <!-- 2026-11-03: Google's own G in its colours (utils/
                  brandIcons.js) on a white disc, not a letter. -->
             <span class="auth-google__mark" aria-hidden="true"><q-icon :name="BRANDS.google" size="12px" /></span>
-            <span>Continue with Google</span>
+            <span>{{ $t('auth.google.continue') }}</span>
           </q-btn>
           <button type="button" class="auth-toggle" data-obs="auth.recover.open" @click="recovering = true">
-            lost your password? your inviter can mint you a recovery secret
+            {{ $t('auth.enter.lost') }}
           </button>
         </q-form>
 
@@ -157,60 +157,60 @@
           <div class="auth-secret">
             <div class="auth-secret__head nasalization">
               <q-icon name="restart_alt" size="15px" class="q-mr-xs" />
-              A vouch from your inviter
+              {{ $t('auth.recover.vouch') }}
             </div>
-            <q-input v-model="recoverForm.secret" label="Recovery secret" outlined dense
+            <q-input v-model="recoverForm.secret" :label="$t('auth.recover.secret')" outlined dense
               class="auth-field auth-field--secret" label-color="orange-10" color="orange-8"
               data-obs="auth.recover.secret"
-              :rules="[v => !!v || 'Required']" />
+              :rules="rules.required" reactive-rules />
           </div>
-          <q-input v-model="recoverForm.username" label="Username" outlined dense
+          <q-input v-model="recoverForm.username" :label="$t('auth.enter.username')" outlined dense
             class="auth-field" label-color="orange-10" color="orange-8"
             data-obs="auth.recover.username"
-            :rules="[v => !!v || 'Required']" />
-          <q-input v-model="recoverForm.newPassword" label="New password" type="password" outlined dense
+            :rules="rules.required" reactive-rules />
+          <q-input v-model="recoverForm.newPassword" :label="$t('auth.recover.newPassword')" type="password" outlined dense
             class="auth-field" label-color="orange-10" color="orange-8"
             data-obs="auth.recover.password"
-            :rules="[v => !!v || 'Required', v => v.length >= 8 || 'Min 8 chars']" />
+            :rules="rules.newPassword" reactive-rules />
           <q-btn type="submit" class="auth-cta auth-cta--enter nasalization full-width"
             data-obs="auth.recover.submit"
-            :loading="loading" label="Recover & enter" unelevated />
+            :loading="loading" :label="$t('auth.recover.submit')" unelevated />
           <button type="button" class="auth-toggle" data-obs="auth.recover.back" @click="recovering = false">
-            back to log in
+            {{ $t('auth.recover.back') }}
           </button>
         </q-form>
       </section>
 
       <section class="auth-half">
         <div class="auth-half__head">
-          <div class="auth-half__title nasalization">join</div>
+          <div class="auth-half__title nasalization">{{ $t('auth.join.title') }}</div>
         </div>
         <p v-if="carrying" class="auth-carry" data-testid="auth-carry-join">
           <q-icon name="card_travel" size="13px" />
-          <span>Your visit comes with you: what you made as {{ carrying.name }} becomes yours, as an alter-ego of your new account.</span>
+          <span>{{ $t('auth.join.carry', { name: carrying.name }) }}</span>
         </p>
         <q-form class="auth-form" @submit.prevent="handleRegister">
           <div class="auth-secret">
             <div class="auth-secret__head nasalization">
               <q-icon name="vpn_key" size="15px" class="q-mr-xs" />
-              I've got a secret
+              {{ $t('auth.join.gotSecret') }}
             </div>
-            <q-input ref="inviteField" v-model="registerForm.secret" label="Invite secret" outlined dense
+            <q-input ref="inviteField" v-model="registerForm.secret" :label="$t('auth.join.secret')" outlined dense
               class="auth-field auth-field--secret" label-color="orange-10" color="orange-8"
               data-obs="auth.join.secret"
-              :rules="[v => !!v || 'Required']" />
+              :rules="rules.required" reactive-rules />
           </div>
-          <q-input v-model="registerForm.username" label="Choose username" outlined dense
+          <q-input v-model="registerForm.username" :label="$t('auth.join.username')" outlined dense
             class="auth-field" label-color="orange-10" color="orange-8"
             data-obs="auth.join.username"
-            :rules="[v => !!v || 'Required']" />
-          <q-input v-model="registerForm.password" label="Choose password" type="password" outlined dense
+            :rules="rules.required" reactive-rules />
+          <q-input v-model="registerForm.password" :label="$t('auth.join.password')" type="password" outlined dense
             class="auth-field" label-color="orange-10" color="orange-8"
             data-obs="auth.join.password"
-            :rules="[v => !!v || 'Required', v => v.length >= 8 || 'Min 8 chars']" />
+            :rules="rules.newPassword" reactive-rules />
           <q-btn type="submit" class="auth-cta auth-cta--join nasalization full-width"
             data-obs="auth.join.submit"
-            :loading="loading" label="Join the pathchain" unelevated />
+            :loading="loading" :label="$t('auth.join.submit')" unelevated />
         </q-form>
       </section>
     </div>
@@ -228,25 +228,17 @@ import { authService } from 'src/services/auth.service'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import GoogleKeep from 'src/components/trial/GoogleKeep.vue'
 import { BRANDS } from 'src/utils/brandIcons'
+import { errorOf, errorText, has, t } from 'src/i18n'
 
-// The callback's refusals, by code (api/utils/googleOAuth.js + loginTicket.js).
-const GOOGLE_ERRORS = {
-  40107: 'No pathos identity is linked to that Google account. Enter with your password and link it from the identity window, or, as a guest, use "Keep it with Google".',
-  40931: 'That Google account already has a pathos identity. Continue with Google to sign in to it.',
-  40108: 'That Google sign-in expired or was already used — try again.',
-  40109: 'Google did not complete the sign-in — try again.',
-  50320: 'Google sign-in is not configured on this server.'
-}
-
-// The wall names the counter that ran out in plain words. A name not listed
-// here is shown as it came, underscores as spaces (the budget thread, T5,
-// owns the final list).
-const COUNTER_WORDS = {
+// The wall names the counter that ran out in plain words: the counter's name
+// → its key under `auth.counter`. A name not listed here is shown as it came,
+// underscores as spaces.
+const COUNTER_KEYS = {
   post: 'posts',
   posts: 'posts',
   node: 'nodes',
   nodes: 'nodes',
-  label: 'labels',
+  label: 'labels', // i18n-ok
   labels: 'labels',
   upload: 'uploads',
   uploads: 'uploads',
@@ -257,14 +249,26 @@ const COUNTER_WORDS = {
   // The trial plan's own counters (docs/concepts/trial.md § The wall).
   comments: 'comments',
   files: 'files',
-  'file-bytes': 'file size',
-  'upload-bytes': 'upload space',
+  'file-bytes': 'fileSize',
+  'upload-bytes': 'uploadSpace',
   records: 'storage',
-  'typing-blocks': "today's typing reports",
-  'lens-asks': 'questions to Talavero',
+  'typing-blocks': 'typingReports',
+  'lens-asks': 'questions',
   transcriptions: 'transcriptions',
-  'audio-seconds': 'recording length'
+  'audio-seconds': 'recordingLength'
 }
+
+// The calm notices, by reason; the texts are `auth.notice.<reason>`.
+//   full    the trial could not seat this visitor
+//   google  a guest kept with Google whose session ran out (free trial T12):
+//           `/#/auth?trial=google`. Google brings it back.
+//   bound   a guest tried to keep its visit with a Google account that
+//           already signs in another identity (409 / 40931). Nothing is
+//           merged. The identity may be a root (its sign-in claims this
+//           guest, free trial T16) or another kept guest (its sign-in drops
+//           this one): the notice cannot tell which, so it says both.
+//   join    a guest pressed a tool its grants do not cover
+const NOTICES = ['full', 'google', 'bound', 'join']
 
 export default defineComponent({
   name: 'AuthForm',
@@ -290,7 +294,30 @@ export default defineComponent({
     const authStore = useAuthStore()
 
     const loading = ref(false)
-    const errorMsg = ref('')
+    // What went wrong, as a function that says it: the line follows a change
+    // of language while it stands.
+    const failure = ref(null)
+    const errorMsg = computed(() => (failure.value ? failure.value() : ''))
+    const failWith = (error, key) => {
+      failure.value = () => errorText(error, { area: 'auth', fallback: t(key) })
+    }
+    // The callback's refusals have their own words, by code
+    // (api/utils/googleOAuth.js + loginTicket.js), English included.
+    const failGoogle = (error, key) => {
+      const own = `auth.google.errors.${errorOf(error)?.code}`
+      if (has(own)) failure.value = () => t(own)
+      else failWith(error, key)
+    }
+    // Rebuilt when the language changes, so a message already drawn under a
+    // field is written again (`reactive-rules`).
+    const rules = computed(() => {
+      const required = t('common.word.required')
+      const minLength = t('auth.form.minLength')
+      return {
+        required: [v => !!v || required],
+        newPassword: [v => !!v || required, v => v.length >= 8 || minLength]
+      }
+    })
 
     const loginForm = reactive({ username: '', password: '' })
     const registerForm = reactive({ secret: '', username: '', password: '' })
@@ -302,14 +329,13 @@ export default defineComponent({
     const googleUrl = authService.googleLoginUrl()
     const redeem = async (ticket) => {
       loading.value = true
-      errorMsg.value = ''
+      failure.value = null
       try {
         const result = await authStore.googleLogin(ticket)
         if (result.success) { emit('authenticated', { method: 'google' }); return }
-        errorMsg.value = GOOGLE_ERRORS[result.error?.code] || result.error?.message || 'Google sign-in failed'
+        failGoogle(result, 'auth.google.failed')
       } catch (err) {
-        const code = err.response?.data?.error?.code
-        errorMsg.value = GOOGLE_ERRORS[code] || err.response?.data?.error?.message || 'Connection error'
+        failGoogle(err, 'common.error.connection')
       } finally {
         loading.value = false
         // The ticket is spent either way — the host takes it out of the address bar.
@@ -322,20 +348,21 @@ export default defineComponent({
       const q = router.currentRoute.value.query || {}
       if (q.ticket) redeem(String(q.ticket))
       else if (q.google_error) {
-        errorMsg.value = GOOGLE_ERRORS[q.google_error] || `Google sign-in failed (code ${q.google_error})`
+        const own = `auth.google.errors.${q.google_error}`
+        failure.value = () => (has(own) ? t(own) : t('auth.google.failedCode', { code: q.google_error }))
         emit('ticket-spent')
       }
     })
 
     const handleLogin = async () => {
       loading.value = true
-      errorMsg.value = ''
+      failure.value = null
       try {
         const result = await authStore.login(loginForm.username, loginForm.password)
         if (result.success) emit('authenticated', { method: 'password' })
-        else errorMsg.value = result.error?.message || 'Login failed'
+        else failWith(result, 'auth.enter.failed')
       } catch (err) {
-        errorMsg.value = err.response?.data?.error?.message || 'Connection error'
+        failWith(err, 'common.error.connection')
       } finally {
         loading.value = false
       }
@@ -343,15 +370,15 @@ export default defineComponent({
 
     const handleRegister = async () => {
       loading.value = true
-      errorMsg.value = ''
+      failure.value = null
       try {
         const result = await authStore.register(
           registerForm.secret, registerForm.username, registerForm.password
         )
         if (result.success) emit('authenticated', { method: 'register' })
-        else errorMsg.value = result.error?.message || 'Registration failed'
+        else failWith(result, 'auth.join.failed')
       } catch (err) {
-        errorMsg.value = err.response?.data?.error?.message || 'Connection error'
+        failWith(err, 'common.error.connection')
       } finally {
         loading.value = false
       }
@@ -359,15 +386,15 @@ export default defineComponent({
 
     const handleRecover = async () => {
       loading.value = true
-      errorMsg.value = ''
+      failure.value = null
       try {
         const result = await authStore.recover(
           recoverForm.secret, recoverForm.username, recoverForm.newPassword
         )
         if (result.success) emit('authenticated', { method: 'recover' })
-        else errorMsg.value = result.error?.message || 'Recovery failed'
+        else failWith(result, 'auth.recover.failed')
       } catch (err) {
-        errorMsg.value = err.response?.data?.error?.message || 'Connection error'
+        failWith(err, 'common.error.connection')
       } finally {
         loading.value = false
       }
@@ -377,45 +404,23 @@ export default defineComponent({
     const counterWord = computed(() => {
       const c = String(props.counter || '').trim()
       if (!c) return ''
-      return COUNTER_WORDS[c.toLowerCase()] || c.replace(/_/g, ' ').toLowerCase()
+      const key = COUNTER_KEYS[c.toLowerCase()]
+      return key ? t(`auth.counter.${key}`) : c.replace(/_/g, ' ').toLowerCase()
     })
     const wallTitle = computed(() => (counterWord.value
-      ? `Your free trial reached its limit of ${counterWord.value}.`
-      : 'Your free trial reached its limit.'))
-    const NOTICES = {
-      full: {
-        title: 'The free trial is full right now.',
-        note: 'Guest seats open again later. You can still log in, or join with an invite secret.'
-      },
-      // A guest kept with Google whose session ran out (free trial T12):
-      // `/#/auth?trial=google`. Google brings it back.
-      google: {
-        title: 'Your visit is kept with Google.',
-        note: 'Your session here ended. Continue with Google to come back to what you made.'
-      },
-      // A guest tried to keep its visit with a Google account that already
-      // signs in another identity (409 / 40931). Nothing is merged. The
-      // identity may be a root (its sign-in claims this guest, free trial
-      // T16) or another kept guest (its sign-in drops this one): the notice
-      // cannot tell which, so it says both.
-      bound: {
-        title: 'That Google account already has a pathos identity.',
-        note: 'Continue with Google to sign in to it. An invited account takes this visit along, as an alter-ego. A visit kept with Google does not: download your bag first if you want to take this one along.'
-      },
-      join: {
-        title: 'Join to use this.',
-        note: 'A guest can read, post and upload. This tool needs an account: log in, or join with an invite secret.'
-      }
-    }
-    const notice = computed(() => NOTICES[props.reason] || null)
+      ? t('auth.wall.titleOf', { counter: counterWord.value })
+      : t('auth.wall.title')))
+    const notice = computed(() => (NOTICES.includes(props.reason)
+      ? { title: t(`auth.notice.${props.reason}.title`), note: t(`auth.notice.${props.reason}.note`) }
+      : null))
     // The wall's Google door, for a guest (free trial T12).
     const isGuest = computed(() => authStore.isGhost)
     const guestKept = computed(() => !!authStore.user?.google)
     const keeping = ref(false)
     const wallNote = computed(() => {
-      if (!isGuest.value) return 'With Google, what you make is stored on your own Google Drive, with your permission.'
-      if (guestKept.value) return 'Your visit is kept with Google. It is a copy for now, so the trial limits stay. An invite secret opens a full account, and your visit comes with you.'
-      return 'Keeping the visit with Google puts a copy of what you make on your own Google Drive, with your permission. The trial limits stay for now. An invite secret opens a full account, and your visit comes with you.'
+      if (!isGuest.value) return t('auth.wall.noteVisitor')
+      if (guestKept.value) return t('auth.wall.noteKept')
+      return t('auth.wall.noteGuest')
     })
     const inviteField = ref(null)
     const focusInvite = () => { inviteField.value?.focus() }
@@ -428,6 +433,7 @@ export default defineComponent({
     return {
       loading,
       errorMsg,
+      rules,
       googleReady,
       googleUrl,
       loginForm,

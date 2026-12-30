@@ -15,40 +15,40 @@
   <div class="cam" :class="{ 'is-review': !!shot, 'is-recording': recording }">
     <div class="cam__stage">
       <video v-show="!shot" ref="videoEl" class="cam__video" autoplay muted playsinline />
-      <img v-if="shot && shot.kind === 'photo'" :src="shot.url" class="cam__still" alt="The photo just taken" />
+      <img v-if="shot && shot.kind === 'photo'" :src="shot.url" class="cam__still" :alt="$t('capture.camera.photoAlt')" />
       <video v-if="shot && shot.kind === 'video'" :src="shot.url" class="cam__still" controls playsinline />
 
       <div v-if="error" class="cam__notice">
         <q-icon name="videocam_off" size="22px" />
         <span>{{ error }}</span>
-        <q-btn flat dense no-caps class="cam__retry" label="Try again" @click="start" />
+        <q-btn flat dense no-caps class="cam__retry" :label="$t('common.action.tryAgain')" @click="start" />
       </div>
       <div v-else-if="!ready && !shot" class="cam__notice">
         <q-spinner size="18px" />
-        <span>Asking for the camera…</span>
+        <span>{{ $t('capture.camera.asking') }}</span>
       </div>
 
-      <span v-if="recording" class="cam__rec mono"><i class="cam__rec-dot" /> REC {{ clock }}</span>
+      <span v-if="recording" class="cam__rec mono"><i class="cam__rec-dot" /> {{ $t('capture.camera.rec') }} {{ clock }}</span>
       <span v-if="shot" class="cam__badge mono">
-        {{ shot.kind === 'photo' ? 'photo' : `video · ${fmtClock(shot.ms)}` }} · {{ fmtBytes(shot.blob.size) }}
+        {{ shot.kind === 'photo' ? $t('capture.camera.photo') : `${$t('capture.camera.video')} · ${fmtClock(shot.ms)}` }} · {{ fmtBytes(shot.blob.size) }}
       </span>
     </div>
 
     <div class="cam__controls">
       <template v-if="!shot">
-        <button type="button" class="cam__btn" :disabled="!ready || cameras < 2 || recording" title="Switch camera" @click="flip">
+        <button type="button" class="cam__btn" :disabled="!ready || cameras < 2 || recording" :title="$t('capture.camera.switchCamera')" @click="flip">
           <q-icon name="cameraswitch" size="18px" />
         </button>
-        <button type="button" class="cam__shutter" :disabled="!ready || recording" title="Take a photo" @click="snap">
+        <button type="button" class="cam__shutter" :disabled="!ready || recording" :title="$t('capture.camera.takePhoto')" @click="snap">
           <q-icon name="photo_camera" size="22px" />
         </button>
-        <button type="button" class="cam__btn cam__btn--rec" :class="{ 'is-on': recording }" :disabled="!ready || !canRecord" :title="recording ? 'Stop recording' : 'Record a video'" @click="toggleRecord">
+        <button type="button" class="cam__btn cam__btn--rec" :class="{ 'is-on': recording }" :disabled="!ready || !canRecord" :title="recording ? $t('capture.camera.stop') : $t('capture.camera.record')" @click="toggleRecord">
           <q-icon :name="recording ? 'stop' : 'videocam'" size="18px" />
         </button>
       </template>
       <template v-else>
-        <q-btn unelevated no-caps class="cam__plate cam__plate--retake" icon="replay" label="Retake" :disable="busy" @click="discard" />
-        <q-btn unelevated no-caps class="cam__plate cam__plate--keep" icon="check" :label="busy ? 'Saving…' : 'Keep'" :loading="busy" @click="keep" />
+        <q-btn unelevated no-caps class="cam__plate cam__plate--retake" icon="replay" :label="$t('capture.camera.retake')" :disable="busy" @click="discard" />
+        <q-btn unelevated no-caps class="cam__plate cam__plate--keep" icon="check" :label="busy ? $t('capture.take.saving') : $t('capture.take.keep')" :loading="busy" @click="keep" />
       </template>
     </div>
     <p class="cam__hint">{{ hint }}</p>
@@ -62,6 +62,7 @@ import {
   VIDEO_TYPES, pickMimeType, extForMime, stamp, fmtClock, fmtBytes,
   stopStream, mediaErrorText, uploadCapture
 } from './captureMedia'
+import { errorText, t } from 'src/i18n'
 
 const VIDEO_CAP_MS = 2 * 60 * 1000
 const VIDEO_BPS = 1500000
@@ -72,7 +73,10 @@ export default defineComponent({
   setup (props, { emit }) {
     const videoEl = ref(null)
     const ready = ref(false)
-    const error = ref('')
+    // What went wrong, as functions that say it: the lines follow a change of
+    // language while they stand.
+    const problem = ref(null) // the device did not open
+    const error = computed(() => (problem.value ? problem.value() : ''))
     const cameras = ref(0)
     const facing = ref('user')
     const silent = ref(false)
@@ -80,7 +84,8 @@ export default defineComponent({
     const clock = ref('00:00')
     const shot = ref(null)
     const busy = ref(false)
-    const saveError = ref('')
+    const failure = ref(null) // the take did not record or save
+    const saveError = computed(() => (failure.value ? failure.value() : ''))
 
     let stream = null
     let recorder = null
@@ -94,11 +99,11 @@ export default defineComponent({
 
     const hint = computed(() => {
       if (saveError.value) return saveError.value
-      if (shot.value) return 'Keep saves it to your private node collection; Retake throws it away.'
-      if (recording.value) return `Recording — stops by itself at ${fmtClock(VIDEO_CAP_MS)}.`
-      if (silent.value) return 'No microphone — clips record without sound.'
-      if (!canRecord.value && ready.value) return 'This browser cannot record video; photos still work.'
-      return 'Photos save as JPEG; clips as the browser records them.'
+      if (shot.value) return t('capture.camera.reviewHint')
+      if (recording.value) return t('capture.take.recordingHint', { time: fmtClock(VIDEO_CAP_MS) })
+      if (silent.value) return t('capture.camera.silentHint')
+      if (!canRecord.value && ready.value) return t('capture.camera.noVideoHint')
+      return t('capture.camera.hint')
     })
 
     const countCameras = async () => {
@@ -109,12 +114,12 @@ export default defineComponent({
     }
 
     const start = async () => {
-      error.value = ''
+      problem.value = null
       ready.value = false
       stopStream(stream)
       stream = null
       if (!navigator.mediaDevices?.getUserMedia) {
-        error.value = mediaErrorText(null, 'camera')
+        problem.value = () => mediaErrorText(null, 'camera')
         return
       }
       const video = { facingMode: facing.value, width: { ideal: 1280 }, height: { ideal: 720 } }
@@ -128,7 +133,7 @@ export default defineComponent({
           stream = await navigator.mediaDevices.getUserMedia({ video, audio: false })
           silent.value = true
         } catch (e2) {
-          error.value = mediaErrorText(e2, 'camera')
+          problem.value = () => mediaErrorText(e2, 'camera')
           return
         }
       }
@@ -165,7 +170,7 @@ export default defineComponent({
       c.toBlob((blob) => {
         if (!blob) return
         clearShot()
-        saveError.value = ''
+        failure.value = null
         shot.value = { kind: 'photo', blob, url: URL.createObjectURL(blob), ms: 0, mime: 'image/jpeg' }
       }, 'image/jpeg', 0.92)
     }
@@ -184,7 +189,7 @@ export default defineComponent({
       try {
         recorder = new MediaRecorder(stream, { mimeType: videoType, videoBitsPerSecond: VIDEO_BPS })
       } catch (e) {
-        saveError.value = 'Could not start recording: ' + (e?.message || e)
+        failure.value = () => t('capture.take.startFailed', { reason: String(e?.message || e) })
         return
       }
       recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data) }
@@ -197,7 +202,7 @@ export default defineComponent({
         chunks = []
         if (!blob.size) return
         clearShot()
-        saveError.value = ''
+        failure.value = null
         shot.value = { kind: 'video', blob, url: URL.createObjectURL(blob), ms, mime: blob.type }
       }
       recStart = Date.now()
@@ -208,19 +213,19 @@ export default defineComponent({
       capTimer = setTimeout(stopRecord, VIDEO_CAP_MS)
     }
 
-    const discard = () => { clearShot(); saveError.value = '' }
+    const discard = () => { clearShot(); failure.value = null }
 
     const keep = async () => {
       const s = shot.value
       if (!s || busy.value) return
       busy.value = true
-      saveError.value = ''
+      failure.value = null
       const ext = extForMime(s.mime)
       const name = `${s.kind === 'photo' ? 'photo' : 'clip'}-${stamp()}.${ext}`
       const r = await uploadCapture(s.blob, name, 'camera')
       busy.value = false
       if (!r.success || !r.nodes?.length) {
-        saveError.value = r.error?.message || r.errors?.[0]?.message || 'Upload failed'
+        failure.value = () => errorText(r.error || r.errors?.[0], { fallback: t('capture.take.uploadFailed') })
         return
       }
       const node = r.nodes[0]

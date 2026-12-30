@@ -6,9 +6,9 @@
     <div class="row justify-center">
       <div class="col-12 col-xl-10">
         <div class="row items-center q-mb-md">
-          <div class="nasalization text-accent" style="font-size:1.1em;">Skeletons</div>
+          <div class="nasalization text-accent" style="font-size:1.1em;">{{ $t('pages.skeletons.title') }}</div>
           <q-space />
-          <q-input v-model="searchQuery" data-typing-surface="SEARCH" data-typing-field="skeleton-filter" placeholder="Filter skeletons..." dense outlined dark
+          <q-input v-model="searchQuery" data-typing-surface="SEARCH" data-typing-field="skeleton-filter" :placeholder="$t('pages.skeletons.filter')" dense outlined dark
             style="width:220px;" clearable>
             <template #prepend><q-icon name="search" /></template>
           </q-input>
@@ -18,7 +18,7 @@
           <!-- Big viewer: squares inside squares, one per origin skeleton -->
           <div class="col-12 col-md-7">
             <div class="text-dim q-mb-sm" style="font-size:0.8em; text-transform:uppercase; letter-spacing:.05em;">
-              Templates &amp; directories — dig into a square to carve out its instances
+              {{ $t('pages.skeletons.roots') }}
             </div>
 
             <div v-if="loadingList" class="text-center q-py-lg">
@@ -27,8 +27,8 @@
 
             <div v-else-if="filteredSkeletons.length === 0" class="text-dim text-center q-py-lg" style="font-size:0.82em;">
               <q-icon name="sym_o_mitre" size="32px" style="opacity:.3;" />
-              <div class="q-mt-sm">No skeletons yet. Run the seeders:</div>
-              <code style="font-size:.9em; color:var(--ink);">node scripts/seed-templates.js</code>
+              <div class="q-mt-sm">{{ $t('pages.skeletons.empty') }}</div>
+              <code style="font-size:.9em; color:var(--ink);">node scripts/seed-templates.js</code> <!-- i18n-ok -->
             </div>
 
             <div v-else class="skeleton-explorer__roots">

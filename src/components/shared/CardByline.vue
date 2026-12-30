@@ -41,7 +41,7 @@
         <router-link data-obs="card.byline.author"
           :to="'/entities/' + author.id"
           class="element-card__identity-door"
-          :title="authorName + ' — open profile'"
+          :title="$t('shared.byline.openProfile', { name: authorName })"
           @click.stop
         >
           <!-- 38 = 2 × --row-h + --row-gap − 2 borders − 2 insets. ⚠ A
@@ -64,7 +64,7 @@
             <a data-obs="card.byline.org"
               :href="'#/entities/' + aff.org.entity_id"
               class="element-card__seat-face"
-              :title="aff.org.name + (aff.active ? ' — published under this seat' : '') + ' — open organization'"
+              :title="$t(aff.active ? 'shared.byline.openSeatOrganization' : 'shared.byline.openOrganization', { name: aff.org.name })"
               @click.stop
             >
               <OrgLogoChip :org="aff.org" :size="14" :link="false" />
@@ -96,18 +96,18 @@
               :is="when.id ? 'router-link' : 'span'"
               :to="when.id ? '/moments/' + when.id : undefined"
               class="element-card__when is-time"
-              :title="(when.title || when.datetime) + (when.id ? ' — open moment' : '')"
+              :title="when.id ? $t('shared.byline.openMoment', { when: when.title || momentText(when.datetime) }) : (when.title || momentText(when.datetime))"
               @click.stop
             >
               <q-icon name="schedule" size="12px" class="element-card__pill-icon" />
-              <span class="element-card__when-text">{{ when.datetime }}</span>
+              <span class="element-card__when-text">{{ momentText(when.datetime) }}</span>
             </component>
             <component data-obs="card.byline.where"
               v-if="when.place"
               :is="when.id ? 'router-link' : 'span'"
               :to="when.id ? '/moments/' + when.id : undefined"
               class="element-card__when is-space"
-              :title="when.place + (when.id ? ' — open moment' : '')"
+              :title="when.id ? $t('shared.byline.openMoment', { when: when.place }) : when.place"
               @click.stop
             >
               <q-icon name="location_on" size="12px" class="element-card__pill-icon element-card__pill-pin" />
@@ -154,9 +154,11 @@ import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import MadeByChip from 'src/components/shared/MadeByChip.vue'
 import { kindFor } from 'src/utils/kinds'
 import { labelBundles } from 'src/utils/labelBundles'
+import { momentText } from 'src/utils/time'
 import { roleBadgeGlyph, roleBadgeTitle } from 'src/utils/roleBadges'
 import { orgService } from 'src/services/org.service'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
+import { kindWord } from 'src/i18n'
 
 const momentKind = kindFor('moments')
 
@@ -182,7 +184,7 @@ export default defineComponent({
 
     const authorName = computed(() => {
       const a = props.author
-      return a?.display_name || a?.username || `entity #${a?.id}`
+      return a?.display_name || a?.username || `${kindWord('entity')} #${a?.id}`
     })
     const hasWho = computed(() => !!props.author || !!slots.who)
 
@@ -209,7 +211,7 @@ export default defineComponent({
       if (org?.entity_id) flyouts.spawnEntity({ id: org.entity_id, display_name: org.name })
     }
 
-    return { PLATONIC_ICON, platonicLine, authorName, hasWho, momentStyle, bundles, railLabels, onDecided, roleBadgeGlyph, roleBadgeTitle, openRoleBadge }
+    return { momentText, PLATONIC_ICON, platonicLine, authorName, hasWho, momentStyle, bundles, railLabels, onDecided, roleBadgeGlyph, roleBadgeTitle, openRoleBadge }
   }
 })
 </script>

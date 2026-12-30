@@ -2,7 +2,7 @@
   <div class="ref-browser">
 
     <!-- ── Browse & search ─────────────────────────────────── -->
-    <div class="ref-browser__section-label">Reference browser</div>
+    <div class="ref-browser__section-label">{{ $t('maker.refs.title') }}</div>
 
     <!-- Kind tabs — search one element type at a time.
          ⚠ NO `--kind-color` BINDING SINCE 2026-08-26 (user ask): the pressed
@@ -19,7 +19,7 @@
         @click="setKind(k.key)"
       >
         <q-icon :name="k.icon" size="13px" />
-        <span>{{ k.label }}</span>
+        <span>{{ $t(k.labelKey) }}</span>
       </button>
     </div>
 
@@ -40,7 +40,7 @@
         <q-spinner size="18px" color="primary" />
       </div>
       <div v-else-if="results.length === 0" class="ref-results__state">
-        {{ query ? 'No ' + kindLabel + ' matches.' : 'Newest ' + kindLabel + ' appear here.' }}
+        {{ kindText(query ? 'maker.refs.noMatch' : 'maker.refs.newest', kind) }}
       </div>
       <template v-else>
         <template v-for="r in results" :key="r.address">
@@ -62,7 +62,7 @@
             <button
               type="button"
               class="ref-result__pick"
-              :title="isAdded(r.address) ? 'Already referenced' : 'Add to references (renders as its grid)'"
+              :title="isAdded(r.address) ? $t('maker.refs.already') : $t('maker.refs.addGrid')"
               @click="add(r)"
             >
               <q-icon :name="isAdded(r.address) ? 'check' : 'add'" size="14px" />
@@ -73,7 +73,7 @@
             type="button"
             class="ref-result"
             :class="{ 'is-added': isAdded(r.address) }"
-            :title="isAdded(r.address) ? 'Already referenced' : 'Add to references'"
+            :title="isAdded(r.address) ? $t('maker.refs.already') : $t('maker.refs.add')"
             draggable="true"
             @dragstart="onResultDragStart(r, $event)"
             @click="add(r)"
@@ -94,9 +94,9 @@
     <q-input
       v-model="addressInput" :dark="false" outlined dense
       class="ref-address"
-      placeholder="…or paste an address / [[pathos:…]] ref"
+      :placeholder="$t('maker.refs.addressPlaceholder')"
       :error="!!addressHint" :error-message="addressHint"
-      @update:model-value="addressHint = ''"
+      @update:model-value="addressProblem = ''"
       @keyup.enter.prevent="addByAddress"
     >
       <template #prepend><q-icon name="hub" size="14px" /></template>
@@ -108,14 +108,14 @@
 
     <!-- ── Selected references ─────────────────────────────── -->
     <div class="ref-browser__section-label q-mt-sm">
-      In this post
+      {{ $t('maker.refs.inPost') }}
       <span class="ref-browser__count mono">{{ references.length }}</span>
     </div>
 
     <div v-if="references.length === 0" class="ref-list__empty">
-      Nothing referenced yet — pick elements above. They join the post's
-      CONTENT path after the body; use <q-icon name="keyboard_return" size="11px" />
-      to also invoke one inline at the cursor.
+      <i18n-t keypath="maker.refs.empty" scope="global">
+        <template #key><q-icon name="keyboard_return" size="11px" /></template>
+      </i18n-t>
     </div>
 
     <div v-else class="ref-list">
@@ -140,23 +140,23 @@
                References list. -->
           <button type="button" class="ref-item__display mono"
             :class="'is-' + displayOf(r)"
-            :title="'Preview tier: ' + displayOf(r) + ' — click to change'"
+            :title="$t('maker.refs.tier', { tier: displayOf(r) })"
             @click="cycleDisplay(i)">
             {{ displayOf(r) }}
           </button>
-          <button type="button" class="ref-item__btn" title="Invoke at cursor"
+          <button type="button" class="ref-item__btn" :title="$t('maker.refs.invoke')"
             @click="$emit('invoke', r)">
             <q-icon name="keyboard_return" size="13px" />
           </button>
-          <button type="button" class="ref-item__btn" title="Move up"
+          <button type="button" class="ref-item__btn" :title="$t('common.action.moveUp')"
             :disabled="i === 0" @click="move(i, -1)">
             <q-icon name="expand_less" size="13px" />
           </button>
-          <button type="button" class="ref-item__btn" title="Move down"
+          <button type="button" class="ref-item__btn" :title="$t('common.action.moveDown')"
             :disabled="i === references.length - 1" @click="move(i, 1)">
             <q-icon name="expand_more" size="13px" />
           </button>
-          <button type="button" class="ref-item__btn ref-item__btn--danger" title="Remove"
+          <button type="button" class="ref-item__btn ref-item__btn--danger" :title="$t('common.action.remove')"
             @click="removeAt(i)">
             <q-icon name="close" size="13px" />
           </button>
@@ -175,6 +175,7 @@ import { nodeService } from 'src/services/node.service'
 import { kindFor } from 'src/utils/kinds'
 import { isShowableNode } from 'src/utils/showable'
 import { useNavStore } from 'src/stores/navigation'
+import { kindText, t } from 'src/i18n'
 
 // Reference kinds a CONTENT path can carry (posts are skeletons).
 const REF_KINDS = new Set(['nodes', 'paths', 'skeletons', 'labels'])
@@ -184,11 +185,11 @@ const REF_KINDS = new Set(['nodes', 'paths', 'skeletons', 'labels'])
 // style block, not here: dead data on a config array reads as a dial that
 // still turns something.
 const KIND_TABS = [
-  { key: 'posts', label: 'Posts', icon: 'article' },
-  { key: 'nodes', label: 'Nodes', icon: 'adjust' },
-  { key: 'labels', label: 'Labels', icon: 'label' },
-  { key: 'paths', label: 'Paths', icon: 'route' },
-  { key: 'skeletons', label: 'Skels', icon: 'sym_o_mitre' }
+  { key: 'posts', labelKey: 'maker.refs.tab.posts', wordKey: 'maker.refs.word.posts', icon: 'article' },
+  { key: 'nodes', labelKey: 'maker.refs.tab.nodes', wordKey: 'maker.refs.word.nodes', icon: 'adjust' },
+  { key: 'labels', labelKey: 'maker.refs.tab.labels', wordKey: 'maker.refs.word.labels', icon: 'label' },
+  { key: 'paths', labelKey: 'maker.refs.tab.paths', wordKey: 'maker.refs.word.paths', icon: 'route' },
+  { key: 'skeletons', labelKey: 'maker.refs.tab.skeletons', wordKey: 'maker.refs.word.skeletons', icon: 'sym_o_mitre' }
 ]
 
 export default defineComponent({
@@ -209,10 +210,10 @@ export default defineComponent({
     let searchSeq = 0
 
     const kindLabel = computed(() =>
-      KIND_TABS.find(t => t.key === kind.value)?.label.toLowerCase() || 'element')
+      t(KIND_TABS.find(tab => tab.key === kind.value)?.wordKey || 'maker.refs.word.other'))
 
     const searchPlaceholder = computed(() =>
-      kind.value === 'paths' ? 'Path id or hash prefix…' : `Search ${kindLabel.value}…`)
+      kind.value === 'paths' ? t('maker.refs.searchPaths') : t('maker.refs.search', { kind: kindLabel.value }))
 
     const runSearch = async () => {
       const seq = ++searchSeq
@@ -340,7 +341,17 @@ export default defineComponent({
 
     // ── direct address fallback ─────────────────────────────
     const addressInput = ref('')
-    const addressHint = ref('')
+    // '' | 'form' | 'added' | 'missing': the hint under the field, said in the
+    // language of the moment.
+    const addressProblem = ref('')
+    const addressHint = computed(() => {
+      switch (addressProblem.value) {
+        case 'form': return t('maker.refs.addressForm', { node: 'nodes/<hash>', path: 'paths/<hash>', skeleton: 'skeletons/<hash>', label: 'labels/<hash>' })
+        case 'added': return t('maker.refs.addressAdded')
+        case 'missing': return t('maker.refs.addressMissing')
+        default: return ''
+      }
+    })
     const addressChecking = ref(false)
 
     const addByAddress = async () => {
@@ -348,11 +359,11 @@ export default defineComponent({
       if (!raw) return
       const m = raw.match(/([a-z]+)\/([0-9a-f]{16,64})/i)
       if (!m || !REF_KINDS.has(m[1])) {
-        addressHint.value = 'Use nodes/<hash>, paths/<hash>, skeletons/<hash> or labels/<hash>'
+        addressProblem.value = 'form'
         return
       }
       const address = `${m[1]}/${m[2]}`
-      if (isAdded(address)) { addressHint.value = 'Already added'; return }
+      if (isAdded(address)) { addressProblem.value = 'added'; return }
       addressChecking.value = true
       try {
         const r = await refService.summary(address)
@@ -360,10 +371,10 @@ export default defineComponent({
           add({ address, primary: r.summary.primary || '' })
           addressInput.value = ''
         } else {
-          addressHint.value = 'No element found at that address'
+          addressProblem.value = 'missing'
         }
       } catch (_) {
-        addressHint.value = 'No element found at that address'
+        addressProblem.value = 'missing'
       } finally { addressChecking.value = false }
     }
 
@@ -375,6 +386,7 @@ export default defineComponent({
       kindTabs: KIND_TABS,
       kind,
       kindLabel,
+      kindText,
       searchPlaceholder,
       query,
       results,
@@ -393,6 +405,7 @@ export default defineComponent({
       onDragEnd,
       addressInput,
       addressHint,
+      addressProblem,
       addressChecking,
       addByAddress,
       iconFor,

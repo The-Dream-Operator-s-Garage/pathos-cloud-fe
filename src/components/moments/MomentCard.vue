@@ -15,7 +15,7 @@
       <CardCap
         kind="moments"
         :icons="['schedule']"
-        icons-title="A moment — a time/space anchor"
+        :icons-title="$t('moments.card.kind')"
         :title="headline"
         :title-tip="moment.time_utc ? `${headline} (UTC ${moment.time_utc})` : headline"
         :acts="[shareAct, skeletonAct, openAct]"
@@ -43,26 +43,26 @@
         />
         <dl class="moment-card__facts">
           <dt>time_utc</dt><dd class="mono">{{ moment.time_utc || '—' }}</dd>
-          <dt>time (pathchain)</dt><dd class="mono">{{ moment.time ?? '—' }}</dd>
-          <dt>coordinates</dt>
+          <dt>{{ $t('moments.card.time') }}</dt><dd class="mono">{{ moment.time ?? '—' }}</dd>
+          <dt>{{ $t('moments.card.coordinates') }}</dt>
           <dd class="mono">
             <template v-if="hasCoords">
               {{ moment.space_x }}, {{ moment.space_y }}<template v-if="Number(moment.space_z)"> · z {{ moment.space_z }}</template>
-              <a :href="osmUrl" target="_blank" rel="noopener" class="moment-card__osm" title="Open in OpenStreetMap" @click.stop>
-                <q-icon name="map" size="12px" /> map
+              <a :href="osmUrl" target="_blank" rel="noopener" class="moment-card__osm" :title="$t('moments.card.mapTitle')" @click.stop>
+                <q-icon name="map" size="12px" /> {{ $t('moments.card.map') }}
               </a>
             </template>
-            <span v-else class="moment-card__mute">unlocated (0, 0)</span>
+            <span v-else class="moment-card__mute">{{ $t('moments.card.unlocated') }}</span>
           </dd>
         </dl>
         <div class="moment-card__items">
           <div class="moment-card__heading">
             <q-icon name="history_edu" size="12px" />
-            minted at this moment
+            {{ $t('moments.card.minted') }}
             <span class="moment-card__n">{{ items.length }}</span>
           </div>
-          <div v-if="loadingItems" class="moment-card__mute"><q-spinner size="12px" /> reading…</div>
-          <div v-else-if="!items.length" class="moment-card__mute">nothing names this moment</div>
+          <div v-if="loadingItems" class="moment-card__mute"><q-spinner size="12px" /> {{ $t('moments.card.reading') }}</div>
+          <div v-else-if="!items.length" class="moment-card__mute">{{ $t('moments.card.none') }}</div>
           <div v-else class="moment-card__chips">
             <MicroChip
               v-for="it in items"
@@ -100,8 +100,9 @@ import CardFoot from 'src/components/shared/CardFoot.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import MomentWorldMap from './MomentWorldMap.vue'
 import { momentService } from 'src/services/moment.service'
-import { timeAgo } from 'src/utils/time'
+import { momentText, timeAgo } from 'src/utils/time'
 import { useElementCard, CARD_PROPS, CARD_EMITS } from 'src/composables/useElementCard'
+import { kindWord, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'MomentCard',
@@ -116,14 +117,14 @@ export default defineComponent({
   emits: CARD_EMITS,
   setup (props, { emit }) {
     const headline = computed(() => {
-      if (props.human?.datetime) return props.human.datetime
+      if (props.human?.datetime) return momentText(props.human.datetime)
       const raw = props.moment?.time_utc
-      if (!raw) return `moment #${props.moment.id}`
+      if (!raw) return `${kindWord('moment')} #${props.moment.id}`
       const d = new Date(raw)
-      if (Number.isNaN(d.getTime())) return `moment #${props.moment.id}`
+      if (Number.isNaN(d.getTime())) return `${kindWord('moment')} #${props.moment.id}`
       // UTC, the chips' rule — quasar formats local time, so shift first.
       const u = new Date(d.getTime() + d.getTimezoneOffset() * 60000)
-      return date.formatDate(u, 'ddd, D MMM YYYY · h:mm A')
+      return date.formatDate(u, t('moments.stampMask'))
     })
     const hasCoords = computed(() => Number(props.moment?.space_x) !== 0 || Number(props.moment?.space_y) !== 0)
     const coordsTitle = computed(() => `${props.moment.space_x}, ${props.moment.space_y}`)

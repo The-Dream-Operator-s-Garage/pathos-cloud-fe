@@ -6,11 +6,11 @@
         <div class="row items-center q-mb-md">
           <q-btn flat dense icon="arrow_back" no-caps class="text-dim"
             @click="$router.push('/nodes/' + nodeId)">
-            <span class="q-ml-xs" style="font-size:0.82em;">Back to viewer</span>
+            <span class="q-ml-xs" style="font-size:0.82em;">{{ $t('pages.nodeEdit.back') }}</span>
           </q-btn>
           <q-space />
           <q-chip v-if="node" dense outline color="primary" size="sm" class="q-ma-none">
-            <q-icon name="edit" size="11px" class="q-mr-xs" />Editing
+            <q-icon name="edit" size="11px" class="q-mr-xs" />{{ $t('pages.nodeEdit.editing') }}
           </q-chip>
         </div>
 
@@ -18,12 +18,12 @@
           <q-spinner color="primary" size="36px" />
         </div>
 
-        <div v-else-if="!node" class="text-center text-dim q-py-xl">Node not found.</div>
+        <div v-else-if="!node" class="text-center text-dim q-py-xl">{{ $t('pages.nodeEdit.notFound') }}</div>
 
         <div v-else-if="!isOwner" class="text-center text-dim q-py-xl">
           <q-icon name="lock" size="40px" style="opacity:.3;" />
-          <div class="q-mt-sm">You can only edit nodes you own.</div>
-          <q-btn flat color="primary" label="View node" class="q-mt-md"
+          <div class="q-mt-sm">{{ $t('pages.nodeEdit.notYours') }}</div>
+          <q-btn flat color="primary" :label="$t('pages.nodeEdit.view')" class="q-mt-md"
             @click="$router.push('/nodes/' + nodeId)" />
         </div>
 
@@ -49,7 +49,7 @@
           <div v-if="saveMsg" class="q-mt-sm text-right"
             :class="saveMsg.ok ? 'text-positive' : 'text-negative'"
             style="font-size:0.8em;">
-            {{ saveMsg.text }}
+            {{ saveMsg.text() }}
           </div>
         </div>
       </div>
@@ -66,6 +66,7 @@ import { nodeService } from 'src/services/node.service'
 import NoteEditor from 'src/components/nodes/NoteEditor.vue'
 import { bodyOf } from 'src/utils/nodeContent'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
+import { t, errorText } from 'src/i18n'
 
 export default defineComponent({
   name: 'NodeEditPage',
@@ -80,7 +81,7 @@ export default defineComponent({
     const node = ref(null)
     const loading = ref(true)
     const saving = ref(false)
-    const saveMsg = ref(null)
+    const saveMsg = ref(null) // { ok, text() }
     const editContent = ref('')
     const editorRef = ref(null)
     const typing = useTypingRecorder()
@@ -104,20 +105,20 @@ export default defineComponent({
         if (result.success) {
           if (stream) typing.retire(stream, result.node?.path, content)
           saved = true
-          saveMsg.value = { ok: true, text: 'Saved.' }
+          saveMsg.value = { ok: true, text: () => t('pages.nodeEdit.saved') }
           navStore.recordAction('EDIT', {
             targetType: 'node',
             targetId: node.value.id,
             targetRoute: `/nodes/${node.value.id}`,
-            targetLabel: `Edited Node #${node.value.id}`,
+            targetLabel: `Edited Node #${node.value.id}`, // i18n-ok: saved with the visit
             targetPath: node.value.path
           })
           setTimeout(() => { router.push('/nodes/' + node.value.id) }, 800)
         } else {
-          saveMsg.value = { ok: false, text: result.error?.message || 'Save failed' }
+          saveMsg.value = { ok: false, text: () => errorText(result, { fallback: t('pages.nodeEdit.saveFailed') }) }
         }
       } catch (e) {
-        saveMsg.value = { ok: false, text: e?.response?.data?.error?.message || 'Error' }
+        saveMsg.value = { ok: false, text: () => errorText(e, { fallback: t('pages.nodeEdit.error') }) }
       } finally {
         saving.value = false
       }

@@ -1,0 +1,110 @@
+export default {
+  contract: {
+    loading: 'lendo o contrato…',
+    public: 'público — o mundo está no caminho',
+    history: 'histórico de concessões — o caminho ACCESS na cadeia',
+    empty: 'Nada na mesa ainda — as refs que você envia abrem aqui, com quem pode lê-las.',
+    seat: 'lugar: {status}',
+    joined: 'entrou {when}',
+    owner: 'titular',
+    cannotRead: 'não pode ler este elemento',
+    publicElement: 'elemento público',
+    canRead: 'pode ler',
+    granted: 'concedido',
+    grantedBy: 'concedido por {name}'
+  },
+  seat: {
+    PENDING: 'pendente',
+    ACCEPTED: 'aceito',
+    DECLINED: 'recusado'
+  },
+  attention: {
+    title: 'Recibos de atenção',
+    withdraw: 'retirar o consentimento — interrompe os recibos de todo mundo',
+    consent: 'consentir — os recibos circulam quando todos os lugares consentirem',
+    consented: 'consentiu',
+    notConsenting: 'não consente',
+    consents: 'consente',
+    off: 'desligado',
+    attended: 'visto {count} vez, a última {when} | visto {count} vezes, a última {when}',
+    notAttended: 'não visto neste período',
+    mutual: 'Mútuo — os recibos abrem aqui conforme as refs chegam à mesa.',
+    needsAll: 'Os recibos só circulam enquanto {every} os lugares consentirem — simétrico, por conversa, revogável. Nada do que foi visto antes do último consentimento é compartilhado.',
+    every: 'todos'
+  },
+  connectedNow: 'online agora',
+  dock: {
+    title: 'Conversas',
+    count: '{count} conversa | {count} conversas',
+    minimize: 'Minimizar para a barra',
+    listClose: 'Voltar à conversa',
+    listOpen: 'Expandir contatos — buscar e escolher',
+    listTitle: 'conversas',
+    start: 'Começar uma conversa',
+    find: 'Buscar uma entidade…',
+    invitation: 'convite',
+    declined: 'recusada',
+    empty: 'Nenhuma conversa ainda — busque uma entidade acima e diga oi.',
+    contract: 'O contrato — quem vê o quê nesta conversa',
+    wantsToChat: '{name} quer conversar com você.',
+    agentAway: '{name} não está disponível — a cota do nível gratuito se renova em {wait}',
+    thisAgent: 'Este agente',
+    aWhile: 'algum tempo',
+    waitHours: '{hours} h {minutes} min',
+    waitMinutes: '{minutes} min',
+    noMessages: 'Nenhuma mensagem ainda — a conversa começa com você.',
+    pickFace: 'Escolha um rosto à esquerda — ou expanda os contatos para começar uma conversa.',
+    pick: 'Escolha uma conversa — ou comece uma com o + acima.',
+    hintDeclined: 'Você recusou esta conversa',
+    hintTheyDeclined: 'A outra parte recusou esta conversa',
+    hintWaiting: 'Esperando a outra parte aceitar…',
+    hint: 'Mensagem — refs [[pathos:kind/hash]] aparecem como miniaturas',
+    seen: 'visto',
+    seenBy: 'visto por {names}'
+  },
+  justYou: 'só você',
+  errors: {
+    40311: 'esperando a outra parte aceitar esta conversa',
+    40312: 'você recusou esta conversa',
+    40313: 'a outra parte recusou esta conversa'
+  },
+  strip: {
+    title: 'Conversas privadas',
+    stretch: 'Arraste para alongar a bolha das conversas',
+    face: '{names} — {count} mensagem | {names} — {count} mensagens',
+    new: '{count} nova | {count} novas'
+  },
+  picker: {
+    title: 'Compartilhar em uma conversa',
+    empty: 'Nenhuma conversa ainda — abra uma primeiro em um perfil ou na janela de conversas.',
+    numbered: 'conversa #{id}'
+  },
+  poll: {
+    kindLabel: 'Sugestão de etiqueta',
+    kindApproval: 'Aprovação',
+    kindAccess: 'Votação de acesso',
+    status: {
+      pending: 'pendente',
+      granted: 'concedido',
+      denied: 'negado',
+      approved: 'aprovado',
+      declined: 'recusado',
+      accepted: 'aceito'
+    },
+    yesLabel: 'Sim — adicionar a etiqueta',
+    yesApprove: 'Sim — aprovar',
+    yesGrant: 'Sim — conceder acesso',
+    no: 'Não',
+    modify: 'Modificar',
+    apply: 'Aplicar a transformação',
+    applied: 'aplicado ✓',
+    reverseRevoke: 'Reverter — revogar acesso',
+    reverseGrant: 'Reverter — conceder acesso',
+    waitingDecision: 'esperando a decisão…',
+    waitingOwner: 'esperando a resposta da entidade dona…',
+    voteFailed: 'o voto falhou',
+    reverseFailed: 'não foi possível reverter',
+    applyFailed: 'não foi possível aplicar',
+    modifyFailed: 'não foi possível modificar'
+  }
+}

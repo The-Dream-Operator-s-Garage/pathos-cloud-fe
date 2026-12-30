@@ -7,7 +7,7 @@
   <section v-if="loaded && organizations.length" class="entity-orgs">
     <div class="entity-orgs__head">
       <q-icon name="reduce_capacity" size="15px" />
-      <span>My organizations</span>
+      <span>{{ $t('entities.myOrgs.title') }}</span>
       <span class="entity-orgs__count">{{ organizations.length }}</span>
       <q-btn flat dense round size="sm" icon="refresh" class="entity-orgs__refresh" @click="load" />
     </div>
@@ -17,10 +17,10 @@
         <div class="entity-orgs__org">
           <q-icon :name="o.parent ? 'account_tree' : 'reduce_capacity'" size="15px" />
           <router-link :to="`/organizations/${o.id}`" class="entity-orgs__name">{{ o.name }}</router-link>
-          <span v-if="o.is_admin" class="entity-orgs__admin">admin</span>
+          <span v-if="o.is_admin" class="entity-orgs__admin">{{ $t('entities.myOrgs.admin') }}</span>
         </div>
         <div class="entity-orgs__meta">
-          <span v-if="o.parent">sub-org of {{ o.parent.name }} · </span>
+          <span v-if="o.parent">{{ $t('entities.myOrgs.subOrgOf', { org: o.parent.name }) }} · </span>
           <span v-if="o.role_title" class="entity-orgs__title">{{ o.role_title }}</span>
         </div>
         <div v-if="o.mask" class="entity-orgs__mask">
@@ -28,10 +28,10 @@
           <router-link :to="`/entities/${o.mask.id}`" class="entity-orgs__mask-name">
             {{ o.mask.display_name }}
           </router-link>
-          <q-chip v-if="o.mask.acting" dense size="sm" color="accent" text-color="white">acting</q-chip>
+          <q-chip v-if="o.mask.acting" dense size="sm" color="accent" text-color="white">{{ $t('entities.mask.acting') }}</q-chip>
           <q-btn
             v-else
-            unelevated dense no-caps size="sm" color="primary" icon="login" label="Put on the mask"
+            unelevated dense no-caps no-wrap size="sm" color="primary" icon="login" :label="$t('entities.mask.putOn')"
             :loading="switching === o.mask.id"
             @click="wearMask(o.mask)"
           />
@@ -46,6 +46,7 @@ import { defineComponent, ref, onMounted } from 'vue'
 import { useQuasar } from 'quasar'
 import { useAuthStore } from 'src/stores/auth'
 import { orgService } from 'src/services/org.service'
+import { errorText, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'EntityOrganizations',
@@ -68,10 +69,10 @@ export default defineComponent({
       switching.value = mask.id
       try {
         await auth.switchIdentity(mask.id)
-        $q.notify({ type: 'positive', message: `Now acting as ${mask.display_name}`, icon: 'theater_comedy' })
+        $q.notify({ type: 'positive', message: t('entities.mask.nowActing', { name: mask.display_name }), icon: 'theater_comedy' })
         await load()
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'switch failed' })
+        $q.notify({ type: 'negative', message: errorText(e, { area: 'entities', fallback: t('entities.mask.switchFailed') }) })
       } finally { switching.value = null }
     }
 

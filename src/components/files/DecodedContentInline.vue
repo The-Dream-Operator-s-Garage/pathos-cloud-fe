@@ -20,10 +20,10 @@
         <div class="decoded-pane">
           <div class="decoded-pane-head">
             <q-icon name="description" size="13px" />
-            <span>decoded</span>
+            <span>{{ $t('files.decoded.title') }}</span>
           </div>
           <div v-if="loading" class="decoded-status">
-            <q-spinner-dots size="18px" /> decoding…
+            <q-spinner-dots size="18px" /> {{ $t('files.decoded.loading') }}
           </div>
           <div v-else-if="error" class="decoded-status decoded-error">
             {{ error }}
@@ -39,7 +39,7 @@
             <span>.proto</span>
           </div>
           <div v-if="protoLoading" class="decoded-status">
-            <q-spinner-dots size="18px" /> fetching schema…
+            <q-spinner-dots size="18px" /> {{ $t('files.decoded.schemaLoading') }}
           </div>
           <div v-else-if="protoError" class="decoded-status decoded-error">
             {{ protoError }}
@@ -57,6 +57,7 @@ import { useQuasar } from 'quasar'
 import JsonView from './JsonView.vue'
 import { fileService } from 'src/services/file.service'
 import { kindFor } from 'src/utils/kinds.js'
+import { errorText, ownWords, t } from 'src/i18n'
 
 const PROTO_KEYWORDS = /\b(syntax|message|required|optional|repeated|string|int32|int64|float|double|bool|enum|true|false)\b/g
 
@@ -105,10 +106,10 @@ export default defineComponent({
       error.value = ''
       try {
         const res = await fileService.decode(props.node.path)
-        if (!res.success) throw new Error(res.error?.message || 'decode failed')
+        if (!res.success) throw new Error(errorText(res, { fallback: t('files.decoded.failed') }))
         decoded.value = res.decoded
       } catch (e) {
-        error.value = e.message || 'decode failed'
+        error.value = ownWords(e.message) || t('files.decoded.failed')
       } finally {
         loading.value = false
       }
@@ -120,10 +121,10 @@ export default defineComponent({
       protoError.value = ''
       try {
         const res = await fileService.getProto(singularKind.value)
-        if (!res.success) throw new Error(res.error?.message || 'proto fetch failed')
+        if (!res.success) throw new Error(errorText(res, { fallback: t('files.decoded.schemaFailed') }))
         proto.value = res.source
       } catch (e) {
-        protoError.value = e.message || 'no proto available'
+        protoError.value = ownWords(e.message) || t('files.decoded.noSchema')
       } finally {
         protoLoading.value = false
       }

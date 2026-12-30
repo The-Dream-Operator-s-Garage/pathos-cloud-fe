@@ -70,7 +70,9 @@
     <template v-for="a in shownActs" :key="a.key">
       <span class="element-card__cap-rule" aria-hidden="true" />
       <div class="element-card__cap-cell">
-        <button :data-obs="'card.cap.' + a.key"
+        <!-- an act that is a component of its own (the translate key) -->
+        <component :is="a.is" v-if="a.is" v-bind="a.props" />
+        <button v-else :data-obs="'card.cap.' + a.key"
           type="button"
           class="element-card__cap-act"
           :class="[{ 'is-on': !!a.on, 'is-busy': !!a.disabled }, 'element-card__cap-act--' + a.key, a.cls]"
@@ -109,7 +111,8 @@ export default defineComponent({
     // (2026-11-17: the pioneer's carved gold fills the container, never
     // just the text run).
     titleClass: { type: [String, Array, Object], default: null },
-    // [{ key, icon, title, on, onClick, disabled, hidden, cls }]
+    // [{ key, icon, title, on, onClick, disabled, hidden, cls }], or
+    // [{ key, is, props, hidden }] for an act that is its own component
     acts: { type: Array, default: () => [] }
   },
   emits: ['title'],
@@ -121,7 +124,7 @@ export default defineComponent({
     // A COMMENT or a FORK keeps the tiny marks (2026-10-18 — the ask names
     // them as the tiny ones); every other card's mark is big. Read off the
     // origin clause, the one place every card already says it.
-    const relational = computed(() => props.origins.some((o) => o && (o.word === 'Comment on' || o.word === 'Fork of')))
+    const relational = computed(() => props.origins.some((o) => o && o.relation))
     const onTitle = () => { if (props.titleDoor) emit('title') }
     const press = (a) => { if (!a.disabled && a.onClick) a.onClick() }
     return { shownIcons, shownActs, relational, palette, onTitle, press }
@@ -233,6 +236,13 @@ export default defineComponent({
     max-width: 100%;
     :deep(.micro-chip__hash) { min-width: 0; }
   }
+}
+// Other languages have longer words for the kinds: a cut one says so.
+html:not([lang^='en']) .element-card__cap-chip :deep(.micro-chip__type) {
+  flex-shrink: 1;
+  min-width: 4ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .element-card__cap-sep {
   flex: 0 0 auto;

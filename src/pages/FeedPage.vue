@@ -137,8 +137,8 @@
           class="feed-container__fold"
           :aria-expanded="collapsed ? 'false' : 'true'"
           aria-controls="feed-body"
-          :aria-label="collapsed ? 'Expand the feed' : 'Collapse the feed'"
-          :title="collapsed ? 'Expand the feed' : 'Collapse the feed'"
+          :aria-label="collapsed ? $t('pages.feed.expand') : $t('pages.feed.collapse')"
+          :title="collapsed ? $t('pages.feed.expand') : $t('pages.feed.collapse')"
           @click="toggleFold"
         >
           <q-icon :name="collapsed ? 'chevron_right' : 'chevron_left'" size="12px" />
@@ -164,6 +164,7 @@ import FeedStream from 'src/components/posts/FeedStream.vue'
 import SideViewer from 'src/components/viewer/SideViewer.vue'
 import { anchorSeam, releaseSeam, seamHeld, seamStub } from 'src/composables/useSeamAnchor'
 import { phonePortrait } from 'src/composables/usePhonePortrait'
+import { t } from 'src/i18n'
 
 // ── THE CONTAINER'S GEOMETRY (2026-08-18, user ask) ──────────────────────
 // Three numbers and one flag are all this surface's new sizing needs, and
@@ -403,7 +404,7 @@ export default defineComponent({
       return st
     })
 
-    const railTitle = computed(() => (phonePortrait.value ? null : collapsed.value ? 'Expand the feed' : 'Drag to resize the feed — the bar is the handle'))
+    const railTitle = computed(() => (phonePortrait.value ? null : collapsed.value ? t('pages.feed.expand') : t('pages.feed.resize')))
 
     // ── The drag. Pointer Events with capture on the rail, the same hygiene
     // the head box and the media windows keep: one gesture at a time, the

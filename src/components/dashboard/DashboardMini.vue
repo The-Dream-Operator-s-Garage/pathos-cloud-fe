@@ -32,8 +32,8 @@
     <template #body>
       <div v-if="schematic" class="dashboard-mini__schematic" :title="schematicTitle">
         <q-icon name="dashboard" size="14px" />
-        <span class="mono">{{ facts.leaves }} {{ facts.leaves === 1 ? 'slot' : 'slots' }} · depth {{ facts.depth }}</span>
-        <span v-if="inChain" class="dashboard-mini__cycle">this board, again</span>
+        <span class="mono">{{ $t('dashboard.slots', { count: facts.leaves }, facts.leaves) }} · {{ $t('dashboard.depth', { depth: facts.depth }) }}</span>
+        <span v-if="inChain" class="dashboard-mini__cycle">{{ $t('dashboard.mini.again') }}</span>
       </div>
       <div v-else class="dashboard-mini__board" :style="{ height: boardH + 'px' }">
         <DashboardBoard :dashboard-id="dashboard.id" nested @resolved="onResolved" />
@@ -56,6 +56,7 @@ import { entitySummary } from 'src/utils/entityDisplay'
 import { timeAgo } from 'src/utils/time'
 import { useRenderBudget, budgetExhausted } from 'src/composables/useRenderDepth'
 import { DASHBOARD_HOST } from './dashboardHost'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'DashboardMini',
@@ -82,7 +83,7 @@ export default defineComponent({
       template: resolved.value?.template?.name || props.dashboard.template?.name || null
     }))
 
-    const name = computed(() => resolved.value?.name || props.dashboard.name || props.summary?.primary || '(untitled board)')
+    const name = computed(() => resolved.value?.name || props.dashboard.name || props.summary?.primary || t('dashboard.untitledBoard'))
     const integrity = computed(() => props.summary?.integrity || null)
     const panelElement = computed(() => ({ path: props.address }))
 
@@ -103,16 +104,16 @@ export default defineComponent({
     const when = computed(() => timeAgo(resolved.value?.created_at || null) || '')
 
     const footFacts = computed(() => [
-      { text: `${facts.value.leaves} ${facts.value.leaves === 1 ? 'slot' : 'slots'}`, mono: true },
-      facts.value.depth ? { text: `depth ${facts.value.depth}`, mono: true } : null,
-      facts.value.template && !['DASHBOARD', 'USER_HOME'].includes(facts.value.template) && { text: facts.value.template, mono: true, title: 'the template this board instantiates' },
-      owner.value && `by ${owner.value}`,
+      { text: t('dashboard.slots', { count: facts.value.leaves }, facts.value.leaves), mono: true },
+      facts.value.depth ? { text: t('dashboard.depth', { depth: facts.value.depth }), mono: true } : null,
+      facts.value.template && !['DASHBOARD', 'USER_HOME'].includes(facts.value.template) && { text: facts.value.template, mono: true, title: t('dashboard.mini.templateTitle') },
+      owner.value && t('dashboard.by', { name: owner.value }),
       when.value && { text: when.value, title: resolved.value?.created_at || '' }
     ].filter(Boolean))
-    const footTitle = computed(() => [props.address, owner.value && `by ${owner.value}`].filter(Boolean).join(' · '))
+    const footTitle = computed(() => [props.address, owner.value && t('dashboard.by', { name: owner.value })].filter(Boolean).join(' · '))
     const schematicTitle = computed(() => (inChain.value
-      ? 'this board stands above — a cycle draws no deeper'
-      : 'the depth dial is spent here — open the board to read it'))
+      ? t('dashboard.mini.cycle')
+      : t('dashboard.mini.depthSpent')))
 
     return { schematic, inChain, facts, name, integrity, panelElement, boardH, onResolved, footFacts, footTitle, schematicTitle }
   }

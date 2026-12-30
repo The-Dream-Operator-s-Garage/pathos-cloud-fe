@@ -34,7 +34,7 @@
       <LabelUnravel v-if="unravel" :label="label" />
 
       <div v-else-if="loadingChain" class="label-mini__loading">
-        <q-spinner-dots size="14px" /> recovering ancestry…
+        <q-spinner-dots size="14px" /> {{ $t('labels.mini.loading') }}
       </div>
 
       <div v-else-if="chain.length" class="label-mini__slider">
@@ -53,7 +53,7 @@
       </div>
 
       <div v-else class="label-mini__root">
-        <q-icon name="flag" size="11px" class="q-mr-xs" /> root label
+        <q-icon name="flag" size="11px" class="q-mr-xs" /> {{ $t('labels.mini.rootLabel') }}
       </div>
     </template>
 
@@ -71,6 +71,7 @@ import MiniHead from 'src/components/shared/MiniHead.vue'
 import MiniFoot from 'src/components/shared/MiniFoot.vue'
 import LabelUnravel from 'src/components/labels/LabelUnravel.vue'
 import { recoverAncestry } from 'src/utils/labelChain'
+import { t } from 'src/i18n'
 import { entitySummary } from 'src/utils/entityDisplay'
 
 export default defineComponent({
@@ -89,7 +90,7 @@ export default defineComponent({
     const targetRoute = computed(() => props.to || `/labels/${props.label.id}`)
 
     const effectiveTitle = computed(() =>
-      props.label.name || props.label.text || `label #${props.label.id}`
+      props.label.name || props.label.text || t('labels.numbered', { id: props.label.id })
     )
 
     const chain = ref([]) // [root, ..., this label]
@@ -114,9 +115,9 @@ export default defineComponent({
       entitySummary({ id }).then((s) => { author.value = s?.primary || `#${id}` })
     })
     const footFacts = computed(() => [
-      author.value && `by ${author.value}`,
-      props.label.system_label && 'system',
-      chain.value.length > 1 ? `depth ${chain.value.length - 1}` : (chain.value.length === 1 ? 'root' : '')
+      author.value && t('labels.mini.by', { name: author.value }),
+      props.label.system_label && t('labels.mini.system'),
+      chain.value.length > 1 ? t('labels.mini.depth', { count: chain.value.length - 1 }) : (chain.value.length === 1 ? t('labels.mini.root') : '')
     ].filter(Boolean))
 
     return { targetRoute, effectiveTitle, chain, loadingChain, goTo, footFacts }

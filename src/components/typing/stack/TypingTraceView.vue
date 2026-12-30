@@ -17,7 +17,7 @@
         :verify="false"
       />
       <span v-if="state === 'none'" class="typing-trace-view__note" data-testid="typing-trace-none">
-        <q-icon name="keyboard_hide" size="11px" />no typing trace to show for this text
+        <q-icon name="keyboard_hide" size="11px" />{{ $t('typing.item.noneToShow') }}
       </span>
     </div>
     <div ref="bodyEl" class="typing-trace-view__body">

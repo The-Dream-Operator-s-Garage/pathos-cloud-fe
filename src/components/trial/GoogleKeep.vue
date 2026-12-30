@@ -28,26 +28,28 @@
          Plates                 A1 (palette), A4 (the auth plaque) -->
   <section v-if="status" class="gkeep" :class="{ 'gkeep--bare': bare }" data-obs="trial.google" data-testid="google-keep" :data-kept="kept ? '1' : '0'">
     <template v-if="!status.google.configured">
-      <p class="gkeep__line" data-testid="google-keep-off">Keeping a visit with Google is not set up on this server.</p>
+      <p class="gkeep__line" data-testid="google-keep-off">{{ $t('trial.keep.off') }}</p>
     </template>
 
     <template v-else-if="!kept">
       <div class="gkeep__title">
         <span class="gkeep__mark" aria-hidden="true"><q-icon :name="BRANDS.google" size="12px" /></span>
-        <span>Keep this visit with Google</span>
+        <span>{{ $t('trial.keep.title') }}</span>
       </div>
       <ul class="gkeep__consent" data-testid="google-keep-consent">
-        <li>Google will ask you to let pathos.cloud create and open its own files in your Google Drive. It cannot see or change anything else there.</li>
-        <li>We put a copy of what you make in a folder named <b>pathos.cloud</b> in your Drive, so your work lives in your own account and is not erased after the visit.</li>
-        <li>The files are sealed. To read your things yourself, download your bag.</li>
-        <li>We read your Google account's id and email address, only to sign you back in from any browser.</li>
-        <li v-if="moves" data-testid="google-keep-moves">Your things then move to your Drive: this server deletes its copy of each one once it is safely there, and the trial's storage limits no longer apply. Posts, questions and DOG stay limited. If you take our access away at Google, your things show as held elsewhere until you keep again.</li>
-        <li v-else>For now it is a copy: your things also stay on this server, and your trial limits stay the same.</li>
+        <li>{{ $t('trial.keep.consent.access') }}</li>
+        <i18n-t keypath="trial.keep.consent.folder" tag="li" scope="global">
+          <template #folder><b>pathos.cloud</b></template>
+        </i18n-t>
+        <li>{{ $t('trial.keep.consent.sealed') }}</li>
+        <li>{{ $t('trial.keep.consent.account') }}</li>
+        <li v-if="moves" data-testid="google-keep-moves">{{ $t('trial.keep.consent.moves') }}</li>
+        <li v-else>{{ $t('trial.keep.consent.copies') }}</li>
       </ul>
       <div class="gkeep__acts">
         <button type="button" class="gkeep__act gkeep__act--go" :disabled="busy || !status.google.can_link" data-obs="trial.google.start" data-testid="google-keep-start" @click="start">
           <q-spinner v-if="busy" size="11px" />
-          <span>Continue to Google</span>
+          <span>{{ $t('trial.keep.start') }}</span>
         </button>
       </div>
     </template>
@@ -55,30 +57,30 @@
     <template v-else>
       <div class="gkeep__title">
         <span class="gkeep__mark" aria-hidden="true"><q-icon :name="BRANDS.googleDrive" size="12px" /></span>
-        <span>Kept with Google</span>
+        <span>{{ $t('trial.keep.kept') }}</span>
       </div>
       <p class="gkeep__line" data-testid="google-keep-account">
-        <span class="mono">{{ status.google.email || 'your Google account' }}</span>
+        <span class="mono">{{ status.google.email || $t('trial.keep.someAccount') }}</span>
         <span v-if="status.google.linked"> · {{ copyText }}</span>
       </p>
       <p class="gkeep__line">
-        Come back from any browser with <b>Continue with Google</b>. {{ limitsText }}
+        <i18n-t keypath="trial.keep.comeBack" scope="global"><template #action><b>{{ $t('auth.google.continue') }}</b></template></i18n-t> {{ limitsText }}
       </p>
       <div class="gkeep__acts">
         <button v-if="status.google.linked" type="button" class="gkeep__act" :disabled="busy" data-obs="trial.google.sync" data-testid="google-keep-sync" @click="sync">
           <q-spinner v-if="busy === 'sync'" size="11px" />
-          <span>Copy now</span>
+          <span>{{ $t('trial.keep.copyNow') }}</span>
         </button>
-        <a v-if="status.google.folder_url" class="gkeep__act" :href="status.google.folder_url" target="_blank" rel="noopener" data-obs="trial.google.folder">Open the folder</a>
-        <button v-if="!confirming" type="button" class="gkeep__act" :disabled="busy" data-obs="trial.google.unlink" data-testid="google-keep-unlink" @click="confirming = true">Stop keeping</button>
+        <a v-if="status.google.folder_url" class="gkeep__act" :href="status.google.folder_url" target="_blank" rel="noopener" data-obs="trial.google.folder">{{ $t('trial.keep.folder') }}</a>
+        <button v-if="!confirming" type="button" class="gkeep__act" :disabled="busy" data-obs="trial.google.unlink" data-testid="google-keep-unlink" @click="confirming = true">{{ $t('trial.keep.stop') }}</button>
       </div>
-      <div v-if="confirming" class="gkeep__confirm" role="alertdialog" aria-label="Stop keeping with Google">
+      <div v-if="confirming" class="gkeep__confirm" role="alertdialog" :aria-label="$t('trial.keep.stopTitle')">
         <p class="gkeep__line">
-          <template v-if="status.google.mode === 'outsourced'">Your things come back from your Drive to this server first, and the trial's storage limits apply again. </template>Your visit becomes a guest visit again and is erased after it. The folder stays in your Drive: delete it there if you want it gone.
+          <template v-if="status.google.mode === 'outsourced'">{{ $t('trial.keep.stopReturns') + ' ' }}</template>{{ $t('trial.keep.stopWarning') }}
         </p>
         <div class="gkeep__acts">
-          <button type="button" class="gkeep__act gkeep__act--go" :disabled="busy" data-testid="google-keep-unlink-yes" @click="unlink">Stop keeping</button>
-          <button type="button" class="gkeep__act" :disabled="busy" @click="confirming = false">Cancel</button>
+          <button type="button" class="gkeep__act gkeep__act--go" :disabled="busy" data-testid="google-keep-unlink-yes" @click="unlink">{{ $t('trial.keep.stopConfirm') }}</button>
+          <button type="button" class="gkeep__act" :disabled="busy" @click="confirming = false">{{ $t('common.action.cancel') }}</button>
         </div>
       </div>
     </template>
@@ -93,18 +95,7 @@ import { trialService } from 'src/services/trial.service'
 import { useAuthStore } from 'src/stores/auth'
 import { isGhostSession, noteGhostGoogle } from 'src/utils/session'
 import { BRANDS } from 'src/utils/brandIcons'
-
-const ERRORS = {
-  40330: 'The organization that hosts guests does not let them choose their storage.',
-  40351: 'This is a guest\'s door. Link Google from your identity window.',
-  40400: 'Nothing is linked for this visit.',
-  40930: 'Your things are on your Drive and could not all be brought back, so nothing changed. If Google no longer lets us in, keep with the same account again first.',
-  40972: 'Your things are on another Google account\'s Drive. Keep with that account again, or stop keeping first.',
-  50711: 'There is no room on this server for your things to come back to right now. They stay on your Drive.',
-  50320: 'Keeping a visit with Google is not set up on this server.',
-  50322: 'Google Drive did not answer. Try again in a moment.',
-  40110: 'Google no longer lets us write to your Drive. Stop keeping, then keep again.'
-}
+import { t, has, errorOf, errorText, formatDate } from 'src/i18n'
 
 export default defineComponent({
   name: 'GoogleKeep',
@@ -117,13 +108,15 @@ export default defineComponent({
   setup (props, { emit }) {
     const status = ref(null)
     const busy = ref(false)
-    const error = ref('')
+    const failure = ref(null) // what went wrong, as a function that says it
+    const error = computed(() => (failure.value ? failure.value() : ''))
     const confirming = ref(false)
 
     const kept = computed(() => !!status.value?.google?.login)
     const say = (e) => {
-      const err = e?.response?.data?.error || e?.error || {}
-      error.value = ERRORS[err.code] || err.message || 'That did not work. Try again.'
+      // These codes have their own words here, English included.
+      const own = `trial.keep.errors.${errorOf(e)?.code}`
+      failure.value = () => (has(own) ? t(own) : errorText(e, { fallback: t('trial.keep.failed') }))
     }
     const take = (r) => {
       status.value = r
@@ -145,24 +138,24 @@ export default defineComponent({
     const moves = computed(() => status.value?.limits?.reason !== 'offload-off')
     const copyText = computed(() => {
       const g = status.value?.google || {}
-      if (g.sync) return 'copying now…'
-      if (g.mode === 'outsourced' && (!g.state || g.state === 'ok')) return 'moved to your Drive'
-      if (g.state && g.state !== 'ok') return g.state === 'revoked' ? 'Google no longer lets us in: keep with the same account again' : (g.state === 'unreachable' ? 'Google Drive is not answering' : 'the last copy did not finish')
-      if (!g.last_sync_at) return 'the first copy is on its way'
-      return `copied ${new Date(g.last_sync_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`
+      if (g.sync) return t('trial.keep.copying')
+      if (g.mode === 'outsourced' && (!g.state || g.state === 'ok')) return t('trial.keep.moved')
+      if (g.state && g.state !== 'ok') return g.state === 'revoked' ? t('trial.keep.revoked') : (g.state === 'unreachable' ? t('trial.keep.unreachable') : t('trial.keep.unfinished'))
+      if (!g.last_sync_at) return t('trial.keep.firstCopy')
+      return t('trial.keep.copied', { when: formatDate(g.last_sync_at, { dateStyle: 'medium', timeStyle: 'short' }) })
     })
     const limitsText = computed(() => {
       const l = status.value?.limits || {}
-      if (l.storage === 'lifted') return 'Your things live on your Drive, so the trial\'s storage limits no longer apply.'
-      if (l.reason === 'mirror') return 'Your things are on their way to your Drive. The storage limits lift when they are all there.'
-      return 'It is a copy for now, so your trial limits stay.'
+      if (l.storage === 'lifted') return t('trial.keep.limitsLifted')
+      if (l.reason === 'mirror') return t('trial.keep.limitsMoving')
+      return t('trial.keep.limitsStay')
     })
 
     // The browser leaves for Google; the dance ends on /#/feed?gticket=…
     const start = async () => {
       if (busy.value) return
       busy.value = 'start'
-      error.value = ''
+      failure.value = null
       try {
         const r = await trialService.googleStart()
         if (r?.success && r.url) { window.location.assign(r.url); return }
@@ -173,7 +166,7 @@ export default defineComponent({
     const sync = async () => {
       if (busy.value) return
       busy.value = 'sync'
-      error.value = ''
+      failure.value = null
       try {
         const r = await trialService.googleSync()
         if (!r?.success) say(r)
@@ -184,7 +177,7 @@ export default defineComponent({
     const unlink = async () => {
       if (busy.value) return
       busy.value = 'unlink'
-      error.value = ''
+      failure.value = null
       try {
         const r = await trialService.googleUnlink()
         if (r?.success) { confirming.value = false; take(r) } else say(r)

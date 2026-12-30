@@ -35,18 +35,18 @@
   >
     <div v-if="!hideTarget && parent" class="comment-maker__target">
       <q-icon name="subdirectory_arrow_right" size="13px" />
-      <span class="comment-maker__target-word">on</span>
+      <span class="comment-maker__target-word">{{ $t('comments.maker.on') }}</span>
       <span class="comment-maker__target-label" :title="parent.label">{{ parent.label || targetWord }}</span>
       <span class="comment-maker__fill" />
       <div class="comment-maker__modes" role="tablist">
         <button
           type="button" role="tab" :aria-selected="!preview"
           :class="{ 'is-on': !preview }" @click="preview = false"
-        >Write</button>
+        >{{ $t('comments.maker.write') }}</button>
         <button
           type="button" role="tab" :aria-selected="preview"
           :class="{ 'is-on': preview }" :disabled="!text.trim()" @click="preview = true"
-        >Preview</button>
+        >{{ $t('comments.maker.preview') }}</button>
       </div>
     </div>
 
@@ -68,16 +68,16 @@
 
     <div class="comment-maker__strip">
       <AuthorPicker v-model="authorEntityId" compact class="comment-maker__author" />
-      <span class="comment-maker__hint">{{ error || 'markdown · ⌘↵ to send' }}</span>
+      <span class="comment-maker__hint">{{ error || $t('comments.maker.hint') }}</span>
       <span class="comment-maker__fill" />
-      <button type="button" class="comment-maker__btn" :disabled="posting" @click="cancel">Cancel</button>
+      <button type="button" class="comment-maker__btn" :disabled="posting" @click="cancel">{{ $t('common.action.cancel') }}</button>
       <button
         type="button" class="comment-maker__btn comment-maker__btn--send"
         :disabled="posting || !text.trim()" @click="send"
       >
         <q-spinner v-if="posting" size="11px" />
         <q-icon v-else name="send" size="12px" />
-        <span>Comment</span>
+        <span>{{ $t('comments.maker.send') }}</span>
       </button>
     </div>
   </div>
@@ -89,6 +89,7 @@ import AuthorPicker from 'src/components/maker/AuthorPicker.vue'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 import { submitComment, parentAddress } from 'src/utils/commentSubmit'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
+import { t, kindText, kindWord, errorText } from 'src/i18n'
 
 const KEY = 'pathos.commentDraft.'
 const read = (k) => { try { return localStorage.getItem(KEY + k) || '' } catch (_) { return '' } }
@@ -103,7 +104,7 @@ const readStream = (k) => { try { return localStorage.getItem(STREAM_KEY + k) ||
 const writeStream = (k, v) => {
   try { if (v) localStorage.setItem(STREAM_KEY + k, v); else localStorage.removeItem(STREAM_KEY + k) } catch (_) { /* private mode */ }
 }
-const WORD = { node: 'node', post: 'post', comment: 'comment', skeleton: 'skeleton', path: 'path', label: 'label', link: 'link' }
+const NAMED = ['node', 'post', 'comment', 'skeleton', 'path', 'label', 'link']
 
 export default defineComponent({
   name: 'CommentMaker',
@@ -122,12 +123,17 @@ export default defineComponent({
     const text = ref(read(draftKey.value))
     const authorEntityId = ref(null)
     const posting = ref(false)
-    const error = ref('')
+    const failure = ref(null) // what the send threw
+    const error = computed(() => {
+      const e = failure.value
+      if (!e) return ''
+      return errorText(e, { area: 'comments', fallback: e.message || t(e.refused ? 'comments.maker.refused' : 'common.error.unknown') })
+    })
     const preview = ref(false)
     const fieldEl = ref(null)
 
-    const targetWord = computed(() => WORD[props.parent?.kind] || 'element')
-    const placeholder = computed(() => 'Write a comment on this ' + targetWord.value + '…')
+    const targetWord = computed(() => kindWord(NAMED.includes(props.parent?.kind) ? props.parent.kind : 'element'))
+    const placeholder = computed(() => kindText('comments.maker.placeholder', props.parent?.kind))
 
     watch(text, (v) => {
       write(draftKey.value, v)
@@ -141,7 +147,7 @@ export default defineComponent({
       const stream = typing.streamOf(typingEl())
       if (stream) typing.drop(stream)
       text.value = read(k)
-      error.value = ''
+      failure.value = null
       adoptKept()
     })
 
@@ -174,7 +180,7 @@ export default defineComponent({
       const body = text.value.trim()
       if (!body || posting.value) return
       posting.value = true
-      error.value = ''
+      failure.value = null
       try {
         const content = text.value
         const el = typingEl()
@@ -184,7 +190,7 @@ export default defineComponent({
         const stream = typing.streamOf(el) || readStream(draftKey.value)
         if (stream) await typing.seal(stream, content)
         const r = await submitComment(props.parent, { content, authorEntityId: authorEntityId.value, ...typing.saveFields(stream) })
-        if (!r?.success) throw new Error(r?.error?.message || 'The comment was refused')
+        if (!r?.success) throw Object.assign(new Error(''), { refused: true, error: r?.error })
         if (stream) {
           typing.retire(stream, r.contentNode?.path || (r.skeleton || r.post)?.path || null, content)
           typing.forget(el)
@@ -195,7 +201,7 @@ export default defineComponent({
         preview.value = false
         emit('posted', r.skeleton || r.post || null)
       } catch (e) {
-        error.value = e?.response?.data?.error?.message || e?.message || 'Something went wrong'
+        failure.value = e
       }
       posting.value = false
     }

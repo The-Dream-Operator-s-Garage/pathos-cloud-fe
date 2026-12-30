@@ -13,7 +13,9 @@
     <div v-if="draft.parent" class="maker-surface__parent">
       <q-icon name="reply" size="14px" class="maker-surface__parent-icon" />
       <span>
-        This post will be published as a <strong>comment on</strong>
+        <i18n-t keypath="maker.surface.asComment" scope="global">
+          <template #act><strong>{{ $t('maker.surface.commentOn') }}</strong></template>
+        </i18n-t>
       </span>
       <button type="button" class="parent-chip" :title="parentTitle" @click="openParent">
         <q-icon :name="parentIcon" size="12px" class="q-mr-xs" />
@@ -21,8 +23,7 @@
         <span class="parent-chip__hash mono">{{ shortParentHash }}</span>
       </button>
       <span class="maker-surface__parent-note">
-        — the reply linkage lives on the comment's skeleton, not in its text.
-        Until posted, this draft stays as a tab in the footer post maker.
+        {{ $t('maker.surface.replyNote') }}
       </span>
     </div>
 
@@ -57,7 +58,7 @@
               :model-value="draft.title" :dark="false" outlined dense
               data-typing-surface="FIELD"
               data-typing-field="post-title"
-              placeholder="optional"
+              :placeholder="$t('maker.surface.titlePlaceholder')"
               @update:model-value="patch({ title: $event })"
             />
           </template>
@@ -111,9 +112,9 @@
              leaves this band for the preview. -->
         <div v-if="draftGrids.length" class="maker-surface__grids">
           <div class="maker-surface__grids-label">
-            Skeletons in this post
+            {{ $t('maker.surface.skeletons') }}
             <span class="mono">{{ draftGrids.length }}</span>
-            <span class="maker-surface__grids-hint">— pick every key of a grid to create it; the ⟪skeleton⟫ token in the body marks where it goes</span>
+            <span class="maker-surface__grids-hint">{{ $t('maker.surface.skeletonsHint') }}</span>
           </div>
           <DraftSkeletonGrid
             v-for="g in draftGrids"
@@ -131,17 +132,14 @@
                the instructions must never crowd the writing room (#675). -->
           <span class="maker-surface__hint" :class="{ 'is-blocking': hasUnminted }">
             {{ hasUnminted
-              ? 'A skeleton below still has unset keys — pick them to create it before posting.'
+              ? $t('maker.surface.unsetKeys')
               : (draft.parent
-                ? 'The comment is a full post — markdown, [[pathos:…]] chips and all.'
-                : 'Markdown body — [[pathos:…]] chips render inline.') }}
+                ? $t('maker.surface.commentHint')
+                : $t('maker.surface.postHint')) }}
           </span>
           <q-icon v-if="!draft.parent" name="help_outline" size="14px" class="maker-surface__help">
             <q-tooltip class="maker-surface__help-tip" max-width="340px" :delay="150">
-              The body becomes the post's markdown node. Insert references inline
-              as [[pathos:…]] chips — staged ones you don't insert are appended as
-              a References list. Each reference's auto/micro/mini stamp picks how
-              it previews on the post.
+              {{ $t('maker.surface.help') }}
             </q-tooltip>
           </q-icon>
           <q-space />
@@ -149,8 +147,8 @@
           <span v-if="successMsg" class="maker-surface__msg text-positive">{{ successMsg }}</span>
           <q-btn
             v-if="embed"
-            flat dense no-caps size="sm" label="Close"
-            title="Keep the draft as a footer maker tab"
+            flat dense no-caps size="sm" :label="$t('common.action.close')"
+            :title="$t('maker.surface.closeTip')"
             @click="$emit('close')"
           />
           <!-- THE POST BUTTON (2026-08-26, user ask) — it wears the FEED
@@ -168,7 +166,7 @@
             unelevated dense no-caps size="sm"
             class="maker-surface__post"
             :icon="draft.parent ? 'send' : 'add'"
-            :label="draft.parent ? 'Post comment' : 'Post'"
+            :label="draft.parent ? $t('maker.surface.postComment') : $t('maker.surface.post')"
             :loading="posting"
             :disable="!draft.content || !draft.content.trim() || hasUnminted"
             @click="submit"
@@ -221,8 +219,9 @@ import { labelService } from 'src/services/label.service'
 import { refService } from 'src/services/ref.service'
 import { gotoCommentThread } from 'src/utils/threadNav'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
+import { errorText, kindWord, t } from 'src/i18n'
 
-const PARENT_ICONS = { post: 'article', comment: 'chat_bubble_outline', node: 'adjust', skeleton: 'sym_o_mitre', path: 'route', label: 'label', link: 'link' }
+const PARENT_ICONS = { post: 'article', comment: 'chat_bubble_outline', node: 'adjust', skeleton: 'sym_o_mitre', path: 'route', label: 'label', link: 'link' } // i18n-ok
 
 export default defineComponent({
   name: 'PostMakerSurface',
@@ -241,7 +240,13 @@ export default defineComponent({
 
     const editorRef = ref(null)
     const posting = ref(false)
-    const errorMsg = ref('')
+    // What went wrong, as a function that says it: the line follows a change of
+    // language while it stands.
+    const failure = ref(null)
+    const errorMsg = computed(() => (failure.value ? failure.value() : ''))
+    const failWith = (error, key) => {
+      failure.value = () => errorText(error, { fallback: error?.message || t(key) })
+    }
     const successMsg = ref('')
 
     const draft = computed(() => store.drafts.find(d => d.id === props.draftId) || null)
@@ -388,14 +393,14 @@ export default defineComponent({
     const parentLabel = computed(() => {
       const p = draft.value?.parent
       if (!p) return ''
-      return p.label || `${p.kind} #${p.id}`
+      return p.label || t('maker.surface.parent', { kind: kindWord(p.kind), id: p.id })
     })
     const parentTitle = computed(() => {
       const p = draft.value?.parent
       if (!p) return ''
       return p.kind === 'comment'
-        ? 'Open the original post and unravel the thread to this comment'
-        : `Open ${p.kind} #${p.id}`
+        ? t('maker.surface.openThread')
+        : t('maker.surface.openParent', { kind: kindWord(p.kind), id: p.id })
     })
     const shortParentHash = computed(() => {
       const h = draft.value?.parent?.hash || ''
@@ -453,7 +458,7 @@ export default defineComponent({
     const submit = async () => {
       const d = draft.value
       if (!d || posting.value) return
-      errorMsg.value = ''
+      failure.value = null
       if (!d.parent) {
         pendingBody.value = buildBody(d)
         // A hosted ghost has no audience to choose (free trial T6): what it
@@ -484,7 +489,7 @@ export default defineComponent({
         if (stream && r?.success) typing.retire(stream, savedRefOf(r), body)
         finish(r, d)
       } catch (e) {
-        errorMsg.value = e?.response?.data?.error?.message || e?.message || 'Something went wrong'
+        failWith(e, 'common.error.unknown')
         posting.value = false
       }
     }
@@ -511,14 +516,14 @@ export default defineComponent({
         if (stream && r?.success) typing.retire(stream, savedRefOf(r), body)
         finish(r, d)
       } catch (e) {
-        errorMsg.value = e?.response?.data?.error?.message || e?.message || 'Something went wrong'
+        failWith(e, 'common.error.unknown')
         posting.value = false
       }
     }
 
     const finish = (r, d) => {
       if (r.success) {
-        successMsg.value = 'Posted!'
+        successMsg.value = t('maker.surface.posted')
         const id = d.id
         const parent = d.parent
 
@@ -546,7 +551,7 @@ export default defineComponent({
           emit('posted', { created: r.post || r.skeleton, parent })
         }, 400)
       } else {
-        errorMsg.value = r.error?.message || 'Failed'
+        failWith(r, 'maker.surface.failed')
         posting.value = false
       }
     }

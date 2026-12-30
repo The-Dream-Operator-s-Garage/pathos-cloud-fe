@@ -25,7 +25,7 @@
        every flyout (3140+) — a free window dragged across the bar covers
        these buttons as it covers the bar — and under the lips (3700).
        Desktop only (nothing docks on a phone). -->
-  <div v-if="docks.length" class="flyout-top-dock" role="toolbar" aria-label="windows attached to the top bar">
+  <div v-if="docks.length" class="flyout-top-dock" role="toolbar" :aria-label="$t('media.dock.name')">
     <button
       v-for="d in docks"
       :key="d.id"
@@ -35,7 +35,7 @@
       :data-id="d.id"
       :data-w="snapW[d.id] || null"
       :style="placeOf(d)"
-      :title="(d.open ? 'Park ' : 'Open ') + d.name + ' — drag to move it along the bar'"
+      :title="$t(d.open ? 'media.dock.park' : 'media.dock.open', { name: d.name })"
       :aria-expanded="d.open ? 'true' : 'false'"
       @pointerdown="down($event, d)"
       @pointermove="move"
@@ -55,6 +55,7 @@
 import { defineComponent, computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
+import { windowName } from 'src/utils/savedName'
 import { windowInk } from 'src/utils/kinds'
 import { dockedRectOf, clampDockX, measureDock } from 'src/composables/useTopDock'
 import { beginHeaderMove, dockCap, quietHeader, settleHeader, settleHeaderSoon } from 'src/utils/headerMagnets'
@@ -77,14 +78,14 @@ export default defineComponent({
         w: r.w,
         x: r.x,
         icon: v.icon || iconForTarget(v.target),
-        name: v.label || titleOfTarget(v.target),
+        name: windowName(v) || titleOfTarget(v.target),
         ink: windowInk(v.sig) // T3 (2026-12-08): its window's header ink
       }
     }))
 
     // A window just attached (or a reload brought one back docked) — the
     // rail and the side viewer may have moved since the last measure.
-    watch(() => docks.value.length, () => nextTick(() => measureDock()))
+    watch(() => docks.value.length, () => { nextTick(measureDock) })
 
     // ── ⭐ THE JIGSAW PLACE (2026-12-05 — _tokens.scss `--jig-shape-4`, the
     // asks there): each button is a whole number of board cells wide and its

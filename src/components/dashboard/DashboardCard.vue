@@ -14,7 +14,7 @@
       <CardCap
         kind="dashboards"
         :icons="['dashboard']"
-        icons-title="A dashboard — a board of elements"
+        :icons-title="$t('dashboard.card.kind')"
         :origins="origins"
         :title="headline"
         :title-tip="address || headline"
@@ -43,10 +43,10 @@
       <CardFoot kind="dashboards" :id="mark.id" :path="address" :stats="threadStats" @stat="onStat">
         <template #end>
           <span class="element-card__stat mono" :title="footTitle">
-            <q-icon name="dashboard" size="11px" />{{ leaves }} {{ leaves === 1 ? 'slot' : 'slots' }}
+            <q-icon name="dashboard" size="11px" />{{ $t('dashboard.slots', { count: leaves }, leaves) }}
           </span>
-          <span v-if="depth" class="element-card__stat mono" title="how deep the splits go">
-            <q-icon name="account_tree" size="11px" />depth {{ depth }}
+          <span v-if="depth" class="element-card__stat mono" :title="$t('dashboard.card.depthTitle')">
+            <q-icon name="account_tree" size="11px" />{{ $t('dashboard.depth', { depth }) }}
           </span>
         </template>
       </CardFoot>
@@ -72,6 +72,7 @@ import { refService } from 'src/services/ref.service'
 import { entitySummary } from 'src/utils/entityDisplay'
 import { absoluteTime } from 'src/utils/time'
 import { useElementCard, CARD_PROPS, CARD_EMITS } from 'src/composables/useElementCard'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'DashboardCard',
@@ -119,12 +120,13 @@ export default defineComponent({
 
     const boardEl = ref(null)
     const onResolved = (c) => { card_.value = c }
-    const headline = computed(() => props.name || card_.value?.name || mark.value?.name || '(untitled board)')
+    const ownName = computed(() => props.name || card_.value?.name || mark.value?.name || '')
+    const headline = computed(() => ownName.value || t('dashboard.untitledBoard'))
     const leaves = computed(() => card_.value?.leaves ?? mark.value?.leaves ?? 0)
     const depth = computed(() => mark.value?.depth ?? 0)
     const template = computed(() => card_.value?.template || mark.value?.template || null)
     const origins = computed(() => (template.value && template.value.name !== 'DASHBOARD'
-      ? [{ word: 'Instance of', kind: 'skeletons', id: template.value.id, path: template.value.path || '', display: template.value.name || '' }]
+      ? [{ word: t('dashboard.card.origin'), kind: 'skeletons', id: template.value.id, path: template.value.path || '', display: template.value.name || '' }]
       : []))
 
     const author = ref(null)
@@ -143,7 +145,7 @@ export default defineComponent({
       kind: 'dashboards',
       address: props.address || '',
       id: mark.value?.id,
-      label: headline.value,
+      label: ownName.value || '(untitled board)', // i18n-ok: saved with a pin or a comment
       ownerId: card_.value?.owner_id ?? null
     }))
 
@@ -151,13 +153,13 @@ export default defineComponent({
     const editAct = computed(() => ({
       key: 'edit',
       icon: editing.value ? 'done' : 'edit',
-      title: editing.value ? 'Done arranging' : 'Arrange this board — split, resize, fill its slots',
+      title: editing.value ? t('dashboard.card.arrangeDone') : t('dashboard.card.arrange'),
       on: editing.value,
       hidden: !card.isOwner.value,
       onClick: () => { editing.value = !editing.value }
     }))
 
-    const footTitle = computed(() => [props.address, template.value && `instance of ${template.value.name}`].filter(Boolean).join(' · '))
+    const footTitle = computed(() => [props.address, template.value && t('dashboard.instanceOf', { name: template.value.name })].filter(Boolean).join(' · '))
 
     return { loading, failed, mark, labels, boardEl, onResolved, headline, leaves, depth, origins, author, when, editing, editAct, footTitle, ...card }
   }

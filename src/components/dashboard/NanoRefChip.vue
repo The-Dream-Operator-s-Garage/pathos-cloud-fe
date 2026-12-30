@@ -9,7 +9,7 @@
   <span class="nano-ref" :title="address">
     <q-icon :name="icon" size="9px" class="nano-ref__glyph" />
     <span class="nano-ref__hash mono">{{ short }}</span>
-    <button type="button" class="nano-ref__x" title="Remove" @click.stop.prevent="$emit('remove')">
+    <button type="button" class="nano-ref__x" :title="$t('common.action.remove')" @click.stop.prevent="$emit('remove')">
       <q-icon name="close" size="8px" />
     </button>
   </span>

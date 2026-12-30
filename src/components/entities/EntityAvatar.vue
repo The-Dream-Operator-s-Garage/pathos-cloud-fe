@@ -33,6 +33,7 @@
 import { defineComponent, ref, computed, watchEffect } from 'vue'
 import { hashOf } from 'src/utils/kinds'
 import { entitySummary } from 'src/utils/entityDisplay'
+import { t } from 'src/i18n'
 
 // Deterministic monogram tint — the same entity always gets the same one,
 // and neighbouring ids never collide (the golden-angle step spreads hues
@@ -75,7 +76,7 @@ export default defineComponent({
     const name = computed(() =>
       props.entity?.display_name || props.entity?.username ||
       resolved.value?.primary ||
-      (entityId.value != null ? `entity #${entityId.value}` : ''))
+      (entityId.value != null ? t('entities.numbered', { id: entityId.value }) : ''))
 
     // A private photo resolves with `url: null` — there is a face, we are
     // simply not allowed to see it, and the monogram stands in.

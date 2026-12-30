@@ -2,30 +2,30 @@
   <div class="label-box" :class="{ 'is-compact': compact }">
     <div v-if="!compact" class="box-header">
       <q-icon name="label" size="12px" class="q-mr-xs" />
-      <span>Labels on this {{ targetKind }}</span>
+      <span>{{ $t(headKey) }}</span>
       <q-space />
       <span class="text-dim mono" style="font-size:0.7em;">
-        {{ totalCount }} attached
+        {{ $t('maker.labelBox.attached', { count: totalCount }) }}
       </span>
     </div>
 
     <div class="box-content">
       <!-- Empty hint when nothing chosen yet -->
       <span v-if="totalCount === 0" class="text-dim" style="font-size:0.82em; font-style:italic;">
-        No labels yet — pick one from the dropdown above.
+        {{ $t('maker.labelBox.empty') }}
       </span>
 
       <!-- ─── Identity chips (author / moment) — not labels, locked ─── -->
-      <div v-if="author" class="canonic-chip" :title="'author: ' + author.display_name">
+      <div v-if="author" class="canonic-chip" :title="$t('maker.labelBox.authorTip', { name: author.display_name })">
         <q-icon name="person" size="11px" class="canonic-icon" />
         <span class="canonic-name">{{ author.display_name }}</span>
         <q-icon name="lock" size="10px" class="lock-icon" />
       </div>
 
       <!-- MOMENT (virtual — locks in on submit) -->
-      <div class="canonic-chip moment-chip" title="The pathchain moment hash is generated on submit">
+      <div class="canonic-chip moment-chip" :title="$t('maker.labelBox.momentTip')">
         <q-icon name="schedule" size="11px" class="canonic-icon" />
-        <span class="canonic-name">moment: on submit</span>
+        <span class="canonic-name">{{ $t('maker.labelBox.moment') }}</span>
         <q-icon name="lock" size="10px" class="lock-icon" />
       </div>
 
@@ -40,7 +40,7 @@
         <button
           type="button"
           class="remove-btn"
-          :title="'Remove ' + lbl.name"
+          :title="$t('maker.labelBox.remove', { name: lbl.name })"
           @click.stop="$emit('remove-label', lbl.id)"
         >
           <q-icon name="close" size="11px" />
@@ -54,6 +54,8 @@
 import { defineComponent, computed } from 'vue'
 import LabelViewer from 'src/components/labels/LabelViewer.vue'
 import NanoLabelSlider from 'src/components/labels/NanoLabelSlider.vue'
+
+const HEAD_KEYS = { node: 'maker.labelBox.onNode', post: 'maker.labelBox.onPost', fork: 'maker.labelBox.onFork' }
 
 export default defineComponent({
   name: 'LabelBox',
@@ -77,7 +79,8 @@ export default defineComponent({
     const totalCount = computed(() =>
       props.canonicLabels.length + props.userLabels.length + (props.author ? 1 : 0) + 1 /* moment chip */
     )
-    return { totalCount }
+    const headKey = computed(() => HEAD_KEYS[props.targetKind] || HEAD_KEYS.node)
+    return { totalCount, headKey }
   }
 })
 </script>

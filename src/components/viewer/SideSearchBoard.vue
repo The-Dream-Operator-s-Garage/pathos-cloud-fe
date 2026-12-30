@@ -52,11 +52,11 @@
       <button
         type="button"
         class="side-search__pill"
-        :title="'Search in: ' + kindMeta.word"
+        :title="$t('viewer.search.scope', { scope: $t(kindMeta.wordKey) })"
         @mousedown.prevent
       >
         <q-icon :name="kindMeta.icon" size="13px" />
-        <span class="side-search__pill-word">{{ kindMeta.short }}</span>
+        <span class="side-search__pill-word">{{ $t(kindMeta.shortKey) }}</span>
         <q-icon name="expand_more" size="12px" class="side-search__caret" />
         <q-menu class="side-search__menu" anchor="bottom left" self="top left" :offset="[0, 4]" auto-close>
           <button
@@ -68,7 +68,7 @@
             @click="setScope(k.key)"
           >
             <q-icon :name="k.icon" size="13px" class="side-search__menu-glyph" />
-            <span>{{ k.word }}</span>
+            <span>{{ $t(k.wordKey) }}</span>
           </button>
         </q-menu>
       </button>
@@ -80,7 +80,7 @@
       <span
         class="side-search__talavero"
         :class="{ 'is-thinking': pending > 0 }"
-        :title="seatName + ' finds things for you'"
+        :title="$t('viewer.search.finder', { name: seatName })"
         aria-hidden="true"
         @mousedown.prevent
         @click="inputEl && inputEl.focus()"
@@ -93,8 +93,8 @@
         type="search"
         spellcheck="false"
         autocomplete="off"
-        :placeholder="'Ask ' + seatName + ' to find ' + kindMeta.find + '…'"
-        :aria-label="'Search ' + kindMeta.word"
+        :placeholder="$t(kindMeta.findKey, { name: seatName })"
+        :aria-label="$t('viewer.search.field', { scope: $t(kindMeta.wordKey) })"
         @focus="open = true"
         @keydown.down.prevent="move(1)"
         @keydown.up.prevent="move(-1)"
@@ -106,7 +106,7 @@
       <button
         type="button"
         class="side-search__pill side-search__pill--where"
-        :title="where === 'viewer' ? 'Hits open here, in the side viewer' : 'Hits open as floating windows'"
+        :title="where === 'viewer' ? $t('viewer.search.opensHere') : $t('viewer.search.opensWindow')"
         @mousedown.prevent
       >
         <q-icon :name="where === 'viewer' ? 'view_sidebar' : 'open_in_new'" size="13px" />
@@ -120,7 +120,7 @@
             @click="where = w.key"
           >
             <q-icon :name="w.icon" size="13px" class="side-search__menu-glyph" />
-            <span>{{ w.word }}</span>
+            <span>{{ $t(w.wordKey) }}</span>
           </button>
         </q-menu>
       </button>
@@ -128,7 +128,7 @@
 
     <!-- THE DROP: grouped by kind, drawn as each kind answers. -->
     <div v-if="open && (groups.length || pending || q.trim())" class="side-search__drop" role="listbox">
-      <div v-if="!q.trim() && groups.length" class="side-search__hint">Recently viewed here</div>
+      <div v-if="!q.trim() && groups.length" class="side-search__hint">{{ $t('viewer.search.recentHint') }}</div>
       <section v-for="g in groups" :key="g.key" class="side-search__group" :style="{ '--pill-tone': g.color }">
         <header class="side-search__group-head">
           <q-icon :name="g.icon" size="12px" />
@@ -147,12 +147,13 @@
           @click="pick(row)"
         >
           <span class="side-search__row-primary">{{ row.primary }}</span>
-          <span v-if="row.secondary" class="side-search__row-secondary">{{ row.secondary }}</span>
+          <span v-if="row.byWords" class="side-search__row-secondary">{{ $t('viewer.search.wordsMatch') }}</span>
+          <span v-else-if="row.secondary" class="side-search__row-secondary">{{ row.secondary }}</span>
           <span class="side-search__row-hash">{{ row.hash.slice(0, 6) }}</span>
         </button>
       </section>
-      <div v-if="pending" class="side-search__hint"><q-spinner-dots size="14px" /> {{ seatName }} is looking…</div>
-      <div v-else-if="q.trim() && !groups.length" class="side-search__hint">Nothing answers to “{{ q.trim() }}”.</div>
+      <div v-if="pending" class="side-search__hint"><q-spinner-dots size="14px" /> {{ $t('viewer.search.looking', { name: seatName }) }}</div>
+      <div v-else-if="q.trim() && !groups.length" class="side-search__hint">{{ $t('viewer.search.nothing', { query: q.trim() }) }}</div>
     </div>
   </div>
 </template>
@@ -161,25 +162,31 @@
 import { defineComponent, ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { refService } from 'src/services/ref.service'
 import { feedService } from 'src/services/feed.service'
-import { kindFor } from 'src/utils/kinds'
+import { kindFor, kindsWord } from 'src/utils/kinds'
+import { t } from 'src/i18n'
 
 // The WHAT dropdown. `key` = the /refs/search kind ('all' fans out to all).
 const SCOPE_DEFS = [
-  { key: 'all', word: 'Everything', short: 'All', find: 'anything', icon: 'travel_explore', color: '#5d4037' },
-  { key: 'posts', word: 'Posts', short: 'Posts', find: 'a post' },
-  { key: 'entities', word: 'People & agents', short: 'People', find: 'someone' },
-  { key: 'labels', word: 'Labels', short: 'Labels', find: 'a label' },
-  { key: 'nodes', word: 'Nodes', short: 'Nodes', find: 'a node' },
-  { key: 'paths', word: 'Paths', short: 'Paths', find: 'a path' },
-  { key: 'skeletons', word: 'Schemas & skeletons', short: 'Schemas', find: 'a skeleton' },
-  { key: 'moments', word: 'Moments', short: 'Moments', find: 'a moment' },
-  { key: 'links', word: 'Links', short: 'Links', find: 'a link' }
+  { key: 'all', icon: 'travel_explore', color: '#5d4037' },
+  { key: 'posts' },
+  { key: 'entities' },
+  { key: 'labels' },
+  { key: 'nodes' },
+  { key: 'paths' },
+  { key: 'skeletons' },
+  { key: 'moments' },
+  { key: 'links' }
 ]
-const SCOPES = SCOPE_DEFS.map((s) => s.key === 'all' ? s : { ...s, icon: kindFor(s.key).icon, color: kindFor(s.key).color })
+const SCOPES = SCOPE_DEFS.map((s) => ({
+  ...(s.key === 'all' ? s : { ...s, icon: kindFor(s.key).icon, color: kindFor(s.key).color }),
+  wordKey: `viewer.search.kind.${s.key}`,
+  shortKey: `viewer.search.short.${s.key}`,
+  findKey: `viewer.search.ask.${s.key}`
+}))
 const KIND_KEYS = SCOPES.filter((s) => s.key !== 'all').map((s) => s.key)
 const WHERES = [
-  { key: 'viewer', word: 'Open in the side viewer', icon: 'view_sidebar' },
-  { key: 'window', word: 'Open as a window', icon: 'open_in_new' }
+  { key: 'viewer', wordKey: 'viewer.search.openViewer', icon: 'view_sidebar' },
+  { key: 'window', wordKey: 'viewer.search.openWindow', icon: 'open_in_new' }
 ]
 const DEBOUNCE_MS = 160
 const ADDRESS_RE = /^(?:pathos:)?(posts|skeletons|nodes|labels|paths|links|moments|secrets|entities)\/([0-9a-f]{8,})$/i
@@ -252,9 +259,8 @@ export default defineComponent({
               id: n.id,
               hash: String(n.path || '').split('/').pop(),
               address: n.path,
-              primary: String(n.snippet || '').replace(/^---[\s\S]*?\n(?:name:\s*)?/, '').split('\n').find((l) => l.trim()) || ('node #' + n.id),
-              secondary: 'words match'
-            }, 'nodes'))
+              primary: String(n.snippet || '').replace(/^---[\s\S]*?\n(?:name:\s*)?/, '').split('\n').find((l) => l.trim()) || ('node #' + n.id)
+            }, 'nodes')).map((row) => ({ ...row, byWords: true }))
           } else {
             const r = await refService.search(kind, text, limit)
             rows = (r?.results || []).filter((x) => !x.locked).map((x) => rowOf(x, kind))
@@ -302,17 +308,22 @@ export default defineComponent({
           kind: r.kind,
           address: r.address,
           hash: String(r.address || '').split('/').pop(),
-          primary: r.label || r.address,
+          primary: r.name || r.label || r.address,
+          label: r.label || r.address,
           secondary: ''
         })).filter((r) => r.address)
-        return rows.length ? [{ key: 'recent', word: 'Recent', icon: 'history', color: '#5d4037', rows }] : []
+        return rows.length ? [{ key: 'recent', word: t('viewer.search.recent'), icon: 'history', color: '#5d4037', rows }] : []
       }
       const out = []
       const addr = addressOf(text)
       if (addr) {
         // the element's own headline once its summary lands
         const named = (results.value.address || [])[0]
-        out.push({ key: 'address', word: 'Address', icon: 'link', color: kindFor(addr.kind).color, rows: [{ ...addr, primary: named?.primary || 'Open this address', secondary: named ? (named.secondary || addr.kind) : addr.kind }] })
+        const kind = kindsWord(addr.kind)
+        const face = named?.primary
+          ? { primary: named.primary, secondary: named.secondary || kind }
+          : { primary: t('viewer.search.openAddress'), label: 'Open this address', secondary: kind } // i18n-ok: `label` is saved with the history
+        out.push({ key: 'address', word: t('viewer.search.address'), icon: 'link', color: kindFor(addr.kind).color, rows: [{ ...addr, ...face }] })
       }
       const seen = new Set()
       for (const s of SCOPES) {
@@ -320,7 +331,7 @@ export default defineComponent({
         let rows = (results.value[s.key] || []).slice()
         if (s.key === 'nodes') rows = rows.concat(results.value.fulltext || [])
         rows = rows.filter((r) => r.hash && !seen.has(r.address) && seen.add(r.address))
-        if (rows.length) out.push({ key: s.key, word: s.word, icon: s.icon, color: s.color, rows })
+        if (rows.length) out.push({ key: s.key, word: t(s.wordKey), icon: s.icon, color: s.color, rows })
       }
       return out
     })
@@ -340,7 +351,7 @@ export default defineComponent({
 
     const pick = (row) => {
       if (!row) return
-      emit(where.value === 'window' ? 'open-window' : 'open', { address: row.address, label: row.primary })
+      emit(where.value === 'window' ? 'open-window' : 'open', { address: row.address, label: row.label || row.primary })
       open.value = false
       if (inputEl.value) inputEl.value.blur()
     }

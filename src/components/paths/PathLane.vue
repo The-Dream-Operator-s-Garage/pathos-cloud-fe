@@ -65,7 +65,7 @@
           dense
           :kind="prefixOf(st)"
           :address="addressOf(st)"
-          title="already open above — a path cannot contain itself"
+          :title="$t('paths.lane.cycle')"
         />
         <template v-else-if="isMini(idx, st)">
           <!-- a NESTED PATH — its own viewer, its own switches; the layout
@@ -114,7 +114,7 @@
           v-if="removable"
           type="button"
           class="path-lane__x"
-          title="remove from the list"
+          :title="$t('paths.lane.remove')"
           @click.stop.prevent="$emit('remove', st)"
         ><q-icon name="close" size="10px" /></button>
       </div>
@@ -124,9 +124,9 @@
       v-if="hidden > 0"
       type="button"
       class="path-lane__more"
-      :title="`show the next ${Math.min(hidden, SHOW_MAX)} of ${hidden} more`"
+      :title="$t('paths.lane.moreTitle', { next: Math.min(hidden, SHOW_MAX), count: hidden }, hidden)"
       @click.stop.prevent="showMore"
-    >+{{ hidden }} more</button>
+    >{{ $t('common.count.plusMore', { count: hidden }, hidden) }}</button>
 
     <slot name="tail" />
   </div>
@@ -147,7 +147,7 @@ const ENRICH_MAX = 24
 // scroll nobody asked for.
 const SHOW_MAX = 200
 
-const PREFIX = { skeleton: 'skeletons', post: 'skeletons', node: 'nodes', label: 'labels', entity: 'entities', path: 'paths', moment: 'moments', secret: 'secrets', link: 'links' }
+const PREFIX = { skeleton: 'skeletons', post: 'skeletons', node: 'nodes', label: 'labels', entity: 'entities', path: 'paths', moment: 'moments', secret: 'secrets', link: 'links' } // i18n-ok
 
 export default defineComponent({
   name: 'PathLane',

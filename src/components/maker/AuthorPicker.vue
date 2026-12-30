@@ -2,7 +2,7 @@
   <div class="author-picker" :class="{ 'is-compact': compact }">
     <div v-if="!compact" class="picker-label">
       <q-icon name="person" size="13px" class="q-mr-xs" />
-      <span>Authoring as</span>
+      <span>{{ $t('maker.author.label') }}</span>
     </div>
 
     <q-select
@@ -34,7 +34,7 @@
         </div>
         <!-- Value that couldn't be mapped to an option (authorables fetch
              failed): show the raw entity id, never a bare "unknown". -->
-        <span v-else-if="opt != null" class="display-name">entity #{{ opt.id ?? opt }}</span>
+        <span v-else-if="opt != null" class="display-name">{{ $t('maker.author.entity', { id: opt.id ?? opt }) }}</span>
       </template>
 
       <template #option="{ opt, itemProps }">
@@ -47,7 +47,7 @@
           <q-item-section>
             <q-item-label style="font-size:0.85em;">{{ opt.display_name }}</q-item-label>
             <q-item-label caption style="font-size:0.7em;">
-              {{ opt.kind }}<span v-if="opt.acting"> · acting</span>
+              {{ opt.kind }}<span v-if="opt.acting"> · {{ $t('maker.author.acting') }}</span>
             </q-item-label>
           </q-item-section>
         </q-item>

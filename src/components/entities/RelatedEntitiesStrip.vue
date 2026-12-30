@@ -12,7 +12,7 @@
          channel, an artist, a person nobody logs in as — wears the
          library mark, and its title says who stewards it: the platform
          read it off a public link, the person did not write it. -->
-    <q-icon name="group" class="related-strip__lead" title="Related entities — who this is by or about" />
+    <q-icon name="group" class="related-strip__lead" :title="$t('entities.related.title')" />
     <router-link
       v-for="r in rows"
       :key="r.role + r.entity.id"
@@ -21,8 +21,8 @@
       :class="{ 'is-platonic': !!r.entity.platonic }"
       :title="titleOf(r)"
     >
-      <span class="related-strip__role mono">{{ r.role }}</span>
-      <span class="related-strip__name">{{ r.entity.display_name || `entity #${r.entity.id}` }}</span>
+      <span class="related-strip__role mono">{{ relationWord(r.role).toUpperCase() }}</span>
+      <span class="related-strip__name">{{ r.entity.display_name || $t('entities.numbered', { id: r.entity.id }) }}</span>
       <q-icon v-if="r.entity.platonic" name="account_balance" class="related-strip__mark" />
     </router-link>
   </div>
@@ -32,6 +32,7 @@
 import { defineComponent, computed, watch } from 'vue'
 import { requestLabels, entitiesOf } from 'src/utils/elementLabels'
 import { platonicLine } from 'src/utils/platonic'
+import { has, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'RelatedEntitiesStrip',
@@ -44,12 +45,13 @@ export default defineComponent({
     // that never asked for this element's labels still gets it, once.
     watch(() => props.address, (a) => { if (a) requestLabels(a) }, { immediate: true })
     const rows = computed(() => entitiesOf(props.address))
+    const relationWord = (role) => (has(`entities.relation.${role}`) ? t(`entities.relation.${role}`) : role.toLowerCase())
     const titleOf = (r) => {
-      const name = r.entity.display_name || `entity #${r.entity.id}`
+      const name = r.entity.display_name || t('entities.numbered', { id: r.entity.id })
       const line = platonicLine(r.entity.platonic)
-      return `${r.role.toLowerCase()}: ${name}${line ? ` — ${line}` : ''}`
+      return `${relationWord(r.role)}: ${name}${line ? ` — ${line}` : ''}`
     }
-    return { rows, titleOf }
+    return { rows, relationWord, titleOf }
   }
 })
 </script>

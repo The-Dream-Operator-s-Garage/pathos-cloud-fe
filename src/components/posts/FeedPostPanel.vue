@@ -9,20 +9,20 @@
     <div class="feed-post-panel__head">
       <q-icon name="edit_note" size="16px" class="q-mr-sm text-accent" />
       <div class="col">
-        <div class="nasalization text-accent" style="font-size:0.9em;">Post</div>
+        <div class="nasalization text-accent" style="font-size:0.9em;">{{ $t('posts.panel.head') }}</div>
         <div v-if="item" class="feed-post-panel__sub">
           <span class="mono">#{{ item.skeleton_id }}</span>
           <span> — {{ timeAgo(item.created_at, item.moment) }}</span>
         </div>
       </div>
       <router-link v-if="item" :to="'/posts/' + item.skeleton_id" class="feed-post-panel__open">
-        open <q-icon name="arrow_forward" size="12px" />
+        {{ $t('posts.panel.open') }} <q-icon name="arrow_forward" size="12px" />
       </router-link>
     </div>
 
     <div v-if="!item" class="feed-post-panel__empty">
       <q-icon name="touch_app" size="28px" style="opacity:.3;" />
-      <div class="q-mt-sm">Select a post to inspect everything it carries.</div>
+      <div class="q-mt-sm">{{ $t('posts.panel.empty') }}</div>
     </div>
 
     <div v-else class="feed-post-panel__scroll">
@@ -55,50 +55,50 @@
       <section class="feed-post-panel__group">
         <div class="feed-post-panel__group-head">
           <q-icon name="article" size="12px" style="color:#7d8995;" />
-          content
+          {{ $t('posts.panel.content') }}
         </div>
 
         <NodeMini v-if="contentNodeCard" :node="contentNodeCard" raw />
         <div v-else-if="item.excerpt" class="panel-excerpt">
           {{ item.excerpt }}<span v-if="item.excerpt.length >= 280">…</span>
         </div>
-        <div v-else class="panel-none">(no content)</div>
+        <div v-else class="panel-none">{{ $t('posts.panel.noContent') }}</div>
       </section>
 
       <!-- Identity — every bound element as a chip of the Micro family -->
       <section class="feed-post-panel__group">
         <div class="feed-post-panel__group-head">
           <q-icon name="fingerprint" size="12px" style="color:#5b6c82;" />
-          identity
+          {{ $t('posts.panel.identity') }}
         </div>
         <div class="panel-fact">
-          <span class="panel-fact__key">author</span>
+          <span class="panel-fact__key">{{ $t('posts.panel.author') }}</span>
           <span v-if="item.author" class="panel-fact__val">
             <EntityName class="panel-author" :entity="item.author" :show-icon="false" />
             <EntityMicro :id="item.author.id" :path="item.author.path" />
           </span>
-          <span v-else class="panel-none">unknown</span>
+          <span v-else class="panel-none">{{ $t('posts.panel.unknown') }}</span>
         </div>
         <div class="panel-fact">
-          <span class="panel-fact__key">post</span>
+          <span class="panel-fact__key">{{ $t('posts.panel.post') }}</span>
           <span class="panel-fact__val">
             <PostMicro :id="item.skeleton_id" :path="item.skeleton_path" />
           </span>
         </div>
         <div v-if="item.content_node" class="panel-fact">
-          <span class="panel-fact__key">node</span>
+          <span class="panel-fact__key">{{ $t('posts.panel.node') }}</span>
           <span class="panel-fact__val">
             <NodeMicro :id="item.content_node.id" :path="item.content_node.path" />
           </span>
         </div>
         <div v-if="item.moment" class="panel-fact">
-          <span class="panel-fact__key">moment</span>
+          <span class="panel-fact__key">{{ $t('posts.panel.moment') }}</span>
           <span class="panel-fact__val">
             <MomentInfo :moment="item.moment" dense />
           </span>
         </div>
         <div v-if="item.provenance" class="panel-fact">
-          <span class="panel-fact__key">origin</span>
+          <span class="panel-fact__key">{{ $t('posts.panel.origin') }}</span>
           <span class="panel-fact__val mono panel-prov">{{ item.provenance }}</span>
         </div>
       </section>
@@ -110,16 +110,16 @@
       >
         <div class="feed-post-panel__group-head">
           <q-icon name="account_tree" size="12px" style="color:#4d8a83;" />
-          thread
+          {{ $t('posts.panel.thread') }}
         </div>
         <div v-if="item.parent_skeleton_id" class="panel-fact">
-          <span class="panel-fact__key">comments on</span>
+          <span class="panel-fact__key">{{ $t('posts.panel.commentsOn') }}</span>
           <span class="panel-fact__val">
             <InfoChip kind="skeletons" :id="item.parent_skeleton_id" dense />
           </span>
         </div>
         <div v-if="item.forked_from_id" class="panel-fact">
-          <span class="panel-fact__key">forked from</span>
+          <span class="panel-fact__key">{{ $t('posts.panel.forkedFrom') }}</span>
           <span class="panel-fact__val">
             <InfoChip kind="skeletons" :id="item.forked_from_id" dense />
           </span>
@@ -130,7 +130,7 @@
       <section v-if="chipLabels.length" class="feed-post-panel__group">
         <div class="feed-post-panel__group-head">
           <q-icon name="label" size="12px" style="color:#00829c;" />
-          labels <span class="feed-post-panel__total">{{ chipLabels.length }}</span>
+          {{ $t('posts.panel.labels') }} <span class="feed-post-panel__total">{{ chipLabels.length }}</span>
         </div>
         <div class="panel-label-row">
           <router-link
@@ -147,7 +147,7 @@
       <section class="feed-post-panel__group">
         <div class="feed-post-panel__group-head">
           <q-icon name="bolt" size="12px" style="color:#c79a00;" />
-          activity
+          {{ $t('posts.panel.activity') }}
         </div>
         <div class="panel-stats">
           <div class="panel-stat">
@@ -158,18 +158,18 @@
           </div>
           <div class="panel-stat">
             <q-icon name="chat_bubble_outline" size="12px" /><span class="mono">{{ item.comment_count || 0 }}</span>
-            <span class="panel-stat__word">comments</span>
+            <span class="panel-stat__word">{{ $t('posts.panel.comments', item.comment_count || 0) }}</span>
           </div>
           <div class="panel-stat">
             <q-icon name="alt_route" size="12px" /><span class="mono">{{ item.fork_count || 0 }}</span>
-            <span class="panel-stat__word">forks</span>
+            <span class="panel-stat__word">{{ $t('posts.panel.forks', item.fork_count || 0) }}</span>
           </div>
         </div>
       </section>
 
       <router-link :to="'/posts/' + item.skeleton_id" class="panel-cta">
         <q-icon name="open_in_full" size="13px" class="q-mr-sm" />
-        Open the full post
+        {{ $t('posts.panel.openFull') }}
       </router-link>
     </div>
   </div>

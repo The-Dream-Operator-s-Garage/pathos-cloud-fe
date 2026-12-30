@@ -33,19 +33,19 @@
         class="pad__title nasalization"
         data-typing-surface="FIELD"
         data-typing-field="note-title"
-        placeholder="Title"
+        :placeholder="$t('capture.notepad.titlePlaceholder')"
         maxlength="140"
         :readonly="!!viewing"
         @input="onEdit"
       >
       <span class="pad__state mono" :title="stateTitle">{{ stateText }}</span>
-      <button type="button" class="pad__tool" title="New note" @click="newNote">
+      <button type="button" class="pad__tool" :title="$t('capture.notepad.newNote')" @click="newNote">
         <q-icon name="note_add" size="16px" />
       </button>
-      <button type="button" class="pad__tool" :disabled="!!viewing || !store.noteDirty || !store.noteHasWork" title="Save a version now" @click="version('save')">
+      <button type="button" class="pad__tool" :disabled="!!viewing || !store.noteDirty || !store.noteHasWork" :title="$t('capture.notepad.saveVersion')" @click="version('save')">
         <q-icon name="save" size="16px" />
       </button>
-      <button type="button" class="pad__tool pad__tool--history" :class="{ 'is-on': history }" :disabled="!store.note.nodeId" :title="history ? 'Back to your notes' : 'Versions of this note'" @click="toggleHistory">
+      <button type="button" class="pad__tool pad__tool--history" :class="{ 'is-on': history }" :disabled="!store.note.nodeId" :title="history ? $t('capture.notepad.backToNotes') : $t('capture.notepad.versionsTip')" @click="toggleHistory">
         <q-icon name="history" size="16px" />
       </button>
     </div>
@@ -57,7 +57,7 @@
       data-typing-surface="NOTE"
       data-typing-field="note-body"
       :data-typing-editing="store.note.nodePath || null"
-      :placeholder="viewing ? '' : 'Write…'"
+      :placeholder="viewing ? '' : $t('capture.notepad.bodyPlaceholder')"
       :readonly="!!viewing"
       spellcheck="true"
       @input="onEdit"
@@ -80,13 +80,13 @@
 
     <div v-if="viewing" class="pad__viewing">
       <q-icon name="history" size="13px" />
-      <span>Viewing version {{ viewingIndex }} of {{ versions.length }}</span>
-      <button type="button" class="pad__link" @click="restoreVersion">Restore as a new version</button>
-      <button type="button" class="pad__link" @click="leaveVersion">Back to the current</button>
+      <span>{{ $t('capture.notepad.viewing', { index: viewingIndex, total: versions.length }) }}</span>
+      <button type="button" class="pad__link" @click="restoreVersion">{{ $t('capture.notepad.restore') }}</button>
+      <button type="button" class="pad__link" @click="leaveVersion">{{ $t('capture.notepad.backToCurrent') }}</button>
     </div>
 
     <div class="pad__grid-head">
-      <span class="pad__grid-label">{{ history ? 'Versions · in order of succession' : 'Your notes' }}</span>
+      <span class="pad__grid-label">{{ history ? $t('capture.notepad.versionsHead') : $t('capture.notepad.notesHead') }}</span>
       <span class="pad__grid-count mono">{{ history ? versions.length : total }}</span>
     </div>
     <div ref="gridEl" class="pad__grid" @scroll.passive="onScroll">
@@ -99,12 +99,12 @@
           :class="{ 'is-current': v.id === store.note.nodeId, 'is-viewing': viewing?.id === v.id }"
           @click="viewVersion(v, i)"
         >
-          <span class="pad__cell-n mono">v{{ i + 1 }}{{ v.id === store.note.nodeId ? ' · current' : '' }}</span>
+          <span class="pad__cell-n mono">v{{ i + 1 }}{{ v.id === store.note.nodeId ? ' · ' + $t('capture.notepad.current') : '' }}</span>
           <span class="pad__cell-title">{{ titleOf(v) }}</span>
           <span class="pad__cell-excerpt">{{ excerptOf(v) }}</span>
           <span class="pad__cell-when mono">{{ whenOf(v) }}</span>
         </button>
-        <p v-if="!versions.length && !loading" class="pad__empty">No versions yet — the first mints when you leave or save this note.</p>
+        <p v-if="!versions.length && !loading" class="pad__empty">{{ $t('capture.notepad.noVersions') }}</p>
       </template>
       <template v-else>
         <button
@@ -119,7 +119,7 @@
           <span class="pad__cell-excerpt">{{ excerptOf(n) }}</span>
           <span class="pad__cell-when mono">{{ whenOf(n) }}</span>
         </button>
-        <p v-if="!notes.length && !loading" class="pad__empty">No notes yet — start writing above.</p>
+        <p v-if="!notes.length && !loading" class="pad__empty">{{ $t('capture.notepad.noNotes') }}</p>
       </template>
       <q-spinner v-if="loading" size="16px" class="pad__spin" />
     </div>
@@ -133,6 +133,7 @@ import { useAuthStore } from 'src/stores/auth'
 import { useNavStore } from 'src/stores/navigation'
 import { nodeService } from 'src/services/node.service'
 import { uploadCapture } from './captureMedia'
+import { errorText, t } from 'src/i18n'
 import { useLinkCatch } from 'src/composables/useLinkCatch'
 import LinkCatchList from 'src/components/shared/LinkCatchList.vue'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
@@ -154,7 +155,12 @@ export default defineComponent({
     const title = ref(store.note.title || '')
     const body = ref(store.note.body || '')
     const state = ref(store.note.nodeId ? 'saved' : 'new') // new | typing | saving | draft | saved | error
-    const errorText = ref('')
+    // Why the state reads "error", as a function that says it: the tooltip
+    // follows a change of language while it stands.
+    const failure = ref(null)
+    const failWith = (error, key) => {
+      failure.value = () => errorText(error, { fallback: error?.message || t(key) })
+    }
     const history = ref(false)
     const notes = ref([])
     const total = ref(0)
@@ -192,9 +198,9 @@ export default defineComponent({
 
     const fileNameOf = (t) => {
       const clean = String(t || '').replace(/[\\/:*?"<>|\n\r]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120)
-      return (clean || 'Untitled note') + '.md'
+      return (clean || 'Untitled note') + '.md' // a file's name, saved: i18n-ok
     }
-    const titleOf = (n) => (n?.name || n?.file?.name || '').replace(/\.md$/i, '') || 'Untitled note'
+    const titleOf = (n) => (n?.name || n?.file?.name || '').replace(/\.md$/i, '') || 'Untitled note' // becomes the saved title: i18n-ok
     const excerptOf = (n) => {
       const t = (n?.file?.text || '').replace(/\s+/g, ' ').trim()
       return t.length > 140 ? t.slice(0, 139) + '…' : t
@@ -207,18 +213,18 @@ export default defineComponent({
     }
 
     const stateText = computed(() => {
-      if (viewing.value) return 'read-only'
+      if (viewing.value) return t('capture.notepad.readOnly')
       switch (state.value) {
-        case 'new': return store.noteHasWork ? 'unsaved' : 'new note'
+        case 'new': return store.noteHasWork ? t('capture.notepad.unsaved') : t('capture.notepad.blank')
         case 'typing': return '…'
-        case 'saving': return 'saving'
-        case 'draft': return 'draft saved'
-        case 'saved': return store.noteDirty ? 'edited' : 'saved'
-        case 'error': return 'error'
+        case 'saving': return t('capture.notepad.saving')
+        case 'draft': return t('capture.notepad.draftSaved')
+        case 'saved': return store.noteDirty ? t('capture.notepad.edited') : t('capture.notepad.saved')
+        case 'error': return t('capture.notepad.error')
         default: return ''
       }
     })
-    const stateTitle = computed(() => errorText.value || 'Autosaves as you pause; a version mints when you leave or save the note')
+    const stateTitle = computed(() => (failure.value ? failure.value() : t('capture.notepad.autosaveTip')))
 
     const recordAct = (code, node, label) => {
       try {
@@ -334,7 +340,7 @@ export default defineComponent({
       const node = r.nodes?.[0]
       if (!r.success || !node) {
         state.value = 'error'
-        errorText.value = r.error?.message || r.errors?.[0]?.message || 'Could not save the note'
+        failWith(r.error || r.errors?.[0], 'capture.notepad.saveFailed')
         return null
       }
       if (stream) typing.retire(stream, node.path, sent)
@@ -343,7 +349,7 @@ export default defineComponent({
       store.patchNote({ nodeId: node.id, nodePath: node.path || null, savedTitle: n.title, savedBody: sent, stream: null })
       lastDraftBody = sent
       state.value = 'saved'
-      errorText.value = ''
+      failure.value = null
       recordAct('CREATE_NOTE', node, fileNameOf(n.title))
       emit('created', [node], 'edit_note', !!r.labeling)
       loadNotes(true)
@@ -358,10 +364,10 @@ export default defineComponent({
       state.value = 'saving'
       try {
         const r = await nodeService.saveDraft(n.nodeId, { content: n.body })
-        if (r.success) { lastDraftBody = n.body; state.value = 'draft'; errorText.value = '' } else { state.value = 'error'; errorText.value = r.error?.message || 'Draft not saved' }
+        if (r.success) { lastDraftBody = n.body; state.value = 'draft'; failure.value = null } else { state.value = 'error'; failWith(r, 'capture.notepad.draftFailed') }
       } catch (e) {
         state.value = 'error'
-        errorText.value = e?.response?.data?.error?.message || e?.message || 'Draft not saved'
+        failWith(e, 'capture.notepad.draftFailed')
       }
     }
 
@@ -385,18 +391,18 @@ export default defineComponent({
           store.patchNote({ nodeId: r.node.id, nodePath: r.node.path || null, savedTitle: sentTitle, savedBody: sent, stream: null })
           lastDraftBody = sent
           state.value = 'saved'
-          errorText.value = ''
+          failure.value = null
           recordAct('VERSION_NOTE', r.node, fileNameOf(n.title))
           emit('created', [r.node], 'history')
           if (history.value) loadVersions()
           else loadNotes(true)
         } else {
           state.value = 'error'
-          errorText.value = r.error?.message || 'Version not saved'
+          failWith(r, 'capture.notepad.versionFailed')
         }
       } catch (e) {
         state.value = 'error'
-        errorText.value = e?.response?.data?.error?.message || e?.message || 'Version not saved'
+        failWith(e, 'capture.notepad.versionFailed')
       }
     }
 
@@ -411,7 +417,7 @@ export default defineComponent({
       sitting.value++
       lastDraftBody = ''
       state.value = 'new'
-      errorText.value = ''
+      failure.value = null
       await nextTick()
       bodyEl.value?.focus()
       loadNotes(true)
@@ -443,7 +449,7 @@ export default defineComponent({
       sitting.value++
       lastDraftBody = draftBody ?? b
       state.value = 'saved'
-      errorText.value = ''
+      failure.value = null
       history.value = false
     }
 

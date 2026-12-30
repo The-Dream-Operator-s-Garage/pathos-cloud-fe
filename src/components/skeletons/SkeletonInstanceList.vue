@@ -15,7 +15,7 @@
     </div>
 
     <div v-else-if="rows.length === 0" class="instance-list__empty">
-      <q-icon name="sym_o_mitre" size="11px" class="q-mr-xs" /> no instantiations
+      <q-icon name="sym_o_mitre" size="11px" class="q-mr-xs" /> {{ $t('skeletons.instances.none') }}
     </div>
 
     <template v-else>
@@ -29,7 +29,7 @@
             :name="isDug(row.id) ? 'indeterminate_check_box' : 'add_box'"
             size="13px"
             class="instance-row__toggle"
-            title="Dig into this instantiation's own instances"
+            :title="$t('skeletons.instances.dig')"
             @click.stop="toggleDig(row.id)"
           />
 
@@ -45,7 +45,7 @@
 
             <div class="instance-row__meta">
               <q-icon name="person" size="10px" class="q-mr-xs" />
-              <span>{{ (row.author && row.author.username) || ('entity #' + row.owner_id) }}</span>
+              <span>{{ (row.author && row.author.username) || (kindWord('entity') + ' #' + row.owner_id) }}</span>
               <span class="instance-row__dot">·</span>
               <span :title="row.created_at">{{ formatTimeShort(row.created_at) }}</span>
             </div>
@@ -72,7 +72,7 @@
         @click.stop="loadMore"
       >
         <q-spinner v-if="loading" size="11px" class="q-mr-xs" />
-        + {{ total - rows.length }} more…
+        {{ $t('skeletons.instances.more', { count: total - rows.length }, total - rows.length) }}
       </button>
     </template>
   </div>
@@ -82,6 +82,7 @@
 import { defineComponent, ref, reactive, onMounted, watch } from 'vue'
 import { skeletonService } from 'src/services/skeleton.service'
 import SkeletonRefLinks from 'src/components/shared/SkeletonRefLinks.vue'
+import { t, kindWord, formatDate } from 'src/i18n'
 
 const PAGE = 30
 
@@ -150,7 +151,7 @@ export default defineComponent({
     // ELEMENT:<kind>/<hash> compacted so hashes don't flood the list.
     const titleOf = (row) => {
       if (row.title) return row.title
-      const n = row.name || `skeleton #${row.id}`
+      const n = row.name || `${kindWord('skeleton')} #${row.id}`
       const m = n.match(/^ELEMENT:([a-z]+)\/([a-f0-9]{12,})$/)
       return m ? `ELEMENT:${m[1]}/${m[2].slice(0, 8)}…` : n
     }
@@ -166,13 +167,13 @@ export default defineComponent({
       try {
         const d = new Date(iso)
         const mins = Math.floor((Date.now() - d.getTime()) / 60000)
-        if (mins < 1) return 'just now'
-        if (mins < 60) return mins + 'm'
+        if (mins < 1) return t('common.time.justNow')
+        if (mins < 60) return t('skeletons.instances.minutes', { count: mins }, mins)
         const hrs = Math.floor(mins / 60)
-        if (hrs < 24) return hrs + 'h'
+        if (hrs < 24) return t('skeletons.instances.hours', { count: hrs }, hrs)
         const days = Math.floor(hrs / 24)
-        if (days < 7) return days + 'd'
-        return d.toLocaleDateString()
+        if (days < 7) return t('skeletons.instances.days', { count: days }, days)
+        return formatDate(d, 'day')
       } catch (_) { return iso }
     }
 
@@ -180,6 +181,7 @@ export default defineComponent({
     watch(() => props.parentId, reload)
 
     return {
+      kindWord,
       loading,
       rows,
       total,

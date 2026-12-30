@@ -7,8 +7,8 @@
       v-model="t"
       class="feed-form__field"
       maxlength="60"
-      placeholder="Title, as a visitor reads it"
-      aria-label="Title"
+      :placeholder="$t('trial.words.titleHint')"
+      :aria-label="$t('trial.words.title')"
       data-testid="feed-form-title"
       @keydown.esc.stop="$emit('cancel')"
     >
@@ -16,13 +16,13 @@
       v-model="b"
       class="feed-form__field"
       maxlength="140"
-      placeholder="One line under it"
-      aria-label="Line under the title"
+      :placeholder="$t('trial.words.lineHint')"
+      :aria-label="$t('trial.words.line')"
       data-testid="feed-form-blurb"
       @keydown.esc.stop="$emit('cancel')"
     >
-    <button type="submit" class="feed-form__act is-main" :disabled="busy || !t.trim()" data-obs="trial.feeds.save" data-testid="feed-form-save">{{ fresh ? 'Create' : 'Save' }}</button>
-    <button type="button" class="feed-form__act" data-testid="feed-form-cancel" @click="$emit('cancel')">Cancel</button>
+    <button type="submit" class="feed-form__act is-main" :disabled="busy || !t.trim()" data-obs="trial.feeds.save" data-testid="feed-form-save">{{ fresh ? $t('common.action.create') : $t('common.action.save') }}</button>
+    <button type="button" class="feed-form__act" data-testid="feed-form-cancel" @click="$emit('cancel')">{{ $t('common.action.cancel') }}</button>
   </form>
 </template>
 

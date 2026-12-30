@@ -9,6 +9,7 @@ This pack covers `dashboard/src/services`: the one axios client and the 37 servi
 | `dashboard/src/services/api.js` | The shared axios instance (default export): base URL, credentials, geo header, the 401 and 507 handling |
 | `dashboard/src/services/access.service.js` | Access status, grants, the pre-publish access tree, access requests |
 | `dashboard/src/services/auth.service.js` | Sign-in doors, identity switch, recovery, delegations, storage link, capability keys, device sessions |
+| `dashboard/src/services/agentKey.service.js` | The person's own Anthropic API key: read, save, delete |
 | `dashboard/src/services/bug.service.js` | The bug dock's two calls |
 | `dashboard/src/services/chat.service.js` | Conversations, messages, the channel contract, attention consent |
 | `dashboard/src/services/claim.service.js` | Claims: read, topology, vote, retract |
@@ -39,6 +40,7 @@ This pack covers `dashboard/src/services`: the one axios client and the 37 servi
 | `dashboard/src/services/skeleton.service.js` | Skeletons: read, walk, templates, slots, list members, threads, votes |
 | `dashboard/src/services/storage.service.js` | Storage usage, signed records, rate card, plans |
 | `dashboard/src/services/transformation.service.js` | Apply or decline a proposed transformation |
+| `dashboard/src/services/translation.service.js` | Translations: summary, order, one order, its text |
 | `dashboard/src/services/trash.service.js` | Trash bins and items |
 | `dashboard/src/services/trial.service.js` | Free-trial ghost: mint, feed, budget, lens ask, review, Google keep |
 | `dashboard/src/services/upload.service.js` | Verify an uploaded file against its recorded hash |
@@ -606,6 +608,8 @@ Amounts and balances are plain numbers with at most four decimals. A transfer is
 **`pin.service.js`.** `unpin` sends its body on a `DELETE` request (`{ data: { targetType, targetId } }`).
 
 **`event.service.js`.** These calls mint the stream token and read or acknowledge events. The `EventSource` itself is opened by the events store, not here.
+
+**`agentKey.service.js`.** `save` never throws and answers `{ key }` or `{ error: { status, code } }`: an axios error holds the request's body, which here is the key. `savingOpen()` sends one empty `PUT` per page load; the API answers 404 where it takes no keys and 400 where it does, and stores nothing either way.
 
 ## Traps
 

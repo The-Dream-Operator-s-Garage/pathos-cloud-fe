@@ -8,6 +8,8 @@
 // organization is not a person is not a bot is not an alter-ego, and each
 // wears its own mark so a strip of parked tabs sorts itself by kind at a
 // glance, the way the media tabs sort by face.
+import { t } from 'src/i18n'
+
 export const ENTITY_TYPES = { 1: 'USER', 2: 'BOT', 3: 'ORGANIZATION', 4: 'ALTER_EGO', 5: 'COMMUNITY' }
 
 // One Material glyph per entity type. `person` is the family's mark (the
@@ -29,9 +31,11 @@ export function isPioneerEntity (e) {
   return e.ancestor_id === null || e.ancestor_id === e.id
 }
 
-export function entityTypeLabel (e) {
-  if (!e || e.type_id == null) return 'ENTITY'
-  return ENTITY_TYPES[e.type_id] || `type ${e.type_id}`
+// The type as a word for the eye.
+export function entityTypeWord (e) {
+  if (!e || e.type_id == null) return t('common.entityKind.ENTITY')
+  const type = ENTITY_TYPES[e.type_id]
+  return type ? t(`common.entityKind.${type}`) : t('common.entityKind.other', { number: e.type_id })
 }
 
 // The pioneer's star outranks the type — it is the golden treatment every

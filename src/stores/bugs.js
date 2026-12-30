@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { useWindowsStore } from './windows'
 import { useNavStore } from './navigation'
+import { t } from 'src/i18n'
 
 // ── THE BUG DOCK (2026-11-02, user ask: "a big debug bug button of the
 // caliber and style of the creation ones on the footer nav bar. This bug
@@ -29,19 +30,20 @@ export const BUG_KINDS = ['failure', 'idea']
 
 export const KIND_META = {
   failure: {
-    label: 'Failure',
+    get label () { return t('common.bugs.failure.label') },
     icon: 'report',
-    title: 'Something broke — what happened, what you expected, how to get there',
-    verb: 'File bug',
-    placeholder: 'What happened? What did you expect instead? The steps that got you there…',
+    get title () { return t('common.bugs.failure.title') },
+    get verb () { return t('common.bugs.failure.verb') },
+    get placeholder () { return t('common.bugs.failure.placeholder') },
+    // text the report is saved with: English in every language
     outline: '## What happened\n\n\n## Expected\n\n\n## Steps\n1. \n'
   },
   idea: {
-    label: 'Idea',
+    get label () { return t('common.bugs.idea.label') },
     icon: 'tips_and_updates',
-    title: 'A fix or an idea, written as you would hand it to the prompt layer',
-    verb: 'File idea',
-    placeholder: 'The change, written as a prompt: what to do, where it lives, how we know it worked…',
+    get title () { return t('common.bugs.idea.title') },
+    get verb () { return t('common.bugs.idea.verb') },
+    get placeholder () { return t('common.bugs.idea.placeholder') },
     outline: '## Goal\n\n\n## Where\n\n\n## Done when\n- \n'
   }
 }
@@ -49,9 +51,9 @@ export const KIND_META = {
 // Minitab label: the title, else the note's first line, else the kind.
 export const bugLabel = (store) => {
   const d = store.draft
-  const t = (d.title || '').trim() || (d.body || '').split('\n').map(s => s.replace(/^[#>*\-\s]+/, '').trim()).find(Boolean) || ''
-  if (t) return t.length > 24 ? t.slice(0, 23) + '…' : t
-  return store.kind === 'idea' ? 'idea' : 'bug'
+  const own = (d.title || '').trim() || (d.body || '').split('\n').map(s => s.replace(/^[#>*\-\s]+/, '').trim()).find(Boolean) || ''
+  if (own) return own.length > 24 ? own.slice(0, 23) + '…' : own
+  return store.kind === 'idea' ? t('common.bugs.idea.tab') : t('common.bugs.failure.tab')
 }
 
 const blankDraft = () => ({

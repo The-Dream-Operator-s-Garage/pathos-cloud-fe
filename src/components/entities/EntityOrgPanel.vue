@@ -11,10 +11,10 @@
   <section v-if="organization" class="org-panel">
     <div class="org-panel__header">
       <q-icon name="corporate_fare" size="14px" class="q-mr-xs" />
-      <span>Organization</span>
+      <span>{{ $t('entities.orgPanel.title') }}</span>
       <span v-if="access === 'member'" class="org-panel__count mono">{{ memberTotal }}</span>
       <q-space />
-      <router-link :to="`/organizations/${organization.id}`" class="org-panel__door" title="Open the organization page">
+      <router-link :to="`/organizations/${organization.id}`" class="org-panel__door" :title="$t('entities.orgPanel.open')">
         <q-icon name="open_in_new" size="13px" />
       </router-link>
     </div>
@@ -24,8 +24,8 @@
       <div v-if="access !== 'member'" class="org-panel__locked">
         <q-icon name="lock" size="20px" />
         <div>
-          <div class="org-panel__locked-line">The inner life of {{ organization.name }} belongs to its members.</div>
-          <div class="org-panel__locked-hint">Membership travels by invitation — a member can send you one through chat, or share a join secret.</div>
+          <div class="org-panel__locked-line">{{ $t('entities.orgPanel.locked', { org: organization.name }) }}</div>
+          <div class="org-panel__locked-hint">{{ $t('entities.orgPanel.lockedHint') }}</div>
         </div>
       </div>
 
@@ -37,9 +37,9 @@
           <!-- ══ Decision-making tree ══ -->
           <div class="org-block">
             <div class="org-block__label">
-              <q-icon name="account_tree" size="12px" /> decision-making tree
+              <q-icon name="account_tree" size="12px" /> {{ $t('entities.orgPanel.tree') }}
             </div>
-            <div v-if="!memberTree.length" class="org-block__hint">No seats yet.</div>
+            <div v-if="!memberTree.length" class="org-block__hint">{{ $t('entities.orgPanel.noSeats') }}</div>
             <div v-else class="org-panel__tree">
               <OrgMemberTreeNode
                 v-for="root in memberTree"
@@ -54,10 +54,10 @@
           <!-- ══ Sub-organizations ══ -->
           <div class="org-block">
             <div class="org-block__label">
-              <q-icon name="lan" size="12px" /> sub-organizations
+              <q-icon name="lan" size="12px" /> {{ $t('entities.orgPanel.subOrgs') }}
               <span class="org-panel__count mono">{{ subOrgs.length }}</span>
             </div>
-            <div v-if="!subOrgs.length" class="org-block__hint">No sub-organizations yet.</div>
+            <div v-if="!subOrgs.length" class="org-block__hint">{{ $t('entities.orgPanel.noSubOrgs') }}</div>
             <router-link
               v-for="s in subOrgs" :key="s.id"
               :to="`/organizations/${s.id}`"
@@ -65,7 +65,7 @@
             >
               <q-icon name="account_tree" size="14px" />
               <span class="org-sub-row__name">{{ s.name }}</span>
-              <span class="org-sub-row__count">{{ s.member_count }} member{{ s.member_count === 1 ? '' : 's' }}</span>
+              <span class="org-sub-row__count">{{ $t('entities.orgPanel.members', { count: s.member_count }, s.member_count) }}</span>
             </router-link>
           </div>
         </template>
@@ -80,6 +80,7 @@ import { useQuasar } from 'quasar'
 import { useAuthStore } from 'src/stores/auth'
 import { orgService } from 'src/services/org.service'
 import OrgMemberTreeNode from 'src/components/organizations/OrgMemberTreeNode.vue'
+import { errorText, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'EntityOrgPanel',
@@ -126,11 +127,11 @@ export default defineComponent({
       if (!node.mask) return
       try {
         await auth.switchIdentity(node.mask.id)
-        $q.notify({ type: 'positive', message: `Now acting as ${node.mask.display_name}`, icon: 'theater_comedy' })
+        $q.notify({ type: 'positive', message: t('entities.mask.nowActing', { name: node.mask.display_name }), icon: 'theater_comedy' })
         emit('switched')
         await load()
       } catch (e) {
-        $q.notify({ type: 'negative', message: e?.response?.data?.error?.message || 'switch failed' })
+        $q.notify({ type: 'negative', message: errorText(e, { area: 'entities', fallback: t('entities.mask.switchFailed') }) })
       }
     }
 

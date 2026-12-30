@@ -11,7 +11,7 @@
       <MarkdownBody v-else-if="file.kind === 'text' && file.ext === 'md'" :text="body" :ref-display="refDisplay" />
       <pre v-else-if="file.kind === 'text'" class="ncv-pre">{{ body }}</pre>
 
-      <img v-else-if="file.kind === 'image'" :src="file.url" :alt="`node image .${file.ext}`" class="ncv-media" @error="mediaFailed = true" />
+      <img v-else-if="file.kind === 'image'" :src="file.url" :alt="$t('nodes.file.imageAlt', { ext: file.ext })" class="ncv-media" @error="mediaFailed = true" />
 
       <video v-else-if="file.kind === 'video'" :src="file.url" controls class="ncv-media" @error="mediaFailed = true" />
 
@@ -23,19 +23,19 @@
       <TypingReadable v-else-if="file.ext === 'keys' && keysAddress" :address="keysAddress">
         <a :href="file.url" target="_blank" rel="noopener" class="ncv-download">
           <q-icon name="attach_file" size="18px" />
-          <span class="mono">.{{ file.ext }} file · {{ prettySize }}</span>
+          <span class="mono">{{ $t('nodes.file.name', { ext: file.ext }) }} · {{ prettySize }}</span>
           <q-icon name="download" size="16px" />
         </a>
       </TypingReadable>
 
       <a v-else :href="file.url" target="_blank" rel="noopener" class="ncv-download">
         <q-icon name="attach_file" size="18px" />
-        <span class="mono">.{{ file.ext }} file · {{ prettySize }}</span>
+        <span class="mono">{{ $t('nodes.file.name', { ext: file.ext }) }} · {{ prettySize }}</span>
         <q-icon name="download" size="16px" />
       </a>
 
       <div v-if="!file.exists" class="text-negative q-mt-xs" style="font-size:0.78em;">
-        The file behind this node is missing on disk ({{ file.address }}).
+        {{ $t('nodes.file.missing', { address: file.address }) }}
       </div>
     </template>
 

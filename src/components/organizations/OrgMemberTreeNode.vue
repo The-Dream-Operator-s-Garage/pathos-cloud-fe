@@ -13,16 +13,16 @@
       <span v-else class="org-node__name">{{ node.user.display_name }}</span>
 
       <span v-if="node.role_title" class="org-node__title">{{ node.role_title }}</span>
-      <span v-if="node.role === 'ADMIN'" class="org-node__admin">admin</span>
+      <span v-if="node.role === 'ADMIN'" class="org-node__admin">{{ $t('organizations.tree.admin') }}</span>
       <span v-if="node.user?.username" class="org-node__operator mono">@{{ node.user.username }}</span>
 
       <q-chip v-if="isActing" dense size="sm" color="accent" text-color="white" class="org-node__chip">
-        acting
+        {{ $t('organizations.tree.acting') }}
       </q-chip>
       <q-btn
         v-else-if="node.is_me && node.mask"
         flat dense round size="sm" icon="login"
-        :title="`Put on the mask — act as ${node.mask.display_name}`"
+        :title="$t('organizations.tree.putOn', { name: node.mask.display_name })"
         @click="$emit('switch', node)"
       />
     </div>

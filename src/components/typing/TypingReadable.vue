@@ -9,38 +9,38 @@
   <div v-if="state === 'ready'" class="typing-readable" data-typing="off" data-testid="typing-readable" :data-ref="address">
     <div class="typing-readable__head">
       <q-icon name="keyboard" size="13px" />
-      <span class="typing-readable__title">What you typed</span>
+      <span class="typing-readable__title">{{ $t('typing.readable.title') }}</span>
       <span class="typing-readable__meta">{{ metaLine }}</span>
-      <button type="button" class="typing-readable__copy" :title="copied ? 'Copied' : 'Copy the steps as a Markdown table'" data-testid="typing-readable-copy" @click="copy">
-        <q-icon :name="copied ? 'check' : 'content_copy'" size="11px" />{{ copied ? 'copied' : 'copy table' }}
+      <button type="button" class="typing-readable__copy" :title="copied ? $t('common.action.copied') : $t('typing.readable.copyHint')" data-testid="typing-readable-copy" @click="copy">
+        <q-icon :name="copied ? 'check' : 'content_copy'" size="11px" />{{ copied ? $t('typing.readable.copied') : $t('typing.readable.copy') }}
       </button>
     </div>
 
     <div v-if="!readable" class="typing-readable__note" data-testid="typing-readable-unreadable">
-      The keystrokes of this block cannot be read back ({{ reason }}).
+      {{ $t('typing.readable.unreadable', { reason: reason || $t('typing.readable.fileMissing') }) }}
     </div>
 
     <template v-else>
-      <div class="typing-readable__label">The text after this block</div>
+      <div class="typing-readable__label">{{ $t('typing.readable.after') }}</div>
       <!-- eslint-disable-next-line vue/singleline-html-element-content-newline -->
-      <div class="typing-readable__text" data-testid="typing-readable-text"><template v-for="(run, i) in view.text" :key="i"><span v-if="run.tag === 'gap'" class="typing-readable__gap" :title="`${run.n} characters that were already in the text before this block`">⋯{{ run.n }}⋯</span><span v-else :class="`typing-readable__run typing-tag--${run.tag}`" :title="tagTitle(run.tag)">{{ run.s }}</span></template><span v-if="!view.text.length" class="typing-readable__empty">(empty)</span></div>
+      <div class="typing-readable__text" data-testid="typing-readable-text"><template v-for="(run, i) in view.text" :key="i"><span v-if="run.tag === 'gap'" class="typing-readable__gap" :title="$t('typing.readable.alreadyThere', { count: run.n })">⋯{{ run.n }}⋯</span><span v-else :class="`typing-readable__run typing-tag--${run.tag}`" :title="tagTitle(run.tag)">{{ run.s }}</span></template><span v-if="!view.text.length" class="typing-readable__empty">{{ $t('typing.emptyText') }}</span></div>
       <div v-if="!view.totals.known" class="typing-readable__hint">
-        ⋯n⋯ marks text that was already there before this block; its characters are not part of this block.
+        {{ $t('typing.readable.gapNote') }}
       </div>
 
-      <div class="typing-readable__label">Step by step ({{ view.steps.length }} {{ view.steps.length === 1 ? 'step' : 'steps' }} from {{ view.totals.events }} {{ view.totals.events === 1 ? 'keystroke event' : 'keystroke events' }})</div>
+      <div class="typing-readable__label">{{ $t('typing.readable.steps', { steps: $t('typing.readable.stepCount', { count: view.steps.length }, view.steps.length), events: $t('typing.readable.eventCount', { count: view.totals.events }, view.totals.events) }) }}</div>
       <div class="typing-readable__scroll">
         <table class="typing-readable__table" data-testid="typing-readable-table">
           <thead>
-            <tr><th>#</th><th>at</th><th>action</th><th>text</th></tr>
+            <tr><th>#</th><th>{{ $t('typing.readable.colAt') }}</th><th>{{ $t('typing.readable.colAction') }}</th><th>{{ $t('typing.readable.colText') }}</th></tr>
           </thead>
           <tbody>
             <tr v-for="st in shown" :key="st.n" :class="`is-${st.action}`" data-testid="typing-readable-step">
               <td class="typing-readable__num">{{ st.n }}</td>
               <td class="typing-readable__at" :title="stamp(st.at)">{{ offset(st.at) }}</td>
-              <td><span :class="`typing-readable__act typing-tag--${st.cause}`">{{ st.action }}</span></td>
+              <td><span :class="`typing-readable__act typing-tag--${st.cause}`">{{ actionWord(st.action) }}</span></td>
               <td class="typing-readable__what">
-                <del v-if="st.removed.text || st.removed.unknown" class="typing-readable__gone">{{ show(st.removed.text) }}<span v-if="st.removed.unknown" class="typing-readable__gap" :title="`${st.removed.unknown} characters that were in the text before this block`">⋯{{ st.removed.unknown }}⋯</span></del>
+                <del v-if="st.removed.text || st.removed.unknown" class="typing-readable__gone">{{ show(st.removed.text) }}<span v-if="st.removed.unknown" class="typing-readable__gap" :title="$t('typing.readable.wasThere', { count: st.removed.unknown })">⋯{{ st.removed.unknown }}⋯</span></del>
                 <span v-if="(st.removed.text || st.removed.unknown) && st.ins" class="typing-readable__arrow">→</span>
                 <span v-if="st.ins" class="typing-readable__ins">{{ show(st.ins) }}</span>
               </td>
@@ -49,11 +49,11 @@
         </table>
       </div>
       <button v-if="view.steps.length > limit" type="button" class="typing-readable__more" data-testid="typing-readable-more" @click="limit += PAGE">
-        show {{ Math.min(PAGE, view.steps.length - limit) }} more of {{ view.steps.length - limit }}
+        {{ $t('typing.readable.more', { count: Math.min(PAGE, view.steps.length - limit), left: view.steps.length - limit }) }}
       </button>
     </template>
   </div>
-  <div v-else-if="state === 'loading'" class="typing-readable__note" data-testid="typing-readable-loading">reading the keystrokes…</div>
+  <div v-else-if="state === 'loading'" class="typing-readable__note" data-testid="typing-readable-loading">{{ $t('typing.readable.loading') }}</div>
   <slot v-else />
 </template>
 
@@ -62,8 +62,8 @@ import { defineComponent, ref, computed, watch } from 'vue'
 import { copyToClipboard } from 'quasar'
 import api from 'src/services/api'
 import { isGhostSession } from 'src/utils/session'
-import { readableBlock, fmtOffset, showText, stepsMarkdown } from 'src/utils/typingReadable'
-import { TYPING_TAGS, fmtDuration, fmtStamp } from 'src/utils/typingView'
+import { readableBlock, fmtOffset, showText, stepsMarkdown, actionWord } from 'src/utils/typingReadable'
+import { TYPING_TAGS, fmtDuration, fmtStamp, surfaceWord } from 'src/utils/typingView'
 
 const PAGE = 200
 
@@ -100,7 +100,7 @@ export default defineComponent({
         if (!data?.success || !data.found) return set('none')
         block.value = data.block
         readable.value = !!data.readable
-        reason.value = data.reason || 'the file is missing'
+        reason.value = data.reason || ''
         started.value = data.header?.started || data.block?.started_at || null
         view.value = readableBlock(data.events || [], data.base_text)
         set('ready')
@@ -115,7 +115,10 @@ export default defineComponent({
     const metaLine = computed(() => {
       const b = block.value || {}
       const parts = []
-      if (b.surface) parts.push(String(b.surface).toLowerCase() + (b.field ? ` · ${b.field}` : ''))
+      if (b.surface) {
+        const word = surfaceWord(b.surface) // English shows the label's name, in small letters
+        parts.push((word === b.surface ? word.toLowerCase() : word) + (b.field ? ` · ${b.field}` : ''))
+      }
       if (started.value) parts.push(fmtStamp(started.value))
       if (b.duration_ms != null) parts.push(fmtDuration(b.duration_ms))
       return parts.join(' · ')
@@ -132,7 +135,7 @@ export default defineComponent({
       } catch (e) { /* the clipboard said no */ }
     }
 
-    return { state, readable, reason, view, shown, limit, PAGE, metaLine, copied, copy, stamp, tagTitle, offset: fmtOffset, show: showText }
+    return { state, readable, reason, view, shown, limit, PAGE, metaLine, copied, copy, stamp, tagTitle, actionWord, offset: fmtOffset, show: showText }
   }
 })
 </script>

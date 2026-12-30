@@ -22,7 +22,7 @@
 
     <header class="octo-frame__head">
       <q-icon :name="kindIcon" size="14px" class="octo-frame__kind" />
-      <span class="octo-frame__addr mono" :title="address || ''">{{ address || 'private element' }}</span>
+      <span class="octo-frame__addr mono" :title="address || ''">{{ address || $t('shared.locked.address') }}</span>
       <q-space />
       <q-icon name="lock" size="13px" class="octo-frame__lock" />
     </header>
@@ -32,22 +32,21 @@
         <img
           class="octo-banner__art octo-banner__art--wide"
           :src="octoWide"
-          alt="Talavero, the porcelain octopus, guarding a private element"
+          :alt="$t('shared.locked.guard')"
         >
         <img
           class="octo-banner__art octo-banner__art--tall"
           :src="octoTall"
-          alt="Talavero, the porcelain octopus, guarding a private element"
+          :alt="$t('shared.locked.guard')"
         >
 
         <div class="octo-banner__msg">
           <div class="octo-banner__kicker">
             <q-icon name="lock" size="13px" />
-            <span>Private element</span>
+            <span>{{ $t('shared.locked.title') }}</span>
           </div>
           <p class="octo-banner__text">
-            You do not have access to this item. Please request permission to
-            the owner if you really want to see this content.
+            {{ $t('shared.locked.text') }}
           </p>
         </div>
 
@@ -58,7 +57,7 @@
               class="btn-cloth-texture"
               :disabled="checking"
             >
-              <span>Request Access</span>
+              <span>{{ $t('shared.locked.request') }}</span>
               <!-- The prompt: the same request-permission module the
                    locked chips open — optional message to the owner +
                    the send. -->
@@ -75,8 +74,8 @@
           <div v-else class="octo-banner__sent">
             <q-icon name="mark_chat_read" size="18px" />
             <span>{{ sent
-              ? 'Request sent — the owner received your message and an access poll.'
-              : 'Access already requested — the owner has your message and a pending poll.' }}</span>
+              ? $t('shared.locked.sent')
+              : $t('shared.locked.pending') }}</span>
           </div>
         </div>
       </div>

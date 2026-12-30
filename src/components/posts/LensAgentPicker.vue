@@ -23,7 +23,7 @@
     <span class="lens-agent__dot" :class="'is-' + toneOf(current)" />
     <q-icon name="arrow_drop_down" size="13px" class="lens-agent__caret" />
     <q-menu auto-close anchor="bottom right" self="top right" @before-show="$emit('refresh')">
-      <q-list dense class="lens-agent__menu" role="listbox" aria-label="Talavero's agents">
+      <q-list dense class="lens-agent__menu" role="listbox" :aria-label="$t('posts.agent.list')">
         <q-item
           v-for="a in agents" :key="a.key"
           clickable
@@ -50,13 +50,14 @@
 
 <script>
 import { defineComponent, computed } from 'vue'
+import { formatFixed, t } from 'src/i18n'
 
-const WORDS = {
-  ready: 'ready',
-  signed_out: 'signed out on the server',
-  limited: 'at its usage limit',
-  failing: 'its last answer failed',
-  offline: 'offline'
+const WORD_KEYS = {
+  ready: 'posts.agent.state.ready',
+  signed_out: 'posts.agent.state.signedOut',
+  limited: 'posts.agent.state.limited',
+  failing: 'posts.agent.state.failing',
+  offline: 'posts.agent.state.offline'
 }
 
 export default defineComponent({
@@ -73,10 +74,10 @@ export default defineComponent({
     const current = computed(() => props.agents.find((a) => a.key === props.agent) || props.agents[0])
     const toneOf = (a) => a.state === 'ready' ? 'ready' : a.state === 'offline' ? 'off' : 'bad'
     const stateOf = (a) => {
-      const word = WORDS[a.state] || WORDS.offline
-      return a.state === 'ready' && a.ms ? `${word} · last answer ${(a.ms / 1000).toFixed(1)} s` : word
+      const word = t(WORD_KEYS[a.state] || WORD_KEYS.offline)
+      return a.state === 'ready' && a.ms ? `${word} · ${t('posts.agent.lastAnswer', { seconds: formatFixed(a.ms / 1000) })}` : word
     }
-    const title = computed(() => `Agent: ${current.value.name}, ${stateOf(current.value)}. Choose who answers`)
+    const title = computed(() => t('posts.agent.title', { name: current.value.name, state: stateOf(current.value) }))
     return { current, toneOf, stateOf, title }
   }
 })

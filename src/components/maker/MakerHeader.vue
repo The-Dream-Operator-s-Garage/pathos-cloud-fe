@@ -19,12 +19,12 @@
          suppresses those): one column, one type register, one alignment for
          all three, which a caption living inside each child cannot give. -->
     <div v-if="hasTitle" class="header-row">
-      <span class="row-label">Title</span>
+      <span class="row-label">{{ $t('maker.header.title') }}</span>
       <div class="row-field"><slot name="title" /></div>
     </div>
 
     <div class="header-row">
-      <span class="row-label">Publishing as</span>
+      <span class="row-label">{{ $t('maker.header.publishingAs') }}</span>
       <div class="row-field">
         <AuthorPicker
           v-model="localAuthorId"
@@ -35,7 +35,7 @@
     </div>
 
     <div class="header-row">
-      <span class="row-label">Labels</span>
+      <span class="row-label">{{ $t('maker.header.labels') }}</span>
       <div class="row-field">
         <LabelPicker
           :exclude-ids="userLabelIds"

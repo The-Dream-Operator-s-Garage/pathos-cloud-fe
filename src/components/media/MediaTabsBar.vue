@@ -28,7 +28,7 @@
        this strip is their home: a floating box retreats UPWARD, out of
        the way of the page it was covering, where a docked window folds
        back down into the bar it rose from. -->
-  <div class="media-tabs" role="toolbar" aria-label="minimized windows" :style="{ '--planet-dx': planetDx + 'px', '--back-dx': backDx + 'px', '--fwd-dx': fwdDx + 'px' }">
+  <div class="media-tabs" role="toolbar" :aria-label="$t('media.rail.name')" :style="{ '--planet-dx': planetDx + 'px', '--back-dx': backDx + 'px', '--fwd-dx': fwdDx + 'px' }">
     <!-- ── THE INLAID FRIEZE BAND (2026-08-22, user ask: "take the cyan-indigo
          frieze bar from the post cards and incrust it on the top navigation
          header of the whole screen") ──────────────────────────────────────
@@ -267,8 +267,8 @@
       class="media-tabs__back nasalization"
       :class="{ 'is-disabled': !canGoBack }"
       :aria-disabled="!canGoBack"
-      :title="phone ? 'Back' : 'Back — drag to move it along the bar'"
-      aria-label="Back"
+      :title="phone ? $t('common.action.back') : $t('media.rail.backDrag')"
+      :aria-label="$t('common.action.back')"
       @pointerdown="pieceDown('back', $event)"
       @pointermove="pieceMove"
       @pointerup="pieceUp"
@@ -292,8 +292,8 @@
       class="media-tabs__forward nasalization"
       :class="{ 'is-disabled': !canGoForward }"
       :aria-disabled="!canGoForward"
-      :title="phone ? 'Forward' : 'Forward — drag to move it along the bar'"
-      aria-label="Forward"
+      :title="phone ? $t('common.action.forward') : $t('media.rail.forwardDrag')"
+      :aria-label="$t('common.action.forward')"
       @pointerdown="pieceDown('fwd', $event)"
       @pointermove="pieceMove"
       @pointerup="pieceUp"
@@ -332,13 +332,13 @@
       ref="planetEl"
       class="media-tabs__planet"
       role="slider"
-      aria-label="pathos.cloud — slide the bar up or down the screen"
+      :aria-label="$t('media.rail.slide')"
       aria-orientation="vertical"
       :aria-valuemin="0"
       :aria-valuemax="slideMax"
       :aria-valuenow="headerY"
       tabindex="0"
-      :title="slide ? 'pathos.cloud — drag it along the bar, or up and down to slide the bar' : 'pathos.cloud'"
+      :title="slide ? $t('media.rail.slideHint') : 'pathos.cloud'"
       @pointerdown="planetDown"
       @pointermove="planetMove"
       @pointerup="planetUp"
@@ -363,8 +363,8 @@
       v-if="phone"
       type="button"
       class="media-tabs__planet media-tabs__planet--home"
-      title="pathos.cloud — the feed"
-      aria-label="pathos.cloud — go to the feed"
+      :title="$t('media.rail.homeHint')"
+      :aria-label="$t('media.rail.home')"
       @click="goHome"
     >
       <span class="jig-edge" aria-hidden="true" />
@@ -389,8 +389,8 @@
       class="media-tabs__pane"
       :class="'is-' + pane"
       :style="{ '--pane-ink': paneInk }"
-      :title="pane === 'viewer' ? 'Show the feed' : 'Open the side viewer'"
-      :aria-label="pane === 'viewer' ? 'Show the feed' : 'Open the side viewer'"
+      :title="pane === 'viewer' ? $t('media.rail.showFeed') : $t('media.rail.openViewer')"
+      :aria-label="pane === 'viewer' ? $t('media.rail.showFeed') : $t('media.rail.openViewer')"
       :aria-expanded="pane === 'viewer' ? 'true' : 'false'"
       @click="flipPane"
     >
@@ -446,7 +446,7 @@
         :key="side"
         class="media-tabs__grip"
         :class="'media-tabs__grip--' + side"
-        :title="phone ? null : 'Drag to move the feed sideways'"
+        :title="phone ? null : $t('media.rail.grip')"
         @pointerdown="gripDown"
       >
         <span class="jig-edge" aria-hidden="true" />
@@ -492,8 +492,8 @@
         class="media-tabs__cap media-tabs__cap--l"
         :style="{ '--cap-odd': capOdd + 'px' }"
         :disabled="!canPrev"
-        :title="canPrev ? 'Newer minimized windows' : 'Minimized windows — the newest is first'"
-        aria-label="Newer minimized windows"
+        :title="canPrev ? $t('media.chain.newer') : $t('media.chain.newestFirst')"
+        :aria-label="$t('media.chain.newer')"
         @click="stepChain(-1)"
       >
         <q-icon name="sym_o_keyboard_double_arrow_left" size="14px" class="media-tabs__glyph" />
@@ -506,7 +506,7 @@
           class="media-tabs__tab"
           :data-key="t.key"
           :style="{ '--mtab-snap-w': snapW[t.key] ? snapW[t.key] + 'px' : null, '--mtab-ink': t.ink }"
-          :title="'restore ' + t.name"
+          :title="$t('media.chain.restore', { name: t.name })"
           @click="t.restore()"
         >
           <span class="media-tabs__edge" aria-hidden="true" />
@@ -519,8 +519,8 @@
         type="button"
         class="media-tabs__cap media-tabs__cap--r"
         :disabled="!canNext"
-        :title="'Minimized windows ' + range + ' of ' + tabs.length + (canNext ? ' — show older ones' : '')"
-        :aria-label="'Older minimized windows, showing ' + range + ' of ' + tabs.length"
+        :title="$t(canNext ? 'media.chain.rangeOlder' : 'media.chain.range', { range, total: tabs.length })"
+        :aria-label="$t('media.chain.older', { range, total: tabs.length })"
         @click="stepChain(1)"
       >
         <span class="media-tabs__count">{{ range }}/{{ tabs.length }}</span>
@@ -554,6 +554,7 @@ import { backDx, beginHeaderMove, fwdDx, planetDx, savePlanetDx, setHomeSnap, se
 import { usePieceDrag } from 'src/composables/usePieceDrag'
 import { headerY, slideTo, rememberSlide, maxSlide, engageHeaderSlide, releaseHeaderSlide } from 'src/composables/useHeaderSlide'
 import { iconForTarget, titleOfTarget } from 'src/utils/mediaKind'
+import { windowName } from 'src/utils/savedName'
 import { kindFor, windowInk } from 'src/utils/kinds'
 import { useWindowsStore } from 'src/stores/windows'
 import FriezeBarVertical from 'src/components/layout/FriezeBarVertical.vue'
@@ -992,7 +993,7 @@ export default defineComponent({
       return list.map((v) => ({
         key: v.id,
         icon: v.icon || iconForTarget(v.target),
-        name: v.label || titleOfTarget(v.target),
+        name: windowName(v) || titleOfTarget(v.target),
         ink: windowInk(v.sig), // T3: the window's own header ink (kinds.js)
         restore: () => store.restore(v.id)
       }))

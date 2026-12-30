@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import api from 'src/services/api'
 import { ENTITY_REF } from 'src/utils/typingFields'
+import { errorText, t } from 'src/i18n'
 
 // The typing recorder's state (docs/concepts/typing.md § 8.2, § 9.7, § 9.8).
 //
@@ -115,13 +116,13 @@ export const useTypingStore = defineStore('typing', {
       try {
         const { data } = await api.get('/typing/state')
         if (this.entity !== entity) return false // switched while asking
-        if (!data?.success) throw new Error('typing state unreadable')
+        if (!data?.success) throw new Error(t('common.typing.unreadable'))
         this._apply(data)
         return true
       } catch (e) {
         if (this.entity === entity) {
           this.loaded = false
-          this.error = e?.response?.data?.error?.message || e?.message || 'typing state unreadable'
+          this.error = errorText(e, { fallback: e?.message || t('common.typing.unreadable') })
         }
         return false
       }
@@ -164,13 +165,13 @@ export const useTypingStore = defineStore('typing', {
         const was = this.recording
         const { data } = await api.put('/typing/state', { on: !!on })
         if (this.entity !== entity) return false
-        if (!data?.success) throw new Error('typing state not written')
+        if (!data?.success) throw new Error(t('common.typing.notWritten'))
         this._apply(data)
         if (!was && this.recording && hooks.afterOn) hooks.afterOn()
         if (hooks.tell) hooks.tell(this.on)
         return true
       } catch (e) {
-        const message = e?.response?.data?.error?.message || e?.message || 'typing state not written'
+        const message = errorText(e, { fallback: e?.message || t('common.typing.notWritten') })
         if (!on && this.entity === entity) {
           this.loaded = false
           await this.load()

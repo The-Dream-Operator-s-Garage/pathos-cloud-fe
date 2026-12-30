@@ -19,8 +19,8 @@
       <q-icon name="label" size="13px" class="ltm-row__icon"
         :class="{ 'is-system': label.system_label, 'is-mine': isMine }" />
       <span class="ltm-row__name">{{ label.name }}</span>
-      <span v-if="label.system_label" class="ltm-badge ltm-badge--sys">sys</span>
-      <span v-else-if="isMine" class="ltm-badge ltm-badge--mine">yours</span>
+      <span v-if="label.system_label" class="ltm-badge ltm-badge--sys">{{ $t('labels.tree.system') }}</span>
+      <span v-else-if="isMine" class="ltm-badge ltm-badge--mine">{{ $t('labels.tree.yours') }}</span>
     </button>
 
     <div v-if="expanded && (children.length || appendable)" class="ltmn__children">
@@ -47,34 +47,34 @@
           <q-input
             v-model="newName" :dark="false" outlined dense autofocus
             class="ltmn__add-input"
-            :placeholder="`New label under ${label.name}…`"
+            :placeholder="$t('labels.tree.childPlaceholder', { name: label.name })"
             :loading="creating"
             @keydown.enter.prevent="createHere"
             @keydown.esc.prevent="adding = false"
           />
-          <button type="button" class="ltmn__add-go" title="Create"
+          <button type="button" class="ltmn__add-go" :title="$t('common.action.create')"
             :disabled="!newName.trim() || creating" @click="createHere">
             <q-icon name="check" size="13px" />
           </button>
-          <button type="button" class="ltmn__add-go" title="Cancel" @click="adding = false">
+          <button type="button" class="ltmn__add-go" :title="$t('common.action.cancel')" @click="adding = false">
             <q-icon name="close" size="13px" />
           </button>
         </template>
         <button
           v-else-if="isMine"
           type="button" class="ltmn__add-btn"
-          :title="`Append a label under ${label.name}`"
+          :title="$t('labels.tree.addTip', { name: label.name })"
           @click="adding = true"
         >
-          <q-icon name="add" size="12px" /> add label
+          <q-icon name="add" size="12px" /> {{ $t('labels.tree.add') }}
         </button>
         <button
           v-else
           type="button" class="ltmn__add-btn ltmn__add-btn--foreign"
-          :title="`You don't own '${label.name}' — suggest a label to the owner, or fork the tree`"
+          :title="$t('labels.tree.foreignTip', { name: label.name })"
           @click="$emit('append-foreign', label)"
         >
-          <q-icon name="add" size="12px" /> suggest / fork…
+          <q-icon name="add" size="12px" /> {{ $t('labels.tree.foreign') }}
         </button>
         <span v-if="addError" class="ltmn__add-err">{{ addError }}</span>
       </div>
@@ -85,6 +85,7 @@
 <script>
 import { defineComponent, ref, computed, watch } from 'vue'
 import { labelService } from 'src/services/label.service'
+import { errorText, t } from 'src/i18n'
 
 // One row of the mini label tree — recursion happens here. Children load
 // lazily on first expand; a node only learns it's a leaf by asking. In
@@ -155,10 +156,10 @@ export default defineComponent({
           await loadChildren()
           emit('created', r.label)
         } else {
-          addError.value = r.error?.message || 'Could not create label'
+          addError.value = errorText(r, { fallback: t('labels.tree.createFailed') })
         }
       } catch (e) {
-        addError.value = e?.response?.data?.error?.message || 'Could not create label'
+        addError.value = errorText(e, { fallback: t('labels.tree.createFailed') })
       } finally {
         creating.value = false
         if (addError.value) setTimeout(() => { addError.value = '' }, 4000)

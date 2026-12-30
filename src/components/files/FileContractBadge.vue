@@ -20,6 +20,7 @@
 // no verdict is not a verdict.
 import { defineComponent, ref, computed, onMounted } from 'vue'
 import { uploadService } from 'src/services/upload.service'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'FileContractBadge',
@@ -32,17 +33,17 @@ export default defineComponent({
     const reason = ref(null)
 
     const label = computed(() => {
-      if (state.value === 'verifying') return 'verifying'
-      if (state.value === 'verified') return 'contract verified'
-      return 'contract violated'
+      if (state.value === 'verifying') return t('files.contract.verifying')
+      if (state.value === 'verified') return t('files.contract.verified')
+      return t('files.contract.violated')
     })
 
     const title = computed(() => {
       if (state.value === 'verified') {
-        return 'The sealed file on disk still matches the contract minted from this node'
+        return t('files.contract.verifiedTip')
       }
       if (state.value === 'corrupted') {
-        return `The file behind this node failed its contract check (${reason.value}) — it was altered or replaced on disk`
+        return t('files.contract.violatedTip', { reason: String(reason.value) })
       }
       return ''
     })

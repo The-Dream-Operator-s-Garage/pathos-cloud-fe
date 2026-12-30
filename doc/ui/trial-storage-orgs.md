@@ -177,7 +177,7 @@ The body carries the `data-typing-surface` and `data-typing-field` attributes.
 | `head` | Boolean | true | Draw the heading |
 | `redeemTicket` | Boolean | false | Redeem a Google `ticket` query parameter; set only by the auth page |
 
-Emits `authenticated` with `{ method }` and `ticket-spent`.
+Emits `authenticated` with `{ method }` and `ticket-spent`. Its words are the `auth` area of the catalogs (`dashboard/doc/ui/i18n.md`); a refusal and the field rules follow a change of language while they stand.
 
 Two halves: enter (username and password, with recover behind a toggle and a Continue with Google button) and join (invite secret, username, password). All submits go through the auth store: `login`, `register`, `recover`, `googleLogin`. The Google button navigates to `authService.googleLoginUrl()`; Google returns to the auth page with a one-time ticket, which the form redeems when `redeemTicket` is set.
 

@@ -22,7 +22,7 @@
       />
       <q-icon :name="iconName" size="12px" class="skeleton-square__kind" />
       <span class="skeleton-square__name" :title="skeleton.path">{{ displayName }}</span>
-      <q-icon v-if="isTemplate" name="verified" size="11px" class="skeleton-square__sys" title="template / origin" />
+      <q-icon v-if="isTemplate" name="verified" size="11px" class="skeleton-square__sys" :title="$t('skeletons.squares.template')" />
       <q-space />
       <span v-if="childTotal !== null" class="skeleton-square__count">{{ childTotal }}</span>
     </div>
@@ -42,6 +42,7 @@
 <script>
 import { defineComponent, ref, computed } from 'vue'
 import SkeletonInstanceList from 'src/components/skeletons/SkeletonInstanceList.vue'
+import { kindWord } from 'src/i18n'
 
 const ICONS = {
   PATHOS_DOCS: 'folder',
@@ -83,7 +84,7 @@ export default defineComponent({
     // ELEMENT instances are named 'ELEMENT:<kind>/<hash>' — compact that
     // to 'ELEMENT:<kind>/<8 chars>' so the square stays scannable.
     const displayName = computed(() => {
-      const n = props.skeleton.name || `skeleton #${props.skeleton.id}`
+      const n = props.skeleton.name || `${kindWord('skeleton')} #${props.skeleton.id}`
       const m = n.match(/^ELEMENT:([a-z]+)\/([a-f0-9]{12,})$/)
       return m ? `ELEMENT:${m[1]}/${m[2].slice(0, 8)}…` : n
     })

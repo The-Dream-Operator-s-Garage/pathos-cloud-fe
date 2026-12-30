@@ -3,16 +3,16 @@
     <div class="row justify-center">
       <div class="col-12 col-xl-10">
         <div class="row items-center q-mb-md">
-          <div class="nasalization text-accent" style="font-size:1.1em;">Labels</div>
+          <div class="nasalization text-accent" style="font-size:1.1em;">{{ $t('pages.labels.title') }}</div>
           <q-space />
-          <q-input v-model="searchQuery" data-typing-surface="SEARCH" data-typing-field="label-filter" placeholder="Search labels..." dense outlined dark
+          <q-input v-model="searchQuery" data-typing-surface="SEARCH" data-typing-field="label-filter" :placeholder="$t('pages.labels.search')" dense outlined dark
             style="width:220px;" clearable @update:model-value="handleSearch">
             <template #prepend><q-icon name="search" /></template>
           </q-input>
         </div>
 
         <div v-if="searchResults.length > 0" class="q-mb-md">
-          <div class="text-dim q-mb-sm" style="font-size:0.8em;">Search results — click to dig to it</div>
+          <div class="text-dim q-mb-sm" style="font-size:0.8em;">{{ $t('pages.labels.results') }}</div>
           <div class="label-scroll-row">
             <LabelChip v-for="label in searchResults" :key="label.id" :label="label"
               @click="digToLabel(label)" />
@@ -23,7 +23,7 @@
           <!-- Big viewer: squares inside squares, one per primal label -->
           <div class="col-12 col-md-7">
             <div class="text-dim q-mb-sm" style="font-size:0.8em; text-transform:uppercase; letter-spacing:.05em;">
-              System labels — dig into a square to carve out its descendance
+              {{ $t('pages.labels.system') }}
             </div>
 
             <div v-if="loading" class="text-center q-py-lg">
@@ -32,13 +32,13 @@
 
             <div v-else-if="loadError" class="text-dim text-center q-py-lg" style="font-size:0.82em;">
               <q-icon name="cloud_off" size="32px" style="opacity:.3;" />
-              <div class="q-mt-sm">Could not load labels: {{ loadError }}</div>
+              <div class="q-mt-sm">{{ $t('pages.labels.unread', { reason: loadError }) }}</div>
             </div>
 
             <div v-else-if="rootLabels.length === 0" class="text-dim text-center q-py-lg" style="font-size:0.82em;">
               <q-icon name="label_off" size="32px" style="opacity:.3;" />
-              <div class="q-mt-sm">No system labels yet. Run the seeder:</div>
-              <code style="font-size:.9em; color:var(--ink);">node scripts/seed-labels.js</code>
+              <div class="q-mt-sm">{{ $t('pages.labels.empty') }}</div>
+              <code style="font-size:.9em; color:var(--ink);">node scripts/seed-labels.js</code> <!-- i18n-ok -->
             </div>
 
             <div v-else class="label-explorer__roots">
@@ -65,13 +65,14 @@
 </template>
 
 <script>
-import { defineComponent, ref, onMounted, provide } from 'vue'
+import { defineComponent, ref, computed, onMounted, provide } from 'vue'
 import { labelService } from 'src/services/label.service'
 import { recoverAncestry } from 'src/utils/labelChain'
 import { useStateHolder } from 'src/composables/useStateHolder'
 import LabelChip from 'src/components/labels/LabelChip.vue'
 import LabelSquares from 'src/components/labels/LabelSquares.vue'
 import LabelUsages from 'src/components/labels/LabelUsages.vue'
+import { t, errorText } from 'src/i18n'
 
 export default defineComponent({
   name: 'LabelExplorerPage',
@@ -83,7 +84,8 @@ export default defineComponent({
     const searchQuery = ref('')
     const searchResults = ref([])
     const loading = ref(true)
-    const loadError = ref('')
+    const loadFailure = ref(null) // what went wrong, as a function that says it
+    const loadError = computed(() => (loadFailure.value ? loadFailure.value() : ''))
 
     // StateHolder — the dug-open square set + selected label survive
     // leaving for a post and coming back (and full reloads).
@@ -106,7 +108,7 @@ export default defineComponent({
           holder.recordInteraction({
             targetType: 'label',
             targetId: label.id,
-            label: `dug into ${label.name}`
+            label: `dug into ${label.name}` // i18n-ok: saved with the visit
           })
         } else if (!open && has) {
           holder.state.expanded = holder.state.expanded.filter(i => i !== label.id)
@@ -142,9 +144,9 @@ export default defineComponent({
       try {
         const result = await labelService.listRoots({ limit: 100 })
         if (result.success) rootLabels.value = result.labels
-        else loadError.value = result.error?.message || 'unknown error'
+        else loadFailure.value = () => errorText(result, { fallback: t('pages.labels.unknownError') })
       } catch (err) {
-        loadError.value = err?.response?.data?.error?.message || err.message
+        loadFailure.value = () => errorText(err, { fallback: err.message })
       }
       loading.value = false
 

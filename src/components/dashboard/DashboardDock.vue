@@ -70,15 +70,15 @@
       <header class="dock-bar">
         <div class="traffic">
           <button data-obs="dock.dashboard.close" type="button" class="traffic__dot traffic__dot--red"
-            title="Close" @click="store.close()">
+            :title="$t('common.action.close')" @click="store.close()">
             <q-icon name="close" />
           </button>
           <button data-obs="dock.dashboard.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            title="Minimize to the nav bar" @click="store.minimize()">
+            :title="$t('dashboard.dock.minimize')" @click="store.minimize()">
             <q-icon name="remove" />
           </button>
           <button data-obs="dock.dashboard.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="store.isMaximized ? 'Restore size' : 'Maximize'"
+            :title="store.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')"
             @click="store.toggleMaximize()">
             <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
           </button>
@@ -87,7 +87,7 @@
              window it opens are one object seen twice. Material SYMBOLS
              (`sym_o_`) — see specs/gotchas.md on unmatched ligatures. -->
         <q-icon name="sym_o_empty_dashboard" size="14px" class="dock-bar__icon" />
-        <span class="dock-bar__title nasalization">Dashboard</span>
+        <span class="dock-bar__title nasalization">{{ $t('dashboard.dock.head') }}</span>
         <span class="dock-bar__meta mono">{{ meta }}</span>
       </header>
 
@@ -113,8 +113,8 @@
           @click="store.select(t.id)"
         >
           <q-icon name="sym_o_empty_dashboard" size="12px" class="dock-tab__icon" />
-          <span class="dock-tab__label">{{ t.name || '(untitled)' }}</span>
-          <span class="dock-tab__x" title="Close tab" @click.stop="store.closeTab(t.id)">
+          <span class="dock-tab__label">{{ t.name || $t('dashboard.untitled') }}</span>
+          <span class="dock-tab__x" :title="$t('dashboard.dock.closeTab')" @click.stop="store.closeTab(t.id)">
             <q-icon name="close" size="10px" />
           </span>
         </button>
@@ -127,7 +127,7 @@
           type="button"
           class="dock-tab dock-tab--new"
           :class="{ 'is-active': composing }"
-          title="New dashboard"
+          :title="$t('dashboard.dock.newBoard')"
           @click="composing = !composing"
         >
           <q-icon name="sym_o_dashboard_customize" size="14px" />
@@ -145,7 +145,7 @@
           type="button"
           class="dock-tab dock-tab--new"
           :class="{ 'is-active': boardsOpen }"
-          title="Your boards"
+          :title="$t('dashboard.dock.yourBoards')"
           @click="toggleBoards"
         >
           <q-icon name="apps" size="14px" />
@@ -155,7 +155,7 @@
           v-if="store.activeTab && store.activeTab.path"
           type="button"
           class="dashboard-dock__edit"
-          title="Share this board to a conversation"
+          :title="$t('dashboard.dock.share')"
           @click="shareOpen = true"
         >
           <q-icon name="ios_share" size="13px" />
@@ -165,7 +165,7 @@
           type="button"
           class="dashboard-dock__edit"
           :class="{ 'is-on': store.isEditing }"
-          :title="store.isEditing ? 'Done arranging' : 'Arrange this board'"
+          :title="store.isEditing ? $t('dashboard.dock.arrangeDone') : $t('dashboard.dock.arrange')"
           @click="store.setEditing(!store.isEditing)"
         >
           <q-icon :name="store.isEditing ? 'done' : 'edit'" size="13px" />
@@ -177,7 +177,7 @@
            what a phone wants anyway). -->
       <div v-if="boardsOpen" class="dashboard-dock__boards-band">
         <div v-if="boardsLoading" class="dashboard-dock__boards-line"><q-spinner size="12px" /></div>
-        <div v-else-if="!boards.length" class="dashboard-dock__boards-line">(no boards)</div>
+        <div v-else-if="!boards.length" class="dashboard-dock__boards-line">{{ $t('dashboard.dock.noBoards') }}</div>
         <button
           v-for="b in boards"
           :key="b.id"
@@ -186,7 +186,7 @@
           @click="openBoard(b)"
         >
           <q-icon name="sym_o_empty_dashboard" size="12px" />
-          <span class="dashboard-dock__boards-name">{{ b.name || '(untitled)' }}</span>
+          <span class="dashboard-dock__boards-name">{{ b.name || $t('dashboard.untitled') }}</span>
           <span class="dashboard-dock__boards-tmpl mono">{{ b.template?.name || '' }}</span>
           <span class="dashboard-dock__boards-id mono">#{{ b.id }}</span>
         </button>
@@ -237,6 +237,7 @@ import CuentistaRow from 'src/components/dashboard/CuentistaRow.vue'
 import { useDashboardStore } from 'src/stores/dashboard'
 import { useWindowsStore } from 'src/stores/windows'
 import { dashboardService } from 'src/services/dashboard.service'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'DashboardDock',
@@ -314,7 +315,7 @@ export default defineComponent({
     }
 
     const meta = computed(() => {
-      if (!store.activeTab) return 'empty'
+      if (!store.activeTab) return t('dashboard.dock.empty')
       return '#' + store.activeTab.skeletonId
     })
 
