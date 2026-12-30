@@ -1,27 +1,26 @@
 <template>
   <div class="element-actions">
-    <q-btn flat dense no-caps size="sm" icon="edit" label="Edit"
+    <q-btn flat dense no-caps size="sm" icon="edit" :label="$t('common.action.edit')"
       :title="editTooltip"
       @click="onEditClick" />
     <q-btn v-if="canFork && !hideFork"
-      flat dense no-caps size="sm" icon="call_split" label="Fork"
+      flat dense no-caps size="sm" icon="call_split" :label="$t('maker.actions.fork')"
       @click="onForkClick" />
 
     <!-- Non-owner Edit → Fork-to-edit confirm -->
     <q-dialog v-model="confirmForkToEdit" persistent>
       <q-card style="min-width:320px; max-width:480px;">
         <q-card-section>
-          <div class="text-h6" style="font-size:1em;">Fork to edit?</div>
+          <div class="text-h6" style="font-size:1em;">{{ $t('maker.actions.forkToEdit') }}</div>
         </q-card-section>
         <q-card-section class="q-pt-none" style="font-size:0.85em; line-height:1.5;">
-          You don't own this {{ targetType }}, so editing isn't allowed directly.
-          Forking creates an owned copy — comments, sub-forks and attachments come
-          along tagged as inherited. You can edit your fork freely afterward.
+          {{ $t(notYoursKey) }}
+          {{ $t('maker.actions.forkExplained') }}
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat label="Cancel" v-close-popup />
+          <q-btn flat :label="$t('common.action.cancel')" v-close-popup />
           <q-btn unelevated color="primary" no-caps
-            icon="call_split" label="Fork & edit"
+            icon="call_split" :label="$t('maker.actions.forkAndEdit')"
             :loading="forkingThenEditing"
             @click="doForkThenEdit" />
         </q-card-actions>
@@ -56,6 +55,15 @@ import { nodeService } from 'src/services/node.service'
 import { postService } from 'src/services/post.service'
 import { skeletonService } from 'src/services/skeleton.service'
 import { useSchemaBuilderStore } from 'src/stores/schemaBuilder'
+import { t } from 'src/i18n'
+
+// Why the fork dialog opened, by element kind. A label has no fork path, so
+// the dialog never opens on one.
+const NOT_YOURS_KEYS = {
+  node: 'maker.actions.notYoursNode',
+  post: 'maker.actions.notYoursPost',
+  skeleton: 'maker.actions.notYoursSkeleton'
+}
 
 export default defineComponent({
   name: 'ElementActions',
@@ -101,11 +109,12 @@ export default defineComponent({
       props.targetType === 'node' || props.targetType === 'post' || usesBuilder.value
     )
 
+    const notYoursKey = computed(() => NOT_YOURS_KEYS[props.targetType] || NOT_YOURS_KEYS.node)
     const editTooltip = computed(() => {
-      if (props.sourceIsSystemLabel) return 'Default labels cannot be edited'
-      if (!isOwner.value) return 'You don\'t own this — Edit will offer to fork'
-      if (usesBuilder.value) return 'Edit its schema / fill its fields'
-      return 'Edit (auto-save + promote to current)'
+      if (props.sourceIsSystemLabel) return t('maker.actions.systemTip')
+      if (!isOwner.value) return t('maker.actions.notYoursTip')
+      if (usesBuilder.value) return t('maker.actions.schemaTip')
+      return t('maker.actions.editTip')
     })
 
     // Route a skeleton edit: a SCHEMA opens the schema builder dock; an
@@ -217,6 +226,7 @@ export default defineComponent({
       forkingThenEditing,
       isOwner,
       canFork,
+      notYoursKey,
       editTooltip,
       onEditClick,
       onForkClick,

@@ -4,7 +4,7 @@
     <!-- ── Header: label + list/gallery toggle ─────────────── -->
     <div class="file-explorer__head">
       <span class="file-explorer__section-label">
-        File explorer
+        {{ $t('maker.files.title') }}
         <span v-if="total" class="file-explorer__count mono">{{ total }}</span>
       </span>
       <q-space />
@@ -12,14 +12,14 @@
         <button
           type="button" class="view-toggle__btn"
           :class="{ 'is-active': mode === 'list' }"
-          title="List view" @click="mode = 'list'"
+          :title="$t('maker.files.listView')" @click="mode = 'list'"
         >
           <q-icon name="view_list" size="14px" />
         </button>
         <button
           type="button" class="view-toggle__btn"
           :class="{ 'is-active': mode === 'gallery' }"
-          title="Gallery view" @click="mode = 'gallery'"
+          :title="$t('maker.files.galleryView')" @click="mode = 'gallery'"
         >
           <q-icon name="grid_view" size="14px" />
         </button>
@@ -30,7 +30,7 @@
     <q-input
       v-model="query" data-typing-surface="SEARCH" data-typing-field="file-search" :dark="false" outlined dense
       class="file-explorer__search"
-      placeholder="Search files by name…"
+      :placeholder="$t('maker.files.search')"
       clearable
       @update:model-value="onQueryInput"
     >
@@ -43,7 +43,7 @@
         <q-spinner size="18px" color="primary" />
       </div>
       <div v-else-if="!items.length" class="file-explorer__state">
-        {{ query ? 'No files match that name.' : 'Uploaded files appear here.' }}
+        {{ query ? $t('maker.files.noMatch') : $t('maker.files.empty') }}
       </div>
 
       <!-- List mode: title · preview · date-time · labels -->
@@ -96,7 +96,7 @@
       <div v-if="items.length && hasMore" class="file-explorer__more">
         <q-btn
           flat dense no-caps size="sm" icon="expand_more"
-          :label="`Load more (${items.length} of ${total})`"
+          :label="$t('maker.files.loadMore', { shown: items.length, total })"
           :loading="loading" @click="loadMore"
         />
       </div>
@@ -109,6 +109,7 @@ import { defineComponent, ref, watch, onMounted } from 'vue'
 import LabelBundleRail from 'src/components/labels/LabelBundleRail.vue'
 import { useRouter } from 'vue-router'
 import { nodeService } from 'src/services/node.service'
+import { formatDate, t } from 'src/i18n'
 
 const BATCH = 24
 
@@ -119,6 +120,14 @@ const KIND_ICON = {
   audio: 'music_note',
   binary: 'attach_file'
 }
+const KIND_KEYS = {
+  text: 'maker.files.kindText',
+  image: 'maker.files.kindImage',
+  video: 'maker.files.kindVideo',
+  audio: 'maker.files.kindAudio',
+  binary: 'maker.files.kindBinary'
+}
+const kindOf = (kind) => (KIND_KEYS[kind] ? t(KIND_KEYS[kind]) : kind)
 const KIND_COLOR = {
   text: '#00829c',
   image: '#4d8a83',
@@ -188,20 +197,20 @@ export default defineComponent({
       const line = (f.file?.text || '')
         .split('\n').map(s => s.replace(/^#+\s*/, '').trim()).find(Boolean)
       if (line) return line.length > 60 ? line.slice(0, 59) + '…' : line
-      return f.file ? `${f.file.kind} · .${f.file.ext}` : `node #${f.id}`
+      return f.file ? `${kindOf(f.file.kind)} · .${f.file.ext}` : t('maker.files.node', { id: f.id })
     }
 
     const excerptOf = (f) => {
-      const t = (f.file?.text || '').trim()
-      if (!t) return ''
-      return t.length > 140 ? t.slice(0, 139) + '…' : t
+      const text = (f.file?.text || '').trim()
+      if (!text) return ''
+      return text.length > 140 ? text.slice(0, 139) + '…' : text
     }
 
     const whenOf = (f) => {
       const d = new Date(f.created_at)
       if (isNaN(d)) return ''
-      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) +
-        ' · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+      return formatDate(d, { month: 'short', day: 'numeric', year: 'numeric' }) +
+        ' · ' + formatDate(d, { hour: '2-digit', minute: '2-digit' })
     }
 
     const iconOf = (f) => KIND_ICON[f.file?.kind] || KIND_ICON.binary

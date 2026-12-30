@@ -20,23 +20,23 @@
              and the box is built around that measure. -->
         <span class="dock-bar__plate">
           <q-icon name="architecture" size="13px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization">Schema builder</span>
+          <span class="dock-bar__title nasalization">{{ $t('maker.schema.title') }}</span>
         </span>
         <span class="dock-bar__meta mono">
-          {{ store.draftCount }} in progress
+          {{ $t('maker.schema.inProgress', { count: store.draftCount }) }}
         </span>
         <q-space />
         <div class="traffic">
           <button data-obs="dock.schema-builder.close" type="button" class="traffic__dot traffic__dot--red"
-            title="Close (work in progress is kept)" @click="store.close()">
+            :title="$t('maker.schema.closeTip')" @click="store.close()">
             <q-icon name="close" />
           </button>
           <button data-obs="dock.schema-builder.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            title="Minimize" @click="store.minimize()">
+            :title="$t('common.window.minimize')" @click="store.minimize()">
             <q-icon name="remove" />
           </button>
           <button data-obs="dock.schema-builder.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="store.isMaximized ? 'Restore size' : 'Maximize'"
+            :title="store.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')"
             @click="store.toggleMaximize()">
             <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
           </button>
@@ -62,11 +62,11 @@
         >
           <q-icon :name="tabIcon(d)" size="13px" class="dock-tab__icon" />
           <span class="dock-tab__label">{{ tabLabel(d) }}</span>
-          <span class="dock-tab__x" title="Discard" @click.stop="askDiscard(d)">
+          <span class="dock-tab__x" :title="$t('common.action.discard')" @click.stop="askDiscard(d)">
             <q-icon name="close" size="11px" />
           </span>
         </button>
-        <button type="button" class="dock-tab dock-tab--new" title="New schema work"
+        <button type="button" class="dock-tab dock-tab--new" :title="$t('maker.schema.newWork')"
           @click="store.addDraft()">
           <q-icon name="add" size="14px" />
         </button>
@@ -77,23 +77,19 @@
         <div class="start-col">
           <button type="button" class="start-define" @click="beginDefine">
             <q-icon name="architecture" size="22px" />
-            <span class="start-define__title">Define a new schema</span>
+            <span class="start-define__title">{{ $t('maker.schema.define') }}</span>
             <span class="start-define__sub">
-              Name the schema and declare its fields. Each field IS a label
-              from the label system — pick one or mint it in place; an
-              optional constraint restricts which kind of element (entities,
-              nodes, posts, labels, paths, skeletons, moments, links) can
-              fill it on an instance.
+              {{ $t('maker.schema.defineText') }}
             </span>
           </button>
 
-          <div class="start-label">…or instantiate / fork an existing schema</div>
+          <div class="start-label">{{ $t('maker.schema.existing') }}</div>
           <div class="start-list">
             <div v-if="templatesLoading" class="start-list__state">
               <q-spinner size="16px" color="primary" />
             </div>
             <div v-else-if="templates.length === 0" class="start-list__state">
-              No schemas yet. Define one above.
+              {{ $t('maker.schema.empty') }}
             </div>
             <div
               v-else
@@ -104,27 +100,27 @@
               <q-icon name="architecture" size="14px" :style="{ color: '#5b6c82' }" />
               <span class="start-tmpl__name mono">{{ t.name }}</span>
               <span class="start-tmpl__meta">
-                {{ t.slots.length }} field{{ t.slots.length === 1 ? '' : 's' }} · {{ t.owner_username || 'platform' }}
+                {{ $t('maker.schema.fields', { count: t.slots.length }, t.slots.length) }} · {{ t.owner_username || $t('maker.schema.platform') }}
               </span>
               <span class="start-tmpl__actions">
-                <button type="button" class="start-tmpl__btn" title="Create an empty instance and populate it"
+                <button type="button" class="start-tmpl__btn" :title="$t('maker.schema.instanceTip')"
                   @click.stop="instantiate(t)">
-                  <q-icon name="add_box" size="14px" /> instance
-                </button>
-                <button type="button" class="start-tmpl__btn" title="Copy these fields into a new schema you can rename and modify"
+                  <q-icon name="add_box" size="14px" /> {{ $t('maker.schema.instance') }}
+                    </button>
+                <button type="button" class="start-tmpl__btn" :title="$t('maker.schema.forkTip')"
                   @click.stop="forkSchema(t)">
-                  <q-icon name="call_split" size="13px" /> fork
-                </button>
+                  <q-icon name="call_split" size="13px" /> {{ $t('maker.schema.fork') }}
+                    </button>
               </span>
             </div>
           </div>
         </div>
 
         <div class="start-col">
-          <div class="start-label">…or search existing schemas</div>
+          <div class="start-label">{{ $t('maker.schema.searchHead') }}</div>
           <q-input
             v-model="schemaQuery" data-typing-surface="SEARCH" data-typing-field="schema-search" :dark="false" outlined dense clearable
-            placeholder="Search schemas by name"
+            :placeholder="$t('maker.schema.search')"
             @update:model-value="onSchemaQueryInput"
           >
             <template #prepend><q-icon name="search" size="16px" /></template>
@@ -134,7 +130,7 @@
               <q-spinner size="16px" color="primary" />
             </div>
             <div v-else-if="schemaResults.length === 0" class="start-list__state">
-              {{ schemaQuery ? 'No schema matches.' : 'Type to search schemas.' }}
+              {{ schemaQuery ? $t('maker.schema.noMatch') : $t('maker.schema.typeToSearch') }}
             </div>
             <div
               v-else
@@ -145,17 +141,17 @@
               <q-icon name="architecture" size="14px" :style="{ color: '#5b6c82' }" />
               <router-link class="start-tmpl__name mono" :to="`/skeletons/${t.id}`">{{ t.name }}</router-link>
               <span class="start-tmpl__meta">
-                {{ t.slots.length }} field{{ t.slots.length === 1 ? '' : 's' }} · {{ t.owner_username || 'platform' }}
+                {{ $t('maker.schema.fields', { count: t.slots.length }, t.slots.length) }} · {{ t.owner_username || $t('maker.schema.platform') }}
               </span>
               <span class="start-tmpl__actions">
-                <button type="button" class="start-tmpl__btn" title="Create an empty instance and populate it"
+                <button type="button" class="start-tmpl__btn" :title="$t('maker.schema.instanceTip')"
                   @click.stop="instantiate(t)">
-                  <q-icon name="add_box" size="14px" /> instance
-                </button>
-                <button type="button" class="start-tmpl__btn" title="Copy these fields into a new schema"
+                  <q-icon name="add_box" size="14px" /> {{ $t('maker.schema.instance') }}
+                    </button>
+                <button type="button" class="start-tmpl__btn" :title="$t('maker.schema.forkShortTip')"
                   @click.stop="forkSchema(t)">
-                  <q-icon name="call_split" size="13px" /> fork
-                </button>
+                  <q-icon name="call_split" size="13px" /> {{ $t('maker.schema.fork') }}
+                    </button>
               </span>
             </div>
           </div>
@@ -168,24 +164,23 @@
         <section class="dock-editor">
           <q-input
             :model-value="draft.name" :dark="false" outlined dense
-            label="Schema name (e.g. BASIC_USER_INFO, RECIPE)"
+            :label="$t('maker.schema.name')"
             :disable="!!draft.templateId"
             @update:model-value="patch({ name: $event })"
           />
 
           <!-- Fork banner: the new schema will record its lineage -->
           <div v-if="!draft.templateId && draft.forkOf" class="dock-section-label">
-            <q-icon name="call_split" size="12px" />
-            forking <b class="mono">{{ draft.forkOf.name }}</b> — the new schema keeps its lineage
+            <q-icon name="call_split" size="12px" /> <i18n-t keypath="maker.schema.forking" scope="global"><template #name><b class="mono">{{ draft.forkOf.name }}</b></template></i18n-t>
           </div>
 
           <!-- Existing fields when extending a schema: append-only, locked -->
           <div v-if="draft.templateId && draft.template" class="field-locked-list">
-            <div class="dock-section-label">Existing fields (append-only — fields can't be removed)</div>
+            <div class="dock-section-label">{{ $t('maker.schema.existingFields') }}</div>
             <div v-for="s in draft.template.slots" :key="s.slotName" class="field-row field-row--locked">
               <span class="field-row__name mono">{{ s.slotName }}</span>
               <span class="kind-chip" :style="kindChipStyle(s.kind)">
-                {{ s.kind || 'any' }}
+                {{ s.kind ? kindName(s.kind) : $t('maker.schema.anyKind') }}
               </span>
               <!-- The field's LOCK declaration (slot locks, 2026-09-27):
                    locked = the platform's seams write it; chained = derived
@@ -195,28 +190,28 @@
                 v-if="s.lock && s.lock !== 'unlocked'"
                 class="lock-chip"
                 :class="'is-' + s.lock"
-                :title="s.lock === 'chained' ? 'chained to the pathchain: ' + s.origin : 'locked — the platform writes this field'"
-              >{{ s.lock === 'chained' ? '⛓ ' + s.origin : 'locked' }}</span>
+                :title="s.lock === 'chained' ? $t('maker.schema.chainedTip', { origin: s.origin }) : $t('maker.schema.lockedTip')"
+              >{{ s.lock === 'chained' ? '⛓ ' + s.origin : $t('maker.schema.locked') }}</span>
               <q-icon name="lock" size="12px" class="field-row__lock" />
             </div>
           </div>
 
           <div class="dock-section-label">
-            {{ draft.templateId ? 'New fields to add' : 'Fields — each field IS a label + optional constraint' }}
+            {{ draft.templateId ? $t('maker.schema.newFields') : $t('maker.schema.fieldsHead') }}
           </div>
           <div class="field-list">
             <div v-for="(f, i) in draft.fields" :key="i" class="field-row">
               <LabelFieldPicker
                 class="field-row__input"
                 :model-value="f.labelId ? { id: f.labelId, name: f.name } : null"
-                placeholder="pick a label as the field name…"
+                :placeholder="$t('maker.schema.pickField')"
                 @update:model-value="patchField(i, { labelId: $event.id, name: $event.name })"
               />
               <q-select
                 :model-value="f.kind" :dark="false" outlined dense
                 class="field-row__kind"
                 :options="kindOptions" emit-value map-options
-                label="constraint"
+                :label="$t('maker.schema.constraint')"
                 @update:model-value="patchField(i, { kind: $event })"
               />
               <!-- THE CREATION STRATEGY (slot locks, 2026-09-27): a field
@@ -231,18 +226,18 @@
                 :model-value="f.lock || null" :dark="false" outlined dense
                 class="field-row__lock-select"
                 :options="lockOptions" emit-value map-options
-                label="lock"
+                :label="$t('maker.schema.lock')"
                 @update:model-value="patchField(i, { lock: $event, origin: $event === 'chained' ? (f.origin || 'owner') : '' })"
               />
               <q-input
                 v-if="f.lock === 'chained'"
                 :model-value="f.origin" :dark="false" outlined dense
                 class="field-row__origin mono"
-                label="origin"
+                :label="$t('maker.schema.origin')"
                 placeholder="owner · moment · owner.ancestor · FIELD.owner"
                 @update:model-value="patchField(i, { origin: $event })"
               />
-              <button type="button" class="field-row__remove" title="Remove field"
+              <button type="button" class="field-row__remove" :title="$t('maker.schema.removeField')"
                 :disabled="draft.fields.length === 1 && !draft.templateId"
                 @click="removeField(i)">
                 <q-icon name="close" size="13px" />
@@ -250,21 +245,19 @@
             </div>
           </div>
           <button type="button" class="field-add" @click="addField">
-            <q-icon name="add" size="13px" /> add field
+            <q-icon name="add" size="13px" /> {{ $t('maker.schema.addField') }}
           </button>
 
           <footer class="dock-foot">
             <span class="dock-hint">
-              A schema is a skeleton whose keys declare a field vocabulary and
-              per-field constraints. Instances pair those fields with real
-              elements — filled on the instance viewer, not here.
+              {{ $t('maker.schema.hint') }}
             </span>
             <q-space />
             <span v-if="errorMsg" class="dock-msg text-negative">{{ errorMsg }}</span>
             <span v-if="successMsg" class="dock-msg text-positive">{{ successMsg }}</span>
             <q-btn data-obs="dock.schema-builder.submit"
               unelevated dense no-caps size="sm" color="primary" icon="architecture"
-              :label="draft.templateId ? 'Add fields' : 'Create schema'"
+              :label="draft.templateId ? $t('maker.schema.addFields') : $t('maker.schema.create')"
               :loading="busy"
               :disable="!canSubmit"
               @click="submit"
@@ -273,22 +266,19 @@
         </section>
 
         <aside class="dock-side">
-          <div class="dock-section-label">What happens next</div>
+          <div class="dock-section-label">{{ $t('maker.schema.nextHead') }}</div>
           <p class="dock-side__text">
-            Creating the schema mints its keys path (one field label each) and
-            records every field's constraint. Then <b>instantiate</b> it: an
-            empty instance is minted and you land on its viewer, where each
-            field becomes an editable table row you fill by typing, searching,
-            uploading, or building elements.
+            <i18n-t keypath="maker.schema.nextText" scope="global">
+              <template #instantiate><b>{{ $t('maker.schema.nextInstantiate') }}</b></template>
+            </i18n-t>
           </p>
           <p class="dock-side__text">
-            Schemas are append-only: fields can be added later, never removed.
-            Older instances simply show new fields as empty.
+            {{ $t('maker.schema.nextAppend') }}
           </p>
           <q-btn
             v-if="draft.templateId"
             unelevated dense no-caps size="sm" color="secondary" icon="add_box"
-            label="Instantiate this schema"
+            :label="$t('maker.schema.instantiateThis')"
             class="q-mt-sm"
             @click="instantiate({ id: draft.templateId, name: draft.name })"
           />
@@ -308,6 +298,7 @@ import { useAuthStore } from 'src/stores/auth'
 import { useNavStore } from 'src/stores/navigation'
 import { skeletonService } from 'src/services/skeleton.service'
 import { kindFor } from 'src/utils/kinds'
+import { errorText, kindWord, t } from 'src/i18n'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import LabelFieldPicker from 'src/components/labels/LabelFieldPicker.vue'
 
@@ -316,22 +307,23 @@ import LabelFieldPicker from 'src/components/labels/LabelFieldPicker.vue'
 // The three field locks (slot locks, 2026-09-27) — mirrors the API's
 // LOCK_STATES; null submits as unlocked (no declaration row).
 const LOCK_OPTIONS = [
-  { label: 'unlocked — the owner edits it', value: null },
-  { label: 'locked — the platform writes it', value: 'locked' },
-  { label: 'chained — derived from the chain', value: 'chained' }
+  { labelKey: 'maker.schema.lockNone', value: null },
+  { labelKey: 'maker.schema.lockLocked', value: 'locked' },
+  { labelKey: 'maker.schema.lockChained', value: 'chained' }
 ]
 
-const KIND_OPTIONS = [
-  { label: 'any element', value: null },
-  { label: 'entities', value: 'entities' },
-  { label: 'nodes', value: 'nodes' },
-  { label: 'posts', value: 'posts' },
-  { label: 'labels', value: 'labels' },
-  { label: 'paths', value: 'paths' },
-  { label: 'skeletons', value: 'skeletons' },
-  { label: 'moments', value: 'moments' },
-  { label: 'links', value: 'links' }
-]
+// A constraint's value (a route's plural) → the kind the catalog names.
+const KIND_OF = {
+  entities: 'entity',
+  nodes: 'node',
+  posts: 'post',
+  labels: 'label',
+  paths: 'path',
+  skeletons: 'skeleton',
+  moments: 'moment',
+  links: 'link'
+}
+const kindName = (value) => (KIND_OF[value] ? kindWord(KIND_OF[value], 2) : value)
 
 export default defineComponent({
   name: 'SchemaBuilderDock',
@@ -360,6 +352,11 @@ export default defineComponent({
       if (draft.value) store.patchDraft(draft.value.id, p)
     }
 
+    const kindOptions = computed(() => [
+      { label: t('maker.schema.anyElement'), value: null },
+      ...Object.keys(KIND_OF).map((value) => ({ label: kindName(value), value }))
+    ])
+    const lockOptions = computed(() => LOCK_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value })))
     const tabLabel = builderLabel
     const tabIcon = (d) => d.mode === 'define' ? 'architecture' : 'add_box'
 
@@ -368,10 +365,10 @@ export default defineComponent({
         ((d.name || '').trim() || (d.fields || []).some(f => f.labelId || (f.name || '').trim()))
       if (!hasWork) { store.removeDraft(d.id); return }
       $q.dialog({
-        title: 'Discard work?',
-        message: `“${tabLabel(d)}” hasn't been created — closing its tab throws the staged fields away.`,
-        cancel: { flat: true, label: 'Keep' },
-        ok: { color: 'negative', flat: true, label: 'Discard' }
+        title: t('maker.schema.discardTitle'),
+        message: t('maker.schema.discardText', { name: tabLabel(d) }),
+        cancel: { flat: true, label: t('maker.schema.keep') },
+        ok: { color: 'negative', flat: true, label: t('common.action.discard') }
       }).onOk(() => store.removeDraft(d.id))
     }
 
@@ -438,25 +435,25 @@ export default defineComponent({
     }
 
     // Mint an empty instance of a schema and jump to its viewer to populate.
-    const instantiate = async (t) => {
+    const instantiate = async (schema) => {
       busy.value = true
       try {
-        const r = await skeletonService.instantiateById(t.id, {})
+        const r = await skeletonService.instantiateById(schema.id, {})
         if (r.success) {
           // THE SUB-STACK (2026-09-06 PM): "Instantiated", targeting the
           // fresh instance.
           try {
             useNavStore().recordAction('INSTANTIATE', {
-              targetType: 'skeleton', targetId: r.skeleton.id, targetLabel: t.name || r.skeleton.name || 'skeleton', targetPath: r.skeleton.path || null
+              targetType: 'skeleton', targetId: r.skeleton.id, targetLabel: schema.name || r.skeleton.name || 'skeleton', targetPath: r.skeleton.path || null
             })
           } catch (_) { /* a mint must never fail because its log did */ }
           router.push('/skeletons/' + r.skeleton.id)
           store.minimize()
         } else {
-          flash('', r.error?.message || 'Instantiate failed')
+          flash('', errorText(r, { fallback: t('maker.schema.instantiateFailed') }))
         }
       } catch (e) {
-        flash('', e?.response?.data?.error?.message || e?.message || 'Instantiate failed')
+        flash('', errorText(e, { fallback: e?.message || t('maker.schema.instantiateFailed') }))
       } finally { busy.value = false }
     }
 
@@ -519,19 +516,19 @@ export default defineComponent({
             forkOf: null,
             fields: [{ labelId: null, name: '', kind: null, lock: null, origin: '' }]
           })
-          flash(wasExtend ? 'Fields added.' : (wasFork ? 'Schema forked.' : 'Schema created.'))
+          flash(wasExtend ? t('maker.schema.fieldsAdded') : (wasFork ? t('maker.schema.forked') : t('maker.schema.created')))
           loadTemplates()
           $q.dialog({
-            title: wasExtend ? 'Schema updated' : (wasFork ? 'Schema forked' : 'Schema created'),
-            message: `Instantiate ${r.skeleton.name} now and start filling its fields?`,
-            cancel: { flat: true, label: 'Later' },
-            ok: { flat: true, label: 'Instantiate' }
+            title: wasExtend ? t('maker.schema.updatedTitle') : (wasFork ? t('maker.schema.forkedTitle') : t('maker.schema.createdTitle')),
+            message: t('maker.schema.askInstantiate', { name: r.skeleton.name }),
+            cancel: { flat: true, label: t('maker.schema.later') },
+            ok: { flat: true, label: t('maker.schema.instantiate') }
           }).onOk(() => instantiate({ id: r.skeleton.id, name: r.skeleton.name }))
         } else {
-          flash('', r.error?.message || 'Failed')
+          flash('', errorText(r, { fallback: t('maker.schema.failed') }))
         }
       } catch (e) {
-        flash('', e?.response?.data?.error?.message || e?.message || 'Something went wrong')
+        flash('', errorText(e, { fallback: e?.message || t('common.error.unknown') }))
       } finally { busy.value = false }
     }
 
@@ -548,8 +545,9 @@ export default defineComponent({
       tabIcon,
       askDiscard,
       kindChipStyle,
-      kindOptions: KIND_OPTIONS,
-      lockOptions: LOCK_OPTIONS,
+      kindName,
+      kindOptions,
+      lockOptions,
       // start
       templates,
       templatesLoading,

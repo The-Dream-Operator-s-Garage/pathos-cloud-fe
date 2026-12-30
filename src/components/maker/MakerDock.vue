@@ -21,23 +21,23 @@
       <header class="dock-bar">
         <span class="dock-bar__plate">
           <q-icon name="article" size="13px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization">Post maker</span>
+          <span class="dock-bar__title nasalization">{{ $t('maker.dock.title') }}</span>
         </span>
         <span class="dock-bar__meta mono">
-          {{ store.draftCount }} in progress
+          {{ $t('maker.dock.inProgress', { count: store.draftCount }) }}
         </span>
         <q-space />
         <div class="traffic">
           <button data-obs="dock.maker.close" type="button" class="traffic__dot traffic__dot--red"
-            title="Close (drafts are kept)" @click="store.close()">
+            :title="$t('maker.dock.closeTip')" @click="store.close()">
             <q-icon name="close" />
           </button>
           <button data-obs="dock.maker.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            title="Minimize" @click="store.minimize()">
+            :title="$t('common.window.minimize')" @click="store.minimize()">
             <q-icon name="remove" />
           </button>
           <button data-obs="dock.maker.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="store.isMaximized ? 'Restore size' : 'Maximize'"
+            :title="store.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')"
             @click="store.toggleMaximize()">
             <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
           </button>
@@ -60,16 +60,16 @@
           type="button"
           class="dock-tab"
           :class="{ 'is-active': d.id === store.activeId }"
-          :title="d.parent ? `Comment on ${d.parent.kind} #${d.parent.id}` : ''"
+          :title="d.parent ? $t('maker.dock.commentOn', { kind: kindWord(d.parent.kind), id: d.parent.id }) : ''"
           @click="store.setActive(d.id)"
         >
           <q-icon :name="d.parent ? 'reply' : 'edit_note'" size="13px" class="dock-tab__icon" />
           <span class="dock-tab__label">{{ tabLabel(d) }}</span>
-          <span class="dock-tab__x" title="Discard draft" @click.stop="askDiscard(d)">
+          <span class="dock-tab__x" :title="$t('maker.dock.discardDraft')" @click.stop="askDiscard(d)">
             <q-icon name="close" size="11px" />
           </span>
         </button>
-        <button data-obs="dock.maker.new" type="button" class="dock-tab dock-tab--new" title="New draft"
+        <button data-obs="dock.maker.new" type="button" class="dock-tab dock-tab--new" :title="$t('maker.dock.newDraft')"
           @click="newDraft">
           <q-icon name="add" size="14px" />
         </button>
@@ -94,6 +94,7 @@ import { useMakerStore, draftLabel } from 'src/stores/maker'
 import { useWindowsStore } from 'src/stores/windows'
 import { useNavStore } from 'src/stores/navigation'
 import { gotoCommentThread } from 'src/utils/threadNav'
+import { kindWord, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'MakerDock',
@@ -123,10 +124,10 @@ export default defineComponent({
       const hasWork = (d.title || '').trim() || (d.content || '').trim() || d.references.length
       if (!hasWork) { store.removeDraft(d.id); return }
       $q.dialog({
-        title: 'Discard draft?',
-        message: `“${tabLabel(d)}” hasn't been posted — closing its tab throws it away.`,
-        cancel: { flat: true, label: 'Keep' },
-        ok: { color: 'negative', flat: true, label: 'Discard' }
+        title: t('maker.dock.discardTitle'),
+        message: t('maker.dock.discardText', { name: tabLabel(d) }),
+        cancel: { flat: true, label: t('maker.dock.keep') },
+        ok: { color: 'negative', flat: true, label: t('common.action.discard') }
       }).onOk(() => {
         // A confirmed discard of real work is an act worth the line.
         try { useNavStore().recordAction('DISCARD_DRAFT', { targetType: 'window', targetId: null, targetLabel: tabLabel(d) }) } catch (_) { /* cosmetic */ }
@@ -152,6 +153,7 @@ export default defineComponent({
       store,
       windows,
       draft,
+      kindWord,
       tabLabel,
       newDraft,
       askDiscard,

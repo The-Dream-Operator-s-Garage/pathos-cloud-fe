@@ -23,13 +23,13 @@
       <button
         type="button"
         class="draft-grid__tool"
-        :title="local.axis === 'col' ? 'keys down the first column — flip to a top row' : 'keys across the top row — flip to a first column'"
+        :title="local.axis === 'col' ? $t('maker.grid.toTop') : $t('maker.grid.toSide')"
         @click.stop.prevent="flipAxis"
       >
         <q-icon :name="local.axis === 'col' ? 'view_column' : 'table_rows'" size="11px" />
-        <span class="mono">{{ local.axis }}</span>
+        <span class="mono">{{ local.axis === 'col' ? $t('maker.grid.col') : $t('maker.grid.row') }}</span>
       </button>
-      <button type="button" class="draft-grid__tool draft-grid__tool--x" title="discard this skeleton" @click.stop.prevent="$emit('discard')">
+      <button type="button" class="draft-grid__tool draft-grid__tool--x" :title="$t('maker.grid.discard')" @click.stop.prevent="$emit('discard')">
         <q-icon name="close" size="11px" />
       </button>
     </div>
@@ -54,20 +54,20 @@
               <button
                 type="button"
                 class="draft-grid__key-btn mono"
-                :title="local.keys[c.i] ? 'change this key (pick another label)' : 'pick a label for this key'"
+                :title="local.keys[c.i] ? $t('maker.grid.changeKey') : $t('maker.grid.pickKeyTip')"
                 @click.stop.prevent="pickerFor = c.i"
-              >{{ local.keys[c.i] ? local.keys[c.i].name : 'pick a key' }}</button>
+              >{{ local.keys[c.i] ? local.keys[c.i].name : $t('maker.grid.pickKey') }}</button>
               <button
                 v-if="local.keys.length > 1"
                 type="button"
                 class="draft-grid__key-x"
-                title="remove this key"
+                :title="$t('maker.grid.removeKey')"
                 @click.stop.prevent="removeKey(c.i)"
               ><q-icon name="close" size="10px" /></button>
               <div v-if="pickerFor === c.i" class="draft-grid__picker" @click.stop>
                 <div class="draft-grid__picker-head">
-                  <span>a key is an existing label</span>
-                  <button type="button" class="draft-grid__tool" title="cancel" @click.stop.prevent="pickerFor = null">
+                  <span>{{ $t('maker.grid.pickerHead') }}</span>
+                  <button type="button" class="draft-grid__tool" :title="$t('maker.grid.cancel')" @click.stop.prevent="pickerFor = null">
                     <q-icon name="close" size="11px" />
                   </button>
                 </div>
@@ -75,8 +75,8 @@
               </div>
             </template>
             <template v-else-if="c.kind === 'ghost-key'">
-              <button type="button" class="draft-grid__ghost-btn" title="add a key" @click.stop.prevent="addKey">
-                <q-icon name="add" size="11px" /><span>key</span>
+              <button type="button" class="draft-grid__ghost-btn" :title="$t('maker.grid.addKeyTip')" @click.stop.prevent="addKey">
+                <q-icon name="add" size="11px" /><span>{{ $t('maker.grid.addKey') }}</span>
               </button>
             </template>
             <template v-else-if="c.kind === 'cell'">
@@ -84,7 +84,7 @@
                 :value="local.cells[c.i]"
                 type="text"
                 class="draft-grid__input mono" data-typing-surface="FIELD" :data-typing-field="local.keys[c.i] && !/^keys?$/i.test(local.keys[c.i].name) ? 'slot-' + local.keys[c.i].name : 'slot-field'"
-                :placeholder="local.keys[c.i] ? local.keys[c.i].name.toLowerCase() : 'content'"
+                :placeholder="local.keys[c.i] ? local.keys[c.i].name.toLowerCase() : $t('maker.grid.content')"
                 @input="setCell(c.i, $event.target.value)"
                 @click.stop
               >
@@ -103,6 +103,7 @@
 import { defineComponent, ref, computed, watch } from 'vue'
 import LabelPicker from 'src/components/maker/LabelPicker.vue'
 import { skeletonService } from 'src/services/skeleton.service'
+import { errorText, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'DraftSkeletonGrid',
@@ -134,10 +135,10 @@ export default defineComponent({
     const setCount = computed(() => local.value.keys.filter(Boolean).length)
     const ready = computed(() => local.value.keys.length > 0 && setCount.value === local.value.keys.length)
     const notice = computed(() => {
-      if (minting.value) return 'creating…'
-      if (ready.value) return 'every key set — creating'
+      if (minting.value) return t('maker.grid.creating')
+      if (ready.value) return t('maker.grid.ready')
       const missing = local.value.keys.length - setCount.value
-      return `pick every key to create this skeleton — ${missing} of ${local.value.keys.length} to go`
+      return t('maker.grid.missing', { missing, total: local.value.keys.length })
     })
     const usedIds = computed(() => local.value.keys.filter(Boolean).map(k => k.id))
 
@@ -199,7 +200,7 @@ export default defineComponent({
           try {
             const r = await skeletonService.createTemplate(tryName, slots)
             if (r.success) head = r.skeleton
-            else if (r.error?.code !== 40901) throw new Error(r.error?.message || 'could not create the schema')
+            else if (r.error?.code !== 40901) throw new Error(errorText(r, { fallback: t('maker.grid.schemaFailed') }))
           } catch (e) {
             // axios throws on the 409 the collision answers with — read
             // the envelope and try the next name.
@@ -207,14 +208,14 @@ export default defineComponent({
             if (code !== 40901) throw e
           }
         }
-        if (!head) throw new Error('could not find a free name for the schema')
+        if (!head) throw new Error(t('maker.grid.noFreeName'))
         const initialValues = {}
         keys.forEach((k, i) => {
           const v = String(local.value.cells[i] || '').trim()
           if (v) initialValues[k.name] = { text: v }
         })
         const inst = await skeletonService.instantiateById(head.id, initialValues)
-        if (!inst.success) throw new Error(inst.error?.message || 'could not create the skeleton')
+        if (!inst.success) throw new Error(errorText(inst, { fallback: t('maker.grid.failed') }))
         if (local.value.axis === 'row') {
           try { await skeletonService.setAxis(inst.skeleton.id, 'row') } catch (_) { /* presentation only */ }
         }
@@ -222,7 +223,7 @@ export default defineComponent({
         const hash = walk.success ? walk.skeleton.path : inst.skeleton.path
         emit('minted', { id: local.value.id, skeletonId: inst.skeleton.id, hash, name: head.name })
       } catch (e) {
-        error.value = e?.response?.data?.error?.message || e?.message || 'could not create the skeleton'
+        error.value = errorText(e, { fallback: e?.message || t('maker.grid.failed') })
       }
       minting.value = false
     }

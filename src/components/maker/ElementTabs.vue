@@ -7,22 +7,22 @@
     no-caps
     inline-label
   >
-    <q-tab name="content" icon="article" label="Content" />
+    <q-tab name="content" icon="article" :label="$t('maker.tabs.content')" />
     <q-tab name="versions" icon="history">
       <template #default>
-        <span>Versions</span>
+        <span>{{ $t('maker.tabs.versions') }}</span>
         <span v-if="versionCount > 0" class="tab-count">{{ versionCount }}</span>
       </template>
     </q-tab>
     <q-tab name="forks" icon="call_split">
       <template #default>
-        <span>Forks</span>
+        <span>{{ $t('maker.tabs.forks') }}</span>
         <span v-if="forkCount > 0" class="tab-count">{{ forkCount }}</span>
       </template>
     </q-tab>
     <q-tab name="comments" icon="forum">
       <template #default>
-        <span>Comments</span>
+        <span>{{ $t('maker.tabs.comments') }}</span>
         <span v-if="commentCount > 0" class="tab-count">{{ commentCount }}</span>
       </template>
     </q-tab>
