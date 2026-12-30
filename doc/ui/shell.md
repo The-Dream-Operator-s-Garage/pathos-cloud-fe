@@ -115,6 +115,7 @@ Render order, top to bottom of the template:
 | `TypingPiece` | `components/typing/stack/TypingPiece.vue`, the typing piece on the top rail. |
 | `MakerDock`, `UploaderDock`, `CaptureDock`, `SchemaBuilderDock`, `LabelMakerDock`, `BugDock`, `ChatDock`, `DashboardDock`, `IdentityDock` | The dock windows. Each is always mounted and shows itself from its own store's `isOpen` / `isMinimized`. |
 | `FarewellBanner` | `components/trial/FarewellBanner.vue`. |
+| `GuestNotice` | `components/trial/GuestNotice.vue`. |
 
 The layout owns one counter, `pinsRefreshKey`. A `pins-changed` event from the flyout host, the page or the footer bar increments it; so does a change of `pinsEpoch` (`composables/usePin.js`). Each increment calls `reloadPins()`. `NavigationBar` and `PinsDrawer` receive the counter as a prop and re-read the pins when it moves.
 

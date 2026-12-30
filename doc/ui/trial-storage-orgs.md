@@ -10,6 +10,7 @@ Terms used here. A ghost is the anonymous identity a visitor gets when the free 
 |---|---|
 | `dashboard/src/components/trial/BudgetMeter.vue` | A guest's trial budget, counter by counter |
 | `dashboard/src/components/trial/FarewellBanner.vue` | The floating offer to keep a guest's work: download a bag, or join |
+| `dashboard/src/components/trial/GuestNotice.vue` | What a guest is told on arrival: the visit is measured and temporary |
 | `dashboard/src/components/trial/GoogleKeep.vue` | Link Google so a guest's visit is kept, or manage the kept visit |
 | `dashboard/src/components/trial/PackageImport.vue` | Check and import a bag |
 | `dashboard/src/components/trial/TrialLensAsk.vue` | A guest's one-line question that returns a feed lens |
@@ -36,7 +37,7 @@ Where each is mounted:
 |---|---|
 | `BudgetMeter`, `PackageImport`, `StorageTier`, `StorageMode`, `RootPackage`, `TrashPanel` | `IdentityDock` |
 | `GoogleKeep` | `IdentityDock`, `AuthForm`, `FarewellBanner` |
-| `FarewellBanner`, `BugDock` | `dashboard/src/layouts/MainLayout.vue` |
+| `FarewellBanner`, `GuestNotice`, `BugDock` | `dashboard/src/layouts/MainLayout.vue` |
 | `TrialLensAsk` | The feed's head box |
 | `FeedTemplatesPanel`, `GhostReviewPanel` | `DashboardSlot`, as virtual cells |
 | `AuthForm` | `dashboard/src/pages/AuthPage.vue`, the side viewer, the element window, `IdentityDock` |
@@ -49,6 +50,10 @@ Where each is mounted:
 ### `BudgetMeter.vue`
 
 No props. It reads `trialService.getBudget()` each time it is mounted and draws one row per counter with a bar of used against limit. Each row carries `data-counter`, `data-used` and `data-limit` attributes.
+
+### `GuestNotice.vue`
+
+No props. Shown to a guest once: `guestNoticeDue` and `noteGuestNotice` in `dashboard/src/utils/session.js` keep who closed it in the browser. It hides while the farewell is open. The full text is the "Guests" section of the privacy policy.
 
 ### `FarewellBanner.vue`
 
