@@ -95,8 +95,9 @@ export default {
     }
   },
   page: {
-    sloganRest: 'Bring deinen Geist zur Ruhe.',
-    sloganBlaze: 'Setz dein Herz in Flammen.',
+    // The slogan stays in English in every language.
+    sloganRest: 'Set your mind at rest.',
+    sloganBlaze: 'Set your heart ablaze.',
     legal: 'Rechtliches',
     privacy: 'Datenschutz',
     terms: 'Bedingungen',

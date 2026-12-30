@@ -13,7 +13,7 @@
          style block. -->
     <div class="auth-hero">
       <div class="auth-wordmark nasalization">pathos.cloud</div>
-      <div class="auth-slogan">
+      <div class="auth-slogan" lang="en">
         <span class="auth-slogan__rest">{{ $t('auth.page.sloganRest') }}</span>
         <span class="auth-slogan__blaze">{{ $t('auth.page.sloganBlaze') }}</span>
       </div>
