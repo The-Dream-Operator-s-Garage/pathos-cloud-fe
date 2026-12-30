@@ -158,6 +158,11 @@ const open = async ({ width = 1440, height = 900, lang = '', motion = 'no-prefer
   await page.route('**/api/nav/side-viewer', (r) => json(r, 200, { success: true, stops: [], cursor: -1 }))
   await page.route('**/api/typing/**', (r) => (r.request().method() === 'GET' ? r.continue() : json(r, 200, { success: true })))
   await page.route(/\/api\/translations|\/api\/identity\/agent-key/, serve)
+  // the boot check says whether this person can order: it decides the keys
+  await page.route('**/api/identity/verify', async (r) => {
+    const real = await r.fetch()
+    return r.fulfill({ response: real, json: { ...(await real.json()), translate: S.offered !== false } })
+  })
   await page.route('**/witness-blank', (r) => r.fulfill({ contentType: 'text/html', body: '<p>blank</p>' }))
   page.home = `${DASH}/${lang ? `?lang=${lang}` : ''}#/feed`
   return page
@@ -502,10 +507,13 @@ await part('states', async () => {
   check(asked() === 0, 'off: nothing asked before a press')
   await page.locator(T(postAt, ` ${KEY}`)).click()
   check(await wait(page, (s) => !document.querySelector(s), KEY), 'off: every key leaves')
+  S.offered = false
+  const told = page.waitForResponse('**/api/identity/verify')
   await page.reload()
+  await told
   await page.waitForSelector(T(postAt), { timeout: 90000 })
   await page.waitForTimeout(500)
-  check(await page.locator(KEY).count() === 0, 'off: and stays away for the session')
+  check(await page.locator(KEY).count() === 0, 'not offered to this person: no key is drawn')
   await page.context().close()
 })
 

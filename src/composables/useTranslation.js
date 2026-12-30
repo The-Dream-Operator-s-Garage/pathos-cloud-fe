@@ -12,12 +12,13 @@
 // translation is read again.
 import { reactive, shallowReactive, ref, computed, effectScope, watch, onMounted, onBeforeUnmount, unref } from 'vue'
 import { translationService } from 'src/services/translation.service'
+import { authService } from 'src/services/auth.service'
 import { useAuthStore } from 'src/stores/auth'
+import { sessionToken } from 'src/utils/session'
 import { t, currentLocale, intlTag, formatNumber, LANGUAGES } from 'src/i18n'
 import { fmtDog } from 'src/utils/dog'
 
 const MEMORY_KEY = 'pathos_translate'
-const OFF_KEY = 'pathos_translate_off'
 const MEMORY_MAX = 60
 const POLL_FIRST = 1000
 const POLL_MAX = 6000
@@ -31,9 +32,14 @@ const session = {
   set (k, v) { try { sessionStorage.setItem(k, v) } catch (_) { /* refused: this page only */ } }
 }
 
-// The install does not translate: every key leaves for the session.
-export const translationsOff = ref(session.get(OFF_KEY) === '1')
-const turnOff = () => { translationsOff.value = true; session.set(OFF_KEY, '1') }
+// The keys are drawn once the server said this person can order here (the
+// boot check, `GET /identity/verify` → `translate`), and leave again when a
+// request finds translations switched off.
+export const translationsOff = ref(true)
+const turnOff = () => { translationsOff.value = true }
+const askOffered = (id) => authService.verify()
+  .then((r) => { if (owner === (id ?? null)) translationsOff.value = !r.translate })
+  .catch(() => { /* not known: no key */ })
 
 // A post answers to its skeleton's address.
 const canon = (address) => String(address || '').replace(/^posts\//, 'skeletons/')
@@ -95,6 +101,8 @@ const adoptOwner = (id) => {
   for (const a of [...timers.keys()]) stopTimer(a)
   book.clear()
   owner = id ?? null
+  translationsOff.value = true
+  if (sessionToken()) askOffered(id)
   memory = {}
   try {
     const kept = JSON.parse(session.get(MEMORY_KEY) || 'null')
@@ -104,7 +112,8 @@ const adoptOwner = (id) => {
 }
 
 let started = false
-const start = () => {
+// Called at boot (App.vue): the check of a cached session is the same request.
+export const startTranslations = () => {
   if (started) return
   started = true
   const auth = useAuthStore()
@@ -378,7 +387,7 @@ export const forgetTranslation = (address) => {
 // `address`: a string, a ref or a getter. `hold` (the key alone): the open
 // order is waited for while the caller is mounted.
 export function useTranslation (address, { hold = false } = {}) {
-  start()
+  startTranslations()
   const at = computed(() => canon(typeof address === 'function' ? address() : unref(address)))
   const state = computed(() => book.get(at.value) || null)
 

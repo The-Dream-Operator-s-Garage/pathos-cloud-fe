@@ -244,7 +244,7 @@ It injects `cardShare` from `CardPanel` and `cardSkeletonFace` from a host that 
 
 - Nothing is requested until `press`. The default language is the interface's.
 - An open order is read again after 1 second, then 1.4 times slower each time up to 6 seconds; reading stops while the page is hidden or nobody draws the address, and goes on when it is seen.
-- `sessionStorage` `pathos_translate` keeps ids and choices per address, never text, for the signed-in owner; a reload takes an open order up again (one whose id had not arrived is looked up in the summary) and shows a shown translation again. `pathos_translate_off` remembers that the server does not translate.
+- `sessionStorage` `pathos_translate` keeps ids and choices per address, never text, for the signed-in owner; a reload takes an open order up again (one whose id had not arrived is looked up in the summary) and shows a shown translation again. The keys are drawn only when the boot check (`GET /identity/verify` → `translate`, asked by `startTranslations` in `App.vue` and again on an identity change) says this person can order; a 404 from the routes takes them away again.
 - A 404 means either "off" or "no such element"; a summary request without `ref` tells them apart (404 or 400).
 - `pay` is always sent, so what the panel said is what is charged.
 - Module functions for whoever only draws: `translatedOf(address)`, `showOriginal(address)`, `forgetTranslation(address)` (after an edit), `translatableAddress(address)`, `translationsOff`.
