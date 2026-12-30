@@ -49,7 +49,7 @@ export default {
     restoreSize: 'Restaurar tamaño'
   },
   time: {
-    justNow: 'ahora mismo',
+    justNow: 'hace un momento',
     secondsAgo: 'hace {count} s',
     minutesAgo: 'hace {count} min',
     hoursAgo: 'hace {count} h',

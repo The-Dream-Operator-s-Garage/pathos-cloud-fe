@@ -42,7 +42,7 @@ export default {
       label: 'No se pudo leer esta etiqueta en este momento.',
       skeleton: 'No se pudo leer este esqueleto en este momento.',
       dashboard: 'No se pudo leer este panel en este momento.',
-      moment: 'No se pudo leer este momento en este momento.',
+      moment: 'Este momento no se puede leer por ahora.',
       secret: 'No se pudo leer este secreto en este momento.',
       link: 'No se pudo leer este enlace en este momento.',
       element: 'No se pudo leer este elemento en este momento.'

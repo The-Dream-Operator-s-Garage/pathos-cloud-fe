@@ -128,7 +128,7 @@ export default {
       none: 'nadie con ese nombre'
     },
     madeBy: {
-      everyone: 'Todos',
+      everyone: 'Cualquiera',
       noGhosts: 'Ocultar contenido de fantasmas',
       originals: 'Solo originales'
     },
