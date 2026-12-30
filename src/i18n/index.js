@@ -96,8 +96,8 @@ export async function setLocale (code, { remember = true } = {}) {
 // English. The account's choice arrives with the session (account.js).
 export async function startLocale () {
   if (process.env.DEV) {
-    const query = window.location.search + '&' + (window.location.hash.split('?')[1] || '')
-    const asked = new URLSearchParams(query).get('lang')
+    // before the `#` only: after it, `?lang=` picks a legal page's document
+    const asked = new URLSearchParams(window.location.search).get('lang')
     window.pathosLang = (code) => setLocale(code)
     if (asked && await setLocale(asked, { remember: false })) return
   }
