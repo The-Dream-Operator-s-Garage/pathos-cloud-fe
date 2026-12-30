@@ -59,7 +59,7 @@ export default defineComponent({
   setup (props) {
     const kindLabel = computed(() => {
       if (props.kind === 'node') return kindWord('node')
-      if (props.kind === 'comment') return t('nodes.fork.comment')
+      if (props.kind === 'comment') return kindWord('comment')
       if (props.kind === 'fork') return t('nodes.fork.fork')
       if (props.kind === 'path') return kindWord('path')
       return kindWord('post')

@@ -2,7 +2,6 @@ export default {
   // Asking before a fork. {copy} is drawn in bold: ownedPath or ownedCopy.
   fork: {
     title: 'Fork this {kind}',
-    comment: 'comment',
     fork: 'fork',
     ownedPath: 'owned path',
     ownedCopy: 'owned copy',

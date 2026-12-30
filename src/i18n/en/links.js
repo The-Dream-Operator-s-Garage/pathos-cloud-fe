@@ -2,7 +2,6 @@ export default {
   card: {
     kind: 'A link — one bond of a path',
     stepOf: 'Step of',
-    element: 'element',
     type: 'type {id}',
     path: 'path #{id}'
   },

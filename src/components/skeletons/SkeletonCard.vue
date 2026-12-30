@@ -21,8 +21,8 @@
         :icons="[head.is_schema ? 'schema' : 'sym_o_mitre']"
         :icons-title="head.is_schema ? 'A schema — a shape other skeletons instantiate' : 'A populated skeleton'"
         :origins="origins"
-        :title="headline"
-        :title-tip="head.path || headline"
+        :title="shownHeadline"
+        :title-tip="head.path || shownHeadline"
         :acts="[lockAct, layoutAct, shareAct, pinAct, trashAct, skeletonAct, openAct]"
       />
     </template>
@@ -37,11 +37,11 @@
         v-if="withheld"
         class="skeleton-card__withheld"
         role="button"
-        :title="integrityTitle || 'keys withheld — integrity check failed'"
+        :title="integrityTitle || $t('skeletons.card.withheldWhy')"
         @click.stop.prevent="openIntegrityReport"
       >
         <q-icon name="report" size="12px" />
-        <span>keys withheld — integrity check failed{{ integrityReport ? ' · open Talavero\'s report' : '' }}</span>
+        <span>{{ $t('skeletons.card.withheldWhy') }}{{ integrityReport ? ' · ' + $t('nodes.body.openReport') : '' }}</span>
       </div>
       <div v-else class="skeleton-card__scroll">
         <SkeletonTable
@@ -61,10 +61,10 @@
       <CardFoot kind="skeletons" :id="head.id" :path="head.path" :stats="threadStats" @stat="onStat">
         <template #end>
           <span class="element-card__stat mono" :title="footTitle">
-            <q-icon :name="head.is_schema ? 'schema' : 'sym_o_mitre'" size="11px" />{{ withheld ? 'keys withheld' : (slotRows.length + ' ' + (slotRows.length === 1 ? 'key' : 'keys')) }}
+            <q-icon :name="head.is_schema ? 'schema' : 'sym_o_mitre'" size="11px" />{{ withheld ? $t('skeletons.card.withheld') : $t('skeletons.card.keys', { count: slotRows.length }, slotRows.length) }}
           </span>
           <span v-if="head.locked" class="element-card__stat" :title="lockTitle">
-            <q-icon :name="lockGlyph" size="11px" />{{ head.lock_state === 'unproven' ? 'unproven' : (sealed ? 'sealed' : 'locked') }}
+            <q-icon :name="lockGlyph" size="11px" />{{ head.lock_state === 'unproven' ? $t('skeletons.lock.wordUnproven') : (sealed ? $t('skeletons.lock.wordSealed') : $t('skeletons.lock.wordLocked')) }}
           </span>
         </template>
       </CardFoot>
@@ -91,6 +91,7 @@ import { refService } from 'src/services/ref.service'
 import { entitySummary } from 'src/utils/entityDisplay'
 import { absoluteTime } from 'src/utils/time'
 import { useElementCard, CARD_PROPS, CARD_EMITS } from 'src/composables/useElementCard'
+import { t, errorText } from 'src/i18n'
 
 // The flyout's / the Mini's layout key — one setting, every surface.
 const LAYOUT_KEY = 'pathos_skeleton_layout'
@@ -156,9 +157,12 @@ export default defineComponent({
     watch(() => [props.refOrId, props.skeleton?.id], load, { immediate: true })
     const refresh = async () => { if (!preWalked.value) await load() }
 
-    const headline = computed(() => props.name || head.value.name || ('Skeleton #' + head.value.id))
+    // `headline` is the name a pin or a window saves, `shownHeadline` the one drawn.
+    const ownName = () => props.name || head.value.name
+    const headline = computed(() => ownName() || ('Skeleton #' + head.value.id)) // i18n-ok: saved
+    const shownHeadline = computed(() => ownName() || t('skeletons.card.untitled', { id: head.value.id }))
     const origins = computed(() => (head.value.schema && !head.value.is_schema
-      ? [{ word: 'Instance of', kind: 'skeletons', id: head.value.schema.id, path: head.value.schema.path || '', display: head.value.schema.name || '' }]
+      ? [{ word: t('skeletons.card.instanceOf'), kind: 'skeletons', id: head.value.schema.id, path: head.value.schema.path || '', display: head.value.schema.name || '' }]
       : []))
 
     // WHO — the owner through the summary cache.
@@ -179,10 +183,10 @@ export default defineComponent({
     const withheld = computed(() => head.value.slots_withheld === true)
     const integrityTitle = computed(() => {
       const s = head.value.integrity?.status
-      if (s === 'ok') return 'proof verified — the spine and every live key link'
+      if (s === 'ok') return t('skeletons.integrity.verified')
       if (s !== 'violated') return null
       const i = head.value.integrity || {}
-      return integrityReport.value ? `integrity violated: ${i.check || 'integrity'} — click for Talavero's report` : `integrity violated: ${i.check || 'integrity'}`
+      return t(integrityReport.value ? 'shared.integrity.violatedReport' : 'skeletons.integrity.violated', { check: i.check || t('shared.integrity.check') })
     })
     const openIntegrityReport = () => {
       if (integrityReport.value) router.push({ path: '/feed', query: { flyout: integrityReport.value } })
@@ -206,8 +210,8 @@ export default defineComponent({
       key: 'layout',
       icon: shownLayout.value === 'horizontal' ? 'swap_vert' : 'swap_horiz',
       title: shownLayout.value === 'horizontal'
-        ? 'Lay the skeleton out vertically — keys down the first column'
-        : 'Lay the skeleton out horizontally — keys across the top',
+        ? t('skeletons.layout.verticalShort')
+        : t('skeletons.layout.horizontalShort'),
       on: shownLayout.value === 'horizontal',
       hidden: withheld.value,
       onClick: () => setLayout(shownLayout.value === 'horizontal' ? 'vertical' : 'horizontal')
@@ -235,21 +239,21 @@ export default defineComponent({
       return head.value.locked ? 'lock' : 'lock_open'
     })
     const lockTitle = computed(() => {
-      if (head.value.lock_state === 'unproven') return 'Lock unproven — the LOCK node is violated; see the integrity incident'
-      if (sealed.value) return 'A sealed version — seals never open; fork it to work on a copy'
-      if (head.value.locked) return canWrite.value ? 'Locked — click to unlock' : 'Locked'
-      return 'Unlocked — click to lock (freezes keys and cells)'
+      if (head.value.lock_state === 'unproven') return t('skeletons.lock.unproven')
+      if (sealed.value) return t('skeletons.lock.sealed')
+      if (head.value.locked) return canWrite.value ? t('skeletons.lock.unlock') : t('skeletons.lock.isLocked')
+      return t('skeletons.lock.lock')
     })
     const toggleLock = async () => {
       if (sealed.value || !canWrite.value || lockBusy.value) return
       lockBusy.value = true
       try {
         const r = head.value.locked ? await skeletonService.unlock(head.value.id) : await skeletonService.lock(head.value.id)
-        if (!r.success) flashError(r.error?.message || 'Lock flip failed')
-        else if (r.pending) flashError('Asked your manager — the flip lands once the poll is approved; click again then.')
+        if (!r.success) flashError(errorText(r, { area: 'skeletons', fallback: t('skeletons.error.lockFlip') }))
+        else if (r.pending) flashError(t('skeletons.lock.asked'))
         await refresh()
       } catch (e) {
-        flashError(e?.response?.data?.error?.message || 'Lock flip failed')
+        flashError(errorText(e, { area: 'skeletons', fallback: t('skeletons.error.lockFlip') }))
       }
       lockBusy.value = false
     }
@@ -266,8 +270,8 @@ export default defineComponent({
     const footTitle = computed(() => {
       const h = head.value
       const bits = [h.path]
-      if (h.schema) bits.push('schema #' + h.schema.id)
-      if (h.axis) bits.push('axis ' + h.axis)
+      if (h.schema) bits.push(t('skeletons.card.schemaId', { id: h.schema.id }))
+      if (h.axis) bits.push(t('skeletons.card.axis', { axis: h.axis }))
       return bits.filter(Boolean).join(' · ')
     })
 
@@ -278,7 +282,7 @@ export default defineComponent({
       head,
       slotRows,
       labels,
-      headline,
+      shownHeadline,
       origins,
       author,
       when,

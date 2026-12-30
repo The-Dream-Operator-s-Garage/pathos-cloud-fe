@@ -7,8 +7,6 @@ export default {
     placeholder: 'Write a comment on this {kind}…',
     hint: 'markdown · ⌘↵ to send',
     send: 'Comment',
-    comment: 'comment',
-    element: 'element',
     refused: 'The comment was refused'
   }
 }

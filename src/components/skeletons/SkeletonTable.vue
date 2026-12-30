@@ -65,7 +65,7 @@
       </colgroup>
       <tbody>
         <tr v-if="!rows.length && !canEditKeys">
-          <td :colspan="axis === 'col' ? 2 : 1" class="skel-table__none">(no keys)</td>
+          <td :colspan="axis === 'col' ? 2 : 1" class="skel-table__none">{{ $t('skeletons.table.noKeys') }}</td>
         </tr>
         <tr v-for="(line, li) in matrix" :key="li" class="skel-table__line" :class="'skel-table__line--' + line.kind">
           <component
@@ -126,7 +126,7 @@
                 icon="label"
                 :id="c.row.slotLabelId"
                 :path="c.row.slotLabelPath || ''"
-                :display="c.row.slotName"
+                :display="canEditKeys ? c.row.slotName : slotWord(c.row.slotName)"
                 :show-type="false"
                 :integrity="c.row.slotLabelIntegrity || null"
               />
@@ -142,7 +142,7 @@
                 type="button"
                 class="skel-table__key-lock"
                 :class="'is-' + lockOf(c.row)"
-                :title="keyLockTitle(c.row) + ' — click to cycle unlocked → locked → chained'"
+                :title="$t('skeletons.lock.cycle', { state: keyLockTitle(c.row) })"
                 @click.stop.prevent="cycleLock(c.row)"
               ><q-icon :name="lockGlyph(c.row)" size="10px" /></button>
               <span
@@ -156,14 +156,14 @@
                   v-if="canEditKeys"
                   type="button"
                   class="skel-table__key-rename"
-                  :title="'rename ' + c.row.slotName + ' — pick another label'"
+                  :title="$t('skeletons.table.renameKey', { name: c.row.slotName })"
                   @click.stop.prevent="openPicker(c.row)"
                 ><q-icon name="swap_horiz" size="10px" /></button>
                 <button
                   v-if="canEditKeys"
                   type="button"
                   class="skel-table__key-x"
-                  :title="'remove key ' + c.row.slotName"
+                  :title="$t('skeletons.table.removeKey', { name: c.row.slotName })"
                   @click.stop.prevent="removeKey(c.row)"
                 ><q-icon name="close" size="10px" /></button>
               </span>
@@ -172,8 +172,10 @@
                    becomes another existing label. -->
               <div v-if="picker && picker.for === keyId(c.row)" class="skel-table__picker" @click.stop>
                 <div class="skel-table__picker-head">
-                  <span>rename <b class="mono">{{ c.row.slotName }}</b> to an existing label</span>
-                  <button type="button" class="skel-table__picker-x" title="cancel" @click.stop.prevent="picker = null">
+                  <i18n-t keypath="skeletons.table.renameHead" scope="global" tag="span">
+                    <template #name><b class="mono">{{ c.row.slotName }}</b></template>
+                  </i18n-t>
+                  <button type="button" class="skel-table__picker-x" :title="$t('skeletons.table.cancel')" @click.stop.prevent="picker = null">
                     <q-icon name="close" size="11px" />
                   </button>
                 </div>
@@ -183,13 +185,13 @@
 
             <!-- ── THE GHOST KEY — append through the picker ─────────── -->
             <template v-else-if="c.kind === 'ghost-key'">
-              <button type="button" class="skel-table__ghost-btn" title="add a key (an existing label)" @click.stop.prevent="openPicker(null)">
-                <q-icon name="add" size="11px" /><span>key</span>
+              <button type="button" class="skel-table__ghost-btn" :title="$t('skeletons.table.addKeyHint')" @click.stop.prevent="openPicker(null)">
+                <q-icon name="add" size="11px" /><span>{{ $t('skeletons.table.addKey') }}</span>
               </button>
               <div v-if="picker && picker.for === '+'" class="skel-table__picker" @click.stop>
                 <div class="skel-table__picker-head">
-                  <span>add a key — pick an existing label</span>
-                  <button type="button" class="skel-table__picker-x" title="cancel" @click.stop.prevent="picker = null">
+                  <span>{{ $t('skeletons.table.addKeyHead') }}</span>
+                  <button type="button" class="skel-table__picker-x" :title="$t('skeletons.table.cancel')" @click.stop.prevent="picker = null">
                     <q-icon name="close" size="11px" />
                   </button>
                 </div>
@@ -208,15 +210,15 @@
                   data-typing-surface="FIELD"
                   :data-typing-field="/^keys?$/i.test(c.row.slotName) ? 'slot-field' : 'slot-' + c.row.slotName"
                   :data-typing-editing="editingNode || null"
-                  placeholder="text, or paste a [[pathos:…]] reference"
+                  :placeholder="$t('skeletons.table.cellPlaceholder')"
                   @keydown.enter.prevent="commitEdit(c.row)"
                   @keydown.esc="cancelEdit"
                   @click.stop
                 >
-                <button type="button" class="skel-table__ok" title="Save (Enter)" @click.stop.prevent="commitEdit(c.row)">
+                <button type="button" class="skel-table__ok" :title="$t('common.action.saveEnter')" @click.stop.prevent="commitEdit(c.row)">
                   <q-icon name="check" size="12px" />
                 </button>
-                <button type="button" class="skel-table__cancel" title="Cancel (Esc)" @click.stop.prevent="cancelEdit">
+                <button type="button" class="skel-table__cancel" :title="$t('common.action.cancelEsc')" @click.stop.prevent="cancelEdit">
                   <q-icon name="close" size="12px" />
                 </button>
               </div>
@@ -226,7 +228,7 @@
                 <InfoChip
                   v-if="visited.includes(c.row.ref)"
                   dense kind="skeletons" :address="c.row.ref"
-                  title="already open above — a cycle"
+                  :title="$t('skeletons.table.cycle')"
                 />
                 <div v-else-if="depth < nestMax || expanded.includes(c.row.ref)" class="skel-table__nest">
                   <!-- `enriched` (2026-09-06 PM): the SKELETON MINI — chrome,
@@ -252,7 +254,7 @@
                     v-if="rowEditable(c.row)"
                     type="button"
                     class="skel-table__nest-unbind"
-                    title="replace this reference"
+                    :title="$t('skeletons.table.replace')"
                     @click.stop.prevent="beginEdit(c.row)"
                   ><q-icon name="edit" size="10px" /></button>
                 </div>
@@ -261,7 +263,7 @@
                   <button
                     type="button"
                     class="skel-table__unfold"
-                    title="unfold this skeleton"
+                    :title="$t('skeletons.table.unfold')"
                     @click.stop.prevent="expand(c.row.ref)"
                   ><q-icon name="unfold_more" size="12px" /></button>
                 </span>
@@ -285,7 +287,7 @@
                 @drop="rowEditable(c.row) && onListDrop(c.row, $event)"
               >
                 <div v-if="listOf(c.row).loading" class="skel-table__list-line"><q-spinner size="10px" /></div>
-                <div v-else-if="!listOf(c.row).steps.length" class="skel-table__list-line skel-table__empty">{{ rowEditable(c.row) ? 'drop a skeleton here' : '(empty list)' }}</div>
+                <div v-else-if="!listOf(c.row).steps.length" class="skel-table__list-line skel-table__empty">{{ rowEditable(c.row) ? $t('skeletons.table.dropHere') : $t('skeletons.table.emptyList') }}</div>
                 <PathMini
                   v-else
                   :path="listOf(c.row).pathRow || { path: c.row.ref }"
@@ -300,7 +302,7 @@
                   @remove="removeMember(c.row, $event)"
                 >
                   <template v-if="rowEditable(c.row)" #tail>
-                    <div class="skel-table__list-line skel-table__list-drop">drop a skeleton to add</div>
+                    <div class="skel-table__list-line skel-table__list-drop">{{ $t('skeletons.table.dropToAdd') }}</div>
                   </template>
                 </PathMini>
               </div>
@@ -319,7 +321,7 @@
                   v-if="rowEditable(c.row)"
                   type="button"
                   class="skel-table__nest-unbind"
-                  title="replace this reference"
+                  :title="$t('skeletons.table.replace')"
                   @click.stop.prevent="beginEdit(c.row)"
                 ><q-icon name="edit" size="10px" /></button>
               </span>
@@ -328,7 +330,7 @@
                 class="skel-table__empty"
                 :class="{ 'is-editable': rowEditable(c.row) }"
                 @click="rowEditable(c.row) && beginEdit(c.row)"
-              >{{ c.row.value_withheld ? 'withheld' : (rowEditable(c.row) ? 'tap to set' : 'unbound') }}</span>
+              >{{ c.row.value_withheld ? $t('skeletons.table.withheld') : (rowEditable(c.row) ? $t('skeletons.table.tapToSet') : $t('skeletons.table.unbound')) }}</span>
 
               <!-- THE FIELD'S LOCK MARK (slot locks, 2026-09-27, user ask:
                    "locked/unlocked/chained … a golden metallic dot like the
@@ -362,21 +364,21 @@
       <button
         type="button"
         class="skel-table__axis"
-        :title="(axis === 'col' ? 'keys down the first column — flip to a top row' : 'keys across the top row — flip to a first column') + (layout ? ' (the viewer\'s layout; the stored axis is untouched)' : '')"
+        :title="axisTitle"
         @click.stop.prevent="flipAxis"
       >
         <q-icon :name="axis === 'col' ? 'view_column' : 'table_rows'" size="11px" />
         <span class="mono">{{ axis }}</span>
       </button>
-      <span class="skel-table__count mono">{{ rows.length }} {{ rows.length === 1 ? 'key' : 'keys' }}</span>
+      <span class="skel-table__count mono">{{ $t('skeletons.card.keys', { count: rows.length }, rows.length) }}</span>
       <button
         v-if="undo"
         type="button"
         class="skel-table__undo"
-        :title="'put ' + undo.name + ' back'"
+        :title="$t('skeletons.table.putBack', { name: undo.name })"
         @click.stop.prevent="undoRemove"
       >
-        <q-icon name="undo" size="11px" /><span>undo remove {{ undo.name }}</span>
+        <q-icon name="undo" size="11px" /><span>{{ $t('skeletons.table.undoRemove', { name: undo.name }) }}</span>
       </button>
     </div>
   </div>
@@ -396,8 +398,9 @@ import { nodeService } from 'src/services/node.service'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 import { pathService, PATH_PREVIEW } from 'src/services/path.service'
 import { useAuthStore } from 'src/stores/auth'
-import { kindFor } from 'src/utils/kinds'
+import { kindFor, kindsWord } from 'src/utils/kinds'
 import { useRenderBudget } from 'src/composables/useRenderDepth'
+import { t, slotWord, errorText } from 'src/i18n'
 
 // Schemas whose instances are platform plumbing: their cells are written
 // by their own seams (posting, chatting, pinning, navigating), never by
@@ -488,7 +491,7 @@ export default defineComponent({
       error.value = m || ''
       if (m) setTimeout(() => { error.value = '' }, 4500)
     }
-    const errOf = (r, e, fallback) => r?.error?.message || e?.response?.data?.error?.message || fallback
+    const errOf = (r, e, fallbackKey) => errorText(r || e, { area: 'skeletons', fallback: t(fallbackKey) })
 
     const preWalked = computed(() => Array.isArray(props.slots))
     const addressOf = computed(() =>
@@ -594,9 +597,9 @@ export default defineComponent({
       if (props.readonly || !canWrite.value || head.value.locked || head.value.id == null) return
       try {
         const r = await skeletonService.setAxis(head.value.id, next)
-        if (!r.success) flash(errOf(r, null, 'Could not save the axis'))
+        if (!r.success) flash(errOf(r, null, 'skeletons.error.axis'))
         else await refresh()
-      } catch (e) { flash(errOf(null, e, 'Could not save the axis')) }
+      } catch (e) { flash(errOf(null, e, 'skeletons.error.axis')) }
     }
 
     // A paths-kind cell — bound to a path, or declared `paths` and still
@@ -630,11 +633,16 @@ export default defineComponent({
     const keyStyle = (row) => ({
       '--skel-table-kind': row.expectedKind ? kindFor(row.expectedKind).color : 'transparent'
     })
+    const axisTitle = computed(() => {
+      const col = axis.value === 'col'
+      if (props.layout) return t(col ? 'skeletons.table.flipToRowView' : 'skeletons.table.flipToColumnView')
+      return t(col ? 'skeletons.table.flipToRow' : 'skeletons.table.flipToColumn')
+    })
     const keyTitle = (row) => {
-      const parts = [row.expectedKind ? 'accepts ' + row.expectedKind : 'any content']
+      const parts = [row.expectedKind ? t('skeletons.table.accepts', { kind: kindsWord(row.expectedKind) }) : t('skeletons.table.anyContent')]
       if (row.unit) parts.push(row.unit.symbol || row.unit.label)
       if (lockOf(row) !== 'unlocked') parts.push(keyLockTitle(row))
-      if (canEditKeys.value) parts.push('⇄ rename (pick another label) · × remove · drag to reorder')
+      if (canEditKeys.value) parts.push(t('skeletons.table.keyTools'))
       return parts.join(' · ')
     }
 
@@ -650,17 +658,17 @@ export default defineComponent({
     const lockGlyph = (row) => ({ locked: 'lock', chained: 'link' }[lockOf(row)] || 'lock_open')
     const keyLockTitle = (row) => {
       const lock = lockOf(row)
-      if (lock === 'locked') return 'locked — the platform writes this field, not a hand'
+      if (lock === 'locked') return t('skeletons.lock.locked')
       if (lock === 'chained') {
         const c = row.chain
-        const base = `chained to the pathchain (${row.origin})`
-        if (!c) return base
-        if (c.status === 'ok') return `${base} — verified: the value is the chain's own fact`
-        if (c.status === 'violated') return `${base} — CONTRADICTED: the chain says ${c.expected}, the record binds ${c.actual || 'nothing'}`
-        if (c.status === 'unbound') return `${base} — nothing bound yet; the chain says ${c.expected}`
-        return `${base} — origin unreadable${c.reason ? ': ' + c.reason : ''}`
+        const origin = row.origin
+        if (!c) return t('skeletons.lock.chained', { origin })
+        if (c.status === 'ok') return t('skeletons.lock.chainedOk', { origin })
+        if (c.status === 'violated') return t('skeletons.lock.chainedViolated', { origin, expected: c.expected, actual: c.actual || t('shared.integrity.nothing') })
+        if (c.status === 'unbound') return t('skeletons.lock.chainedUnbound', { origin, expected: c.expected })
+        return c.reason ? t('skeletons.lock.chainedUnreadableWhy', { origin, reason: c.reason }) : t('skeletons.lock.chainedUnreadable', { origin })
       }
-      return 'unlocked — the owner edits this field'
+      return t('skeletons.lock.unlocked')
     }
     // Does this cell's CHIP already carry the light? A plain reference
     // cell (and a folded skeleton strip) draws InfoChip with `chain`, so
@@ -687,7 +695,7 @@ export default defineComponent({
       if (lock === 'chained') {
         if (chipCarriesLight(row)) return null
         const status = row.chain?.status || 'unresolved'
-        return { icon: null, cls: 'is-chained chain-' + status, title: keyLockTitle(row) }
+        return { icon: null, cls: 'is-chained chain-' + status, title: keyLockTitle(row) } // i18n-ok: class names
       }
       return null
     }
@@ -702,20 +710,20 @@ export default defineComponent({
       if (next === 'chained') {
         origin = await new Promise((resolve) => {
           $q.dialog({
-            title: `Chain ${row.slotName} to the pathchain`,
-            message: 'The origin expression the platform derives this field from: owner · moment · ancestor, a step further (owner.ancestor, owner.moment), or a sibling field\'s element (TARGET.owner, MEMBER.moment).',
+            title: t('skeletons.chain.title', { name: row.slotName }),
+            message: t('skeletons.chain.message'),
             prompt: { model: row.origin || 'owner', type: 'text', dense: true },
-            cancel: { flat: true, label: 'Cancel' },
-            ok: { flat: true, label: 'Chain' }
+            cancel: { flat: true, label: t('common.action.cancel') },
+            ok: { flat: true, label: t('skeletons.chain.confirm') }
           }).onOk((v) => resolve(String(v || '').trim())).onCancel(() => resolve(null)).onDismiss(() => resolve(null))
         })
         if (!origin) return
       }
       try {
         const r = await skeletonService.setSlotLock(headId.value, row.slotName, { lock: next, origin })
-        if (!r.success) { flash(errOf(r, null, 'Could not change the lock')); return }
+        if (!r.success) { flash(errOf(r, null, 'skeletons.error.lock')); return }
         await refresh()
-      } catch (e) { flash(errOf(null, e, 'Could not change the lock')) }
+      } catch (e) { flash(errOf(null, e, 'skeletons.error.lock')) }
     }
     const usedLabelIds = computed(() => rows.value.map(r => r.slotLabelId).filter(Boolean))
 
@@ -733,9 +741,9 @@ export default defineComponent({
         const r = p.for === '+'
           ? await skeletonService.addSlots(headId.value, [{ labelId: leaf.id }])
           : await skeletonService.renameSlot(headId.value, rows.value.find(x => keyId(x) === p.for)?.slotName, leaf.id)
-        if (!r.success) { flash(errOf(r, null, 'Could not change the key')); return }
+        if (!r.success) { flash(errOf(r, null, 'skeletons.error.changeKey')); return }
         await refresh()
-      } catch (e) { flash(errOf(null, e, 'Could not change the key')) }
+      } catch (e) { flash(errOf(null, e, 'skeletons.error.changeKey')) }
     }
 
     const undo = ref(null)
@@ -744,12 +752,12 @@ export default defineComponent({
       if (headId.value == null) return
       try {
         const r = await skeletonService.removeSlot(headId.value, row.slotName)
-        if (!r.success) { flash(errOf(r, null, 'Could not remove the key')); return }
+        if (!r.success) { flash(errOf(r, null, 'skeletons.error.removeKey')); return }
         undo.value = { labelId: row.slotLabelId, name: row.slotName }
         clearTimeout(undoTimer)
         undoTimer = setTimeout(() => { undo.value = null }, 6000)
         await refresh()
-      } catch (e) { flash(errOf(null, e, 'Could not remove the key')) }
+      } catch (e) { flash(errOf(null, e, 'skeletons.error.removeKey')) }
     }
     const undoRemove = async () => {
       const u = undo.value
@@ -758,9 +766,9 @@ export default defineComponent({
       if (!u || headId.value == null) return
       try {
         const r = await skeletonService.addSlots(headId.value, [{ labelId: u.labelId }])
-        if (!r.success) { flash(errOf(r, null, 'Could not put the key back')); return }
+        if (!r.success) { flash(errOf(r, null, 'skeletons.error.putBack')); return }
         await refresh()
-      } catch (e) { flash(errOf(null, e, 'Could not put the key back')) }
+      } catch (e) { flash(errOf(null, e, 'skeletons.error.putBack')) }
     }
 
     const dragKey = ref(null)
@@ -788,9 +796,9 @@ export default defineComponent({
       const labelIds = ids.map(id => rows.value.find(r => keyId(r) === id)?.slotLabelId).filter(Boolean)
       try {
         const r = await skeletonService.setOrder(head.value.id, labelIds)
-        if (!r.success) { flash(errOf(r, null, 'Could not reorder')); return }
+        if (!r.success) { flash(errOf(r, null, 'skeletons.error.reorder')); return }
         await refresh()
-      } catch (e) { flash(errOf(null, e, 'Could not reorder')) }
+      } catch (e) { flash(errOf(null, e, 'skeletons.error.reorder')) }
     }
 
     // ── cells ────────────────────────────────────────────────────────
@@ -835,10 +843,10 @@ export default defineComponent({
     const bind = async (row, value) => {
       try {
         const r = await skeletonService.setSlot(head.value.id, row.slotName, value)
-        if (!r.success) { flash(errOf(r, null, 'Could not save')); return null }
+        if (!r.success) { flash(errOf(r, null, 'skeletons.error.save')); return null }
         await refresh()
         return r
-      } catch (e) { flash(errOf(null, e, 'Could not save')); return null }
+      } catch (e) { flash(errOf(null, e, 'skeletons.error.save')); return null }
     }
     const commitEdit = async (row) => {
       const text = String(editText.value).trim()
@@ -921,18 +929,18 @@ export default defineComponent({
       ev.preventDefault()
       try {
         const r = await skeletonService.addSlotMember(head.value.id, row.slotName, ref.replace(/^pathos:/, '').toLowerCase())
-        if (!r.success) { flash(errOf(r, null, 'Could not add to the list')); return }
+        if (!r.success) { flash(errOf(r, null, 'skeletons.error.addToList')); return }
         delete lists.value[row.slotName]
         await refresh()
-      } catch (e) { flash(errOf(null, e, 'Could not add to the list')) }
+      } catch (e) { flash(errOf(null, e, 'skeletons.error.addToList')) }
     }
     const removeMember = async (row, st) => {
       try {
         const r = await skeletonService.removeSlotMember(head.value.id, row.slotName, st.link.id)
-        if (!r.success) { flash(errOf(r, null, 'Could not remove')); return }
+        if (!r.success) { flash(errOf(r, null, 'skeletons.error.remove')); return }
         delete lists.value[row.slotName]
         await refresh()
-      } catch (e) { flash(errOf(null, e, 'Could not remove')) }
+      } catch (e) { flash(errOf(null, e, 'skeletons.error.remove')) }
     }
 
     // ── nesting ──────────────────────────────────────────────────────
@@ -967,6 +975,8 @@ export default defineComponent({
       keyId,
       keyStyle,
       keyTitle,
+      axisTitle,
+      slotWord,
       usedLabelIds,
       picker,
       openPicker,

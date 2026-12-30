@@ -115,7 +115,7 @@ export default defineComponent({
     // in the reader's language.
     const nameIn = (link, target) => `${link} #${props.link.id} → ${target} #${props.link.target_id ?? '?'}`
     const headline = computed(() => nameIn('link', props.link.target_type || 'element'))
-    const shownHeadline = computed(() => nameIn(kindWord('link'), props.link.target_type ? kindWord(props.link.target_type) : t('links.card.element')))
+    const shownHeadline = computed(() => nameIn(kindWord('link'), kindWord(props.link.target_type || 'element')))
 
     // A POST target is a skeleton by address (its `path` is `skeletons/…`).
     const targetPrefix = computed(() => {

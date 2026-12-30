@@ -104,7 +104,7 @@ const readStream = (k) => { try { return localStorage.getItem(STREAM_KEY + k) ||
 const writeStream = (k, v) => {
   try { if (v) localStorage.setItem(STREAM_KEY + k, v); else localStorage.removeItem(STREAM_KEY + k) } catch (_) { /* private mode */ }
 }
-const NAMED = ['node', 'post', 'skeleton', 'path', 'label', 'link']
+const NAMED = ['node', 'post', 'comment', 'skeleton', 'path', 'label', 'link']
 
 export default defineComponent({
   name: 'CommentMaker',
@@ -132,11 +132,7 @@ export default defineComponent({
     const preview = ref(false)
     const fieldEl = ref(null)
 
-    const targetWord = computed(() => {
-      const kind = props.parent?.kind
-      if (NAMED.includes(kind)) return kindWord(kind)
-      return kind === 'comment' ? t('comments.maker.comment') : t('comments.maker.element')
-    })
+    const targetWord = computed(() => kindWord(NAMED.includes(props.parent?.kind) ? props.parent.kind : 'element'))
     const placeholder = computed(() => t('comments.maker.placeholder', { kind: targetWord.value }))
 
     watch(text, (v) => {

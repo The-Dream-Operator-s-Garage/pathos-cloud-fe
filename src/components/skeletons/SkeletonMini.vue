@@ -106,7 +106,7 @@
             type="button"
             class="skel-mini__copy"
             :class="{ 'is-copied': copied }"
-            :title="copied ? 'address copied' : 'copy the full skeleton address'"
+            :title="copied ? $t('skeletons.mini.addressCopied') : $t('skeletons.mini.copyAddress')"
             @click.stop.prevent="copyAddress"
           >
             <q-icon :name="copied ? 'check' : 'content_copy'" size="10px" />
@@ -143,8 +143,8 @@
             class="skel-mini__name-text"
             :class="{ 'is-editable': canRename }"
             @dblclick.stop.prevent="onNameDbl"
-          >{{ headline }}</span>
-          <span v-if="head.is_schema" class="skel-mini__schema">SCHEMA</span>
+          >{{ shownHeadline }}</span>
+          <span v-if="head.is_schema" class="skel-mini__schema">{{ $t('skeletons.mini.schemaBadge') }}</span>
         </span>
 
         <!-- (THE DOT'S OWN ZONE stood here 2026-09-17 → 2026-09-21 —
@@ -205,7 +205,7 @@
           type="button"
           class="skel-mini__zone skel-mini__zone--labels"
           :class="{ 'is-on': !labelsHidden }"
-          :title="labelsHidden ? `show the labels (${labelCount})` : 'hide the labels'"
+          :title="labelsHidden ? $t('shared.mini.showLabels', { count: labelCount }, labelCount) : $t('shared.mini.hideLabels')"
           :aria-pressed="!labelsHidden"
           @click.stop.prevent="toggleLabels()"
         >
@@ -244,7 +244,7 @@
         <button
           type="button"
           class="skel-mini__zone skel-mini__zone--open"
-          title="open in a flyout window"
+          :title="$t('shared.mini.openWindow')"
           @click.stop.prevent="openViewer"
         >
           <q-icon name="open_in_new" size="10px" />
@@ -261,11 +261,11 @@
           v-if="withheld"
           class="skel-mini__withheld"
           role="button"
-          :title="integrityTitle || 'keys withheld — integrity check failed'"
+          :title="integrityTitle || $t('skeletons.card.withheldWhy')"
           @click.stop.prevent="openIntegrityReport"
         >
           <q-icon name="report" size="12px" />
-          <span>keys withheld — integrity check failed{{ integrityReport ? ' · open Talavero\'s report' : '' }}</span>
+          <span>{{ $t('skeletons.card.withheldWhy') }}{{ integrityReport ? ' · ' + $t('nodes.body.openReport') : '' }}</span>
         </div>
         <div v-else class="skel-mini__scroll">
           <SkeletonTable
@@ -289,15 +289,15 @@
           <q-icon :name="head.is_schema ? 'schema' : skeletonKind.icon" size="10px" />
           <span class="skel-mini__foot-schema">{{ footSchema }}</span>
           <span class="skel-mini__foot-dot">·</span>
-          <span v-if="withheld" class="skel-mini__foot-withheld mono">keys withheld</span>
-          <span v-else class="skel-mini__foot-keys mono">{{ slotRows.length }} {{ slotRows.length === 1 ? 'key' : 'keys' }}</span>
+          <span v-if="withheld" class="skel-mini__foot-withheld mono">{{ $t('skeletons.card.withheld') }}</span>
+          <span v-else class="skel-mini__foot-keys mono">{{ $t('skeletons.card.keys', { count: slotRows.length }, slotRows.length) }}</span>
           <template v-if="author">
             <span class="skel-mini__foot-dot">·</span>
-            <span class="skel-mini__foot-author">by {{ author }}</span>
+            <span class="skel-mini__foot-author">{{ $t('shared.fact.by', { name: author }) }}</span>
           </template>
           <template v-if="head.locked">
             <span class="skel-mini__foot-dot">·</span>
-            <span class="skel-mini__foot-lock">{{ head.lock_state === 'unproven' ? 'lock unproven' : (head.lock_state === 'sealed' ? 'sealed version' : 'locked') }}</span>
+            <span class="skel-mini__foot-lock">{{ head.lock_state === 'unproven' ? $t('skeletons.lock.wordLockUnproven') : (head.lock_state === 'sealed' ? $t('skeletons.lock.wordSealedVersion') : $t('skeletons.lock.wordLocked')) }}</span>
           </template>
         </span>
       </template>
@@ -320,6 +320,7 @@ import { usePin } from 'src/composables/usePin'
 import { useTrash } from 'src/composables/useTrash'
 import { elementTarget } from 'src/utils/elementTarget'
 import { kindFor } from 'src/utils/kinds'
+import { t, errorText } from 'src/i18n'
 
 // One summary per address per session — the foot's author line must not
 // cost a dashboard of twelve minis twelve round-trips on every reload.
@@ -410,7 +411,10 @@ export default defineComponent({
     const head = computed(() => (preWalked.value ? props.skeleton : walked.value) || {})
     const slotRows = computed(() => (preWalked.value ? props.slots : walkedSlots.value) || [])
     const isGithubPr = computed(() => head.value.name === 'GITHUB_PR' && !head.value.is_schema)
-    const headline = computed(() => props.name || head.value.name || ('Skeleton #' + head.value.id))
+    // `headline` is the name a pin or a window saves, `shownHeadline` the one drawn.
+    const ownName = () => props.name || head.value.name
+    const headline = computed(() => ownName() || ('Skeleton #' + head.value.id)) // i18n-ok: saved
+    const shownHeadline = computed(() => ownName() || t('skeletons.card.untitled', { id: head.value.id }))
     const skeletonKind = kindFor('skeletons')
 
     // The foot's author: the summary's `author.username`, fetched once
@@ -432,14 +436,14 @@ export default defineComponent({
 
     const footSchema = computed(() => {
       const h = head.value
-      if (h.is_schema) return 'schema'
-      return h.schema ? ('instance of ' + (h.schema.name || ('#' + h.schema.id))) : 'skeleton'
+      if (h.is_schema) return t('skeletons.mini.schema')
+      return h.schema ? t('skeletons.mini.instanceOf', { name: h.schema.name || ('#' + h.schema.id) }) : t('skeletons.mini.skeleton')
     })
     const footTitle = computed(() => {
       const h = head.value
       const bits = [h.path]
-      if (h.schema) bits.push('schema #' + h.schema.id + (h.schema.locked ? ' (keys locked)' : ''))
-      if (h.axis) bits.push('axis ' + h.axis)
+      if (h.schema) bits.push(t(h.schema.locked ? 'skeletons.card.schemaIdLocked' : 'skeletons.card.schemaId', { id: h.schema.id }))
+      if (h.axis) bits.push(t('skeletons.card.axis', { axis: h.axis }))
       return bits.filter(Boolean).join(' · ')
     })
 
@@ -454,14 +458,12 @@ export default defineComponent({
     const integrityReport = computed(() => head.value.integrity?.report || null)
     const withheld = computed(() => head.value.slots_withheld === true)
     const integrityTitle = computed(() => {
-      if (integrityState.value === 'ok') return 'proof verified — the spine and every live key link'
+      if (integrityState.value === 'ok') return t('skeletons.integrity.verified')
       if (integrityState.value !== 'violated') return null
       const i = head.value.integrity || {}
-      const where = i.element && !String(i.element).startsWith('skeletons/') ? ` on ${i.element}` : ''
-      const what = (i.check || 'integrity') + where
-      return integrityReport.value
-        ? `integrity violated: ${what} — click for Talavero's report`
-        : `integrity violated: ${what} — report unavailable`
+      const own = i.check || t('shared.integrity.check')
+      const check = i.element && !String(i.element).startsWith('skeletons/') ? t('skeletons.integrity.checkOn', { check: own, element: i.element }) : own
+      return t(integrityReport.value ? 'shared.integrity.violatedReport' : 'shared.integrity.violatedNoReport', { check })
     })
     const openIntegrityReport = () => {
       if (integrityReport.value) {
@@ -491,8 +493,8 @@ export default defineComponent({
     }
     const toggleLayout = () => setLayout(shownLayout.value === 'horizontal' ? 'vertical' : 'horizontal')
     const layoutTitle = computed(() => (shownLayout.value === 'horizontal'
-      ? 'Lay the skeleton out vertically — keys down the first column, lists as columns'
-      : 'Lay the skeleton out horizontally — keys across the top, lists flowing left to right'))
+      ? t('skeletons.layout.vertical')
+      : t('skeletons.layout.horizontal')))
 
     // ── the doors ─────────────────────────────────────────────────────
     // The corner: a WINDOW, always (`flyout: true`, 2026-10-18).
@@ -509,7 +511,7 @@ export default defineComponent({
     }
     let nameTimer = null
     const onNameClick = (e) => {
-      if (renaming.value || e.target?.closest?.('input, button, a[href]')) return
+      if (renaming.value || e.target?.closest?.('input, button, a[href]')) return // i18n-ok: a selector
       e.stopPropagation()
       clearTimeout(nameTimer)
       if (!canRename.value) { openSide(); return }
@@ -542,7 +544,7 @@ export default defineComponent({
     // its RESOURCES path (phase 5 — `can_write` off the walk).
     const isOwner = computed(() => (head.value.owner_id != null && head.value.owner_id === auth.entityId) || !!head.value.can_write)
     const canRename = computed(() => !props.readonly && isOwner.value && !head.value.locked && head.value.id != null && !String(head.value.name || '').startsWith('ELEMENT:'))
-    const renameHint = computed(() => canRename.value ? 'double-click to rename' : headline.value)
+    const renameHint = computed(() => canRename.value ? t('skeletons.mini.renameHint') : shownHeadline.value)
     const renaming = ref(false)
     const renameText = ref('')
     const renameInput = ref(null)
@@ -558,9 +560,9 @@ export default defineComponent({
       if (!next || next === head.value.name) return
       try {
         const r = await skeletonService.rename(head.value.id, next)
-        if (!r.success) { flashError(r.error?.message || 'Could not rename'); return }
+        if (!r.success) { flashError(errorText(r, { area: 'skeletons', fallback: t('skeletons.error.rename') })); return }
         await refresh()
-      } catch (e) { flashError(e?.response?.data?.error?.message || 'Could not rename') }
+      } catch (e) { flashError(errorText(e, { area: 'skeletons', fallback: t('skeletons.error.rename') })) }
     }
 
     // ── the lock ──────────────────────────────────────────────────────
@@ -581,10 +583,10 @@ export default defineComponent({
       return head.value.locked ? 'lock' : 'lock_open'
     })
     const lockTitle = computed(() => {
-      if (head.value.lock_state === 'unproven') return 'Lock unproven — the LOCK node is violated; see the integrity incident'
-      if (sealed.value) return 'A sealed version — seals never open; fork it to work on a copy'
-      if (head.value.locked) return isOwner.value ? 'Locked — click to unlock' : 'Locked'
-      return 'Unlocked — click to lock (freezes keys and cells)'
+      if (head.value.lock_state === 'unproven') return t('skeletons.lock.unproven')
+      if (sealed.value) return t('skeletons.lock.sealed')
+      if (head.value.locked) return isOwner.value ? t('skeletons.lock.unlock') : t('skeletons.lock.isLocked')
+      return t('skeletons.lock.lock')
     })
     const toggleLock = async () => {
       if (sealed.value) return
@@ -593,11 +595,11 @@ export default defineComponent({
         const r = head.value.locked
           ? await skeletonService.unlock(head.value.id)
           : await skeletonService.lock(head.value.id)
-        if (!r.success) flashError(r.error?.message || 'Lock flip failed')
-        else if (r.pending) flashError('Asked your manager — the flip lands once the poll in your conversation is approved; click again then.')
+        if (!r.success) flashError(errorText(r, { area: 'skeletons', fallback: t('skeletons.error.lockFlip') }))
+        else if (r.pending) flashError(t('skeletons.lock.askedInChat'))
         await refresh()
       } catch (e) {
-        flashError(e?.response?.data?.error?.message || 'Lock flip failed')
+        flashError(errorText(e, { area: 'skeletons', fallback: t('skeletons.error.lockFlip') }))
       }
       lockBusy.value = false
     }
@@ -609,7 +611,7 @@ export default defineComponent({
       head,
       slotRows,
       isGithubPr,
-      headline,
+      shownHeadline,
       skeletonKind,
       author,
       footSchema,

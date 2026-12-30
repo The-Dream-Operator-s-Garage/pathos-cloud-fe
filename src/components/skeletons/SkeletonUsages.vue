@@ -7,24 +7,24 @@
     <div class="skeleton-usages__head">
       <q-icon :name="skeleton?.is_schema ? 'schema' : 'sym_o_mitre'" size="16px" class="q-mr-sm text-accent" />
       <div class="col">
-        <div class="nasalization text-accent" style="font-size:0.9em;">Structure</div>
+        <div class="nasalization text-accent" style="font-size:0.9em;">{{ $t('skeletons.usages.head') }}</div>
         <div v-if="skeleton" class="skeleton-usages__sub">
-          <span class="mono">{{ skeleton.name || ('skeleton #' + skeleton.id) }}</span>
+          <span class="mono">{{ skeleton.name || (kindWord('skeleton') + ' #' + skeleton.id) }}</span>
         </div>
       </div>
       <router-link
         v-if="skeleton"
         :to="'/skeletons/' + skeleton.id"
         class="skeleton-usages__open"
-        title="Open the full structure view"
+        :title="$t('skeletons.usages.openHint')"
       >
-        open <q-icon name="north_east" size="11px" />
+        {{ $t('skeletons.usages.open') }} <q-icon name="north_east" size="11px" />
       </router-link>
     </div>
 
     <div v-if="!skeleton" class="skeleton-usages__empty">
       <q-icon name="touch_app" size="28px" style="opacity:.3;" />
-      <div class="q-mt-sm">Select a skeleton to see what it holds.</div>
+      <div class="q-mt-sm">{{ $t('skeletons.usages.empty') }}</div>
     </div>
 
     <div v-else-if="loading" class="text-center q-py-lg">
@@ -37,7 +37,7 @@
       <section class="skeleton-usages__group">
         <div class="skeleton-usages__group-head">
           <q-icon name="fingerprint" size="12px" style="color:var(--skeleton-accent, #6d4c41);" />
-          identity
+          {{ $t('skeletons.usages.identity') }}
         </div>
         <div class="usage-fact">
           <MicroChip kind="skeletons" :id="skeleton.id" :path="skeleton.path" :show-type="true" />
@@ -62,17 +62,17 @@
       <section v-if="slots.length" class="skeleton-usages__group">
         <div class="skeleton-usages__group-head">
           <q-icon name="view_list" size="12px" style="color:var(--skeleton-accent, #6d4c41);" />
-          slots <span class="skeleton-usages__total">{{ slots.length }}</span>
+          {{ $t('skeletons.usages.slots') }} <span class="skeleton-usages__total">{{ slots.length }}</span>
         </div>
         <div v-for="s in slots" :key="s.slotName" class="slot-line">
-          <span class="slot-line__key mono">{{ s.slotName }}</span>
+          <span class="slot-line__key mono">{{ slotWord(s.slotName) }}</span>
           <InfoChip
             v-if="refOf(s)"
             :kind="refOf(s).prefix"
             :address="refOf(s).address"
             dense
           />
-          <span v-else class="slot-line__empty">(unbound)</span>
+          <span v-else class="slot-line__empty">{{ $t('skeletons.usages.unbound') }}</span>
         </div>
       </section>
 
@@ -80,7 +80,7 @@
       <section v-if="labels.length" class="skeleton-usages__group">
         <div class="skeleton-usages__group-head">
           <q-icon name="label" size="12px" style="color:#00829c;" />
-          labels <span class="skeleton-usages__total">{{ labels.length }}</span>
+          {{ $t('skeletons.usages.labels') }} <span class="skeleton-usages__total">{{ labels.length }}</span>
         </div>
         <div class="slot-line" style="flex-wrap:wrap; gap:4px;">
           <LabelBundleRail :labels="labels" wrap />
@@ -101,6 +101,7 @@ import MicroChip from 'src/components/shared/MicroChip.vue'
 import InfoChip from 'src/components/shared/InfoChip.vue'
 import MomentInfo from 'src/components/moments/MomentInfo.vue'
 import EntityInfo from 'src/components/entities/EntityInfo.vue'
+import { t, slotWord, kindWord } from 'src/i18n'
 
 export default defineComponent({
   name: 'SkeletonUsages',
@@ -125,8 +126,8 @@ export default defineComponent({
     const lineage = computed(() => {
       const s = props.skeleton
       if (!s) return ''
-      if (s.ancestor_id == null || s.ancestor_id === s.id) return 'origin / template'
-      return `instantiated from #${s.ancestor_id}`
+      if (s.ancestor_id == null || s.ancestor_id === s.id) return t('skeletons.usages.origin')
+      return t('skeletons.usages.instanceOf', { id: s.ancestor_id })
     })
 
     const refOf = (s) => parseRef(s.ref || '')
@@ -161,7 +162,7 @@ export default defineComponent({
     onMounted(load)
     watch(() => props.skeleton?.id, load)
 
-    return { loading, slots, labels, owner, momentId, momentObj, lineage, refOf }
+    return { loading, slots, labels, owner, momentId, momentObj, lineage, refOf, slotWord, kindWord }
   }
 })
 </script>

@@ -4,17 +4,17 @@
     <section class="inst-table-wrap">
       <div class="inst-table__head">
         <q-icon name="table_rows" size="15px" class="q-mr-sm" />
-        Fields ({{ slots.length }})
+        {{ $t('skeletons.editor.fields', { count: slots.length }, slots.length) }}
         <q-space />
-        <span class="inst-table__hint">click a value to edit — type, or drag / pick an element on the right</span>
+        <span class="inst-table__hint">{{ $t('skeletons.editor.hint') }}</span>
       </div>
 
       <table class="inst-table">
         <thead>
           <tr>
-            <th class="col-label">Field</th>
-            <th class="col-constraint">Accepts</th>
-            <th class="col-value">Content</th>
+            <th class="col-label">{{ $t('skeletons.editor.field') }}</th>
+            <th class="col-constraint">{{ $t('skeletons.editor.accepts') }}</th>
+            <th class="col-value">{{ $t('skeletons.editor.content') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -41,14 +41,14 @@
                 icon="label"
                 :id="s.slotLabelId"
                 :path="s.slotLabelPath || ''"
-                :display="s.slotName"
+                :display="slotWord(s.slotName)"
                 :show-type="false"
                 :integrity="s.slotLabelIntegrity || null"
               />
             </td>
             <td class="col-constraint">
               <span class="kind-chip" :style="kindChipStyle(s.expectedKind)">
-                {{ s.expectedKind || 'any' }}
+                {{ s.expectedKind ? kindsWord(s.expectedKind) : $t('skeletons.editor.any') }}
               </span>
             </td>
             <td class="col-value" @click.stop="beginEdit(s)">
@@ -62,10 +62,10 @@
                   @keydown.esc="cancelDateEdit"
                 >
                 <div class="cell-edit__actions">
-                  <button type="button" class="cell-btn cell-btn--ok" title="Save (Enter)" @click="commitDate(s)">
+                  <button type="button" class="cell-btn cell-btn--ok" :title="$t('common.action.saveEnter')" @click="commitDate(s)">
                     <q-icon name="check" size="14px" />
                   </button>
-                  <button type="button" class="cell-btn" title="Cancel (Esc)" @click="cancelDateEdit">
+                  <button type="button" class="cell-btn" :title="$t('common.action.cancelEsc')" @click="cancelDateEdit">
                     <q-icon name="close" size="14px" />
                   </button>
                 </div>
@@ -92,10 +92,10 @@
                   @keydown.esc="cancelEdit"
                 />
                 <div class="cell-edit__actions">
-                  <button type="button" class="cell-btn cell-btn--ok" title="Save (Enter)" @click="commitText(s)">
+                  <button type="button" class="cell-btn cell-btn--ok" :title="$t('common.action.saveEnter')" @click="commitText(s)">
                     <q-icon name="check" size="14px" />
                   </button>
-                  <button type="button" class="cell-btn" title="Cancel (Esc)" @click="cancelEdit">
+                  <button type="button" class="cell-btn" :title="$t('common.action.cancelEsc')" @click="cancelEdit">
                     <q-icon name="close" size="14px" />
                   </button>
                 </div>
@@ -120,13 +120,13 @@
                       <i v-else class="cell-bead" />
                     </span>
                     <template v-else>
-                      <button v-if="canText(s)" type="button" class="cell-btn" title="Edit text" @click="beginEdit(s)">
+                      <button v-if="canText(s)" type="button" class="cell-btn" :title="$t('skeletons.editor.editText')" @click="beginEdit(s)">
                         <q-icon name="edit" size="13px" />
                       </button>
-                      <button v-if="isDateSlot(s)" type="button" class="cell-btn" title="Pick a date" @click="beginEdit(s)">
+                      <button v-if="isDateSlot(s)" type="button" class="cell-btn" :title="$t('skeletons.editor.pickDate')" @click="beginEdit(s)">
                         <q-icon name="event" size="13px" />
                       </button>
-                      <button type="button" class="cell-btn cell-btn--danger" title="Clear" @click="clearSlot(s)">
+                      <button type="button" class="cell-btn cell-btn--danger" :title="$t('skeletons.editor.clear')" @click="clearSlot(s)">
                         <q-icon name="close" size="13px" />
                       </button>
                     </template>
@@ -138,7 +138,7 @@
                       <q-icon v-if="lockOf(s) === 'locked'" name="lock" size="12px" />
                       <i v-else class="cell-bead" />
                     </span>
-                    <span>{{ lockOf(s) === 'chained' ? 'unbound — the chain fills this' : 'unbound — the platform fills this' }}</span>
+                    <span>{{ lockOf(s) === 'chained' ? $t('skeletons.editor.chainFills') : $t('skeletons.editor.platformFills') }}</span>
                   </template>
                   <template v-else>
                     <q-icon :name="isDateSlot(s) ? 'event' : 'edit'" size="12px" class="q-mr-xs" />
@@ -159,24 +159,24 @@
     <aside class="inst-populate">
       <div class="populate-head">
         <q-icon name="travel_explore" size="15px" class="q-mr-xs" />
-        Populate
-        <span v-if="selectedSlot" class="populate-head__slot mono">→ {{ selectedSlot }}</span>
+        {{ $t('skeletons.editor.populate') }}
+        <span v-if="selectedSlot" class="populate-head__slot mono">→ {{ slotWord(selectedSlot) }}</span>
       </div>
 
       <div class="populate-tools">
-        <button type="button" class="populate-tool" title="Upload a file / save a link / write a node"
+        <button type="button" class="populate-tool" :title="$t('skeletons.editor.uploadHint')"
           @click="openUploader">
-          <q-icon name="upload" size="15px" /> Upload
+          <q-icon name="upload" size="15px" /> {{ $t('skeletons.editor.upload') }}
         </button>
-        <button type="button" class="populate-tool" title="Write a post"
+        <button type="button" class="populate-tool" :title="$t('skeletons.editor.buildPostHint')"
           @click="openMaker">
-          <q-icon name="edit_note" size="15px" /> Build post
+          <q-icon name="edit_note" size="15px" /> {{ $t('skeletons.editor.buildPost') }}
         </button>
       </div>
 
       <!-- Freshly created elements land here (no navigation) -->
       <div v-if="fresh.length" class="fresh-tray">
-        <div class="fresh-tray__label">Just created — drag or pick into a field</div>
+        <div class="fresh-tray__label">{{ $t('skeletons.editor.fresh') }}</div>
         <button
           v-for="(f, i) in fresh"
           :key="f.address + i"
@@ -189,7 +189,7 @@
           <q-icon :name="iconFor(f.kind)" size="13px" :style="{ color: colorFor(f.kind) }" />
           <span class="ref-result__lines">
             <span class="ref-result__primary">{{ f.primary || f.address }}</span>
-            <span class="ref-result__secondary">{{ f.kind }}</span>
+            <span class="ref-result__secondary">{{ kindsWord(f.kind) }}</span>
           </span>
           <q-icon name="drag_indicator" size="14px" class="ref-result__add" />
         </button>
@@ -197,7 +197,7 @@
 
       <SlotRefPicker
         :locked-kind="selectedKind"
-        :hint="selectedSlot ? '→ ' + selectedSlot : ''"
+        :hint="selectedSlot ? '→ ' + slotWord(selectedSlot) : ''"
         @pick="assign"
       />
     </aside>
@@ -217,7 +217,8 @@ import { momentService } from 'src/services/moment.service'
 import { useSchemaBuilderStore } from 'src/stores/schemaBuilder'
 import { useMakerStore } from 'src/stores/maker'
 import { useUploaderStore } from 'src/stores/uploader'
-import { kindFor } from 'src/utils/kinds'
+import { kindFor, kindsWord } from 'src/utils/kinds'
+import { t, slotWord, errorText } from 'src/i18n'
 
 // Kinds a slot can hold as literal typed text (mints a NOTE node): only
 // unconstrained fields or ones explicitly constrained to nodes.
@@ -265,14 +266,14 @@ export default defineComponent({
     const lockOf = (s) => s?.lock || 'unlocked'
     const lockClass = (s) => 'is-' + lockOf(s) + (lockOf(s) === 'chained' ? ' chain-' + (s.chain?.status || 'unresolved') : '')
     const lockTitle = (s) => {
-      if (lockOf(s) === 'locked') return 'locked — the platform writes this field, not a hand'
+      if (lockOf(s) === 'locked') return t('skeletons.lock.locked')
       const c = s.chain
-      const base = `chained to the pathchain (${s.origin})`
-      if (!c) return base
-      if (c.status === 'ok') return `${base} — verified: the value is the chain's own fact`
-      if (c.status === 'violated') return `${base} — CONTRADICTED: the chain says ${c.expected}, the record binds ${c.actual || 'nothing'}`
-      if (c.status === 'unbound') return `${base} — nothing bound yet; the chain says ${c.expected}`
-      return `${base} — origin unreadable`
+      const origin = s.origin
+      if (!c) return t('skeletons.lock.chained', { origin })
+      if (c.status === 'ok') return t('skeletons.lock.chainedOk', { origin })
+      if (c.status === 'violated') return t('skeletons.lock.chainedViolated', { origin, expected: c.expected, actual: c.actual || t('shared.integrity.nothing') })
+      if (c.status === 'unbound') return t('skeletons.lock.chainedUnbound', { origin, expected: c.expected })
+      return t('skeletons.lock.chainedUnreadable', { origin })
     }
     const beginEdit = (s) => {
       if (lockOf(s) !== 'unlocked') { selectedSlot.value = s.slotName; return }
@@ -339,17 +340,17 @@ export default defineComponent({
       try {
         const r = await momentService.ensure(when)
         if (r.success) await bind(s.slotName, r.moment.path)
-        else flashErr(r.error?.message || 'Could not mint the moment')
+        else flashErr(errorText(r, { area: 'skeletons', fallback: t('skeletons.error.moment') }))
       } catch (e) {
-        flashErr(e?.response?.data?.error?.message || 'Could not mint the moment')
+        flashErr(errorText(e, { area: 'skeletons', fallback: t('skeletons.error.moment') }))
       } finally {
         if (saving.value === s.slotName) saving.value = null
       }
     }
 
     const emptyHint = (s) => {
-      if (isDateSlot(s)) return 'click to pick a date — or drop / pick a moment'
-      return canText(s) ? 'click to type — or drop / pick an element' : 'drop or pick a ' + s.expectedKind
+      if (isDateSlot(s)) return t('skeletons.editor.dateHint')
+      return canText(s) ? t('skeletons.editor.typeHint') : t('skeletons.editor.dropHint', { kind: kindsWord(s.expectedKind) })
     }
 
     // ── binding ──
@@ -358,10 +359,10 @@ export default defineComponent({
       try {
         const r = await skeletonService.setSlot(props.skeletonId, slotName, value)
         if (r.success) emit('changed')
-        else flashErr(r.error?.message || 'Could not save')
+        else flashErr(errorText(r, { area: 'skeletons', fallback: t('skeletons.error.save') }))
         return r
       } catch (e) {
-        flashErr(e?.response?.data?.error?.message || 'Could not save')
+        flashErr(errorText(e, { area: 'skeletons', fallback: t('skeletons.error.save') }))
         return null
       } finally { saving.value = null }
     }
@@ -382,12 +383,12 @@ export default defineComponent({
     const assignTo = (slot, payload) => {
       if (lockOf(slot) !== 'unlocked') {
         flashErr(lockOf(slot) === 'chained'
-          ? `${slot.slotName} is chained to the pathchain (${slot.origin}) — derived, never set by hand`
-          : `${slot.slotName} is locked — the platform writes it`)
+          ? t('skeletons.editor.isChained', { name: slotWord(slot.slotName), origin: slot.origin })
+          : t('skeletons.editor.isLocked', { name: slotWord(slot.slotName) }))
         return
       }
       if (!compatible(slot, payload.kind)) {
-        flashErr(`${slot.slotName} accepts ${slot.expectedKind}, not ${payload.kind}`)
+        flashErr(t('skeletons.editor.refuses', { name: slotWord(slot.slotName), kind: kindsWord(slot.expectedKind), given: kindsWord(payload.kind) }))
         return
       }
       bind(slot.slotName, payload.address)
@@ -399,7 +400,7 @@ export default defineComponent({
       let slot = props.slots.find(s => s.slotName === selectedSlot.value)
       if (!slot) {
         slot = props.slots.find(s => !s.ref && (s.lock || 'unlocked') === 'unlocked' && compatible(s, payload.kind))
-        if (!slot) { flashErr('Select a field first (click a row)'); return }
+        if (!slot) { flashErr(t('skeletons.editor.selectFirst')); return }
       }
       assignTo(slot, payload)
     }
@@ -463,7 +464,9 @@ export default defineComponent({
       onFreshDragStart,
       kindChipStyle,
       iconFor,
-      colorFor
+      colorFor,
+      slotWord,
+      kindsWord
     }
   }
 })
