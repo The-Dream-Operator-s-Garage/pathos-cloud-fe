@@ -11,7 +11,7 @@
            identity zone. -->
       <header class="ft-panel__header">
         <q-icon name="folder_open" size="18px" class="ft-panel__header-icon" />
-        <span class="ft-panel__title nasalization">File tree</span>
+        <span class="ft-panel__title nasalization">{{ $t('pages.files.title') }}</span>
         <span class="vsep" aria-hidden="true" />
         <div v-if="isRootView" class="ft-owner-chip">
           <q-icon name="public" size="11px" class="q-mr-xs" />
@@ -28,7 +28,7 @@
           class="ft-panel__action"
         >
           <q-icon name="public" size="13px" class="q-mr-xs" />
-          browse all
+          {{ $t('pages.files.browseAll') }}
         </router-link>
         <router-link
           v-if="isRootView && myHash"
@@ -36,11 +36,11 @@
           class="ft-panel__action"
         >
           <q-icon name="person" size="13px" class="q-mr-xs" />
-          my subtree
+          {{ $t('pages.files.mine') }}
         </router-link>
         <button class="ft-panel__action" @click="load">
           <q-icon name="refresh" size="13px" class="q-mr-xs" />
-          reload
+          {{ $t('pages.files.reload') }}
         </button>
       </header>
 
@@ -63,12 +63,12 @@
               size="11px"
               class="q-mr-xs"
             />
-            <span>{{ c.username || ('entity #' + c.id) }}</span>
+            <span>{{ c.username || $t('pages.files.entity', { id: c.id }) }}</span>
             <span class="ft-lineage__hash mono">/{{ c.hash.slice(0, 8) }}</span>
           </router-link>
           <span v-else class="ft-lineage__crumb is-self">
             <q-icon name="adjust" size="11px" class="q-mr-xs" />
-            <span>{{ c.username || 'you' }}</span>
+            <span>{{ c.username || $t('pages.files.you') }}</span>
             <span class="ft-lineage__hash mono">/{{ c.hash.slice(0, 8) }}</span>
           </span>
         </template>
@@ -77,21 +77,21 @@
       <div class="ft-panel__body">
         <div class="ft-section-title">
           <q-icon :name="isRootView ? 'public' : 'person'" size="14px" class="q-mr-xs" />
-          <span class="nasalization">{{ isRootView ? 'all files' : 'owner subtree' }}</span>
+          <span class="nasalization">{{ isRootView ? $t('pages.files.all') : $t('pages.files.owner') }}</span>
           <span v-if="!isRootView && tree?.ownerHash" class="ft-section-sub mono">
             files/{{ tree.ownerHash.slice(0, 16) }}…
           </span>
           <span v-else-if="isRootView" class="ft-section-sub">
-            shared registries + per-owner subtrees
+            {{ $t('pages.files.allHint') }}
           </span>
         </div>
 
         <div v-if="loading" class="ft-loading">
-          <q-spinner-dots size="22px" /> loading tree…
+          <q-spinner-dots size="22px" /> {{ $t('pages.files.loading') }}
         </div>
         <div v-else-if="error" class="ft-error">{{ error }}</div>
         <div v-else-if="tree && !tree.exists" class="ft-empty-root">
-          No files directory yet.
+          {{ $t('pages.files.empty') }}
         </div>
         <div v-else-if="tree" class="ft-tree-body">
           <FileTreeNode
@@ -113,6 +113,7 @@ import FileTreeNode from 'src/components/files/FileTreeNode.vue'
 import { fileService } from 'src/services/file.service'
 import { createTreeNav } from 'src/utils/treeNav'
 import { useStateHolder } from 'src/composables/useStateHolder'
+import { t, errorText } from 'src/i18n'
 
 export default defineComponent({
   name: 'FileTreePage',
@@ -124,7 +125,8 @@ export default defineComponent({
     const lineage = ref([])
     const myHash = ref(null)
     const loading = ref(false)
-    const error = ref('')
+    const failure = ref(null) // what went wrong, as a function that says it
+    const error = computed(() => (failure.value ? failure.value() : ''))
 
     // Intra-tree navigation: reference chips inside a decoded payload call
     // `reveal(address)` to scroll to + auto-expand the element they point
@@ -182,19 +184,22 @@ export default defineComponent({
 
     const load = async () => {
       loading.value = true
-      error.value = ''
+      failure.value = null
       try {
         const owner = route.params.ownerHash
         const res = owner
           ? await fileService.getTreeOf(owner)
           : await fileService.getTree()
-        if (!res.success) throw new Error(res.error?.message || 'load failed')
+        if (!res.success) {
+          failure.value = () => errorText(res, { fallback: t('pages.files.loadFailed') })
+          return
+        }
         tree.value = res.tree
         lineage.value = res.lineage || []
         myHash.value = res.myHash || null
         nav.buildIndex(tree.value)
       } catch (e) {
-        error.value = e.message || 'failed to load tree'
+        failure.value = () => e.message || t('pages.files.treeFailed')
       } finally {
         loading.value = false
       }

@@ -21,7 +21,7 @@
     <main class="connect" data-testid="connect" :data-state="state">
       <header class="connect__head">
         <q-icon name="link" size="14px" />
-        <span>connect</span>
+        <span>{{ $t('pages.connect.head') }}</span>
       </header>
       <FriezeChecker :rows="2" class="connect__frieze" />
 
@@ -30,7 +30,7 @@
       </div>
 
       <div v-else-if="state !== 'ask'" class="connect__body connect__body--still" role="status" data-testid="connect-over">
-        {{ OVER[state] }}
+        {{ $t(OVER[state]) }}
       </div>
 
       <div v-else class="connect__body">
@@ -42,29 +42,29 @@
           <span class="connect__name">{{ you.label }}</span>
         </div>
 
-        <p v-if="you.obstacle" class="connect__stop" data-testid="connect-obstacle">{{ OBSTACLES[you.obstacle] }}</p>
+        <p v-if="you.obstacle" class="connect__stop" data-testid="connect-obstacle">{{ OBSTACLES[you.obstacle] ? $t(OBSTACLES[you.obstacle]) : '' }}</p>
         <template v-else>
-          <div class="connect__gets">It gets</div>
+          <div class="connect__gets">{{ $t('pages.connect.gets') }}</div>
           <ul class="connect__list" data-testid="connect-gets">
-            <li><q-icon name="person" size="15px" />Your name</li>
-            <li><q-icon name="edit" size="15px" />What you make there</li>
+            <li><q-icon name="person" size="15px" />{{ $t('pages.connect.name') }}</li>
+            <li><q-icon name="edit" size="15px" />{{ $t('pages.connect.work') }}</li>
           </ul>
         </template>
 
         <div class="connect__acts">
-          <button type="button" class="connect__act" :disabled="!!busy" data-testid="connect-cancel" data-obs="connect.cancel" @click="answer('decline')">Cancel</button>
+          <button type="button" class="connect__act" :disabled="!!busy" data-testid="connect-cancel" data-obs="connect.cancel" @click="answer('decline')">{{ $t('common.action.cancel') }}</button>
           <button v-if="!you.obstacle" type="button" class="connect__act connect__act--go" :disabled="!!busy" data-testid="connect-approve" data-obs="connect.approve" @click="answer('approve')">
             <q-spinner v-if="busy === 'approve'" size="12px" />
-            <span>Connect</span>
+            <span>{{ $t('pages.connect.approve') }}</span>
           </button>
           <button v-else-if="you.obstacle === 'google'" type="button" class="connect__act connect__act--go" :disabled="!!busy" data-testid="connect-google" data-obs="connect.google" @click="linkGoogle">
             <q-spinner v-if="busy === 'google'" size="12px" />
             <span class="connect__mark" aria-hidden="true"><q-icon :name="BRANDS.google" size="12px" /></span>
-            <span>Link Google</span>
+            <span>{{ $t('pages.connect.linkGoogle') }}</span>
           </button>
         </div>
-        <button v-if="you.kind === 'ghost'" type="button" class="connect__other" data-testid="connect-signin" data-obs="connect.signin" @click="signIn">Use another account</button>
-        <p v-if="error" class="connect__error" role="alert" data-testid="connect-error">{{ error }}</p>
+        <button v-if="you.kind === 'ghost'" type="button" class="connect__other" data-testid="connect-signin" data-obs="connect.signin" @click="signIn">{{ $t('pages.connect.otherAccount') }}</button>
+        <p v-if="error" class="connect__error" role="alert" data-testid="connect-error">{{ $t(error) }}</p>
       </div>
       <FriezeBar slim />
     </main>
@@ -82,14 +82,15 @@ import { trialService } from 'src/services/trial.service'
 import { rememberReturn, rememberGoogleReturn } from 'src/utils/signInReturn'
 import { BRANDS } from 'src/utils/brandIcons'
 
+// Catalog keys, read where they are drawn.
 const OVER = {
-  gone: 'This request is not available.',
-  framed: 'Open this page in a tab of its own.',
-  away: 'pathos.cloud did not answer. Reload to try again.'
+  gone: 'pages.connect.over.gone',
+  framed: 'pages.connect.over.framed',
+  away: 'pages.connect.over.away'
 }
 const OBSTACLES = {
-  google: 'Link Google first. A copy of what you make goes to your Drive.',
-  seat: 'This account is already on its team.'
+  google: 'pages.connect.obstacle.google',
+  seat: 'pages.connect.obstacle.seat'
 }
 // the switch is off or the address was taken back · spent, expired, unknown
 const GONE = [40400, 40108]
@@ -104,7 +105,7 @@ export default defineComponent({
     const state = ref('loading') // loading · ask · gone · framed · away
     const asked = ref(null)
     const busy = ref('')
-    const error = ref('')
+    const error = ref('') // a catalog key
     const you = computed(() => asked.value?.you || {})
 
     const refused = (e) => {
@@ -141,8 +142,8 @@ export default defineComponent({
         const err = refused(e)
         busy.value = ''
         if (err?.reason === 'changed' || err?.reason === 'seat') await load()
-        if (err?.reason === 'changed') error.value = 'Another account is signed in now.'
-        else if (err?.reason !== 'seat') error.value = 'That did not work. Try again.'
+        if (err?.reason === 'changed') error.value = 'pages.connect.changed'
+        else if (err?.reason !== 'seat') error.value = 'pages.connect.failed'
       }
     }
     const linkGoogle = async () => {
@@ -155,7 +156,7 @@ export default defineComponent({
         window.location.assign(r.url)
       } catch (_) {
         busy.value = ''
-        error.value = 'Google is not available now.'
+        error.value = 'pages.connect.googleAway'
       }
     }
     const signIn = () => {

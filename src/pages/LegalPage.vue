@@ -52,15 +52,19 @@
         <q-spinner-dots size="28px" color="brown-6" />
       </div>
       <div v-else-if="failed" class="legal-state">
-        {{ copy.unavailable }}
-        <a href="mailto:allegue@pathos.cloud">allegue@pathos.cloud</a>
+        <template v-if="lang === 'es'">
+          {{ SPANISH.unavailable }}
+          <a href="mailto:allegue@pathos.cloud">allegue@pathos.cloud</a> <!-- i18n-ok -->
+        </template>
+        <i18n-t v-else keypath="pages.legal.unavailable" scope="global">
+          <template #address><a href="mailto:allegue@pathos.cloud">allegue@pathos.cloud</a></template> <!-- i18n-ok -->
+        </i18n-t>
       </div>
       <template v-else>
         <h1 class="legal-title">{{ title }}</h1>
         <MarkdownBody class="legal-body md-rendered" :text="markdown" :breaks="false" plain-refs />
         <footer v-if="source" class="legal-receipt">
-          {{ copy.receipt }} {{ source.author }} · {{ copy.version }}
-          {{ shortHash }} · {{ stamp }}
+          {{ copy.receipt(source.author) }} · {{ copy.version(shortHash) }} · {{ stamp }}
         </footer>
       </template>
       <section v-if="!loading && addendum" class="legal-addendum" data-testid="legal-typing">
@@ -78,30 +82,23 @@ import { useRoute, useRouter } from 'vue-router'
 import api from 'src/services/api'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 import FriezeBar from 'src/components/layout/FriezeBar.vue'
+import { t, formatDate } from 'src/i18n'
 
 const DOCS = ['privacy', 'terms', 'assistance']
 const LANGS = ['en', 'es']
 
 // The page's own chrome only — the documents themselves live in the note.
-const COPY = {
-  en: {
-    nav: 'Legal documents',
-    docs: { privacy: 'privacy', terms: 'terms', assistance: 'assistance' },
-    unavailable: 'This page is unavailable right now. Write to',
-    receipt: 'read live from a signed note by',
-    version: 'version',
-    appSection: 'this section is part of the app itself, not of the signed note above · 2026-12-26',
-    locale: 'en-US'
-  },
-  es: {
-    nav: 'Documentos legales',
-    docs: { privacy: 'privacidad', terms: 'condiciones', assistance: 'asistencia' },
-    unavailable: 'Esta página no está disponible por ahora. Escribe a',
-    receipt: 'leído en vivo de una nota firmada por',
-    version: 'versión',
-    appSection: 'esta sección es parte de la aplicación, no de la nota firmada de arriba · 2026-12-26',
-    locale: 'es-MX'
-  }
+// The documents exist in English and Spanish, chosen by `?lang=`. Round a
+// Spanish document the chrome is Spanish, whatever the interface speaks, and
+// these are its words; round an English one it speaks the interface's
+// language, from the catalog (`pages.legal`).
+const SPANISH = {
+  nav: 'Documentos legales', // i18n-ok
+  docs: { privacy: 'privacidad', terms: 'condiciones', assistance: 'asistencia' },
+  unavailable: 'Esta página no está disponible por ahora. Escribe a', // i18n-ok
+  receipt: (author) => `leído en vivo de una nota firmada por ${author}`, // i18n-ok
+  version: (hash) => `versión ${hash}`, // i18n-ok
+  appSection: 'esta sección es parte de la aplicación, no de la nota firmada de arriba · 2026-12-26' // i18n-ok
 }
 
 // THE TYPING RECORDER (2026-12-26). The one legal text the page holds
@@ -256,7 +253,15 @@ export default defineComponent({
       const q = String(route.query.lang || '').toLowerCase()
       return LANGS.includes(q) ? q : browserLang()
     })
-    const copy = computed(() => COPY[lang.value])
+    const copy = computed(() => (lang.value === 'es'
+      ? SPANISH
+      : {
+          nav: t('pages.legal.nav'),
+          docs: { privacy: t('pages.legal.privacy'), terms: t('pages.legal.terms'), assistance: t('pages.legal.assistance') },
+          receipt: (author) => t('pages.legal.receipt', { author }),
+          version: (hash) => t('pages.legal.version', { hash }),
+          appSection: `${t('pages.legal.appSection')} · 2026-12-26`
+        }))
 
     const loading = ref(true)
     const failed = ref(false)
@@ -276,7 +281,7 @@ export default defineComponent({
         served.value = data.lang
         source.value = data.source
         updatedAt.value = data.updated_at
-        document.title = `${data.title} · pathos.cloud`
+        document.title = `${data.title} · pathos.cloud` // i18n-ok
       } catch (e) {
         failed.value = true
         document.title = 'pathos.cloud'
@@ -299,14 +304,16 @@ export default defineComponent({
     const shortHash = computed(() => String(source.value?.version || '').replace(/^nodes\//, '').slice(0, 8))
     const stamp = computed(() => {
       if (!updatedAt.value) return ''
-      return new Date(updatedAt.value).toLocaleDateString(copy.value.locale, {
-        year: 'numeric', month: 'long', day: 'numeric'
-      })
+      const how = { year: 'numeric', month: 'long', day: 'numeric' }
+      return lang.value === 'es'
+        ? new Date(updatedAt.value).toLocaleDateString('es-MX', how)
+        : formatDate(updatedAt.value, how)
     })
 
     return {
       DOCS,
       LANGS,
+      SPANISH,
       doc,
       lang,
       copy,
