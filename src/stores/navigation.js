@@ -3,6 +3,7 @@ import { navService } from 'src/services/nav.service'
 import { parseElementRoute } from 'src/utils/elementRoute'
 import { kindFor } from 'src/utils/kinds'
 import { actionLabel, DOCK_WINDOWS } from 'src/utils/navActions'
+import { adoptAccountLanguage } from 'src/i18n/account'
 
 // ⚠ `pathos_nav_position` IS GONE (2026-09-06). It held the user's index into
 // the history and it was the BOOT RACE that wiped the stack on every reload:
@@ -492,6 +493,7 @@ export const useNavStore = defineStore('navigation', {
           const st = await navService.getStates()
           if (st.success && st.states) {
             this.states = st.states
+            adoptAccountLanguage(st.states)
             for (const entry of [...this.history, ...this.trail]) {
               const held = st.states[entry.route]?.state
               if (held?.__title) entry.title = held.__title

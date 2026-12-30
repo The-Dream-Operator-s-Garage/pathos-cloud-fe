@@ -51,6 +51,8 @@
       mandates it) each with a revoke; RECEIVED = whose reads this seat
       holds (a root lists its alter-egos) each with a drop. SEAT-STRICT
       like the API: put on a mask and both lists change.
+    · LANGUAGE — the interface's language (LanguageSwitch.vue), under the
+      profile card; a guest's window has it over the form.
     · TRASH (2026-12-14) — the bins (components/trash/TrashPanel.vue):
       the private TRASH tree, the picked bin's items with their origin,
       restore / move / erase.
@@ -152,6 +154,7 @@
           </div>
           <PackageImport />
         </div>
+        <LanguageSwitch />
         <AuthForm :head="false" class="identity-dock__ghost-form" @authenticated="onGhostAuthenticated" />
       </div>
 
@@ -192,6 +195,9 @@
             <span>Take it off</span>
           </button>
         </div>
+
+        <!-- ── The interface's language (doc/ui/i18n.md) ────── -->
+        <LanguageSwitch />
 
         <!-- ── Organizations ────────────────────────────────── -->
         <div class="identity-dock__well">
@@ -677,11 +683,12 @@ import { ghostMade } from 'src/utils/session'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import TrashPanel from 'src/components/trash/TrashPanel.vue'
 import AuthForm from 'src/components/auth/AuthForm.vue'
+import LanguageSwitch from 'src/components/identity/LanguageSwitch.vue'
 import { BRANDS } from 'src/utils/brandIcons'
 
 export default defineComponent({
   name: 'IdentityDock',
-  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, PackageImport, BudgetMeter, GoogleKeep, StorageTier, StorageMode, RootPackage },
+  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, LanguageSwitch, PackageImport, BudgetMeter, GoogleKeep, StorageTier, StorageMode, RootPackage },
   setup () {
     const $q = useQuasar()
     const router = useRouter()

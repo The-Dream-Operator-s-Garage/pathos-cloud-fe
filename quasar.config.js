@@ -6,6 +6,7 @@ module.exports = configure(function (ctx) {
     supportTS: false,
 
     boot: [
+      'i18n',
       'axios',
       'typing',
       'obs'
@@ -39,13 +40,22 @@ module.exports = configure(function (ctx) {
         TYPING_RECORDER: ['on', 'off'].includes(process.env.PATHOS_TYPING_RECORDER)
           ? process.env.PATHOS_TYPING_RECORDER
           : 'on'
+      },
+
+      // vue-i18n without its legacy API: Quasar already defines the library's
+      // build flags, with that one on. The message compiler stays: it turns a
+      // message into plain data, never into code, so it runs under a policy
+      // without 'unsafe-eval'.
+      extendWebpack (cfg) {
+        const flags = cfg.plugins.find((p) => p.definitions && '__VUE_I18N_LEGACY_API__' in p.definitions)
+        if (flags) Object.assign(flags.definitions, { __VUE_I18N_LEGACY_API__: false, __INTLIFY_DROP_MESSAGE_COMPILER__: false })
       }
     },
 
     devServer: {
       server: { type: 'http' },
       port: 8080,
-      open: true,
+      open: process.env.PATHOS_DEV_OPEN !== 'off', // `off`: no browser window (a script's server)
       proxy: {
         '/api': {
           target: 'http://localhost:3000',
