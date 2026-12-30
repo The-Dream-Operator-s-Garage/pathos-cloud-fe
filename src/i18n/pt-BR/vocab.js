@@ -11,11 +11,14 @@ export default {
     pioneer: 'pioneiro | pioneiros',
     secret: 'segredo | segredos',
     link: 'link | links',
-    action: 'ação | ações'
+    action: 'ação | ações',
+    comment: 'comentário | comentários',
+    fork: 'fork | forks',
+    element: 'elemento | elementos'
   },
   slot: {
     TITLE: 'TÍTULO',
-    AUTHOR: 'AUTOR',
+    AUTHOR: 'AUTORIA',
     CONTENT: 'CONTEÚDO',
     NAME: 'NOME',
     DESCRIPTION: 'DESCRIÇÃO',

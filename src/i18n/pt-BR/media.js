@@ -18,5 +18,11 @@ export default {
     range: 'Janelas minimizadas {range} de {total}',
     rangeOlder: 'Janelas minimizadas {range} de {total}: mostrar as mais antigas',
     older: 'Janelas minimizadas mais antigas, mostrando {range} de {total}'
+  },
+  // The windows attached to the top bar.
+  dock: {
+    name: 'janelas presas à barra superior',
+    park: 'Guardar {name}: arraste para mover pela barra',
+    open: 'Abrir {name}: arraste para mover pela barra'
   }
 }

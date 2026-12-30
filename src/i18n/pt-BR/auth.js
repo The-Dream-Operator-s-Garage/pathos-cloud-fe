@@ -5,7 +5,7 @@ export default {
   },
   enter: {
     title: 'entrar',
-    username: 'Nome de usuário',
+    username: 'Usuário',
     password: 'Senha',
     submit: 'Entrar na pathchain',
     lost: 'perdeu a senha? quem convidou você pode criar um segredo de recuperação',
@@ -25,8 +25,8 @@ export default {
     title: 'participar',
     gotSecret: 'Tenho um segredo',
     secret: 'Segredo de convite',
-    username: 'Escolha um nome de usuário',
-    password: 'Escolha uma senha',
+    username: 'Escolha seu usuário',
+    password: 'Escolha sua senha',
     submit: 'Participar da pathchain',
     failed: 'Não foi possível concluir o cadastro',
     carry: 'Sua visita vem com você: o que você criou como {name} passa a ser seu, como alter ego da sua nova conta.'
