@@ -39,7 +39,8 @@
         :id="node.id"
         :path="node.path"
         :integrity="node.integrity"
-        :name="nodeLabel"
+        :name="nodeTitle"
+        :label="nodeLabel"
         @open="openViewer"
       />
     </template>
@@ -75,7 +76,7 @@
       <HeldElsewhere v-else-if="held" :held="held" />
 
       <div v-else-if="mediaKind === 'image'" ref="mediaEl" class="node-mini__media" :style="nestStyle">
-        <img :src="node.file.url" :alt="`.${node.file.ext} image`" @error="mediaFailed = true" />
+        <img :src="node.file.url" :alt="$t('nodes.file.image', { ext: node.file.ext })" @error="mediaFailed = true" />
       </div>
       <div v-else-if="mediaKind === 'video'" ref="mediaEl" class="node-mini__media" :style="nestStyle" @click.stop.prevent>
         <video :src="node.file.url" controls preload="metadata" @error="mediaFailed = true" />
@@ -85,7 +86,7 @@
       </div>
       <div v-else-if="mediaKind === 'binary'" class="node-mini__binary">
         <q-icon name="attach_file" size="13px" class="q-mr-xs" />
-        <span class="mono">.{{ node.file.ext }} file</span>
+        <span class="mono">{{ $t('nodes.file.name', { ext: node.file.ext }) }}</span>
       </div>
       <!-- `raw` — the node's text body as its own SOURCE, not as an
            excerpt of it. The default body strips `#*`_~[]` and cuts at 400
@@ -110,9 +111,9 @@
            so instead of pretending emptiness, and routes to the report. -->
       <div v-else-if="isWithheld" class="node-mini__withheld" @click.stop.prevent="openIntegrityReport">
         <q-icon name="report" size="13px" />
-        <span>body withheld — integrity check failed{{ integrityReport ? ' · open Talavero\'s report' : '' }}</span>
+        <span>{{ $t('nodes.body.withheld') }}{{ integrityReport ? ' · ' + $t('nodes.body.openReport') : '' }}</span>
       </div>
-      <div v-else class="node-mini__empty">(no content)</div>
+      <div v-else class="node-mini__empty">{{ $t('nodes.body.empty') }}</div>
     </template>
 
     <!-- ── THE FOOT: THE LINK LINE (2026-08-23, second pass) ─────────────
@@ -158,6 +159,7 @@ import { safeCut } from 'src/utils/pathosRefs'
 import { useRenderBudget, budgetExhausted } from 'src/composables/useRenderDepth'
 import { useNestedMediaBudget } from 'src/composables/useNestedMediaBudget'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
+import { t, kindWord } from 'src/i18n'
 
 export default defineComponent({
   name: 'NodeMini',
@@ -192,7 +194,7 @@ export default defineComponent({
     const effectiveTitle = computed(() =>
       props.node.title ||
       props.node.embed?.provider ||
-      ('Node #' + props.node.id)
+      t('nodes.mini.untitled', { id: props.node.id })
     )
 
     // THE NAME the header's left section states (2026-08-23, second pass).
@@ -208,12 +210,15 @@ export default defineComponent({
     // and `effectiveTitle` calls it "YouTube". The ask names it `node #1758 ·
     // URL`, because the provider is what the FOOT says and a panel should not
     // print the same fact twice.
-    const nodeLabel = computed(() => {
-      const t = String(props.node.title || '').trim()
-      if (t) return t
+    // `nodeLabel` is what a pin or a window saves, `nodeTitle` the one drawn.
+    const nameIn = (word) => {
+      const own = String(props.node.title || '').trim()
+      if (own) return own
       const type = props.node.type?.name
-      return `node #${props.node.id}${type ? ` · ${type}` : ''}`
-    })
+      return `${word} #${props.node.id}${type ? ` · ${type}` : ''}`
+    }
+    const nodeLabel = computed(() => nameIn('node'))
+    const nodeTitle = computed(() => nameIn(kindWord('node')))
 
     // The RAW body the plain tier reads (2026-10-07; the stripping moved
     // into MarkdownBody's `plain` mode, which keeps every reference as a
@@ -263,7 +268,7 @@ export default defineComponent({
         const raw = e.url || e.src || ''
         return {
           icon: e.icon || 'play_circle',
-          provider: e.provider || 'Embed',
+          provider: e.provider || t('nodes.mini.embed'),
           href: raw,
           url: raw.replace(/^https?:\/\/(www\.)?/, '')
         }
@@ -276,7 +281,7 @@ export default defineComponent({
       try { host = new URL(raw).hostname.replace(/^www\./, '') } catch (err) { host = '' }
       return {
         icon: 'link',
-        provider: host || 'link',
+        provider: host || kindWord('link'),
         href: raw,
         url: raw.replace(/^https?:\/\/(www\.)?/, '')
       }
@@ -385,7 +390,8 @@ export default defineComponent({
       nestStyle,
       linkLine,
       linkTitle,
-      nodeLabel
+      nodeLabel,
+      nodeTitle
     }
   }
 })

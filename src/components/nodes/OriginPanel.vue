@@ -3,7 +3,7 @@
 
     <div class="origin-header">
       <q-icon name="account_tree" size="13px" class="text-accent q-mr-xs" />
-      <span class="nasalization text-accent" style="font-size:0.8em;">Origin</span>
+      <span class="nasalization text-accent" style="font-size:0.8em;">{{ $t('nodes.origin.head') }}</span>
       <q-space />
       <span v-if="origin" :class="'kind-chip kind-' + origin.kind">
         {{ origin.kind }}
@@ -17,7 +17,7 @@
     <!-- ORIGINAL — node was created from scratch -->
     <div v-else-if="!origin || origin.kind === 'ORIGINAL'" class="origin-empty">
       <q-icon name="circle" size="14px" style="opacity:.3;" />
-      Created from scratch
+      {{ $t('nodes.origin.original') }}
     </div>
 
     <!-- FORK — show the source node -->
@@ -25,15 +25,15 @@
       v-else-if="origin.kind === 'FORK' && origin.fork_of"
       :to="'/nodes/' + origin.fork_of.id"
       class="origin-card"
-      title="Open the source node"
+      :title="$t('nodes.origin.openSource')"
     >
       <div class="row items-center q-mb-xs no-wrap" style="gap:6px;">
         <q-icon name="call_split" size="13px" class="text-orange" />
-        <span class="origin-label">forked from</span>
+        <span class="origin-label">{{ $t('nodes.origin.forkedFrom') }}</span>
         <q-space />
         <q-icon name="chevron_right" size="13px" class="text-dim" />
       </div>
-      <div class="origin-id">node #{{ origin.fork_of.id }}</div>
+      <div class="origin-id">{{ kindWord('node') }} #{{ origin.fork_of.id }}</div>
       <div class="origin-hash mono" :title="origin.fork_of.path">
         {{ shortHash(origin.fork_of.path) }}
       </div>
@@ -53,16 +53,18 @@
     >
       <div class="row items-center q-mb-xs no-wrap" style="gap:6px;">
         <q-icon name="comment" size="13px" class="text-cyan" />
-        <span class="origin-label">comment on</span>
+        <span class="origin-label">{{ $t('nodes.origin.commentOn') }}</span>
         <q-space />
         <q-icon name="chevron_right" size="13px" class="text-dim" />
       </div>
-      <div class="origin-id">{{ commentOfKindLabel }} #{{ origin.comment_of.id }}</div>
+      <div class="origin-id">{{ kindWord(commentOfKindLabel) }} #{{ origin.comment_of.id }}</div>
       <div class="origin-hash mono" :title="origin.comment_of.path">
         {{ shortHash(origin.comment_of.path) }}
       </div>
       <div v-if="origin.comment_of.owner_username" class="origin-by">
-        by <span class="text-accent">{{ origin.comment_of.owner_username }}</span>
+        <i18n-t keypath="shared.fact.by" scope="global">
+          <template #name><span class="text-accent">{{ origin.comment_of.owner_username }}</span></template>
+        </i18n-t>
       </div>
       <div v-if="origin.comment_of.content" class="origin-preview">
         {{ contentPreview(origin.comment_of.content) }}
@@ -75,6 +77,7 @@
 <script>
 import { defineComponent, ref, computed, watch, onMounted } from 'vue'
 import { nodeInteractionService } from 'src/services/nodeInteraction.service'
+import { t, kindWord } from 'src/i18n'
 
 export default defineComponent({
   name: 'OriginPanel',
@@ -99,8 +102,8 @@ export default defineComponent({
     })
     const commentOfTitle = computed(() =>
       commentOfKindLabel.value === 'post'
-        ? 'Open the commented-on post'
-        : 'Open the commented-on node'
+        ? t('nodes.origin.openPost')
+        : t('nodes.origin.openNode')
     )
 
     const load = async () => {
@@ -133,7 +136,8 @@ export default defineComponent({
       contentPreview,
       commentOfRoute,
       commentOfKindLabel,
-      commentOfTitle
+      commentOfTitle,
+      kindWord
     }
   }
 })

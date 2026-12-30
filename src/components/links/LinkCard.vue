@@ -13,9 +13,9 @@
       <CardCap
         kind="links"
         :icons="['link']"
-        icons-title="A link — one bond of a path"
+        :icons-title="$t('links.card.kind')"
         :origins="origins"
-        :title="headline"
+        :title="shownHeadline"
         :title-tip="link.path"
         :acts="[shareAct, trashAct, skeletonAct, openAct]"
       />
@@ -33,12 +33,12 @@
       <div class="link-card__body">
         <div class="link-card__chain">
           <LinkMicro v-if="prev" :id="prev.id" :path="prev.path" collapsed class="link-card__neighbour" />
-          <span v-else class="link-card__edge"><q-icon name="first_page" size="12px" /> chain head</span>
+          <span v-else class="link-card__edge"><q-icon name="first_page" size="12px" /> {{ $t('links.chain.head') }}</span>
           <span class="link-card__rail" aria-hidden="true" />
-          <span class="link-card__here" :title="link.path"><q-icon name="link" size="12px" /> this link</span>
+          <span class="link-card__here" :title="link.path"><q-icon name="link" size="12px" /> {{ $t('links.chain.here') }}</span>
           <span class="link-card__rail" aria-hidden="true" />
           <LinkMicro v-if="next" :id="next.id" :path="next.path" collapsed class="link-card__neighbour" />
-          <span v-else class="link-card__edge">chain tail <q-icon name="last_page" size="12px" /></span>
+          <span v-else class="link-card__edge">{{ $t('links.chain.tail') }} <q-icon name="last_page" size="12px" /></span>
         </div>
 
         <div class="link-card__target-line">
@@ -52,7 +52,7 @@
             :display="targetDisplay"
             :integrity="targetRow?.integrity || null"
           />
-          <span v-if="link.type_id" class="link-card__note mono">type {{ link.type_id }}</span>
+          <span v-if="link.type_id" class="link-card__note mono">{{ $t('links.card.type', { id: link.type_id }) }}</span>
         </div>
 
         <div v-if="targetRow" class="link-card__target">
@@ -65,7 +65,7 @@
       <CardFoot kind="links" :id="link.id" :path="link.path" :stats="threadStats" @stat="onStat">
         <template #end>
           <span v-if="parentPath?.id != null" class="element-card__stat" :title="parentPath.path || ''">
-            <q-icon name="route" size="11px" />path #{{ parentPath.id }}
+            <q-icon name="route" size="11px" />{{ $t('links.card.path', { id: parentPath.id }) }}
           </span>
           <span class="element-card__stat" :title="chainTitle">{{ chainPosition }}</span>
         </template>
@@ -92,6 +92,7 @@ import CommentMaker from 'src/components/comments/CommentMaker.vue'
 import { prefixFor } from 'src/utils/kinds'
 import { absoluteTime } from 'src/utils/time'
 import { useElementCard, CARD_PROPS, CARD_EMITS } from 'src/composables/useElementCard'
+import { t, kindWord } from 'src/i18n'
 
 export default defineComponent({
   name: 'LinkCard',
@@ -110,8 +111,11 @@ export default defineComponent({
   },
   emits: CARD_EMITS,
   setup (props, { emit }) {
-    const headline = computed(() =>
-      `link #${props.link.id} → ${props.link.target_type || 'element'} #${props.link.target_id ?? '?'}`)
+    // `headline` is the name a pin or a window saves, `shownHeadline` the same
+    // in the reader's language.
+    const nameIn = (link, target) => `${link} #${props.link.id} → ${target} #${props.link.target_id ?? '?'}`
+    const headline = computed(() => nameIn('link', props.link.target_type || 'element'))
+    const shownHeadline = computed(() => nameIn(kindWord('link'), props.link.target_type ? kindWord(props.link.target_type) : t('links.card.element')))
 
     // A POST target is a skeleton by address (its `path` is `skeletons/…`).
     const targetPrefix = computed(() => {
@@ -133,15 +137,15 @@ export default defineComponent({
     const chainPosition = computed(() => {
       const hasPrev = !!props.link.prev_id
       const hasNext = !!props.link.next_id
-      if (!hasPrev && !hasNext) return 'sole link'
-      if (!hasPrev) return 'chain head'
-      if (!hasNext) return 'chain tail'
-      return 'mid-chain'
+      if (!hasPrev && !hasNext) return t('links.chain.sole')
+      if (!hasPrev) return t('links.chain.head')
+      if (!hasNext) return t('links.chain.tail')
+      return t('links.chain.middle')
     })
-    const chainTitle = computed(() => `prev: ${props.link.prev_id || '—'} · next: ${props.link.next_id || '—'}`)
+    const chainTitle = computed(() => t('links.chain.prev', { id: props.link.prev_id || '—' }) + ' · ' + t('links.chain.next', { id: props.link.next_id || '—' }))
 
     const origins = computed(() => (props.parentPath?.id != null
-      ? [{ word: 'Step of', kind: 'paths', id: props.parentPath.id, path: props.parentPath.path || '', display: props.parentPath.title || '' }]
+      ? [{ word: t('links.card.stepOf'), kind: 'paths', id: props.parentPath.id, path: props.parentPath.path || '', display: props.parentPath.title || '' }]
       : []))
 
     const when = computed(() => {
@@ -159,7 +163,7 @@ export default defineComponent({
       ownerId: props.link.owner_id ?? props.owner?.id ?? null
     }))
 
-    return { headline, targetPrefix, targetRow, targetDisplay, chainPosition, chainTitle, origins, when, ...card }
+    return { shownHeadline, targetPrefix, targetRow, targetDisplay, chainPosition, chainTitle, origins, when, ...card }
   }
 })
 </script>

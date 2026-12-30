@@ -25,7 +25,7 @@
        every flyout (3140+) — a free window dragged across the bar covers
        these buttons as it covers the bar — and under the lips (3700).
        Desktop only (nothing docks on a phone). -->
-  <div v-if="docks.length" class="flyout-top-dock" role="toolbar" aria-label="windows attached to the top bar">
+  <div v-if="docks.length" class="flyout-top-dock" role="toolbar" :aria-label="$t('media.dock.name')">
     <button
       v-for="d in docks"
       :key="d.id"
@@ -35,7 +35,7 @@
       :data-id="d.id"
       :data-w="snapW[d.id] || null"
       :style="placeOf(d)"
-      :title="(d.open ? 'Park ' : 'Open ') + d.name + ' — drag to move it along the bar'"
+      :title="$t(d.open ? 'media.dock.park' : 'media.dock.open', { name: d.name })"
       :aria-expanded="d.open ? 'true' : 'false'"
       @pointerdown="down($event, d)"
       @pointermove="move"

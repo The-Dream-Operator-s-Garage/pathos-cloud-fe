@@ -18,5 +18,11 @@ export default {
     range: 'Minimized windows {range} of {total}',
     rangeOlder: 'Minimized windows {range} of {total} — show older ones',
     older: 'Older minimized windows, showing {range} of {total}'
+  },
+  // The windows attached to the top bar.
+  dock: {
+    name: 'windows attached to the top bar',
+    park: 'Park {name} — drag to move it along the bar',
+    open: 'Open {name} — drag to move it along the bar'
   }
 }

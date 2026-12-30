@@ -21,7 +21,8 @@
         :id="link.id"
         :path="link.path"
         :integrity="link.integrity || null"
-        :name="headline"
+        :name="shownHeadline"
+        :label="headline"
       />
     </template>
 
@@ -58,6 +59,7 @@ import MiniFoot from 'src/components/shared/MiniFoot.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import EntityMicro from 'src/components/entities/EntityMicro.vue'
 import { prefixFor } from 'src/utils/kinds'
+import { t, kindWord } from 'src/i18n'
 
 export default defineComponent({
   name: 'LinkMini',
@@ -73,8 +75,11 @@ export default defineComponent({
   setup (props) {
     const targetRoute = computed(() => props.to || `/links/${props.link.id}`)
 
-    const headline = computed(() =>
-      `link #${props.link.id} → ${props.link.target_type || 'element'} #${props.link.target_id ?? '?'}`)
+    // `headline` is the name a pin or a window saves, `shownHeadline` the same
+    // in the reader's language.
+    const nameIn = (link, target) => `${link} #${props.link.id} → ${target} #${props.link.target_id ?? '?'}`
+    const headline = computed(() => nameIn('link', props.link.target_type || 'element'))
+    const shownHeadline = computed(() => nameIn(kindWord('link'), props.link.target_type ? kindWord(props.link.target_type) : t('links.card.element')))
 
     // A POST target is a skeleton by address (its `path` is `skeletons/…`).
     const targetPrefix = computed(() => {
@@ -99,20 +104,20 @@ export default defineComponent({
     const chainPosition = computed(() => {
       const hasPrev = !!props.link.prev_id
       const hasNext = !!props.link.next_id
-      if (!hasPrev && !hasNext) return 'sole link'
-      if (!hasPrev) return 'chain head'
-      if (!hasNext) return 'chain tail'
-      return 'mid-chain'
+      if (!hasPrev && !hasNext) return t('links.chain.sole')
+      if (!hasPrev) return t('links.chain.head')
+      if (!hasNext) return t('links.chain.tail')
+      return t('links.chain.middle')
     })
     const chainTitle = computed(() =>
-      `prev: ${props.link.prev_id || '—'} · next: ${props.link.next_id || '—'}`)
+      t('links.chain.prev', { id: props.link.prev_id || '—' }) + ' · ' + t('links.chain.next', { id: props.link.next_id || '—' }))
 
     const footFacts = computed(() => [
-      props.parentPath?.id != null && `path #${props.parentPath.id}`,
+      props.parentPath?.id != null && t('links.card.path', { id: props.parentPath.id }),
       chainPosition.value
     ].filter(Boolean))
 
-    return { targetRoute, headline, targetPrefix, targetRow, targetDisplay, footFacts, chainTitle }
+    return { targetRoute, headline, shownHeadline, targetPrefix, targetRow, targetDisplay, footFacts, chainTitle }
   }
 })
 </script>

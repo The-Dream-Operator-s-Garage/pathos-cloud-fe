@@ -44,23 +44,23 @@
           style="border: 1px solid rgba(var(--ink-rgb), 0.25); border-radius: 6px;"
         >
           <template #live>
-            <q-icon name="edit_note" size="14px" /><span class="q-ml-xs" style="font-size:0.8em;">Live</span>
+            <q-icon name="edit_note" size="14px" /><span class="q-ml-xs" style="font-size:0.8em;">{{ $t('nodes.editor.live') }}</span>
           </template>
           <template #raw>
-            <q-icon name="code" size="14px" /><span class="q-ml-xs" style="font-size:0.8em;">Raw</span>
+            <q-icon name="code" size="14px" /><span class="q-ml-xs" style="font-size:0.8em;">{{ $t('nodes.editor.raw') }}</span>
           </template>
         </q-btn-toggle>
       </div>
 
       <div class="note-bar-right">
         <span v-if="layout === 'live'" class="text-dim" style="font-size:0.72em; margin-right:12px;">
-          {{ wordCount }} words · {{ charCount }} chars
+          {{ $t('nodes.editor.words', { count: wordCount }, wordCount) }} · {{ $t('nodes.editor.chars', { count: charCount }, charCount) }}
         </span>
         <q-btn
           v-if="showSave"
           unelevated dense no-caps
           color="primary"
-          label="Save"
+          :label="$t('common.action.save')"
           icon="save"
           size="sm"
           :loading="saving"
@@ -74,10 +74,10 @@
          open block's field focused while a button is pressed: a focus move
          would close the block before the button's edit could land in it. -->
     <div v-if="layout === 'live'" class="format-bar" @mousedown.prevent>
-      <q-btn flat dense round size="sm" @click="wrap('**','**')"    title="Bold">       <strong>B</strong>   </q-btn>
-      <q-btn flat dense round size="sm" @click="wrap('*','*')"     title="Italic">      <em>I</em>           </q-btn>
-      <q-btn flat dense round size="sm" @click="wrap('`','`')"     title="Inline code"> <span class="mono">`</span> </q-btn>
-      <q-btn flat dense round size="sm" @click="insertBlock('```\n','\n```')" title="Code block">
+      <q-btn flat dense round size="sm" @click="wrap('**','**')"    :title="$t('nodes.editor.bold')">       <strong>B</strong>   </q-btn>
+      <q-btn flat dense round size="sm" @click="wrap('*','*')"     :title="$t('nodes.editor.italic')">      <em>I</em>           </q-btn>
+      <q-btn flat dense round size="sm" @click="wrap('`','`')"     :title="$t('nodes.editor.inlineCode')"> <span class="mono">`</span> </q-btn>
+      <q-btn flat dense round size="sm" @click="insertBlock('```\n','\n```')" :title="$t('nodes.editor.codeBlock')">
         <q-icon name="code" size="14px" />
       </q-btn>
       <div class="format-sep" />
@@ -85,18 +85,18 @@
       <q-btn flat dense round size="sm" @click="insertLine('## ')"  title="H2"> <span style="font-size:.9em;">H2</span> </q-btn>
       <q-btn flat dense round size="sm" @click="insertLine('### ')" title="H3"> <span style="font-size:.9em;">H3</span> </q-btn>
       <div class="format-sep" />
-      <q-btn flat dense round size="sm" @click="insertLine('- ')"   title="Bullet list">  <q-icon name="format_list_bulleted" size="14px" /> </q-btn>
-      <q-btn flat dense round size="sm" @click="insertLine('1. ')"  title="Ordered list"> <q-icon name="format_list_numbered" size="14px" /> </q-btn>
-      <q-btn flat dense round size="sm" @click="insertLine('> ')"   title="Blockquote">   <q-icon name="format_quote" size="14px" />          </q-btn>
+      <q-btn flat dense round size="sm" @click="insertLine('- ')"   :title="$t('nodes.editor.bullets')">  <q-icon name="format_list_bulleted" size="14px" /> </q-btn>
+      <q-btn flat dense round size="sm" @click="insertLine('1. ')"  :title="$t('nodes.editor.numbers')"> <q-icon name="format_list_numbered" size="14px" /> </q-btn>
+      <q-btn flat dense round size="sm" @click="insertLine('> ')"   :title="$t('nodes.editor.quote')">   <q-icon name="format_quote" size="14px" />          </q-btn>
       <div class="format-sep" />
-      <q-btn flat dense round size="sm" @click="insertLink"  title="Link">  <q-icon name="link" size="14px" /> </q-btn>
-      <q-btn flat dense round size="sm" @click="insertHR"    title="Divider"> <q-icon name="horizontal_rule" size="14px" /> </q-btn>
+      <q-btn flat dense round size="sm" @click="insertLink"  :title="$t('nodes.editor.link')">  <q-icon name="link" size="14px" /> </q-btn>
+      <q-btn flat dense round size="sm" @click="insertHR"    :title="$t('nodes.editor.divider')"> <q-icon name="horizontal_rule" size="14px" /> </q-btn>
       <div class="format-sep" />
       <!-- Table / skeleton (skeletons plan phase 3, 2026-09-01): the host
            owns what happens — the post maker drops a draft grid into the
            draft and a placeholder token at the caret; the editor itself
            knows nothing about skeletons. -->
-      <q-btn flat dense round size="sm" title="Table / skeleton — keys are labels, cells are content" @click="$emit('insert-skeleton')">
+      <q-btn flat dense round size="sm" :title="$t('nodes.editor.table')" @click="$emit('insert-skeleton')">
         <q-icon name="table_chart" size="14px" />
       </q-btn>
     </div>
@@ -109,7 +109,7 @@
           ref="textareaRef"
           class="note-textarea mono"
           :value="localValue"
-          placeholder="Write in markdown…"
+          :placeholder="$t('nodes.editor.placeholder')"
           spellcheck="false"
           @keydown="onRawKeydown"
           @input="onRawInput"
@@ -127,7 +127,7 @@
             class="live-field"
             :value="b.text"
             rows="1"
-            placeholder="Write in markdown…"
+            :placeholder="$t('nodes.editor.placeholder')"
             spellcheck="false"
             @input="onFieldInput"
             @keydown="onFieldKeydown"
@@ -144,7 +144,7 @@
         </template>
         <!-- The room after the last block: press it to start a new one. -->
         <div class="live-tail" @mousedown.prevent="openTail()">
-          <span v-if="active === null && !hasContent" class="live-tail__hint">Write in markdown…</span>
+          <span v-if="active === null && !hasContent" class="live-tail__hint">{{ $t('nodes.editor.placeholder') }}</span>
         </div>
       </div>
 
@@ -601,7 +601,7 @@ export default defineComponent({
       return { value: v.slice(0, ls) + prefix + v.slice(ls), start: c, end: c }
     })
     const insertLink = () => edit((v, s, e) => {
-      const ins = '[' + (v.slice(s, e) || 'link text') + '](url)'
+      const ins = '[' + (v.slice(s, e) || 'link text') + '](url)' // i18n-ok: becomes the note's own text
       const c = s + ins.length
       return { value: v.slice(0, s) + ins + v.slice(e), start: c, end: c }
     })

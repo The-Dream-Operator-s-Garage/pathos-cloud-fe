@@ -19,10 +19,10 @@
       <CardCap
         kind="nodes"
         :icons="icons"
-        :icons-title="'A ' + typeName.toLowerCase() + ' node'"
+        :icons-title="$t('nodes.card.kind', { type: typeName.toLowerCase() })"
         :origins="origins"
-        :title="nodeLabel"
-        :title-tip="row.path || nodeLabel"
+        :title="nodeTitle"
+        :title-tip="row.path || nodeTitle"
         :acts="[editAct, shareAct, pinAct, trashAct, skeletonAct, openAct]"
       />
     </template>
@@ -34,7 +34,7 @@
     <template #pit>
       <div v-if="isWithheld" class="node-card__withheld" @click.stop.prevent="openIntegrityReport">
         <q-icon name="report" size="13px" />
-        <span>body withheld — integrity check failed{{ integrityReport ? ' · open Talavero\'s report' : '' }}</span>
+        <span>{{ $t('nodes.body.withheld') }}{{ integrityReport ? ' · ' + $t('nodes.body.openReport') : '' }}</span>
       </div>
       <NodeContentViewer v-else-if="isFigure || isLink" :node="row" mode="full" ref-display="auto" class="node-card__figure" />
       <MarkdownBody
@@ -44,14 +44,14 @@
         :breaks="false"
         ref-display="auto"
       />
-      <div v-else class="node-card__empty">(no content)</div>
+      <div v-else class="node-card__empty">{{ $t('nodes.body.empty') }}</div>
     </template>
 
     <template #foot>
       <CardFoot kind="nodes" :id="row.id" :path="row.path" :stats="threadStats" @stat="onStat">
         <template v-if="row.votes" #end>
-          <span class="element-card__stat" title="up-votes"><q-icon name="keyboard_arrow_up" size="11px" />{{ row.votes.up || 0 }}</span>
-          <span class="element-card__stat" title="down-votes"><q-icon name="keyboard_arrow_down" size="11px" />{{ row.votes.down || 0 }}</span>
+          <span class="element-card__stat" :title="$t('shared.votes.upVotes')"><q-icon name="keyboard_arrow_up" size="11px" />{{ row.votes.up || 0 }}</span>
+          <span class="element-card__stat" :title="$t('shared.votes.downVotes')"><q-icon name="keyboard_arrow_down" size="11px" />{{ row.votes.down || 0 }}</span>
         </template>
       </CardFoot>
     </template>
@@ -78,6 +78,7 @@ import { prefixFor } from 'src/utils/kinds'
 import { entitySummary } from 'src/utils/entityDisplay'
 import { absoluteTime } from 'src/utils/time'
 import { useElementCard, CARD_PROPS, CARD_EMITS } from 'src/composables/useElementCard'
+import { t, kindWord } from 'src/i18n'
 
 // The type's mark beside the node glyph — Material Icons ligatures.
 
@@ -123,11 +124,10 @@ export default defineComponent({
     // stood between it and the name left; the name says the type when the
     // node has no title (`node #5 · URL`) and the mark's tooltip always does.
     const icons = computed(() => ['adjust'])
-    const nodeLabel = computed(() => {
-      const t = String(row.value.title || '').trim()
-      if (t) return t
-      return `node #${row.value.id} · ${typeName.value}`
-    })
+    // `nodeLabel` is the name a pin or a window saves, `nodeTitle` the one drawn.
+    const nameIn = (word) => String(row.value.title || '').trim() || `${word} #${row.value.id} · ${typeName.value}`
+    const nodeLabel = computed(() => nameIn('node'))
+    const nodeTitle = computed(() => nameIn(kindWord('node')))
 
     // The origin clause — a comment-node's parent (the explorer's list rows
     // and the thread reads pre-enrich `origin`).
@@ -139,11 +139,11 @@ export default defineComponent({
         const root = o.root
         const target = root && root.kind === 'post' && root.id === co.id ? root : co
         const prefix = target.kind === 'post' ? 'posts' : prefixFor(target.kind || 'nodes')
-        out.push({ word: 'Comment on', kind: prefix, id: target.id, path: target.path || '', display: target.title || '' })
+        out.push({ word: t('shared.origin.commentOn'), relation: true, kind: prefix, id: target.id, path: target.path || '', display: target.title || '' })
       }
       // The ELEMENT header's lineage: a forked node names its origin.
       const ff = row.value.header?.forkedFrom
-      if (ff && (ff.id != null || ff.path)) out.push({ word: 'Fork of', kind: prefixFor(ff.kind || 'nodes'), id: ff.id ?? null, path: ff.path || '', display: ff.title || '' })
+      if (ff && (ff.id != null || ff.path)) out.push({ word: t('shared.origin.forkOf'), relation: true, kind: prefixFor(ff.kind || 'nodes'), id: ff.id ?? null, path: ff.path || '', display: ff.title || '' })
       return out
     })
 
@@ -194,12 +194,12 @@ export default defineComponent({
     const editAct = computed(() => ({
       key: 'edit',
       icon: 'edit',
-      title: 'Edit this node',
+      title: t('nodes.card.edit'),
       hidden: !card.isOwner.value || !!row.value.file,
       onClick: () => router.push(`/nodes/${row.value.id}/edit`)
     }))
 
-    return { row, typeName, icons, nodeLabel, origins, author, when, isFigure, isLink, bodyText, integrityReport, isWithheld, openIntegrityReport, editAct, ...card }
+    return { row, typeName, icons, nodeTitle, origins, author, when, isFigure, isLink, bodyText, integrityReport, isWithheld, openIntegrityReport, editAct, ...card }
   }
 })
 </script>
