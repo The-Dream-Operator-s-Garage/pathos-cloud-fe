@@ -2,7 +2,7 @@
   <div class="attached-section">
     <div class="attached-header row items-center q-mb-sm">
       <q-icon name="attach_file" size="14px" class="text-accent q-mr-xs" />
-      <span class="nasalization text-accent" style="font-size:0.82em;">Attached</span>
+      <span class="nasalization text-accent" style="font-size:0.82em;">{{ $t('posts.attached.head') }}</span>
       <q-badge v-if="attachments.length" color="primary" outline class="q-ml-sm" style="font-size:0.68em;">
         {{ attachments.length }}
       </q-badge>
@@ -17,7 +17,7 @@
       class="text-center text-dim q-py-md"
       style="font-size:0.8em; border:1px dashed rgba(var(--ink-rgb), 0.15); border-radius:8px;">
       <q-icon name="attach_file" size="22px" style="opacity:.2; display:block; margin:0 auto 5px;" />
-      Nothing attached
+      {{ $t('posts.attached.empty') }}
     </div>
 
     <div v-else class="attached-scroll q-gutter-sm">
@@ -37,8 +37,8 @@
           <div class="att-card pathos-card q-pa-sm">
             <div class="row items-center no-wrap">
               <q-icon name="route" size="14px" class="text-secondary q-mr-sm" />
-              <span class="att-label">{{ att.label || 'Path' }}</span>
-              <span v-if="att.inherited" class="inherited-badge" title="Attached before the current version">inherited</span>
+              <span class="att-label">{{ att.label || $t('posts.attached.path') }}</span>
+              <span v-if="att.inherited" class="inherited-badge" :title="$t('posts.attached.inheritedHint')">{{ $t('posts.attached.inherited') }}</span>
               <q-space />
               <q-icon name="open_in_new" size="11px" class="text-dim" />
             </div>
@@ -55,8 +55,8 @@
           <div class="att-card pathos-card q-pa-sm">
             <div class="row items-center no-wrap">
               <q-icon name="adjust" size="14px" class="text-accent q-mr-sm" />
-              <span class="att-label">{{ att.label || 'Node' }}</span>
-              <span v-if="att.inherited" class="inherited-badge" title="Attached before the current version">inherited</span>
+              <span class="att-label">{{ att.label || $t('posts.attached.node') }}</span>
+              <span v-if="att.inherited" class="inherited-badge" :title="$t('posts.attached.inheritedHint')">{{ $t('posts.attached.inherited') }}</span>
               <q-space />
               <q-icon name="open_in_new" size="11px" class="text-dim" />
             </div>
@@ -75,8 +75,8 @@
           <div class="att-card pathos-card q-pa-sm">
             <div class="row items-center no-wrap">
               <q-icon name="label" size="14px" class="text-teal q-mr-sm" />
-              <span class="att-label">{{ att.label || att.target?.name || 'Label' }}</span>
-              <span v-if="att.inherited" class="inherited-badge" title="Attached before the current version">inherited</span>
+              <span class="att-label">{{ att.label || att.target?.name || $t('posts.attached.label') }}</span>
+              <span v-if="att.inherited" class="inherited-badge" :title="$t('posts.attached.inheritedHint')">{{ $t('posts.attached.inherited') }}</span>
               <q-space />
               <q-icon name="open_in_new" size="11px" class="text-dim" />
             </div>
@@ -87,11 +87,11 @@
         <div v-else-if="att.target_type === 'link'" class="att-card pathos-card q-pa-sm">
           <div class="row items-center no-wrap">
             <q-icon name="link" size="14px" class="text-dim q-mr-sm" />
-            <span class="att-label">{{ att.label || 'Link' }}</span>
-            <span v-if="att.inherited" class="inherited-badge" title="Attached before the current version">inherited</span>
+            <span class="att-label">{{ att.label || $t('posts.attached.link') }}</span>
+            <span v-if="att.inherited" class="inherited-badge" :title="$t('posts.attached.inheritedHint')">{{ $t('posts.attached.inherited') }}</span>
             <q-space />
             <span class="text-dim mono" style="font-size:0.68em;">
-              → {{ att.target?.target_type || '?' }} #{{ att.target?.target_id || '—' }}
+              → {{ kindWord(att.target?.target_type || '?') }} #{{ att.target?.target_id || '—' }}
             </span>
           </div>
         </div>
@@ -104,6 +104,7 @@
 <script>
 import { defineComponent, ref, onMounted, watch } from 'vue'
 import { postService } from 'src/services/post.service'
+import { kindWord } from 'src/i18n'
 
 export default defineComponent({
   name: 'AttachedSection',
@@ -136,7 +137,7 @@ export default defineComponent({
     const isVersionPath = (att) => {
       if (att.target_type !== 'path') return false
       if (props.versionsPathId != null) return att.target_id === props.versionsPathId
-      return att.label === 'Version history'
+      return att.label === 'Version history' // i18n-ok: the stored name
     }
 
     const shortHash = (path) => {
@@ -150,7 +151,7 @@ export default defineComponent({
       return stripped.length > n ? stripped.slice(0, n) + '…' : stripped
     }
 
-    return { attachments, loading, isVersionPath, shortHash, truncate, reload: load }
+    return { attachments, loading, isVersionPath, shortHash, truncate, kindWord, reload: load }
   }
 })
 </script>

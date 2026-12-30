@@ -100,13 +100,13 @@
         class="feed-head__bar"
         tabindex="0"
         role="toolbar"
-        aria-label="Feed head — drag, or use the arrow keys, to move it"
-        title="Drag me up or down"
+        :aria-label="$t('posts.head.barLabel')"
+        :title="$t('posts.head.barHint')"
         @pointerdown="onBarPointerDown"
         @keydown="onBarKeydown"
       >
         <q-icon name="drag_indicator" size="14px" class="feed-head__grip" />
-        <span class="feed-head__title nasalization" :data-testid="trial ? 'trial-feed-title' : null">{{ trial ? (trial.title || 'Feed') : 'Public Feed' }}</span>
+        <span class="feed-head__title nasalization" :data-testid="trial ? 'trial-feed-title' : null">{{ trial ? (trial.title || $t('posts.head.trialTitle')) : $t('posts.head.title') }}</span>
         <!-- THE COUNT SLOT (2026-08-07, user ask) — the right end of the
              header line. The stream hands in the number of posts it is
              currently under; the box only says where it goes. It is the third
@@ -162,9 +162,9 @@
           class="feed-head__trial-join nasalization"
           data-testid="trial-feed-join"
           data-obs="trial.head.join"
-          title="Log in, or join with an invite secret"
+          :title="$t('posts.head.joinHint')"
           @click="$emit('join')"
-        >join</button>
+        >{{ $t('posts.head.join') }}</button>
       </div>
       <!-- A guest's one question row (free trial T18): its lens runs over
            the public posts, and "back" returns to the curated list. -->
@@ -193,10 +193,10 @@
                  the name and the org. -->
             <component
               :is="enabled ? 'router-link' : 'span'"
-              v-bind="enabled ? { to: '/entities/' + seatCard.id, 'aria-label': seatTitle + ' — open the profile' } : { 'aria-hidden': 'true' }"
+              v-bind="enabled ? { to: '/entities/' + seatCard.id, 'aria-label': $t('shared.byline.openTheProfile', { name: seatTitle }) } : { 'aria-hidden': 'true' }"
               class="feed-head__seat"
               :class="{ 'is-thinking': thinking, 'is-stub': !enabled }"
-              :title="enabled ? seatTitle + ' — open the profile' : seatTitle"
+              :title="enabled ? $t('shared.byline.openTheProfile', { name: seatTitle }) : seatTitle"
             >
               <span class="feed-head__seat-face" />
               <span v-if="live" class="feed-head__seat-live" />
@@ -213,7 +213,7 @@
               type="button"
               class="feed-head__chat-line"
               :class="'is-' + line.kind"
-              :title="line.text + ' — open the chat for the transcript'"
+              :title="$t('posts.head.lineHint', { line: line.text })"
               @click="$emit('open-chat')"
             ><span class="feed-head__chat-line-text">{{ line.text }}</span></button>
             <!-- TALAVERO'S STANDING TEXT (2026-08-21, user ask) — the whole
@@ -235,7 +235,7 @@
               class="feed-head__chat-standing"
               role="button"
               tabindex="0"
-              title="Talavero's lens — click to type a refinement; close a chip to drop that clause"
+              :title="$t('posts.head.standingHint')"
               @click="beginEdit"
               @keydown.enter.prevent="beginEdit"
             >
@@ -257,9 +257,9 @@
               data-typing-field="feed-lens"
               rows="1"
               :disabled="!enabled || thinking"
-              :placeholder="thinking ? 'Talavero is thinking…' : 'Ask Talavero to filter…'"
-              :title="enabled ? 'Ask for a lens in plain words — Enter sends, Shift+Enter breaks the line' : 'The seat isn\'t seeded here'"
-              :aria-label="enabled ? 'Ask Talavero to filter the feed' : 'Filter (the seat isn\'t seeded here)'"
+              :placeholder="thinking ? $t('posts.head.thinking') : $t('posts.head.askPlaceholder')"
+              :title="enabled ? $t('posts.head.askHint') : $t('posts.head.noSeat')"
+              :aria-label="enabled ? $t('posts.head.askLabel') : $t('posts.head.askLabelNoSeat')"
               @keydown.enter.exact.prevent="doAsk"
               @keydown.esc="onChatEsc"
               @blur="onChatBlur"
@@ -279,8 +279,8 @@
             type="button"
             class="feed-head__chat-send"
             :disabled="!enabled || thinking"
-            :title="enabled ? 'Ask' : 'The seat isn\'t seeded here'"
-            :aria-label="enabled ? 'Ask Talavero to filter the feed' : 'Filter (the seat isn\'t seeded here)'"
+            :title="enabled ? $t('posts.head.ask') : $t('posts.head.noSeat')"
+            :aria-label="enabled ? $t('posts.head.askLabel') : $t('posts.head.askLabelNoSeat')"
             @click="doAsk"
           >
             <q-icon name="filter_alt" size="15px" />
@@ -301,7 +301,7 @@
         <TalaveraToggle
           class="feed-head__toggle"
           :model-value="manual"
-          title="Manual filters — pull the handle to open the workbench; the lenses, the label search, the broom and the trash live in it"
+          :title="$t('posts.head.manualHint')"
           @update:model-value="$emit('update:manual', $event)"
         />
       </div>
@@ -337,8 +337,8 @@
         <button data-obs="feed.head.sweep"
           type="button"
           class="feed-head__lane-broom"
-          title="Sweep both trays — clear the active labels and empty the trash"
-          aria-label="Sweep active and trashed label filters clean"
+          :title="$t('posts.head.sweepHint')"
+          :aria-label="$t('posts.head.sweepLabel')"
           @click="$emit('sweep')"
         >
           <q-icon name="cleaning_services" size="11px" />

@@ -2,7 +2,7 @@
   <div class="versions-section">
     <div class="versions-header row items-center q-mb-sm">
       <q-icon name="history" size="14px" class="text-accent q-mr-xs" />
-      <span class="nasalization text-accent" style="font-size:0.82em;">Versions</span>
+      <span class="nasalization text-accent" style="font-size:0.82em;">{{ $t('posts.versions.head') }}</span>
       <q-badge v-if="totalCount > 1" color="primary" outline class="q-ml-sm" style="font-size:0.68em;">
         {{ totalCount }}
       </q-badge>
@@ -17,7 +17,7 @@
       class="text-center text-dim q-py-md"
       style="font-size:0.8em; border:1px dashed rgba(var(--ink-rgb), 0.15); border-radius:8px;">
       <q-icon name="history" size="22px" style="opacity:.2; display:block; margin:0 auto 5px;" />
-      No versions yet
+      {{ $t('posts.versions.none') }}
     </div>
 
     <div v-else class="versions-scroll">
@@ -30,7 +30,7 @@
         >
           <div class="row items-center no-wrap">
             <span class="version-tag mono is-current-tag">v{{ headIndex }}</span>
-            <span class="version-current-badge q-ml-sm">newest</span>
+            <span class="version-current-badge q-ml-sm">{{ $t('posts.versions.newest') }}</span>
             <q-space />
             <span class="text-dim" style="font-size:0.7em;"
               :title="absoluteTime(headTimestamp, headNode?.moment)">{{ timeAgo(headTimestamp, headNode?.moment) }}</span>
@@ -50,7 +50,7 @@
         >
           <div class="row items-center no-wrap">
             <span class="version-tag mono">v{{ headIndex - v.version_index }}</span>
-            <span class="version-deprecated-badge q-ml-sm">deprecated</span>
+            <span class="version-deprecated-badge q-ml-sm">{{ $t('posts.versions.deprecated') }}</span>
             <q-space />
             <span class="text-dim" style="font-size:0.7em;"
               :title="absoluteTime(v.node.createdAt || v.node.created_at, v.moment)">{{ timeAgo(v.node.createdAt || v.node.created_at, v.moment) }}</span>

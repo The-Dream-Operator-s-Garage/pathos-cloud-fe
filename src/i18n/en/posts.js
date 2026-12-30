@@ -1,1 +1,271 @@
-export default {}
+export default {
+  // The feed's head box: its bar, the lens box, the manual switch.
+  head: {
+    barLabel: 'Feed head — drag, or use the arrow keys, to move it',
+    barHint: 'Drag me up or down',
+    title: 'Public Feed',
+    trialTitle: 'Feed',
+    join: 'join',
+    joinHint: 'Log in, or join with an invite secret',
+    lineHint: '{line} — open the chat for the transcript',
+    standingHint: "Talavero's lens — click to type a refinement; close a chip to drop that clause",
+    thinking: 'Talavero is thinking…',
+    askPlaceholder: 'Ask Talavero to filter…',
+    askHint: 'Ask for a lens in plain words — Enter sends, Shift+Enter breaks the line',
+    askLabel: 'Ask Talavero to filter the feed',
+    askLabelNoSeat: "Filter (the seat isn't seeded here)",
+    ask: 'Ask',
+    noSeat: "The seat isn't seeded here",
+    manualHint: 'Manual filters — pull the handle to open the workbench; the lenses, the label search, the broom and the trash live in it',
+    sweepHint: 'Sweep both trays — clear the active labels and empty the trash',
+    sweepLabel: 'Sweep active and trashed label filters clean'
+  },
+  // Which of Talavero's agents answers.
+  agent: {
+    list: "Talavero's agents",
+    title: 'Agent: {name}, {state}. Choose who answers',
+    lastAnswer: 'last answer {seconds} s',
+    state: {
+      ready: 'ready',
+      signedOut: 'signed out on the server',
+      limited: 'at its usage limit',
+      failing: 'its last answer failed',
+      offline: 'offline'
+    }
+  },
+  // What the head box says after an ask.
+  ask: {
+    noAnswer: '{name} did not answer — try the other agent',
+    stillWaiting: "your first ask is still waiting for Talavero — it's in the chat",
+    declined: "you declined Talavero's chat — accept it in ChatDock to ask again",
+    unreachable: 'could not reach the seat — try again',
+    switchFailed: 'could not switch agents — try again',
+    lastMatched: 'Last ask: matched by name, no agent needed',
+    last: 'Last ask: {name}',
+    lastIn: 'Last ask: {name} in {seconds} s',
+    trashKeptOut: 'trash kept out',
+    notHeard: "Talavero couldn't hear that one — try again."
+  },
+  // The feed's filters. Every `mark…` is the short form drawn on a button
+  // 13px high: keep it to about five letters.
+  lens: {
+    from: 'from',
+    to: 'to',
+    apply: 'apply',
+    label: {
+      placeholder: 'Label…',
+      field: 'Filter the feed by a label',
+      hint: 'Type a label name, then filter',
+      active: 'Filtering by {name}',
+      clear: 'Filtering by {name} — press to clear',
+      trash: 'Filtering by {name} — click to trash it',
+      trashed: "{name} — trashed: new asks won't re-apply it. Click to re-apply now.",
+      apply: 'Filter the feed by this label',
+      applyLabel: 'Apply the label filter',
+      none: 'no label by that name'
+    },
+    trust: {
+      button: 'Trust lens — filter by invite-chain distance',
+      titleAll: 'Trust lens — every author (no distance limit)',
+      title: 'Trust lens — only authors within {count} invite-chain hop of you | Trust lens — only authors within {count} invite-chain hops of you',
+      all: 'all authors',
+      hop1: '≤1 hop',
+      hop2: '≤2 hops',
+      hop3: '≤3 hops'
+    },
+    date: {
+      button: 'Date lens — filter the feed by which days',
+      titleAll: 'Time lens — every moment (no window)',
+      titleWindow: 'Time lens — a window',
+      title: 'Time lens — {window}',
+      titleRange: 'Time lens — {window} ({range})',
+      any: 'any time',
+      today: 'today',
+      yesterday: 'yesterday',
+      thisMorning: 'this morning',
+      thisWeek: 'this week',
+      last7: 'last 7 days',
+      last30: 'last 30 days',
+      lastDays: 'last {count} days | last {count} days',
+      since: 'since {day}',
+      before: 'before {day}',
+      markToday: 'today',
+      markYesterday: 'yest',
+      markMorning: 'a.m.',
+      markWeek: 'week',
+      mark7: '7d',
+      mark30: '30d',
+      markRange: 'range',
+      markSince: 'since',
+      markUntil: 'until'
+    },
+    time: {
+      button: 'Time lens — filter the feed by time of day',
+      titleAll: 'Time lens — every hour (no time-of-day window)',
+      title: 'Time lens — {window}, in your own clock',
+      titleMidnight: 'Time lens — {window} (across midnight), in your own clock',
+      fromHour: 'from {time}',
+      beforeHour: 'before {time}',
+      any: 'any hour',
+      morning: 'morning',
+      afternoon: 'afternoon',
+      evening: 'evening',
+      night: 'night',
+      work: 'working hours',
+      markMorning: 'a.m.',
+      markAfternoon: 'p.m.',
+      markEvening: 'eve',
+      markNight: 'night',
+      markWork: '9–5'
+    },
+    who: {
+      button: 'Identity lens — filter the feed by author',
+      titleAll: 'Identity lens — search someone and read only their posts',
+      title: 'Identity lens — only posts by {names}',
+      placeholder: 'Search an identity…',
+      field: 'Search an identity to filter by',
+      stop: 'Stop filtering by {name}',
+      none: 'nobody by that name'
+    },
+    madeBy: {
+      everyone: 'Everyone',
+      noGhosts: 'Hide ghost-made content',
+      originals: 'Originals only'
+    },
+    kinds: {
+      button: 'What this feed holds — posts or every element kind',
+      title: 'Kinds — this feed holds {kinds}, not only posts',
+      titlePosts: 'Kinds — this feed holds posts (show every element kind)',
+      posts: 'posts',
+      everything: 'everything',
+      uploads: 'uploads',
+      labels: 'labels',
+      schemas: 'schemas',
+      boards: 'boards',
+      people: 'people',
+      paths: 'paths',
+      moments: 'moments',
+      links: 'links',
+      secrets: 'secrets'
+    },
+    sort: {
+      button: 'Sort the feed',
+      title: 'Sort by — {order}',
+      newest: 'newest',
+      oldest: 'oldest',
+      heat: 'heat'
+    },
+    depth: {
+      button: 'How many layers of minis the cards draw',
+      title: 'Depth — {count} layer of minis below each card (default {usual}) | Depth — {count} layers of minis below each card (default {usual})',
+      none: '0 — every reference a nano pill',
+      one: '1 — embedded elements as minis',
+      two: '2 — minis inside minis (default)',
+      three: '3 — three layers of minis',
+      four: '4 — four layers of minis'
+    },
+    // What a post holds, as Talavero's lens names it.
+    content: {
+      image: 'image',
+      file: 'file',
+      video: 'video',
+      link: 'link',
+      embed: 'embed'
+    },
+    // One clause of the lens, drawn as a chip.
+    chip: {
+      remove: '{clause} — click to remove this clause',
+      clearAll: 'Clear the whole lens',
+      oneTitle: 'One post, expanded, by its address — click to release',
+      labelTitle: '{name} · weight {weight} — click to remove',
+      labelTreeTitle: '{name} (and everything under it) · weight {weight} — click to remove',
+      author: 'from {name}',
+      notAuthor: 'not {name}',
+      mine: 'mine',
+      notSite: 'not {site}',
+      notSiteTitle: 'No posts with links to {site} — click to remove',
+      titled: 'titled "{title}"',
+      first: 'first {count}',
+      withEntity: 'with {name}',
+      entityTitle: 'Posts related to {name} — click to remove',
+      entityRoleTitle: 'Posts related to {name} as {role} — click to remove',
+      read: '{count} picked by reading | {count} picked by reading',
+      readTitle: 'Talavero read the filtered posts and kept {count}, best first. Click to show the whole filter again | Talavero read the filtered posts and kept {count}, best first. Click to show the whole filter again',
+      readForTitle: '“{asked}” — Talavero read the filtered posts and kept {count}, best first. Click to show the whole filter again | “{asked}” — Talavero read the filtered posts and kept {count}, best first. Click to show the whole filter again'
+    }
+  },
+  stream: {
+    empty: 'Nothing posted yet.',
+    emptyKinds: 'Nothing here yet.'
+  },
+  card: {
+    edit: 'Edit this post — opens its skeleton in the flyout viewer',
+    share: 'Share this post to a conversation',
+    pin: 'Pin this post',
+    unpin: 'Unpin this post',
+    trash: 'Throw this post into the bin (it can be restored)',
+    untrash: 'Restore this post from the bin',
+    open: 'Open this post in the flyout viewer beside the feed',
+    heat: "Heat {heat} — the sum of this lens's label weights this post matches",
+    filterBy: 'Filter the feed by {name}',
+    addLabel: 'Add a label',
+    references: 'References — every element this post is made of',
+    comments: '{count} comments — show / write | {count} comments — show / write',
+    forks: '{count} forks — show | {count} forks — show',
+    skeletonWindow: "Show this post's skeleton in the flyout viewer",
+    showSkeleton: "Show this post's skeleton",
+    showPost: 'Show the post',
+    kindPost: 'A post',
+    kindOriginal: 'An original post',
+    kindComment: 'A comment on another element',
+    kindFork: 'A fork of another post',
+    kindBoth: 'A comment and a fork',
+    titleOpen: '{title} — click to open this post in the side viewer',
+    titleRelease: '{title} — click to release this post, back to the stream',
+    titleExpand: '{title} — click to expand this post, the feed shows it alone',
+    noWords: '(no words — open the post)',
+    fork: 'fork',
+    forkedFrom: 'forked from post #{id}'
+  },
+  attached: {
+    head: 'Attached',
+    empty: 'Nothing attached',
+    inherited: 'inherited',
+    inheritedHint: 'Attached before the current version',
+    path: 'Path',
+    node: 'Node',
+    label: 'Label',
+    link: 'Link'
+  },
+  versions: {
+    head: 'Versions',
+    history: 'Version history',
+    none: 'No versions yet',
+    noPrior: 'No prior versions.',
+    newest: 'newest',
+    deprecated: 'deprecated'
+  },
+  // The panel beside a feed: one post and everything it carries.
+  panel: {
+    head: 'Post',
+    open: 'open',
+    empty: 'Select a post to inspect everything it carries.',
+    content: 'content',
+    noContent: '(no content)',
+    identity: 'identity',
+    author: 'author',
+    unknown: 'unknown',
+    post: 'post',
+    node: 'node',
+    moment: 'moment',
+    origin: 'origin',
+    thread: 'thread',
+    commentsOn: 'comments on',
+    forkedFrom: 'forked from',
+    labels: 'labels',
+    activity: 'activity',
+    comments: 'comments | comments',
+    forks: 'forks | forks',
+    openFull: 'Open the full post'
+  }
+}
