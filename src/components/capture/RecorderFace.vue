@@ -22,23 +22,23 @@
       <div v-if="error" class="rec__notice">
         <q-icon name="mic_off" size="22px" />
         <span>{{ error }}</span>
-        <q-btn flat dense no-caps class="rec__retry" label="Try again" @click="start" />
+        <q-btn flat dense no-caps class="rec__retry" :label="$t('common.action.tryAgain')" @click="start" />
       </div>
       <div v-else-if="!ready && !take" class="rec__notice">
         <q-spinner size="18px" />
-        <span>Asking for the microphone…</span>
+        <span>{{ $t('capture.recorder.asking') }}</span>
       </div>
     </div>
 
     <div class="rec__controls">
       <template v-if="!take">
-        <button type="button" class="rec__main" :class="{ 'is-on': recording }" :disabled="!ready || !canRecord" :title="recording ? 'Stop' : 'Record'" @click="toggle">
+        <button type="button" class="rec__main" :class="{ 'is-on': recording }" :disabled="!ready || !canRecord" :title="recording ? $t('capture.recorder.stop') : $t('capture.recorder.record')" @click="toggle">
           <q-icon :name="recording ? 'stop' : 'mic'" size="24px" />
         </button>
       </template>
       <template v-else>
-        <q-btn unelevated no-caps class="rec__plate rec__plate--discard" icon="delete_outline" label="Discard" :disable="busy" @click="discard" />
-        <q-btn unelevated no-caps class="rec__plate rec__plate--keep" icon="check" :label="busy ? 'Saving…' : 'Keep'" :loading="busy" @click="keep" />
+        <q-btn unelevated no-caps class="rec__plate rec__plate--discard" icon="delete_outline" :label="$t('common.action.discard')" :disable="busy" @click="discard" />
+        <q-btn unelevated no-caps class="rec__plate rec__plate--keep" icon="check" :label="busy ? $t('capture.take.saving') : $t('capture.take.keep')" :loading="busy" @click="keep" />
       </template>
     </div>
     <p class="rec__hint">{{ hint }}</p>
@@ -52,6 +52,7 @@ import {
   AUDIO_TYPES, pickMimeType, extForMime, stamp, fmtClock, fmtBytes,
   stopStream, mediaErrorText, uploadCapture
 } from './captureMedia'
+import { errorText, t } from 'src/i18n'
 
 const AUDIO_CAP_MS = 10 * 60 * 1000
 const BARS = 28
@@ -61,12 +62,16 @@ export default defineComponent({
   emits: ['created'],
   setup (props, { emit }) {
     const ready = ref(false)
-    const error = ref('')
+    // What went wrong, as functions that say it: the lines follow a change of
+    // language while they stand.
+    const problem = ref(null) // the device did not open
+    const error = computed(() => (problem.value ? problem.value() : ''))
     const recording = ref(false)
     const clock = ref('00:00')
     const take = ref(null)
     const busy = ref(false)
-    const saveError = ref('')
+    const failure = ref(null) // the take did not record or save
+    const saveError = computed(() => (failure.value ? failure.value() : ''))
     const levels = ref(new Array(BARS).fill(0))
 
     let stream = null
@@ -85,10 +90,10 @@ export default defineComponent({
 
     const hint = computed(() => {
       if (saveError.value) return saveError.value
-      if (take.value) return `${fmtClock(take.value.ms)} · ${fmtBytes(take.value.blob.size)} — Keep saves it to your private node collection; Discard starts over.`
-      if (recording.value) return `Recording — stops by itself at ${fmtClock(AUDIO_CAP_MS)}.`
-      if (!canRecord.value && ready.value) return 'This browser cannot record audio.'
-      return 'Press to record a voice note.'
+      if (take.value) return t('capture.recorder.reviewHint', { length: fmtClock(take.value.ms), size: fmtBytes(take.value.blob.size) })
+      if (recording.value) return t('capture.take.recordingHint', { time: fmtClock(AUDIO_CAP_MS) })
+      if (!canRecord.value && ready.value) return t('capture.recorder.noAudioHint')
+      return t('capture.recorder.hint')
     })
 
     // The trace: once every ~60ms push the current RMS level (0..1) and
@@ -107,18 +112,18 @@ export default defineComponent({
     }
 
     const start = async () => {
-      error.value = ''
+      problem.value = null
       ready.value = false
       stopStream(stream)
       stream = null
       if (!navigator.mediaDevices?.getUserMedia) {
-        error.value = mediaErrorText(null, 'microphone')
+        problem.value = () => mediaErrorText(null, 'microphone')
         return
       }
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       } catch (e) {
-        error.value = mediaErrorText(e, 'microphone')
+        problem.value = () => mediaErrorText(e, 'microphone')
         return
       }
       try {
@@ -154,7 +159,7 @@ export default defineComponent({
       try {
         recorder = new MediaRecorder(stream, { mimeType: audioType })
       } catch (e) {
-        saveError.value = 'Could not start recording: ' + (e?.message || e)
+        failure.value = () => t('capture.take.startFailed', { reason: String(e?.message || e) })
         return
       }
       recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data) }
@@ -167,12 +172,12 @@ export default defineComponent({
         chunks = []
         if (!blob.size) return
         clearTake()
-        saveError.value = ''
+        failure.value = null
         take.value = { blob, url: URL.createObjectURL(blob), ms, mime: blob.type }
       }
       recStart = Date.now()
       tick()
-      saveError.value = ''
+      failure.value = null
       recorder.start(1000)
       recording.value = true
       clockTimer = setInterval(tick, 250)
@@ -182,19 +187,19 @@ export default defineComponent({
     const discard = () => {
       clearTake()
       clock.value = '00:00'
-      saveError.value = ''
+      failure.value = null
     }
 
     const keep = async () => {
-      const t = take.value
-      if (!t || busy.value) return
+      const kept = take.value
+      if (!kept || busy.value) return
       busy.value = true
-      saveError.value = ''
-      const name = `voice-${stamp()}.${extForMime(t.mime)}`
-      const r = await uploadCapture(t.blob, name, 'recorder')
+      failure.value = null
+      const name = `voice-${stamp()}.${extForMime(kept.mime)}`
+      const r = await uploadCapture(kept.blob, name, 'recorder')
       busy.value = false
       if (!r.success || !r.nodes?.length) {
-        saveError.value = r.error?.message || r.errors?.[0]?.message || 'Upload failed'
+        failure.value = () => errorText(r.error || r.errors?.[0], { fallback: t('capture.take.uploadFailed') })
         return
       }
       const node = r.nodes[0]

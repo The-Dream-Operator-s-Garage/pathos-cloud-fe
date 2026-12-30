@@ -19,21 +19,21 @@
       <header class="dock-bar">
         <span class="dock-bar__plate">
           <q-icon name="adjust" size="13px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization">Capture</span>
+          <span class="dock-bar__title nasalization">{{ $t('capture.dock.title') }}</span>
         </span>
         <span class="dock-bar__meta mono">{{ meta }}</span>
         <q-space />
         <div class="traffic">
           <button data-obs="dock.capture.close" type="button" class="traffic__dot traffic__dot--red"
-            title="Close (a note in course is versioned and kept)" @click="store.close()">
+            :title="$t('capture.dock.closeTip')" @click="store.close()">
             <q-icon name="close" />
           </button>
           <button data-obs="dock.capture.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            title="Minimize" @click="store.minimize()">
+            :title="$t('common.window.minimize')" @click="store.minimize()">
             <q-icon name="remove" />
           </button>
           <button data-obs="dock.capture.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="store.isMaximized ? 'Restore size' : 'Maximize'"
+            :title="store.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')"
             @click="store.toggleMaximize()">
             <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
           </button>
@@ -70,7 +70,7 @@
       </div>
 
       <div v-if="store.receipts.length" class="capture-receipts">
-        <span class="capture-receipts__label">saved</span>
+        <span class="capture-receipts__label">{{ $t('capture.dock.receipts') }}</span>
         <MicroChip
           v-for="r in store.receipts"
           :key="r.id"
@@ -97,6 +97,7 @@ import RecorderFace from './RecorderFace.vue'
 import NotepadFace from './NotepadFace.vue'
 import { useCaptureStore, CAPTURE_MODES, MODE_META } from 'src/stores/capture'
 import { useWindowsStore } from 'src/stores/windows'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'CaptureDock',
@@ -109,7 +110,7 @@ export default defineComponent({
 
     const meta = computed(() => {
       const n = store.receipts.length
-      return n ? `${n} saved this sitting` : 'private · yours'
+      return n ? t('capture.dock.savedCount', { count: n }) : t('capture.dock.private')
     })
 
     // A face minted nodes: remember them as receipts (chips under the

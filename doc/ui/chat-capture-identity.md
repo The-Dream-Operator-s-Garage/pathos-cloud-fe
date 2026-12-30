@@ -119,7 +119,7 @@ Each face emits `created(nodes, icon, labeling)`. The dock then:
 | `stopStream(stream)` | Stop every track of a media stream |
 | `mediaErrorText(e, device)` | A sentence for a permission or device error |
 | `UPLOAD_CAP` | 25 MB, the size limit checked before upload |
-| `uploadCapture(blob, name, capture, { typing })` | Upload one captured blob; resolves the API's answer or `{ success: false, error: { message } }`. Never throws |
+| `uploadCapture(blob, name, capture, { typing })` | Upload one captured blob; resolves the API's answer or `{ success: false, error: { code, message } }`. Never throws |
 
 `uploadCapture` builds a multipart form with `files`, an empty `labelIds` array, `capture` (`camera`, `recorder` or `notepad`) and, when given, `typing`, and sends it through `nodeService.upload`. A capture has no author picker and no labels: it is created by the acting identity and is private until shared. The bug dock uses the same function for its screenshots.
 

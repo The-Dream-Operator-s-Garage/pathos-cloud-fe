@@ -8,28 +8,28 @@
   <div v-if="entries.length" class="tsc" data-test="transcript-tray">
     <div v-for="e in entries" :key="e.id" class="tsc__row" :data-state="e.state">
       <MicroChip kind="nodes" :id="e.id" :path="e.path" :type-icon="e.icon" collapsed />
-      <span class="tsc__who"><q-icon name="notes" size="11px" /> transcript</span>
+      <span class="tsc__who"><q-icon name="notes" size="11px" /> {{ $t('capture.transcript.title') }}</span>
 
       <template v-if="e.state === 'offer'">
-        <button type="button" class="tsc__act tsc__act--yes" title="Have this take transcribed"
+        <button type="button" class="tsc__act tsc__act--yes" :title="$t('capture.transcript.yesTip')"
           data-test="transcript-yes" @click.stop="store.accept(e.id)">
-          <q-icon name="check" size="11px" /> yes
+          <q-icon name="check" size="11px" /> {{ $t('capture.transcript.yes') }}
         </button>
-        <button type="button" class="tsc__act" title="No transcript"
+        <button type="button" class="tsc__act" :title="$t('capture.transcript.noTip')"
           data-test="transcript-no" @click.stop="store.decline(e.id)">
-          <q-icon name="close" size="11px" /> no
+          <q-icon name="close" size="11px" /> {{ $t('capture.transcript.no') }}
         </button>
       </template>
 
       <span v-else-if="e.state === 'waiting'" class="tsc__wait">
         <q-spinner-dots size="12px" />
-        {{ e.away ? 'in line · the transcriber is away' : 'listening…' }}
+        {{ e.away ? $t('capture.transcript.away') : $t('capture.transcript.listening') }}
       </span>
 
       <span v-else-if="e.state === 'failed'" class="tsc__wait tsc__wait--failed">
         <q-icon name="error_outline" size="12px" />
         {{ failText(e.error) }}
-        <button v-if="e.error !== 'off'" type="button" class="tsc__retry" @click.stop="store.accept(e.id)">retry</button>
+        <button v-if="e.error !== 'off'" type="button" class="tsc__retry" @click.stop="store.accept(e.id)">{{ $t('capture.transcript.retry') }}</button>
       </span>
 
       <template v-else-if="e.state === 'done' && e.transcription">
@@ -49,13 +49,15 @@
 import { defineComponent, computed } from 'vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import { useTranscriptsStore } from 'src/stores/transcripts'
+import { formatNumber, t } from 'src/i18n'
 
-const FAIL = {
-  off: 'no transcriber here',
-  request: 'couldn\'t ask',
-  timeout: 'no answer yet',
-  'no speech heard': 'no speech heard',
-  'too large for this seat': 'too long'
+// The seat's reasons, as it sends them.
+const FAIL_KEYS = {
+  off: 'capture.transcript.failOff',
+  request: 'capture.transcript.failRequest',
+  timeout: 'capture.transcript.failTimeout',
+  'no speech heard': 'capture.transcript.failSilence', // i18n-ok
+  'too large for this seat': 'capture.transcript.failLength' // i18n-ok
 }
 
 export default defineComponent({
@@ -67,16 +69,16 @@ export default defineComponent({
   setup (props) {
     const store = useTranscriptsStore()
     const entries = computed(() => store.entriesFor(props.nodeIds))
-    const gflop = (n) => (n == null ? '—' : `${Math.round(n).toLocaleString('en-US')} GFLOP`)
+    const gflop = (n) => (n == null ? '—' : `${formatNumber(Math.round(n))} GFLOP`)
     const secs = (ms) => (ms == null ? '—' : `${(ms / 1000).toFixed(1)} s`)
     const costTitle = (o) => [
-      `predicted ${gflop(o.predicted_gflop)} — the declared cost function on this run's counts`,
-      `measured ${secs(o.wall_ms)} wall · ${secs(o.cpu_ms)} cpu · ${o.peak_mb ?? '—'} MB peak`,
+      t('capture.transcript.predicted', { cost: gflop(o.predicted_gflop) }),
+      t('capture.transcript.measured', { wall: secs(o.wall_ms), cpu: secs(o.cpu_ms), memory: o.peak_mb ?? '—' }),
       o.energy_j != null ? `${o.energy_j} J (${o.energy_basis})` : null,
       o.hardware,
-      `attestation: ${o.attestation}`
+      t('capture.transcript.attestation', { name: String(o.attestation) })
     ].filter(Boolean).join('\n')
-    return { store, entries, gflop, secs, costTitle, failText: (c) => FAIL[c] || 'couldn\'t transcribe' }
+    return { store, entries, gflop, secs, costTitle, failText: (c) => t(FAIL_KEYS[c] || 'capture.transcript.failed') }
   }
 })
 </script>

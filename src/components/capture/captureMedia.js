@@ -1,4 +1,5 @@
 import { nodeService } from 'src/services/node.service'
+import { errorOf, t } from 'src/i18n'
 
 // Shared by the capture window's camera and recorder faces (2026-10-11):
 // which container the browser can record, what extension the platform
@@ -7,6 +8,22 @@ import { nodeService } from 'src/services/node.service'
 // MediaRecorder's menu differs per engine — Chrome/Firefox hand out WebM
 // (vp9/vp8 + opus), Safari MP4 (h264 + aac) — so each face asks for the
 // first supported type in its list and names the file after what it got.
+// The two devices a face opens, and what each says when it does not.
+const DEVICE_KEYS = {
+  camera: {
+    refused: 'capture.media.camera.refused',
+    missing: 'capture.media.camera.missing',
+    busy: 'capture.media.camera.busy',
+    failed: 'capture.media.camera.failed'
+  },
+  microphone: {
+    refused: 'capture.media.microphone.refused',
+    missing: 'capture.media.microphone.missing',
+    busy: 'capture.media.microphone.busy',
+    failed: 'capture.media.microphone.failed'
+  }
+}
+
 export const VIDEO_TYPES = [
   'video/webm;codecs=vp9,opus',
   'video/webm;codecs=vp8,opus',
@@ -70,13 +87,13 @@ export const stopStream = (stream) => {
 }
 
 // One sentence per failure the permission dance can end in.
-export const mediaErrorText = (e, device = 'device') => {
+export const mediaErrorText = (e, device) => {
   const n = e?.name || ''
-  if (n === 'NotAllowedError' || n === 'SecurityError') return `Permission refused — allow the browser to use the ${device}, then try again.`
-  if (n === 'NotFoundError' || n === 'OverconstrainedError') return `No ${device} found on this machine.`
-  if (n === 'NotReadableError' || n === 'AbortError') return `The ${device} is busy in another app.`
-  if (typeof navigator !== 'undefined' && !navigator.mediaDevices) return 'This browser cannot open media devices here (needs https or localhost).'
-  return e?.message || `Could not start the ${device}.`
+  if (n === 'NotAllowedError' || n === 'SecurityError') return t(DEVICE_KEYS[device].refused)
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return t(DEVICE_KEYS[device].missing)
+  if (n === 'NotReadableError' || n === 'AbortError') return t(DEVICE_KEYS[device].busy)
+  if (typeof navigator !== 'undefined' && !navigator.mediaDevices) return t('capture.media.unsupported')
+  return e?.message || t(DEVICE_KEYS[device].failed)
 }
 
 // The multer cap on POST /nodes/upload (api/routes/nodeRoutes.js), restated
@@ -92,7 +109,7 @@ export const UPLOAD_CAP = 25 * 1024 * 1024
 // in (docs/concepts/typing.md § 6.1 — the multipart save's form field).
 export const uploadCapture = async (blob, name, capture, { typing = null } = {}) => {
   if (blob.size > UPLOAD_CAP) {
-    return { success: false, error: { message: `${fmtBytes(blob.size)} is over the ${fmtBytes(UPLOAD_CAP)} upload cap` } }
+    return { success: false, error: { message: t('capture.take.overCap', { size: fmtBytes(blob.size), cap: fmtBytes(UPLOAD_CAP) }) } }
   }
   const fd = new FormData()
   fd.append('files', blob, name)
@@ -102,6 +119,7 @@ export const uploadCapture = async (blob, name, capture, { typing = null } = {})
   try {
     return await nodeService.upload(fd)
   } catch (e) {
-    return { success: false, error: { message: e?.response?.data?.error?.message || e?.message || 'Upload failed' } }
+    const refusal = errorOf(e) // its code lets the caller say it in the reader's language
+    return { success: false, error: { code: refusal?.code, message: refusal?.message || e?.message || t('capture.take.uploadFailed') } }
   }
 }
