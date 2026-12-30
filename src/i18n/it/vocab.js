@@ -11,7 +11,10 @@ export default {
     pioneer: 'pioniere | pionieri',
     secret: 'segreto | segreti',
     link: 'link | link',
-    action: 'azione | azioni'
+    action: 'azione | azioni',
+    comment: 'commento | commenti',
+    fork: 'fork | fork',
+    element: 'elemento | elementi'
   },
   slot: {
     TITLE: 'TITOLO',

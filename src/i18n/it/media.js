@@ -18,5 +18,11 @@ export default {
     range: 'Finestre ridotte a icona {range} di {total}',
     rangeOlder: 'Finestre ridotte a icona {range} di {total}: mostra le precedenti',
     older: 'Finestre ridotte a icona precedenti, visualizzate {range} di {total}'
+  },
+  // The windows attached to the top bar.
+  dock: {
+    name: 'finestre agganciate alla barra in alto',
+    park: 'Riponi {name}: trascina per spostarla lungo la barra',
+    open: 'Apri {name}: trascina per spostarla lungo la barra'
   }
 }

@@ -1,1 +1,110 @@
-export default {}
+export default {
+  contract: {
+    loading: 'lettura del contratto…',
+    public: 'pubblico: il mondo è sul percorso',
+    history: 'cronologia delle concessioni: il percorso ACCESS sulla catena',
+    empty: 'Ancora niente sul tavolo: i riferimenti che invii si aprono qui, con chi può leggerli.',
+    seat: 'posto: {status}',
+    joined: 'ingresso: {when}',
+    owner: 'titolare',
+    cannotRead: 'non può leggere questo elemento',
+    publicElement: 'elemento pubblico',
+    canRead: 'può leggere',
+    granted: 'concesso',
+    grantedBy: 'concesso da {name}'
+  },
+  seat: {
+    PENDING: 'in attesa',
+    ACCEPTED: 'accettato',
+    DECLINED: 'rifiutato'
+  },
+  attention: {
+    title: 'Conferme di attenzione',
+    withdraw: 'ritira il consenso: ferma le conferme per tutti',
+    consent: 'acconsenti: le conferme partono quando ogni posto acconsente',
+    consented: 'ha acconsentito',
+    notConsenting: 'non acconsente',
+    consents: 'acconsente',
+    off: 'no',
+    attended: 'visto {count} volta, l’ultima {when} | visto {count} volte, l’ultima {when}',
+    notAttended: 'non visto in questa finestra',
+    mutual: 'Reciproco: le conferme si aprono qui man mano che i riferimenti arrivano sul tavolo.',
+    needsAll: 'Le conferme circolano solo finché {every} posto acconsente: simmetriche, per singola conversazione, revocabili. Ciò che è stato visto prima dell’ultimo consenso non viene mai condiviso.',
+    every: 'ogni'
+  },
+  connectedNow: 'in linea ora',
+  dock: {
+    title: 'Chat',
+    count: '{count} conversazione | {count} conversazioni',
+    minimize: 'Riduci nella barra',
+    listClose: 'Torna alla conversazione',
+    listOpen: 'Espandi i contatti: cerca e scegli',
+    listTitle: 'conversazioni',
+    start: 'Inizia una conversazione',
+    find: 'Trova un’entità…',
+    invitation: 'invito',
+    declined: 'rifiutata',
+    empty: 'Ancora nessuna conversazione: trova un’entità qui sopra e salutala.',
+    contract: 'Il contratto: chi vede che cosa in questa conversazione',
+    wantsToChat: '{name} vuole chattare con te.',
+    agentAway: '{name} non è disponibile: la quota gratuita si rinnova tra {wait}',
+    thisAgent: 'Questo agente',
+    aWhile: 'un po’',
+    waitHours: '{hours} h {minutes} min',
+    waitMinutes: '{minutes} min',
+    noMessages: 'Ancora nessun messaggio: la conversazione comincia da te.',
+    pickFace: 'Scegli un volto a sinistra, o espandi i contatti per iniziare una conversazione.',
+    pick: 'Scegli una conversazione, o iniziane una con il + qui sopra.',
+    hintDeclined: 'Hai rifiutato questa conversazione',
+    hintTheyDeclined: 'L’altra parte ha rifiutato questa conversazione',
+    hintWaiting: 'In attesa che l’altra parte accetti…',
+    hint: 'Messaggio: i riferimenti [[pathos:kind/hash]] diventano mini',
+    seen: 'visto',
+    seenBy: 'visto da {names}'
+  },
+  justYou: 'solo tu',
+  errors: {
+    40311: 'in attesa che l’altra parte accetti questa conversazione',
+    40312: 'hai rifiutato questa conversazione',
+    40313: 'l’altra parte ha rifiutato questa conversazione'
+  },
+  strip: {
+    title: 'Chat: conversazioni private',
+    stretch: 'Trascina per allungare la bolla della chat',
+    face: '{names}: {count} messaggio | {names}: {count} messaggi',
+    new: '{count} nuovo | {count} nuovi'
+  },
+  picker: {
+    title: 'Condividi in una conversazione',
+    empty: 'Ancora nessuna conversazione: aprine prima una da un profilo o dalla finestra della chat.',
+    numbered: 'chat #{id}'
+  },
+  poll: {
+    kindLabel: 'Suggerimento di etichetta',
+    kindApproval: 'Approvazione',
+    kindAccess: 'Sondaggio di accesso',
+    status: {
+      pending: 'in attesa',
+      granted: 'concesso',
+      denied: 'negato',
+      approved: 'approvato',
+      declined: 'rifiutato',
+      accepted: 'accettato'
+    },
+    yesLabel: 'Sì, aggiungi l’etichetta',
+    yesApprove: 'Sì, approva',
+    yesGrant: 'Sì, concedi l’accesso',
+    no: 'No',
+    modify: 'Modifica',
+    apply: 'Applica la trasformazione',
+    applied: 'applicata ✓',
+    reverseRevoke: 'Ribalta: revoca l’accesso',
+    reverseGrant: 'Ribalta: concedi l’accesso',
+    waitingDecision: 'in attesa della decisione…',
+    waitingOwner: 'in attesa della risposta di chi lo possiede…',
+    voteFailed: 'voto non riuscito',
+    reverseFailed: 'ribaltamento non riuscito',
+    applyFailed: 'applicazione non riuscita',
+    modifyFailed: 'modifica non riuscita'
+  }
+}

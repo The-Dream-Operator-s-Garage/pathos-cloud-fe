@@ -1,1 +1,42 @@
-export default {}
+export default {
+  title: 'Cestino',
+  reading: 'Lettura dei tuoi cestini…',
+  empty: 'Non hai buttato via nulla. Il tasto del cestino su un post, un nodo, un elenco o un link lo manda qui; non si cancella nulla finché non lo decidi tu, da dentro un cestino.',
+  silent: 'il cestino non ha risposto',
+  // ── the bins ──
+  root: 'Cestino',
+  rootHint: 'Il cestino',
+  nameNew: 'un nuovo cestino',
+  namePicked: 'nuovo nome, o un cestino al suo interno',
+  add: 'Nuovo cestino',
+  addHint: 'Un nuovo cestino dentro quello scelto',
+  renameHint: 'Rinomina il cestino scelto',
+  // the act: to empty a bin
+  emptyBin: 'Svuota',
+  emptyBinHint: 'Cancella per sempre tutto ciò che è in questo cestino e nei cestini al suo interno',
+  emptyBinAsk: 'Svuotare {name}?',
+  emptyRootAsk: 'Svuotare il cestino?',
+  emptyBinWarning: 'Tutto ciò che contiene, anche nei cestini al suo interno, viene distrutto e non si può recuperare. Ciò su cui altre persone hanno costruito viene rifiutato e resta. Di ogni cancellazione resta un record firmato.',
+  emptyBinWarningSize: 'Tutto ciò che contiene ({size}), anche nei cestini al suo interno, viene distrutto e non si può recuperare. Ciò su cui altre persone hanno costruito viene rifiutato e resta. Di ogni cancellazione resta un record firmato.',
+  eraseAll: 'Cancella tutto',
+  refused: 'Non è stato possibile cancellare {count} elemento: {reason} | Non è stato possibile cancellare {count} elementi: {reason}',
+  refusedReason: 'rifiutato',
+  // ── a bin's items ──
+  binEmpty: 'Questo cestino è vuoto.',
+  gone: 'non c’è più',
+  restore: 'Ripristina',
+  restoreHint: 'Di nuovo esattamente dov’era',
+  move: 'Sposta in…',
+  moveHint: 'Sposta in un altro cestino',
+  erase: 'Cancella',
+  eraseHint: 'Cancella per sempre: i byte spariscono, il record della cancellazione resta',
+  eraseAsk: 'Cancellare per sempre?',
+  eraseWarning: 'I byte vengono distrutti e non si possono recuperare. Resta un record firmato del fatto che esisteva e che tu l’hai cancellato.',
+  // where an item stood: {name} is a list's, {door} is what threw it
+  stoodIn: 'era in {name}',
+  stoodInMore: 'era in {name} e in altri {count}',
+  stoodInLists: 'era in {count} elenco | era in {count} elenchi',
+  withParts: 'con {count} parte | con {count} parti',
+  thrownThrough: 'buttato tramite {door}',
+  thrownByOwner: 'buttato da chi lo possiede'
+}
