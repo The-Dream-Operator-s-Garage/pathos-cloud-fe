@@ -81,6 +81,10 @@ export default {
       title: 'O teste gratuito está lotado no momento.',
       note: 'Mais tarde abrem novas vagas para visitantes. Você ainda pode entrar ou participar com um segredo de convite.'
     },
+    address: {
+      title: 'Esta conexão já usou as visitas de teste de hoje.',
+      note: 'Outra abre em até um dia. Você ainda pode entrar ou participar com um segredo de convite.'
+    },
     google: {
       title: 'Sua visita está guardada com o Google.',
       note: 'Sua sessão aqui terminou. Continue com o Google para voltar ao que você criou.'

@@ -81,6 +81,10 @@ export default {
       title: 'The free trial is full right now.',
       note: 'Guest seats open again later. You can still log in, or join with an invite secret.'
     },
+    address: {
+      title: 'This connection has used today\'s guest visits.',
+      note: 'Another one opens within a day. You can still log in, or join with an invite secret.'
+    },
     google: {
       title: 'Your visit is kept with Google.',
       note: 'Your session here ended. Continue with Google to come back to what you made.'

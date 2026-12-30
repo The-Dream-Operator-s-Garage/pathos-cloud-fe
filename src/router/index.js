@@ -52,7 +52,8 @@ export default route(function () {
       try { useAuthStore().adoptSession() } catch (_) { /* Pinia not up yet: the store reads storage itself */ }
       return to.meta.person && r.outcome === 'minted' ? signIn() : true
     }
-    if (r.outcome === 'full') return signIn({ trial: 'full' })
+    // 42920 is this connection's own daily cap: the trial itself still has room.
+    if (r.outcome === 'full') return signIn({ trial: r.error?.code === 42920 ? 'address' : 'full' })
     return signIn()
   })
 

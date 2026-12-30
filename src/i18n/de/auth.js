@@ -81,6 +81,10 @@ export default {
       title: 'Der kostenlose Test ist gerade voll.',
       note: 'Gastplätze werden später wieder frei. Du kannst dich weiterhin anmelden oder mit einem Einladungsgeheimnis beitreten.'
     },
+    address: {
+      title: 'Diese Verbindung hat ihre Testbesuche für heute aufgebraucht.',
+      note: 'Innerhalb eines Tages wird wieder einer frei. Du kannst dich weiterhin anmelden oder mit einem Einladungsgeheimnis beitreten.'
+    },
     google: {
       title: 'Dein Besuch wird mit Google behalten.',
       note: 'Deine Sitzung hier ist beendet. Mach mit Google weiter, um zu dem zurückzukehren, was du erstellt hast.'

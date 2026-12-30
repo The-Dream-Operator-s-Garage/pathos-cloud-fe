@@ -128,7 +128,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
 }
 
 // ── 4. the notices ──
-for (const reason of ['full', 'google', 'bound']) {
+for (const reason of ['full', 'address', 'google', 'bound']) {
   const page = await open({ width: 390, height: 844 })
   await page.goto(`${DASH}/#/auth?trial=${reason}`)
   await pick(page, 'de')

@@ -81,6 +81,10 @@ export default {
       title: 'L’essai gratuit est complet pour le moment.',
       note: 'Des places se libéreront plus tard. Vous pouvez toujours vous connecter ou rejoindre avec un secret d’invitation.'
     },
+    address: {
+      title: 'Cette connexion a utilisé ses visites d’essai du jour.',
+      note: 'Une autre s’ouvrira d’ici un jour. Vous pouvez toujours vous connecter ou rejoindre avec un secret d’invitation.'
+    },
     google: {
       title: 'Votre visite est gardée avec Google.',
       note: 'Votre session ici est terminée. Continuez avec Google pour retrouver ce que vous avez créé.'

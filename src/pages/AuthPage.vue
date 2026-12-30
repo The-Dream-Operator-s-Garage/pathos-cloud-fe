@@ -65,10 +65,11 @@ export default defineComponent({
     const route = useRoute()
     // `/#/auth?trial=full` (free trial T6): the visitor could not be seated
     // as a guest. The form says so, calmly, above its two doors.
+    // `?trial=address`: this connection used its visits of the day.
     // `?trial=google` (T12): a guest kept with Google whose session ran out.
     // `?trial=bound`: a guest answering an application's request picked a
     // Google account that has an identity already.
-    const reason = computed(() => (['full', 'google', 'bound'].includes(route.query.trial) ? route.query.trial : ''))
+    const reason = computed(() => (['full', 'address', 'google', 'bound'].includes(route.query.trial) ? route.query.trial : ''))
     // A Google ticket REPLACES the entry (the ticket must not stay in the
     // history); the three forms push, as they always did.
     // Both go to the page the visitor was on their way to, else the feed. A

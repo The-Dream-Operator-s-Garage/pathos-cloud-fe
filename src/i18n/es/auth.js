@@ -81,6 +81,10 @@ export default {
       title: 'La prueba gratuita está llena en este momento.',
       note: 'Más tarde se vuelven a abrir lugares para visitas. Aún puedes iniciar sesión o unirte con un secreto de invitación.'
     },
+    address: {
+      title: 'Esta conexión ya usó sus visitas de prueba de hoy.',
+      note: 'Se abre otra en menos de un día. Aún puedes iniciar sesión o unirte con un secreto de invitación.'
+    },
     google: {
       title: 'Tu visita se conserva con Google.',
       note: 'Tu sesión aquí terminó. Continúa con Google para volver a lo que creaste.'

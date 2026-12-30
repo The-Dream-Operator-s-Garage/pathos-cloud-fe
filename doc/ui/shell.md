@@ -58,7 +58,7 @@ A session is either real (a token under `pathos_token`) or a ghost (a hosted tri
 3. `isGhostSession()`: a route with `meta.person` redirects to `/auth`; everything else passes.
 4. `lapsedGoogleGhost()`: redirects to `/auth?trial=google`.
 5. A route with `meta.connect`: `/auth`. It takes an account, so no ghost is minted for it.
-6. Otherwise `fetchPageCode(to)` starts the download of the route's components, so it overlaps the mint, and `trialService.ensureGhost()` is awaited. Outcome `minted` or `real`: the auth store calls `adoptSession()` and the navigation continues (a freshly minted ghost on a `meta.person` route goes to `/auth`). Outcome `full`: `/auth?trial=full`. Any other outcome: `/auth`.
+6. Otherwise `fetchPageCode(to)` starts the download of the route's components, so it overlaps the mint, and `trialService.ensureGhost()` is awaited. Outcome `minted` or `real`: the auth store calls `adoptSession()` and the navigation continues (a freshly minted ghost on a `meta.person` route goes to `/auth`). Outcome `full`: `/auth?trial=address` when the refusal is this connection's own daily cap (code 42920), else `/auth?trial=full`. Any other outcome: `/auth`.
 
 Every branch that sends someone to `/auth` first calls `rememberReturn(to.fullPath)`, so the sign-in ends on the page they asked for (`utils/signInReturn.js`). With nothing remembered it ends on `/feed`.
 

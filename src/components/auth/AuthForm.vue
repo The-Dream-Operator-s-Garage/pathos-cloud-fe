@@ -260,6 +260,7 @@ const COUNTER_KEYS = {
 
 // The calm notices, by reason; the texts are `auth.notice.<reason>`.
 //   full    the trial could not seat this visitor
+//   address this connection used its guest visits of the day (42920)
 //   google  a guest kept with Google whose session ran out (free trial T12):
 //           `/#/auth?trial=google`. Google brings it back.
 //   bound   a guest tried to keep its visit with a Google account that
@@ -268,7 +269,7 @@ const COUNTER_KEYS = {
 //           guest, free trial T16) or another kept guest (its sign-in drops
 //           this one): the notice cannot tell which, so it says both.
 //   join    a guest pressed a tool its grants do not cover
-const NOTICES = ['full', 'google', 'bound', 'join']
+const NOTICES = ['full', 'address', 'google', 'bound', 'join']
 
 export default defineComponent({
   name: 'AuthForm',
