@@ -11,7 +11,7 @@
   <div v-if="hasEdges" class="claim-topo">
     <div class="claim-topo__head">
       <q-icon name="hub" size="13px" class="q-mr-xs" />
-      Disagreement ({{ graph.edges.length }} {{ graph.edges.length === 1 ? 'edge' : 'edges' }})
+      {{ $t('claims.topology.title', { count: graph.edges.length }, graph.edges.length) }}
     </div>
 
     <template v-if="disputedBy.length">
@@ -26,13 +26,13 @@
     </template>
 
     <div v-if="standsAgainst.length" class="claim-topo__section">
-      <div class="claim-topo__section-head">this claim stands against</div>
+      <div class="claim-topo__section-head">{{ $t('claims.topology.standsAgainst') }}</div>
       <div v-for="(e, i) in standsAgainst" :key="'out-' + i" class="claim-topo__flat-row">
         <q-icon name="gavel" size="12px" class="claim-topo__flat-elbow" />
         <template v-if="nodeOf(e.to) && !nodeOf(e.to).locked">
-          <span class="claim-topo__status" :class="'status-' + nodeOf(e.to).status">{{ nodeOf(e.to).status }}</span>
+          <span class="claim-topo__status" :class="'status-' + nodeOf(e.to).status">{{ statusWord(nodeOf(e.to).status) }}</span>
           <router-link :to="`/skeletons/${e.to}`" class="claim-topo__flat-link">
-            {{ nodeOf(e.to).statement || '(no statement)' }}
+            {{ nodeOf(e.to).statement || $t('claims.topology.noStatement') }}
           </router-link>
         </template>
         <InfoChip v-else-if="nodeOf(e.to)" :address="nodeOf(e.to).path" />
@@ -40,13 +40,13 @@
     </div>
 
     <div v-if="citedBy.length" class="claim-topo__section">
-      <div class="claim-topo__section-head">cited as support by</div>
+      <div class="claim-topo__section-head">{{ $t('claims.topology.citedBy') }}</div>
       <div v-for="(e, i) in citedBy" :key="'sup-' + i" class="claim-topo__flat-row">
         <q-icon name="subdirectory_arrow_right" size="12px" class="claim-topo__flat-elbow claim-topo__flat-elbow--support" />
         <template v-if="nodeOf(e.to) && !nodeOf(e.to).locked">
-          <span class="claim-topo__status" :class="'status-' + nodeOf(e.to).status">{{ nodeOf(e.to).status }}</span>
+          <span class="claim-topo__status" :class="'status-' + nodeOf(e.to).status">{{ statusWord(nodeOf(e.to).status) }}</span>
           <router-link :to="`/skeletons/${e.to}`" class="claim-topo__flat-link">
-            {{ nodeOf(e.to).statement || '(no statement)' }}
+            {{ nodeOf(e.to).statement || $t('claims.topology.noStatement') }}
           </router-link>
         </template>
         <InfoChip v-else-if="nodeOf(e.to)" :address="nodeOf(e.to).path" />
@@ -60,6 +60,7 @@ import { defineComponent, ref, computed, onMounted, watch } from 'vue'
 import InfoChip from 'src/components/shared/InfoChip.vue'
 import ClaimTopologyNode from './ClaimTopologyNode.vue'
 import { claimService } from 'src/services/claim.service'
+import { has, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'ClaimTopology',
@@ -95,7 +96,9 @@ export default defineComponent({
       graph.value.edges.filter((e) => e.kind === 'supports' && e.from === rootId.value))
     const nodeOf = (id) => graph.value.nodesById[id] || null
 
-    return { graph, rootId, hasEdges, disputedBy, standsAgainst, citedBy, nodeOf, load }
+    const statusWord = (s) => (has(`claims.status.${s}`) ? t(`claims.status.${s}`) : s)
+
+    return { graph, statusWord, rootId, hasEdges, disputedBy, standsAgainst, citedBy, nodeOf, load }
   }
 })
 </script>

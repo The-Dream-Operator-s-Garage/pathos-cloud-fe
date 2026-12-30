@@ -10,14 +10,14 @@
   <section v-if="claim" class="claim-band">
     <header class="claim-band__head">
       <q-icon name="gavel" size="16px" class="claim-band__glyph" />
-      <span class="claim-band__kind">claim</span>
-      <span class="claim-band__status" :class="'status-' + claim.status">{{ claim.status }}</span>
+      <span class="claim-band__kind">{{ $t('claims.band.kind') }}</span>
+      <span class="claim-band__status" :class="'status-' + claim.status">{{ statusWord }}</span>
       <ProvenanceBadge :ref-path="spineRef" />
       <q-space />
-      <span class="claim-band__tally" title="endorsements">
+      <span class="claim-band__tally" :title="$t('claims.band.endorsements')">
         <q-icon name="thumb_up" size="12px" /> {{ claim.votes.endorse }}
       </span>
-      <span class="claim-band__tally" title="disputes">
+      <span class="claim-band__tally" :title="$t('claims.band.disputes')">
         <q-icon name="thumb_down" size="12px" /> {{ claim.votes.dispute }}
       </span>
     </header>
@@ -28,13 +28,13 @@
 
     <div v-if="claim.confidence" class="claim-band__confidence">
       <q-icon name="speed" size="12px" class="q-mr-xs" />
-      author's stated confidence: <em>{{ claim.confidence }}</em>
+      <i18n-t keypath="claims.band.confidence" scope="global"><template #confidence><em>{{ claim.confidence }}</em></template></i18n-t>
     </div>
 
     <div v-if="claim.evidence.length" class="claim-band__evidence">
       <div class="claim-band__evidence-head">
         <q-icon name="account_tree" size="13px" class="q-mr-xs" />
-        Evidence ({{ claim.evidence.length }})
+        {{ $t('claims.band.evidence', { count: claim.evidence.length }) }}
       </div>
       <ClaimEvidenceNode
         v-for="ev in claim.evidence"
@@ -45,7 +45,7 @@
     </div>
     <div v-else class="claim-band__evidence claim-band__evidence--empty">
       <q-icon name="account_tree" size="13px" class="q-mr-xs" />
-      This claim cites no evidence.
+      {{ $t('claims.band.noEvidence') }}
     </div>
 
     <!-- Stage 2 — the disagreement topology: renders only when the claim
@@ -60,7 +60,7 @@
         <q-btn
           unelevated dense no-caps size="sm" icon="thumb_up"
           :color="claim.votes.mine === 'endorse' ? 'positive' : 'grey-7'"
-          :label="claim.votes.mine === 'endorse' ? 'endorsed' : 'endorse'"
+          :label="claim.votes.mine === 'endorse' ? $t('claims.band.endorsed') : $t('claims.band.endorse')"
           :loading="voting === 'endorse'"
           :disable="claim.votes.mine === 'endorse'"
           @click="endorse"
@@ -68,20 +68,20 @@
         <q-btn
           outline dense no-caps size="sm" icon="thumb_down"
           :color="claim.votes.mine === 'dispute' ? 'negative' : 'grey-7'"
-          :label="claim.votes.mine === 'dispute' ? 'disputed' : 'dispute'"
+          :label="claim.votes.mine === 'dispute' ? $t('claims.band.disputed') : $t('claims.band.dispute')"
           @click="disputeOpen = !disputeOpen"
         />
       </template>
       <q-btn
         v-if="isAuthor && claim.status !== 'retracted'"
         outline dense no-caps size="sm" color="negative" icon="undo"
-        label="retract"
+        :label="$t('claims.band.retract')"
         :loading="retracting"
-        title="Terminal — a retracted claim never comes back"
+        :title="$t('claims.band.retractTitle')"
         @click="confirmRetract"
       />
       <span v-if="claim.status === 'retracted'" class="claim-band__retracted-note">
-        retracted by its author — terminal
+        {{ $t('claims.band.retracted') }}
       </span>
       <span v-if="error" class="claim-band__error">{{ error }}</span>
     </footer>
@@ -94,7 +94,7 @@
       <q-input
         v-model="disputeRef"
         dense outlined :dark="false"
-        placeholder="evidence ref — kind/hash, e.g. nodes/ab12…"
+        :placeholder="$t('claims.band.refPlaceholder')"
         class="mono"
       >
         <template #prepend><q-icon name="link" size="14px" /></template>
@@ -102,18 +102,18 @@
       <q-input
         v-model="disputeNote"
         dense outlined :dark="false" autogrow
-        placeholder="why this evidence disputes the claim (optional)"
+        :placeholder="$t('claims.band.notePlaceholder')"
       />
       <div class="row items-center" style="gap:8px;">
         <q-btn
           unelevated dense no-caps size="sm" color="negative" icon="thumb_down"
-          label="dispute with this evidence"
+          :label="$t('claims.band.disputeSend')"
           :loading="voting === 'dispute'"
           :disable="!disputeRef.trim()"
           @click="dispute"
         />
         <span class="claim-band__dispute-hint">
-          a dispute must stand on a resolvable element — it lands as a comment and notifies the author
+          {{ $t('claims.band.disputeHint') }}
         </span>
       </div>
     </div>
@@ -130,6 +130,7 @@ import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 import ProvenanceBadge from 'src/components/shared/ProvenanceBadge.vue'
 import ClaimEvidenceNode from './ClaimEvidenceNode.vue'
 import ClaimTopology from './ClaimTopology.vue'
+import { errorText, has, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'ClaimBand',
@@ -149,7 +150,11 @@ export default defineComponent({
     const disputeOpen = ref(false)
     const disputeRef = ref('')
     const disputeNote = ref('')
-    const error = ref('')
+    const failure = ref(null)
+    const error = computed(() => (failure.value ? failure.value() : ''))
+    const fail = (cause, key) => {
+      failure.value = () => errorText(cause, { area: 'claims', fallback: t(key) })
+    }
     const topoKey = ref(0) // bumped on vote/retract — remounts the topology band
 
     const isAuthor = computed(() => auth.entityId != null && auth.entityId === props.ownerId)
@@ -159,8 +164,14 @@ export default defineComponent({
     const spineRef = computed(() =>
       claim.value?.path ? `paths/${hashOf(claim.value.path)}` : null)
 
+    // The status is data (it names a class too); the known ones have a word.
+    const statusWord = computed(() => {
+      const s = claim.value?.status
+      return has(`claims.status.${s}`) ? t(`claims.status.${s}`) : s
+    })
+
     const load = async () => {
-      error.value = ''
+      failure.value = null
       try {
         const r = await claimService.get(props.claimId)
         if (r?.success) claim.value = r.claim
@@ -170,7 +181,7 @@ export default defineComponent({
     watch(() => props.claimId, load)
 
     const _vote = async (payload) => {
-      error.value = ''
+      failure.value = null
       voting.value = payload.stance
       try {
         const r = await claimService.vote(props.claimId, payload)
@@ -182,10 +193,10 @@ export default defineComponent({
           topoKey.value += 1
           emit('changed')
         } else {
-          error.value = r?.error?.message || 'vote failed'
+          fail(r?.error, 'claims.band.voteFailed')
         }
       } catch (e) {
-        error.value = e?.response?.data?.error?.message || 'vote failed'
+        fail(e, 'claims.band.voteFailed')
       }
       voting.value = null
     }
@@ -199,8 +210,8 @@ export default defineComponent({
 
     const confirmRetract = () => {
       $q.dialog({
-        title: 'Retract this claim?',
-        message: 'Retraction is terminal — the claim keeps its history but never reopens.',
+        title: t('claims.band.retractAsk'),
+        message: t('claims.band.retractAskNote'),
         cancel: true,
         persistent: false
       }).onOk(async () => {
@@ -212,10 +223,10 @@ export default defineComponent({
             topoKey.value += 1
             emit('changed')
           } else {
-            error.value = r?.error?.message || 'retract failed'
+            fail(r?.error, 'claims.band.retractFailed')
           }
         } catch (e) {
-          error.value = e?.response?.data?.error?.message || 'retract failed'
+          fail(e, 'claims.band.retractFailed')
         }
         retracting.value = false
       })
@@ -223,6 +234,7 @@ export default defineComponent({
 
     return {
       claim,
+      statusWord,
       isAuthor,
       spineRef,
       voting,
