@@ -74,7 +74,7 @@
                  three vertical bars were tried first and read as a pause
                  button.) -->
             <q-icon name="menu" size="13px" class="burger-glyph--upright" />
-            <q-tooltip>Show the menu</q-tooltip>
+            <q-tooltip>{{ $t('shell.menu.show') }}</q-tooltip>
           </q-btn>
         </div>
         <!-- ── THE IDENTITY SECTION (2026-08-31, user ask) — the drawer's
@@ -173,7 +173,7 @@
           <!-- (the BUGS word left on 2026-12-10, user ask: "remove the title
                from the bugs button … so it looks like the labeling queue
                one, but with the roach" — grip · hairline · roach, dense) -->
-          <q-tooltip>Report a bug — or write the fix as an idea for the prompt layer (public, mailed to allegue@pathos.cloud)</q-tooltip>
+          <q-tooltip>{{ $t('shell.footer.bugsTitle') }}</q-tooltip>
         </q-btn>
       </div>
 
@@ -287,7 +287,7 @@
              `bugs`, and `measureChips` finds this one by its class. -->
         <q-btn data-obs="footer.bugs" v-if="windows.isMobile" unelevated class="nav-btn create-btn create-btn--bugs create-btn--bugs-phone" :class="{ 'is-active': creationExpanded.bugs }" :style="chipStyle('bugs')" @click="$emit('open-bugs')">
           <q-icon :name="ROACH" size="17px" class="create-btn__roach" />
-          <q-tooltip>Report a bug</q-tooltip>
+          <q-tooltip>{{ $t('shell.footer.bugsShort') }}</q-tooltip>
         </q-btn>
         <q-btn data-obs="footer.maker" unelevated class="nav-btn create-btn create-btn--maker" :class="{ 'is-active': creationExpanded.maker }" :ref="setChip('maker')" :style="chipStyle('maker')" @click="$emit('open-maker')">
           <span class="nav-btn__grip" @pointerdown="startChipDrag('maker', $event)" @click.stop>
@@ -298,8 +298,8 @@
                we use on the post cards") — `sym_o_post`, kinds.js's posts
                mark, where `add_circle_outline` stood. -->
           <q-icon name="sym_o_post" size="17px" />
-          <span class="nav-btn__label">POST</span>
-          <q-tooltip>Make post</q-tooltip>
+          <span class="nav-btn__label">{{ $t('shell.footer.post') }}</span>
+          <q-tooltip>{{ $t('shell.footer.postTitle') }}</q-tooltip>
         </q-btn>
         </div>
         <!-- On a PHONE the hub stands IN this row (see `.nav-hub--row`
@@ -333,8 +333,8 @@
           </span>
           <span class="nav-btn__grip-rule" />
           <q-icon name="schema" size="17px" />
-          <span class="nav-btn__label">SCHEMAS</span>
-          <q-tooltip>Build schemas — define and fork templates; instances are populated on their own viewer</q-tooltip>
+          <span class="nav-btn__label">{{ $t('shell.footer.schemas') }}</span>
+          <q-tooltip>{{ $t('shell.footer.schemasTitle') }}</q-tooltip>
         </q-btn>
         <q-btn data-obs="footer.label-maker" unelevated class="nav-btn create-btn create-btn--labelMaker" :class="{ 'is-active': creationExpanded.labelMaker }" :ref="setChip('labelMaker')" :style="chipStyle('labelMaker')" @click="$emit('open-label-maker')">
           <span class="nav-btn__grip" @pointerdown="startChipDrag('labelMaker', $event)" @click.stop>
@@ -342,8 +342,8 @@
           </span>
           <span class="nav-btn__grip-rule" />
           <q-icon name="label" size="17px" />
-          <span class="nav-btn__label">LABELS</span>
-          <q-tooltip>Label maker — grow, fork and reorganize label trees</q-tooltip>
+          <span class="nav-btn__label">{{ $t('shell.footer.labels') }}</span>
+          <q-tooltip>{{ $t('shell.footer.labelsTitle') }}</q-tooltip>
         </q-btn>
         <!-- ⭐ THE UPLOADS CHIP IS GONE (2026-10-11, user ask: "for the
              classic upload, we just want to embed it into this new control
@@ -472,7 +472,7 @@
             <q-icon name="push_pin" size="13px" :class="{ 'tack-filled': isCurrentPinned }" />
             <q-badge v-if="pinsCount > 0" floating color="amber-9" text-color="black"
               class="pins-count-badge">{{ pinsCount }}</q-badge>
-            <q-tooltip>{{ pinnable ? (isCurrentPinned ? 'Unpin this' : 'Pin this') : 'Open a node, post, label or skeleton to pin it' }}</q-tooltip>
+            <q-tooltip>{{ pinnable ? (isCurrentPinned ? $t('shell.pins.unpinThis') : $t('shell.pins.pinThis')) : $t('shell.pins.nothingToPin') }}</q-tooltip>
           </q-btn>
         </div>
         </div>
@@ -496,7 +496,7 @@
           unelevated no-caps
           class="dashboard-btn"
           :class="{ 'is-active': dashboardExpanded }"
-          title="Dashboard — the panel rising from this bar"
+          :title="$t('shell.footer.dashboardTitle')"
           @click="toggleDashboard"
         >
           <q-icon name="sym_o_empty_dashboard" size="21px" />
@@ -587,6 +587,7 @@ import LabelQueueButton from 'src/components/labels/LabelQueueButton.vue'
 import { installDockDrag } from 'src/utils/dockDrag'
 import { installDockSize } from 'src/utils/dockSize'
 import { installPuzzleSeams } from 'src/utils/puzzleSeams'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'NavigationBar',
@@ -1341,7 +1342,7 @@ export default defineComponent({
           label: draftLabel(makerStore.activeDraft),
           meta: makerStore.draftCount > 1 ? `+${makerStore.draftCount - 1}` : '',
           busy: false,
-          title: 'Restore the post maker',
+          title: t('shell.restore.maker'),
           restore: () => makerStore.restore()
         })
       }
@@ -1352,7 +1353,7 @@ export default defineComponent({
           label: builderLabel(schemaBuilderStore.activeDraft),
           meta: schemaBuilderStore.draftCount > 1 ? `+${schemaBuilderStore.draftCount - 1}` : '',
           busy: false,
-          title: 'Restore the schema builder',
+          title: t('shell.restore.schemaBuilder'),
           restore: () => schemaBuilderStore.restore()
         })
       }
@@ -1360,10 +1361,10 @@ export default defineComponent({
         tabs.push({
           key: 'labelMaker',
           icon: 'label',
-          label: labelMakerStore.selected?.name || 'labels',
+          label: labelMakerStore.selected?.name || t('shell.tab.labels'),
           meta: '',
           busy: false,
-          title: 'Restore the label maker',
+          title: t('shell.restore.labelMaker'),
           restore: () => labelMakerStore.restore()
         })
       }
@@ -1374,7 +1375,7 @@ export default defineComponent({
           label: bugLabel(bugsStore),
           meta: '',
           busy: bugsStore.draft.shots.some(x => x.busy),
-          title: 'Restore the bug dock',
+          title: t('shell.restore.bugs'),
           restore: () => bugsStore.restore()
         })
       }
@@ -1385,7 +1386,7 @@ export default defineComponent({
           label: uploadLabel(uploaderStore.activeUpload),
           meta: uploaderStore.uploadCount > 1 ? `+${uploaderStore.uploadCount - 1}` : '',
           busy: uploaderStore.busyCount > 0,
-          title: 'Restore the uploader',
+          title: t('shell.restore.uploader'),
           restore: () => uploaderStore.restore()
         })
       }
@@ -1396,7 +1397,7 @@ export default defineComponent({
           label: captureLabel(captureStore),
           meta: '',
           busy: false,
-          title: 'Restore the capture window',
+          title: t('shell.restore.capture'),
           restore: () => captureStore.restore()
         })
       }
@@ -1404,10 +1405,10 @@ export default defineComponent({
         tabs.push({
           key: 'chat',
           icon: 'forum',
-          label: 'chats',
+          label: t('shell.tab.chats'),
           meta: '',
           busy: false,
-          title: 'Restore the chat window',
+          title: t('shell.restore.chat'),
           restore: () => chatStore.restore()
         })
       }
@@ -1420,10 +1421,10 @@ export default defineComponent({
         tabs.push({
           key: 'dashboard',
           icon: 'sym_o_empty_dashboard',
-          label: 'dashboard',
+          label: t('shell.tab.dashboard'),
           meta: '',
           busy: false,
-          title: 'Restore the dashboard panel',
+          title: t('shell.restore.dashboard'),
           restore: () => dashboardStore.restore()
         })
       }
@@ -1433,10 +1434,10 @@ export default defineComponent({
         tabs.push({
           key: 'identity',
           icon: 'person',
-          label: 'identity',
+          label: t('shell.tab.identity'),
           meta: '',
           busy: false,
-          title: 'Restore the identity window',
+          title: t('shell.restore.identity'),
           restore: () => identityStore.restore()
         })
       }

@@ -60,7 +60,7 @@
     <span data-obs="hub.grip"
       v-if="draggableBase"
       class="nav-hub__grip"
-      title="Drag along the bar"
+      :title="$t('shell.hub.grip')"
       @pointerdown="onGripDown"
       @click.stop
     >
@@ -74,7 +74,7 @@
         class="nav-hub__petal"
         :class="'nav-hub__petal--' + p.key"
         :style="petalStyle(i)"
-        :title="p.title"
+        :title="$t(p.titleKey)"
         :tabindex="open ? 0 : -1"
         @click.stop="pick(p)"
       >
@@ -84,7 +84,7 @@
     <button data-obs="hub.core"
       type="button"
       class="nav-hub__core"
-      :title="open ? 'Close' : 'Capture — camera · record · note · upload'"
+      :title="open ? $t('common.action.close') : $t('shell.hub.open')"
       :aria-expanded="open ? 'true' : 'false'"
       @click.stop="toggle"
     >
@@ -100,10 +100,10 @@ import { useWindowsStore } from 'src/stores/windows'
 // Seats on the arc, left to right: the four doors in the order the ask
 // named them. Angles in degrees from the core's +x axis, upward positive.
 const PETALS = [
-  { key: 'camera', icon: 'photo_camera', title: 'Camera — take a photo or a video', angle: 152 },
-  { key: 'recorder', icon: 'mic', title: 'Record — a voice note', angle: 110 },
-  { key: 'notepad', icon: 'edit_note', title: 'Note — write a private note', angle: 70 },
-  { key: 'upload', icon: 'upload', title: 'Upload files, links or notes', angle: 28 }
+  { key: 'camera', icon: 'photo_camera', titleKey: 'shell.hub.camera', angle: 152 },
+  { key: 'recorder', icon: 'mic', titleKey: 'shell.hub.recorder', angle: 110 },
+  { key: 'notepad', icon: 'edit_note', titleKey: 'shell.hub.notepad', angle: 70 },
+  { key: 'upload', icon: 'upload', titleKey: 'shell.hub.upload', angle: 28 }
 ]
 const RADIUS = 60
 

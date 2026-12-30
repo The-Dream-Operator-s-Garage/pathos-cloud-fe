@@ -138,7 +138,7 @@
     <!-- ⭐ 12-23: its click is the strip's (`onStripClick`) — the button is
          what a keyboard reaches. -->
     <button data-obs="stack.head" type="button" class="dock-side-head stack-side-head"
-      aria-label="Navigation stack" :aria-expanded="!win.minimized">
+      :aria-label="$t('shell.stack.title')" :aria-expanded="!win.minimized">
       <q-icon name="layers" :size="windows.isMobile ? '15px' : '13px'" />
     </button>
     <!-- ⭐ 2026-12-01 — THE DOTS (user ask: "add to it drag dots on the right,
@@ -179,16 +179,16 @@
          led with (2026-12-01) are the strip's, which stands right above. -->
     <header class="side-head stack-head">
       <span class="side-head__title stack-head__title nasalization">
-        <span class="side-head__label">Navigation stack</span>
+        <span class="side-head__label">{{ $t('shell.stack.title') }}</span>
       </span>
       <button data-obs="stack.open-skeleton" type="button" class="side-head__open" :disabled="skeletonOpening"
-        title="Open the stack as a skeleton — every stop and its sub-stack, in the flyout viewer"
+        :title="$t('shell.stack.openSkeleton')"
         @click.stop="openSkeleton">
         <q-icon name="sym_o_mitre" size="13px" />
       </button>
       <div class="traffic">
         <button data-obs="stack.maximize" type="button" class="traffic__dot traffic__dot--green"
-          :title="isMax ? 'Restore height' : 'Full height'" @click.stop="toggleMax">
+          :title="isMax ? $t('shell.panel.restoreHeight') : $t('shell.panel.fullHeight')" @click.stop="toggleMax">
           <q-icon :name="isMax ? 'close_fullscreen' : 'open_in_full'" />
         </button>
       </div>
@@ -198,7 +198,7 @@
          between the well and the foot. -->
     <FriezeChecker :rows="2" class="stack-frieze" />
 
-    <div v-if="trail.length === 0" class="stack-empty">No visits yet.</div>
+    <div v-if="trail.length === 0" class="stack-empty">{{ $t('shell.stack.empty') }}</div>
 
     <!-- The WHOLE trail, oldest → newest, top to bottom. -->
     <div v-else ref="listEl" class="stack-list" @scroll.passive="onListScroll">
@@ -238,20 +238,20 @@
     <footer data-obs="stack.foot"
       class="dock-bar stack-foot"
       :class="{ 'dock-bar--park': windows.isMobile, 'is-handle': !windows.isMobile }"
-      :title="windows.isMobile ? 'Close the stack' : 'Drag to resize — double-click for full height'"
+      :title="windows.isMobile ? $t('shell.stack.close') : $t('shell.stack.resize')"
       @click="windows.isMobile && closePanel()"
       @pointerdown="onResizeDown"
       @dblclick="onResizeReset"
     >
       <span class="dock-bar__meta mono">
-        {{ trail.length }} stop{{ trail.length === 1 ? '' : 's' }}
+        {{ $t('shell.stack.count', { count: trail.length }, trail.length) }}
       </span>
       <span
         v-if="!windows.isMobile"
         class="stack-foot__grip"
         role="separator"
         aria-orientation="horizontal"
-        aria-label="Stack panel height"
+        :aria-label="$t('shell.stack.height')"
         tabindex="0"
         @keydown.up.prevent="stepHeight(-24)"
         @keydown.down.prevent="stepHeight(24)"
@@ -259,7 +259,7 @@
       <q-space v-else />
       <button data-obs="stack.history" type="button" class="dock-bar__action" @click.stop="onHistory" @dblclick.stop>
         <q-icon name="history" size="15px" />
-        <q-tooltip anchor="top middle" self="bottom middle">Navigation stack history</q-tooltip>
+        <q-tooltip anchor="top middle" self="bottom middle">{{ $t('shell.stack.history') }}</q-tooltip>
       </button>
     </footer>
   </section>
@@ -280,6 +280,7 @@ import { navService } from 'src/services/nav.service'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import SidePanelItem from './SidePanelItem.vue'
 import FriezeChecker from './FriezeChecker.vue'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'StackPanel',
@@ -376,7 +377,7 @@ export default defineComponent({
         subIcon: act.icon,
         time: entry.lastAt || entry.timestamp,
         current: here,
-        tooltip: entry.title + (act.label ? ' — ' + act.label : '') + (here ? ' — you are here' : '')
+        tooltip: entry.title + (act.label ? ' — ' + act.label : '') + (here ? ' — ' + t('shell.stack.here') : '')
       }
     }
 
