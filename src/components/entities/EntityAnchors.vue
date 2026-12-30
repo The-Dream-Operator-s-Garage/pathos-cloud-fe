@@ -35,7 +35,7 @@
         <div class="anchor-block__label">wallet</div>
         <div class="wallet-balance">
           <q-icon name="toll" size="16px" class="q-mr-xs" />
-          <span class="wallet-balance__amount mono">{{ wallet.balance }}</span>
+          <span class="wallet-balance__amount mono">{{ fmtDog(wallet.balance) }}</span>
           <span class="wallet-balance__unit">DOG</span>
         </div>
         <div v-if="wallet.transactions.length" class="secret-list q-mt-xs">
@@ -46,7 +46,7 @@
                 :class="tx.direction === 'in' ? 'wallet-tx--in' : 'wallet-tx--out'"
                 size="14px"
               />
-              <span class="mono">{{ tx.direction === 'in' ? '+' : '−' }}{{ tx.amount }}</span>
+              <span class="mono">{{ tx.direction === 'in' ? '+' : '−' }}{{ fmtDog(tx.amount) }}</span>
               <span class="wallet-tx__peer">
                 {{ tx.direction === 'in' ? tx.from.name : tx.to.name }}
               </span>
@@ -224,6 +224,7 @@ import MomentInfo from 'src/components/moments/MomentInfo.vue'
 import EntityInfo from 'src/components/entities/EntityInfo.vue'
 import SecretInfo from 'src/components/secrets/SecretInfo.vue'
 import { BRANDS, browserBrand } from 'src/utils/brandIcons'
+import { fmtDog } from 'src/utils/dog'
 
 export default defineComponent({
   name: 'EntityAnchors',
@@ -416,6 +417,7 @@ export default defineComponent({
       inviteInfo,
       inviteError,
       wallet,
+      fmtDog,
       humanWait,
       mySecrets,
       loadingSecrets,

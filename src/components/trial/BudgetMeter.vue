@@ -48,6 +48,7 @@
 <script>
 import { defineComponent, ref, computed, onMounted } from 'vue'
 import { trialService } from 'src/services/trial.service'
+import { fmtDog } from 'src/utils/dog'
 
 const mb = (b) => (b / 1048576 >= 10 ? Math.round(b / 1048576) : (b / 1048576).toFixed(1)) + ' MB'
 // The counters a guest spends, in the order the plan states them. `records`
@@ -101,7 +102,7 @@ export default defineComponent({
           pct,
           full: used >= limit,
           near: used < limit && pct >= 80,
-          text: bytes ? `${mb(used)} of ${mb(limit)}` : purse ? `${limit - used} of ${limit} left` : c.counter === 'records' ? `${pct}% used` : `${used} of ${limit}`
+          text: bytes ? `${mb(used)} of ${mb(limit)}` : purse ? `${fmtDog(limit - used)} of ${fmtDog(limit)} left` : c.counter === 'records' ? `${pct}% used` : `${used} of ${limit}`
         }
       }))
 

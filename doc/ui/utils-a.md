@@ -11,6 +11,7 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 | `dashboard/src/utils/elementRoute.js` | The element kinds and the reading of an element address |
 | `dashboard/src/utils/brandIcons.js` | Colour brand marks for hosts and browsers |
 | `dashboard/src/utils/commentSubmit.js` | The one route a comment takes to the API |
+| `dashboard/src/utils/dog.js` | A DOG amount as text |
 | `dashboard/src/utils/elementLabels.js` | Batched, cached labels of any element by address |
 | `dashboard/src/utils/elementShape.js` | Turn a reference into the per-kind row the viewers draw |
 | `dashboard/src/utils/elementSummary.js` | Cached summary of an element, one read per session |
@@ -153,6 +154,8 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 **`mathBlocks.js`.** `extractMath(markdown)` lifts display math (double dollar signs or a fenced block tagged `math`) and inline math (single dollar signs, pandoc's rule) out of the text and leaves placeholders. `renderMath(html, math, katex)` puts the typeset formulas back into the sanitized HTML. Math inside code stays literal.
 
 **`glyphs.js`.** `GLOBE_CLOCK` and `ROACH` are SVG path data for inline icons.
+
+**`dog.js`.** `fmtDog(x)` writes a DOG amount grouped, with at most four decimals (`DOG_DECIMALS`) and no trailing zeros: `99.9`, `1,234.5`. Every DOG amount on screen goes through it, because a subtraction in the browser can answer `0.09999999999999964`.
 
 **`time.js`.** `timeAgo(createdAt, moment)` returns `just now`, seconds, minutes, hours or days ago, and a short absolute date after 30 days; an empty string for no input. `absoluteTime(createdAt, moment)` is the full form for tooltips. A moment object is preferred over the timestamp when given.
 

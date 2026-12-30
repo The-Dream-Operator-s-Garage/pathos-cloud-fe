@@ -51,7 +51,7 @@
         </button>
       </template>
       <span v-if="wallet.balance != null" class="agent-seat__purse mono" title="Your DOG balance" data-test="agent-seat-balance">
-        {{ wallet.balance }} DOG
+        {{ fmtDog(wallet.balance) }} DOG
       </span>
     </header>
 
@@ -69,7 +69,7 @@
       <span v-if="order.status === 'refused'">{{ seat.agent?.name || 'The agent' }} cannot do this: {{ order.error }}</span>
       <span v-else-if="order.status === 'expired'">the quote expired unanswered</span>
       <span v-else>
-        stopped: {{ order.error }}<template v-if="order.paid.held"> · {{ order.paid.charged }} DOG charged, {{ order.paid.returned }} returned</template>
+        stopped: {{ order.error }}<template v-if="order.paid.held"> · {{ fmtDog(order.paid.charged) }} DOG charged, {{ fmtDog(order.paid.returned) }} returned</template>
       </span>
     </div>
 
@@ -88,7 +88,7 @@
           </span>
           <span class="agent-seat__basis" :class="'is-' + s.basis" :title="basisTitle(s)">{{ basisWord(s) }}</span>
           <span class="agent-seat__cost mono" :title="s.note || ''">{{ s.ceiling_gflop ? '≤ ' + gflop(s.ceiling_gflop) : '—' }}</span>
-          <span class="agent-seat__price mono">{{ s.price }} DOG</span>
+          <span class="agent-seat__price mono">{{ fmtDog(s.price) }} DOG</span>
         </li>
       </ol>
       <!-- THE QUESTION (2026-12-06, user ask: "make sure the transcription is
@@ -133,7 +133,7 @@
       </div>
       <div class="agent-seat__total">
         <span>
-          Total held: <b class="mono">{{ order.quote.total }} DOG</b>
+          Total held: <b class="mono">{{ fmtDog(order.quote.total) }} DOG</b>
           <span class="agent-seat__fine">at 1 DOG per {{ order.quote.rate.gflop_per_dog }} GFLOP (provisional). Each step is charged its actual cost, never more than quoted; the rest returns.</span>
         </span>
       </div>
@@ -142,11 +142,11 @@
           type="button" class="agent-seat__act agent-seat__act--go"
           :disabled="paying || short > 0 || (asksLanguage && !language)" data-test="agent-seat-accept" @click.stop="accept"
         >
-          <q-icon name="check" size="12px" /> Accept and pay {{ order.quote.total }} DOG
+          <q-icon name="check" size="12px" /> Accept and pay {{ fmtDog(order.quote.total) }} DOG
         </button>
         <button type="button" class="agent-seat__act" :disabled="paying" data-test="agent-seat-decline" @click.stop="cancel">Decline</button>
         <template v-if="short > 0">
-          <span class="agent-seat__short">{{ short }} DOG short</span>
+          <span class="agent-seat__short">{{ fmtDog(short) }} DOG short</span>
           <button
             v-if="wallet.test_loans" type="button" class="agent-seat__act agent-seat__act--loan"
             :disabled="borrowing" title="A test loan from the treasury: an ordinary signed transfer, memo 'test loan'"
@@ -172,7 +172,7 @@
           <template v-if="order.steps[i]">
             <MicroChip v-if="order.steps[i].operation" kind="skeletons" :path="order.steps[i].operation" type-icon="receipt_long" collapsed />
             <span v-if="order.steps[i].predicted_gflop != null" class="agent-seat__cost mono" :title="costTitle(order.steps[i], c)">{{ gflop(order.steps[i].predicted_gflop) }}</span>
-            <span class="agent-seat__price mono">{{ order.steps[i].price }} DOG</span>
+            <span class="agent-seat__price mono">{{ fmtDog(order.steps[i].price) }} DOG</span>
           </template>
           <span v-else class="agent-seat__does">{{ stepState(i) === 'running' ? 'working…' : 'waiting' }}</span>
         </li>
@@ -184,7 +184,7 @@
           <MicroChip v-if="order.result?.transcription" kind="skeletons" :path="order.result.transcription" collapsed />
         </span>
         <span class="agent-seat__fine">
-          posted in the comments · {{ order.paid.charged }} DOG charged<template v-if="order.paid.returned">, {{ order.paid.returned }} returned</template>
+          posted in the comments · {{ fmtDog(order.paid.charged) }} DOG charged<template v-if="order.paid.returned">, {{ fmtDog(order.paid.returned) }} returned</template>
         </span>
       </div>
     </template>
@@ -196,6 +196,7 @@ import { defineComponent, ref, computed, watch, onBeforeUnmount } from 'vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import { conversionService } from 'src/services/conversion.service'
 import { walletService } from 'src/services/wallet.service'
+import { fmtDog } from 'src/utils/dog'
 
 const MOVING = ['quoting', 'paid', 'running']
 const POLL_MS = 2000
@@ -396,6 +397,7 @@ export default defineComponent({
       borrow,
       stepState,
       gflop,
+      fmtDog,
       basisWord,
       basisTitle,
       costTitle
