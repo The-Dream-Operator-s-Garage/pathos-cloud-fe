@@ -8,7 +8,7 @@ export default {
     username: 'Nombre de usuario',
     password: 'Contraseña',
     submit: 'Entrar en la pathchain',
-    lost: '¿perdiste tu contraseña? quien te invitó puede crearte un secreto de recuperación',
+    lost: '¿perdiste tu contraseña? quien te invitó puede crear un secreto de recuperación para ti',
     failed: 'No se pudo iniciar sesión',
     carry: 'Tu visita viene contigo: lo que creaste como {name} pasa a ser un alter ego de la cuenta con la que entras.'
   },
@@ -29,7 +29,7 @@ export default {
     password: 'Elige una contraseña',
     submit: 'Unirse a la pathchain',
     failed: 'No se pudo completar el registro',
-    carry: 'Tu visita viene contigo: lo que creaste como {name} pasa a ser tuyo, como alter ego de tu cuenta nueva.'
+    carry: 'Tu visita viene contigo: lo que creaste como {name} pasa a ser tuyo, como un alter ego de tu cuenta nueva.'
   },
   google: {
     continue: 'Continuar con Google',
@@ -37,7 +37,7 @@ export default {
     failed: 'No se pudo iniciar sesión con Google',
     failedCode: 'No se pudo iniciar sesión con Google (código {code})',
     errors: {
-      40107: 'Ninguna identidad de pathos está vinculada a esa cuenta de Google. Entra con tu contraseña y vincúlala desde la ventana de identidad o, si estás de visita, usa «Conservarla con Google».',
+      40107: 'Ninguna identidad de pathos está vinculada a esa cuenta de Google. Entra con tu contraseña y vincúlala desde la ventana de identidad o, si estás de visita, usa “Conservarla con Google”.',
       40108: 'Ese inicio de sesión con Google caducó o ya se usó. Inténtalo de nuevo.',
       40109: 'Google no completó el inicio de sesión. Inténtalo de nuevo.',
       40931: 'Esa cuenta de Google ya tiene una identidad de pathos. Continúa con Google para entrar en ella.',
@@ -53,7 +53,7 @@ export default {
   },
   wall: {
     title: 'Tu prueba gratuita llegó a su límite.',
-    titleOf: 'Tu prueba gratuita llegó a su límite: {counter}.',
+    titleOf: 'Tu prueba gratuita llegó a su límite de {counter}.',
     invite: 'Tengo un secreto de invitación',
     noteVisitor: 'Con Google, lo que creas se guarda en tu propio Google Drive, con tu permiso.',
     noteKept: 'Tu visita se conserva con Google. Por ahora es una copia, así que los límites de la prueba siguen. Un secreto de invitación abre una cuenta completa y tu visita viene contigo.',
@@ -71,7 +71,7 @@ export default {
     files: 'archivos',
     fileSize: 'tamaño de archivo',
     uploadSpace: 'espacio para subir archivos',
-    typingReports: 'informes de escritura de hoy',
+    typingReports: 'reportes de escritura de hoy',
     questions: 'preguntas a Talavero',
     transcriptions: 'transcripciones',
     recordingLength: 'duración de la grabación'
@@ -79,7 +79,7 @@ export default {
   notice: {
     full: {
       title: 'La prueba gratuita está llena en este momento.',
-      note: 'Más tarde se abrirán lugares para visitantes. Aún puedes iniciar sesión o unirte con un secreto de invitación.'
+      note: 'Más tarde se vuelven a abrir lugares para visitas. Aún puedes iniciar sesión o unirte con un secreto de invitación.'
     },
     google: {
       title: 'Tu visita se conserva con Google.',
@@ -87,7 +87,7 @@ export default {
     },
     bound: {
       title: 'Esa cuenta de Google ya tiene una identidad de pathos.',
-      note: 'Continúa con Google para entrar en ella. Una cuenta invitada se lleva esta visita como alter ego. Una visita conservada con Google no: descarga antes tu bolsa si quieres llevarte esta.'
+      note: 'Continúa con Google para entrar en ella. Una cuenta con invitación se lleva esta visita, como un alter ego. Una visita conservada con Google no: si quieres llevarte esta, descarga antes tu bolsa.'
     },
     join: {
       title: 'Únete para usar esto.',

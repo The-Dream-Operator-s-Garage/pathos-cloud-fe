@@ -18,5 +18,11 @@ export default {
     range: 'Ventanas minimizadas {range} de {total}',
     rangeOlder: 'Ventanas minimizadas {range} de {total}: mostrar las anteriores',
     older: 'Ventanas minimizadas anteriores, se muestran {range} de {total}'
+  },
+  // The windows attached to the top bar.
+  dock: {
+    name: 'ventanas unidas a la barra superior',
+    park: 'Guardar {name} en la barra; arrastra para mover',
+    open: 'Abrir {name}; arrastra para mover por la barra'
   }
 }

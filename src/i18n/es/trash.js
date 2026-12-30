@@ -1,1 +1,42 @@
-export default {}
+export default {
+  title: 'Papelera',
+  reading: 'Leyendo tus papeleras…',
+  empty: 'No has tirado nada. El botón de papelera de una publicación, un nodo, una lista o un enlace lo manda aquí; nada se borra hasta que lo digas tú, desde dentro de una papelera.',
+  silent: 'la papelera no respondió',
+  // ── the bins ──
+  root: 'Papelera',
+  rootHint: 'La papelera',
+  nameNew: 'una papelera nueva',
+  namePicked: 'nombre nuevo, o una papelera dentro',
+  add: 'Nueva papelera',
+  addHint: 'Una papelera nueva dentro de la elegida',
+  renameHint: 'Renombrar la papelera elegida',
+  // the act: to empty a bin
+  emptyBin: 'Vaciar',
+  emptyBinHint: 'Borrar para siempre todo lo que hay en esta papelera y en las que contiene',
+  emptyBinAsk: '¿Vaciar {name}?',
+  emptyRootAsk: '¿Vaciar la papelera?',
+  emptyBinWarning: 'Todo lo que hay en ella y en las papeleras que contiene se destruye y no se puede recuperar. Aquello sobre lo que otras personas han construido se rechaza y se queda. Queda un registro firmado de cada borrado.',
+  emptyBinWarningSize: 'Todo lo que hay en ella ({size}) y en las papeleras que contiene se destruye y no se puede recuperar. Aquello sobre lo que otras personas han construido se rechaza y se queda. Queda un registro firmado de cada borrado.',
+  eraseAll: 'Borrar todo',
+  refused: 'No se pudo borrar {count} elemento: {reason} | No se pudieron borrar {count} elementos: {reason}',
+  refusedReason: 'rechazado',
+  // ── a bin's items ──
+  binEmpty: 'Esta papelera está vacía.',
+  gone: 'ya no existe',
+  restore: 'Restaurar',
+  restoreHint: 'Vuelve exactamente a donde estaba',
+  move: 'Mover a…',
+  moveHint: 'Mover a otra papelera',
+  erase: 'Borrar',
+  eraseHint: 'Borrar para siempre: los bytes se van, el registro del borrado se queda',
+  eraseAsk: '¿Borrar para siempre?',
+  eraseWarning: 'Los bytes se destruyen y no se pueden recuperar. Queda un registro firmado de que existió y de que tú lo borraste.',
+  // where an item stood: {name} is a list's, {door} is what threw it
+  stoodIn: 'estaba en {name}',
+  stoodInMore: 'estaba en {name} y {count} más',
+  stoodInLists: 'estaba en {count} lista | estaba en {count} listas',
+  withParts: 'con {count} parte | con {count} partes',
+  thrownThrough: 'se tiró desde {door}',
+  thrownByOwner: 'lo tiró quien lo creó'
+}
