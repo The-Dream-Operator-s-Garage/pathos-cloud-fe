@@ -36,6 +36,7 @@
   >
     <slot name="cap" />
     <slot name="byline" />
+    <TranslateLine v-if="translate" :address="address" :kind="kind" />
     <div data-obs="card.pit"
       v-if="$slots.pit"
       class="element-card__pit"
@@ -59,12 +60,14 @@
 <script>
 import { defineComponent, defineAsyncComponent, computed, ref, provide, inject } from 'vue'
 import ConversationPicker from 'src/components/chat/ConversationPicker.vue'
+import TranslateLine from './TranslateLine.vue'
 import { kindFor } from 'src/utils/kinds'
 
 export default defineComponent({
   name: 'CardPanel',
   components: {
     ConversationPicker,
+    TranslateLine,
     AgentSeat: defineAsyncComponent(() => import('src/components/viewer/AgentSeat.vue'))
   },
   inheritAttrs: false,
@@ -80,7 +83,9 @@ export default defineComponent({
     pitFit: { type: Boolean, default: false },
     // A FILLING card: takes the host's whole height, the pit stretching
     // (the label's unravel viewer in the side viewer — the 2026-10-07 rule).
-    fill: { type: Boolean, default: false }
+    fill: { type: Boolean, default: false },
+    // The card has a translate key: the line over the pit belongs to it.
+    translate: { type: Boolean, default: false }
   },
   setup (props) {
     const meta = computed(() => kindFor(props.kind))

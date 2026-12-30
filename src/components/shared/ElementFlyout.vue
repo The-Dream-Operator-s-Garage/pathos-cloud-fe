@@ -157,6 +157,8 @@
              the skeleton is; lit while the skeleton face is out. Only when
              the target has two faces. -->
       <span class="element-flyout__controls" @pointerdown.stop>
+        <!-- the grid's translate key; on the element face the card has its own -->
+        <TranslateKey v-if="showing === 'skeleton' && gridText" bar obs="window.translate" :address="elementPath" :kind="translateKind" />
         <button data-obs="window.layout"
           v-if="showing === 'skeleton'"
           type="button"
@@ -253,6 +255,7 @@
            lets the NAVIGATION skeleton's stops and their sub-stacks be read
            one unfold at a time. -->
       <div v-else class="element-flyout__generic">
+        <TranslateLine v-if="showing === 'skeleton' && gridText" class="element-flyout__translated" :address="elementPath" :kind="translateKind" />
         <SkeletonTable
           v-if="nodeWalk"
           :skeleton="nodeWalk.skeleton"
@@ -266,6 +269,7 @@
         <SkeletonTable
           v-else-if="tableRef != null"
           :ref-or-id="tableRef"
+          :translated="gridText ? translatedOf(elementPath) : null"
           :layout="layout"
           :grid="isLaneTarget && showing === 'skeleton'"
           enriched
@@ -486,6 +490,9 @@ import { useRouter } from 'vue-router'
 import FriezeBar from 'src/components/layout/FriezeBar.vue'
 import FeedStream from 'src/components/posts/FeedStream.vue'
 import SkeletonTable from 'src/components/skeletons/SkeletonTable.vue'
+import TranslateKey from './TranslateKey.vue'
+import TranslateLine from './TranslateLine.vue'
+import { translatedOf, translatableAddress } from 'src/composables/useTranslation'
 import InfoChip from 'src/components/shared/InfoChip.vue'
 import DashboardCard from 'src/components/dashboard/DashboardCard.vue'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
@@ -555,7 +562,7 @@ const ELEMENT_PREFIXES = new Set(['labels', 'moments', 'paths', 'links', 'secret
 
 export default defineComponent({
   name: 'ElementFlyout',
-  components: { AuthForm, CommentMaker, TypingPanel, TypingReadable, ConversationPicker, FriezeBar, FeedStream, SkeletonTable, InfoChip, ElementCard, DashboardCard },
+  components: { AuthForm, CommentMaker, TypingPanel, TypingReadable, ConversationPicker, FriezeBar, FeedStream, SkeletonTable, InfoChip, ElementCard, DashboardCard, TranslateKey, TranslateLine },
   props: {
     viewerId: { type: String, required: true }
   },
@@ -1278,6 +1285,11 @@ export default defineComponent({
       if (targetElement.value) return targetElement.value.address || null
       return refString.value
     })
+    // Does the grid hold a text to translate? A post's or a populated
+    // skeleton's does; a schema, a lane and a node's surround do not.
+    const gridText = computed(() => !targetNode.value && !isLaneTarget.value && translatableAddress(elementPath.value) &&
+      !/^nodes\//.test(elementPath.value) && (!!targetItem.value || (!!resolvedInfo.value && !resolvedInfo.value.is_schema)))
+    const translateKind = computed(() => (targetItem.value ? 'posts' : 'skeletons'))
     // THE TYPING TRACE: the address the window's typing storey reads — a
     // node's own, a post's (the server resolves it to its CONTENT node), a
     // ref window's when it names a node or a skeleton (one that is no post
@@ -1590,6 +1602,9 @@ export default defineComponent({
       linkFaceId,
       onLinkLoaded,
       facePrefix,
+      gridText,
+      translateKind,
+      translatedOf,
       refFailed,
       nodeWalk,
       nodeWalkFailed,
@@ -1911,6 +1926,8 @@ export default defineComponent({
   align-items: center;
   gap: 4px;
 }
+
+.element-flyout__translated { margin: 0 0 5px; }
 
 .element-flyout__swap,
 .element-flyout__layout {

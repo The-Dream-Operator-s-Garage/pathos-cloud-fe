@@ -14,7 +14,7 @@
        · open (the node's own window, the enriched row handed over).
        ⚠ Until 2026-10-08 this file was the pre-feed list card
        (`.pathos-card`); the node explorer mounts this one now. -->
-  <CardPanel kind="nodes" :address="row.path" :open="isOpen" :fill="fill" :pit-fit="isFigure">
+  <CardPanel kind="nodes" :address="row.path" :open="isOpen" :fill="fill" :pit-fit="isFigure" :translate="hasText">
     <template #cap>
       <CardCap
         kind="nodes"
@@ -23,7 +23,7 @@
         :origins="origins"
         :title="nodeTitle"
         :title-tip="row.path || nodeTitle"
-        :acts="[editAct, shareAct, pinAct, trashAct, skeletonAct, openAct]"
+        :acts="[editAct, translateAct, shareAct, pinAct, trashAct, skeletonAct, openAct]"
       />
     </template>
 
@@ -40,7 +40,8 @@
       <MarkdownBody
         v-else-if="bodyText"
         class="node-card__md"
-        :text="bodyText"
+        :lang="translated?.lang || null"
+        :text="translated?.fields.CONTENT ?? bodyText"
         :breaks="false"
         ref-display="auto"
       />
@@ -183,13 +184,15 @@ export default defineComponent({
       if (integrityReport.value) router.push({ path: '/feed', query: { flyout: integrityReport.value } })
     }
 
+    const hasText = computed(() => !isWithheld.value && !isFigure.value && !isLink.value && !!bodyText.value)
     const card = useElementCard(props, emit, () => ({
       kind: 'nodes',
       address: row.value.path || '',
       id: row.value.id,
       label: nodeLabel.value,
       ownerId: row.value.owner_id ?? row.value.author_id ?? row.value.author?.id ?? null,
-      target: { kind: 'node', node: row.value }
+      target: { kind: 'node', node: row.value },
+      text: hasText.value
     }))
     const editAct = computed(() => ({
       key: 'edit',
@@ -199,7 +202,7 @@ export default defineComponent({
       onClick: () => router.push(`/nodes/${row.value.id}/edit`)
     }))
 
-    return { row, typeName, icons, nodeTitle, origins, author, when, isFigure, isLink, bodyText, integrityReport, isWithheld, openIntegrityReport, editAct, ...card }
+    return { row, typeName, icons, nodeTitle, origins, author, when, isFigure, isLink, bodyText, hasText, integrityReport, isWithheld, openIntegrityReport, editAct, ...card }
   }
 })
 </script>

@@ -70,7 +70,9 @@
     <template v-for="a in shownActs" :key="a.key">
       <span class="element-card__cap-rule" aria-hidden="true" />
       <div class="element-card__cap-cell">
-        <button :data-obs="'card.cap.' + a.key"
+        <!-- an act that is a component of its own (the translate key) -->
+        <component :is="a.is" v-if="a.is" v-bind="a.props" />
+        <button v-else :data-obs="'card.cap.' + a.key"
           type="button"
           class="element-card__cap-act"
           :class="[{ 'is-on': !!a.on, 'is-busy': !!a.disabled }, 'element-card__cap-act--' + a.key, a.cls]"
@@ -109,7 +111,8 @@ export default defineComponent({
     // (2026-11-17: the pioneer's carved gold fills the container, never
     // just the text run).
     titleClass: { type: [String, Array, Object], default: null },
-    // [{ key, icon, title, on, onClick, disabled, hidden, cls }]
+    // [{ key, icon, title, on, onClick, disabled, hidden, cls }], or
+    // [{ key, is, props, hidden }] for an act that is its own component
     acts: { type: Array, default: () => [] }
   },
   emits: ['title'],

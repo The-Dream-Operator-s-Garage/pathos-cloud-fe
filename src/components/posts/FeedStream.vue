@@ -978,7 +978,7 @@
                     >
                       <q-icon v-for="ic in capIcons(item)" :key="ic" :name="ic" />
                     </span>
-                    <span class="post-square__cap-title-text">{{ capTitle(item) }}</span>
+                    <span class="post-square__cap-title-text" :lang="translatedOf(item.skeleton_path)?.fields.TITLE ? translatedOf(item.skeleton_path).lang : null">{{ translatedOf(item.skeleton_path)?.fields.TITLE || capTitle(item) }}</span>
                   </button>
                 </span>
               </div>
@@ -1051,6 +1051,15 @@
                    as its slots and spine is still one press past the
                    flyout), and the FLYOUT took the card's right edge, the
                    pin displaced one cell in: share │ pin │ FLYOUT. -->
+              <!-- THE TRANSLATE KEY, after the owner's edit: the text itself, then
+                   what is done with it. Gone for the session where the install
+                   does not translate. -->
+              <template v-if="canTranslate(item)">
+                <div class="post-square__cap-cell">
+                  <TranslateKey :address="item.skeleton_path" kind="posts" obs="feed.card.translate" />
+                </div>
+                <span class="post-square__cap-rule" aria-hidden="true" />
+              </template>
               <!-- Share to chat (dashboards phase 5, 2026-08-10): the
                    conversation picker prefills a draft with this post's
                    chip; ChatDock's send flow grants through the share
@@ -1558,6 +1567,8 @@
               :address="item.skeleton_path"
               @decided="onSuggestionDecided(item, $event)"
             />
+            <!-- THE TRANSLATION'S LINE: only once this reader has one -->
+            <TranslateLine :address="item.skeleton_path || ''" kind="posts" />
             <!-- THE CARD'S FRIEZE PAIR (2026-08-07, user ask) — the platform's
                  crown motif at the size the floating media viewer runs it
                  (`slim`), trimmed a further fifth, standing where the card's two
@@ -1622,7 +1633,8 @@
             <div data-obs="feed.card.pit" v-if="postBody(item)" class="post-square__pit" @click.stop>
               <MarkdownBody
                 class="post-square__md"
-                :text="postBody(item)"
+                :lang="translatedOf(item.skeleton_path)?.lang || null"
+                :text="translatedOf(item.skeleton_path)?.fields.CONTENT ?? postBody(item)"
                 :breaks="false"
                 ref-display="auto"
               />
@@ -1943,6 +1955,9 @@ import PostMicro from 'src/components/posts/PostMicro.vue'
 // The cap chips a post's PARENT, which may be a post, a node or some other
 // element — so it reaches for the generic chip rather than PostMicro.
 import MicroChip from 'src/components/shared/MicroChip.vue'
+import TranslateKey from 'src/components/shared/TranslateKey.vue'
+import TranslateLine from 'src/components/shared/TranslateLine.vue'
+import { translatedOf, showOriginal, translationsOff, translatableAddress } from 'src/composables/useTranslation'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 import ConversationPicker from 'src/components/chat/ConversationPicker.vue'
 import { t, has, kindWord, formatDate } from 'src/i18n'
@@ -2047,7 +2062,7 @@ const kindText = (k) => (has(`posts.lens.content.${k}`) ? t(`posts.lens.content.
 
 export default defineComponent({
   name: 'FeedStream',
-  components: { EntityAvatar, OrgLogoChip, PostMicro, MicroChip, MarkdownBody, FeedHeadBox, ConversationPicker, CommentMaker, FeedElement, SuggestionStrip, RelatedEntitiesStrip, MadeByChip },
+  components: { EntityAvatar, OrgLogoChip, PostMicro, MicroChip, MarkdownBody, FeedHeadBox, ConversationPicker, CommentMaker, FeedElement, SuggestionStrip, RelatedEntitiesStrip, MadeByChip, TranslateKey, TranslateLine },
   props: {
     // The posts whose flyout VIEWERS are open right now (2026-08-17, the
     // fusion — it was a single `selectedId` while the feed owned one box).
@@ -3395,13 +3410,16 @@ export default defineComponent({
     // hand it one, and the store is where the face lives.
     const auth = useAuthStore()
     const canEdit = (item) => item.owner_id != null && item.owner_id === auth.entityId
+    const canTranslate = (item) => !translationsOff.value && !!(item.title || postBody(item)) && translatableAddress(item.skeleton_path)
     const isEditing = (item) =>
       flyouts.editPostIds.some((id) => String(id) === String(item.skeleton_id))
     // ⭐ 2026-11-06: `flyout: true` — a press inside the side viewer armed
     // its sink, which swallowed the window and made the post a viewer stop
     // (the side viewer has no skeleton face). The skeleton door below is
     // the same call for every reader.
-    const editPost = (item) => { flyouts.spawnPost(item, { view: 'skeleton', flyout: true }) }
+    const openGrid = (item) => { flyouts.spawnPost(item, { view: 'skeleton', flyout: true }) }
+    // An edit is of the original: a shown translation steps aside first.
+    const editPost = (item) => { showOriginal(item.skeleton_path); openGrid(item) }
     // ⭐ SAME DAY — IN THE SIDE VIEWER THE DOOR FLIPS THE FACE (user ask:
     // "displayed inside the side viewer content viewer section … change the
     // icon on the header like the button the flyout does"): the host's
@@ -3416,7 +3434,7 @@ export default defineComponent({
     const faceOn = () => !!(skeletonFace && unref(skeletonFace.on))
     const showSkeleton = (item) => {
       if (skeletonFace) { skeletonFace.toggle(); return }
-      editPost(item)
+      openGrid(item)
     }
     const skeletonDoorOn = (item) => (skeletonFace ? faceOn() : isEditing(item))
     const skeletonDoorIcon = () => (faceOn() ? POST_GLYPH : SKELETON_GLYPH)
@@ -3776,6 +3794,8 @@ export default defineComponent({
       roleBadgeTitle,
       isOpen,
       canEdit,
+      canTranslate,
+      translatedOf,
       isEditing,
       editPost,
       showSkeleton,

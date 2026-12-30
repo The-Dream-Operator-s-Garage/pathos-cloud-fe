@@ -14,7 +14,7 @@
        Self-resolving like the Mini: a walked head + slots, or `refOrId`. -->
   <div v-if="loading && !head.id" class="skeleton-card__loading"><q-spinner size="14px" color="primary" /></div>
   <InfoChip v-else-if="failed" kind="skeletons" :address="addressOf" :label="name" />
-  <CardPanel v-else kind="skeletons" :address="head.path" :open="isOpen" :fill="fill" pit-fit>
+  <CardPanel v-else kind="skeletons" :address="head.path" :open="isOpen" :fill="fill" pit-fit :translate="hasText">
     <template #cap>
       <CardCap
         kind="skeletons"
@@ -23,7 +23,7 @@
         :origins="origins"
         :title="shownHeadline"
         :title-tip="head.path || shownHeadline"
-        :acts="[lockAct, layoutAct, shareAct, pinAct, trashAct, skeletonAct, openAct]"
+        :acts="[lockAct, layoutAct, translateAct, shareAct, pinAct, trashAct, skeletonAct, openAct]"
       />
     </template>
 
@@ -51,6 +51,7 @@
           :visited="[head.path]"
           :layout="effectiveLayout"
           :enriched="true"
+          :translated="translated"
           @changed="refresh"
           @update:layout="setLayout"
         />
@@ -218,12 +219,15 @@ export default defineComponent({
     }))
 
     // ── the lock, as an act (the Mini's rules) ────────────────────────
+    // A populated grid that holds a written note; a schema has only keys.
+    const hasText = computed(() => !withheld.value && !head.value.is_schema && slotRows.value.some((r) => r.refKind === 'nodes'))
     const card = useElementCard(props, emit, () => ({
       kind: 'skeletons',
       address: head.value.path || '',
       id: head.value.id,
       label: headline.value,
-      ownerId: head.value.owner_id ?? null
+      ownerId: head.value.owner_id ?? null,
+      text: hasText.value
     }))
     const canWrite = computed(() => card.isOwner.value || !!head.value.can_write)
     const editError = ref('')
@@ -289,6 +293,7 @@ export default defineComponent({
       integrityReport,
       integrityTitle,
       withheld,
+      hasText,
       openIntegrityReport,
       effectiveLayout,
       setLayout,

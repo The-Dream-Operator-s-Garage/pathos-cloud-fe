@@ -23,16 +23,16 @@
     @thread="(_, slot) => $emit('thread', slot)"
     @pins-changed="$emit('pins-changed')"
   />
-  <CardPanel v-else-if="post" kind="posts" :address="post.path" :open="isOpen" :fill="fill" class="post-card post-card--read">
+  <CardPanel v-else-if="post" kind="posts" :address="post.path" :open="isOpen" :fill="fill" :translate="!!body" class="post-card post-card--read">
     <template #cap>
       <CardCap
         kind="posts"
         :icons="icons"
         :icons-title="post.forked_from_id != null ? $t('posts.card.kindFork') : $t('posts.card.kindPost')"
         :origins="origins"
-        :title="title"
+        :title="translated?.fields.TITLE || title"
         :title-tip="post.path || title"
-        :acts="[shareAct, pinAct, trashAct, skeletonAct, openAct]"
+        :acts="[translateAct, shareAct, pinAct, trashAct, skeletonAct, openAct]"
       />
     </template>
 
@@ -44,7 +44,8 @@
       <MarkdownBody
         v-if="body"
         class="post-card__md"
-        :text="body"
+        :lang="translated?.lang || null"
+        :text="translated?.fields.CONTENT ?? body"
         :breaks="false"
         ref-display="auto"
       />
@@ -119,7 +120,8 @@ export default defineComponent({
       address: props.post?.path ? `skeletons/${hashOf(props.post.path)}` : '',
       id: props.post?.id,
       label: nameIn('post'),
-      ownerId: props.post?.owner_id ?? null
+      ownerId: props.post?.owner_id ?? null,
+      text: !!body.value
     }))
 
     return { onSelectItem, title, icons, origins, body, author, when, ...card }

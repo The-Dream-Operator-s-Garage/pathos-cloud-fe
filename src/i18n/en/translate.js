@@ -62,10 +62,12 @@ export default {
     original: 'Original text shown.'
   },
   problem: {
+    // Added after the reason when the run would have been paid in DOG.
+    noCharge: 'No DOG was charged.',
     offline: '{agent} is offline right now. Try the other agent, or come back later.',
-    limited: '{agent} has reached its usage limit. You were not charged.',
-    timeout: '{agent} did not answer in time. You were not charged.',
-    unusable: "{agent}'s translation could not be used. You were not charged.",
+    limited: '{agent} has reached its usage limit.',
+    timeout: '{agent} did not answer in time.',
+    unusable: "{agent}'s translation could not be used.",
     funds: 'Not enough DOG to pay for this translation.',
     fundsHave: 'Not enough DOG: you have {balance}.',
     keyRefused: 'Anthropic refused your API key.',
@@ -79,6 +81,6 @@ export default {
     often: 'Too many translations in a minute. Wait a little.',
     gone: 'This text cannot be read any more.',
     network: 'No connection. Try again.',
-    failed: 'The translation failed. You were not charged.'
+    failed: 'The translation failed.'
   }
 }

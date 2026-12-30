@@ -601,6 +601,9 @@
           </div>
         </div>
 
+        <!-- the key that pays for one's own translations -->
+        <AgentKeyWell v-if="identity.isOpen" />
+
         <!-- ── Bring back a bag (free trial T9) — a person's own login
              only: a package restores an identity under the importer. ── -->
         <div v-if="canImport" class="identity-dock__well" data-testid="identity-bag-well">
@@ -676,13 +679,14 @@ import { ghostMade } from 'src/utils/session'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import TrashPanel from 'src/components/trash/TrashPanel.vue'
 import AuthForm from 'src/components/auth/AuthForm.vue'
+import AgentKeyWell from './AgentKeyWell.vue'
 import LanguageSwitch from 'src/components/identity/LanguageSwitch.vue'
 import { BRANDS } from 'src/utils/brandIcons'
 import { errorText, formatNumber, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'IdentityDock',
-  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, LanguageSwitch, PackageImport, BudgetMeter, GoogleKeep, StorageTier, StorageMode, RootPackage },
+  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, LanguageSwitch, AgentKeyWell, PackageImport, BudgetMeter, GoogleKeep, StorageTier, StorageMode, RootPackage },
   setup () {
     const $q = useQuasar()
     const router = useRouter()

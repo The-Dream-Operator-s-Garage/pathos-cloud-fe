@@ -123,6 +123,41 @@ export default {
     revoked: 'Delegation revoked',
     revokeFailed: 'revoke failed'
   },
+  // The person's own Anthropic API key, used to translate.
+  agentKey: {
+    title: 'Anthropic API key',
+    why: 'Translate with your own key. Anthropic bills you for each translation; it costs no DOG.',
+    field: 'Your Anthropic API key',
+    placeholder: 'Paste your key',
+    save: 'Save',
+    checking: 'Checking…',
+    ok: 'works',
+    refused: 'refused by Anthropic',
+    saved: 'Key ending in {last4}',
+    spent: '{amount} used this month',
+    spentOf: '{amount} of {ceiling} used this month',
+    underCent: 'less than 1 cent',
+    ceiling: 'Monthly limit',
+    noCeiling: 'none',
+    set: 'Set',
+    replace: 'Replace',
+    delete: 'Delete',
+    deleteYes: 'Delete it',
+    keep: 'Keep it',
+    // Read out by a screen reader.
+    savedSay: 'Key saved.',
+    ceilingSay: 'Monthly limit saved.',
+    deletedSay: 'Key deleted.',
+    error: {
+      shape: 'That does not look like an Anthropic API key.',
+      refused: 'Anthropic refused this key. It was not saved.',
+      kind: 'Use an ordinary API key from the Anthropic Console.',
+      often: 'Too many tries. Wait an hour.',
+      unreachable: 'Anthropic could not be reached. The key was not saved.',
+      ceiling: 'Choose a limit from $0.01 to $1,000.',
+      failed: 'That did not work. Try again.'
+    }
+  },
   keys: {
     title: 'Keys',
     copyNow: 'Copy this key now — it is shown once',
