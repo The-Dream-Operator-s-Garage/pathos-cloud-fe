@@ -70,7 +70,7 @@
           :key="b.id"
           class="identity-chip__badge"
           :class="{ 'is-active': !!identity.actingOrg && identity.actingOrg.id === b.org.id }"
-          :title="roleBadgeTitle(b.org, b) + (identity.actingOrg && identity.actingOrg.id === b.org.id ? ' — the seat you occupy' : '')"
+          :title="identity.actingOrg && identity.actingOrg.id === b.org.id ? $t('identity.chip.seatOccupied', { seat: roleBadgeTitle(b.org, b) }) : roleBadgeTitle(b.org, b)"
         >
           <OrgLogoChip :org="b.org" :size="14" :link="false" />
           <q-icon :name="roleBadgeGlyph(b)" size="12px" class="identity-chip__badge-glyph" />
@@ -87,6 +87,7 @@ import { useIdentityStore } from 'src/stores/identity'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import { roleBadgeGlyph, roleBadgeTitle } from 'src/utils/roleBadges'
+import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'IdentityChip',
@@ -100,8 +101,8 @@ export default defineComponent({
     const isGhost = computed(() => auth.isGhost)
     // A hosted ghost (free trial T6) wears its own name, or "guest".
     const name = computed(() => (auth.isGhost
-      ? (auth.user?.display_name || 'guest')
-      : (auth.user?.display_name || auth.user?.username || `entity #${auth.user?.id}`)))
+      ? (auth.user?.display_name || t('identity.guest.name'))
+      : (auth.user?.display_name || auth.user?.username || t('entities.numbered', { id: auth.user?.id }))))
 
     // THE TOOLTIP CARRIES WHAT THE CHIP NO LONGER PRINTS (2026-09-11): the
     // display name, and — when masked — the org and role title the old
@@ -109,10 +110,12 @@ export default defineComponent({
     // surface now; the window is the full one.
     const tooltip = computed(() => {
       const o = identity.actingOrg
-      if (auth.isGhost) return `${name.value}: a guest of the free trial. Log in or join`
+      if (auth.isGhost) return t('identity.chip.guest', { name: name.value })
       return o
-        ? `${name.value} — acting in ${o.name}${o.role_title ? ' as ' + o.role_title : ''}`
-        : `${name.value} — profile & organizations`
+        ? (o.role_title
+            ? t('identity.chip.actingInAs', { name: name.value, org: o.name, role: o.role_title })
+            : t('identity.chip.actingIn', { name: name.value, org: o.name }))
+        : t('identity.chip.profile', { name: name.value })
     })
 
     // The chip needs the org rows for the acting line + worn badges; reload
