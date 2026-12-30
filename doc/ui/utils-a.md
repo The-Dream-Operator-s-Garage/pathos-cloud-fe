@@ -11,6 +11,7 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 | `dashboard/src/utils/elementRoute.js` | The element kinds and the reading of an element address |
 | `dashboard/src/utils/brandIcons.js` | Colour brand marks for hosts and browsers |
 | `dashboard/src/utils/commentSubmit.js` | The one route a comment takes to the API |
+| `dashboard/src/utils/overlayWalk.js` | A translation laid over an element's slot rows |
 | `dashboard/src/utils/dog.js` | A DOG amount as text |
 | `dashboard/src/utils/elementLabels.js` | Batched, cached labels of any element by address |
 | `dashboard/src/utils/elementShape.js` | Turn a reference into the per-kind row the viewers draw |
@@ -39,6 +40,7 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 | `dashboard/src/utils/pathosRefs.js` | The inline reference format |
 | `dashboard/src/utils/platonic.js` | The disclosure line of a platonic entity |
 | `dashboard/src/utils/roleBadges.js` | Glyph and title of an organization role badge |
+| `dashboard/src/utils/savedName.js` | A saved English window or stop name, drawn in the reader's language |
 | `dashboard/src/utils/session.js` | The two browser credentials: login and ghost |
 | `dashboard/src/utils/signInReturn.js` | The page to open after a sign-in |
 | `dashboard/src/utils/showable.js` | Whether a node's preview is the thing itself |
@@ -113,7 +115,7 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 | Export | Returns |
 |---|---|
 | `isPioneerEntity(e)` | True for the origin entity; never for an alter-ego, whose row may come without its parent |
-| `entityTypeLabel(e)`, `entityGlyph(e)` | The type's word and icon; the pioneer's star wins |
+| `entityTypeWord(e)`, `entityGlyph(e)` | The type's word in the reader's language, and its icon; the pioneer's star wins |
 | `entityDisplayName(e)` | The best display name the shape holds |
 | `entityUsername(e)` | The handle without its sigil, or null |
 | `entityHandle(e)` | `@handle` when there is one, else the display name |
@@ -155,9 +157,11 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 
 **`glyphs.js`.** `GLOBE_CLOCK` and `ROACH` are SVG path data for inline icons.
 
+**`overlayWalk.js`.** `overlayWalk(walk, fields)` answers a new walk with the translated text in the slots named by `fields`; the walk given is never changed.
+
 **`dog.js`.** `fmtDog(x)` writes a DOG amount grouped, with at most four decimals (`DOG_DECIMALS`) and no trailing zeros: `99.9`, `1,234.5`. Every DOG amount on screen goes through it, because a subtraction in the browser can answer `0.09999999999999964`.
 
-**`time.js`.** `timeAgo(createdAt, moment)` returns `just now`, seconds, minutes, hours or days ago, and a short absolute date after 30 days; an empty string for no input. `absoluteTime(createdAt, moment)` is the full form for tooltips. A moment object is preferred over the timestamp when given. Both speak the chosen language (`relativeTime` and `formatDate` in `dashboard/src/i18n/index.js`).
+**`time.js`.** `timeAgo(createdAt, moment)` returns `just now`, seconds, minutes, hours or days ago, and a short absolute date after 30 days; an empty string for no input. `absoluteTime(createdAt, moment)` is the full form for tooltips. A moment object is preferred over the timestamp when given. `momentText(datetime)` draws the API's moment text: unchanged in English, the same hour in another language's form otherwise. All speak the chosen language (`relativeTime` and `formatDate` in `dashboard/src/i18n/index.js`).
 
 ## Session and the free trial
 

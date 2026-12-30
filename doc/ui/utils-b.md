@@ -211,12 +211,11 @@ These modules are pure and run under plain Node; the composable `useTypingRecord
 
 | Export | Contract |
 |---|---|
-| `TYPING_HONESTY` | The one-line statement of what a trace is, shown beside every verdict |
 | `TYPING_STATUS`, `statusMeta(status)` | `complete`, `partial`, `broken`, `untraced`, each with `word`, `icon`, `tone`, `title` |
 | `TYPING_TAGS`, `TYPING_LEGEND` | Tag words (`typed`, `composed`, `pasted`, `dropped`, `program`, `unaccounted`, `earlier`) and the legend order |
 | `breakLine(br)` | A break as one sentence and its class |
 | `REPLAY_REASON` | Why the scrubber is not offered, by reason code |
-| `fmtDuration(ms)`, `fmtStamp(iso)`, `plural(n, word)` | Formatting |
+| `fmtDuration(ms)`, `fmtStamp(iso)` | Formatting |
 | `isStub(b)`, `isGone(b)`, `stubAddress(b)` | A block entry that is a locked stub, a thrown or erased one, and its address |
 | `blockSummary(block)` | A block in a few words |
 | `sectionState(res)` | What a typing section shows for one answer: `none`, `owner`, `replay`, `verdict`, `mixed` or `locked` |
