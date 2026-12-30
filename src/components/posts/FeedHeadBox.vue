@@ -1596,6 +1596,18 @@ export default defineComponent({
   letter-spacing: 0.06em;
   color: var(--fhead-bar-ink);
 }
+// On a phone a longer language does not fit centred beside the count: there
+// the name takes the room between the grip and the cluster.
+@media (max-width: 600px) {
+  html:not([lang^='en']) .feed-head__title {
+    left: 18px;
+    right: 128px;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 
 // THE BAR'S RIGHT END (2026-08-07, user asks) — the sort control and the count,
 // pinned there by an auto margin, which is the only way to pin anything against

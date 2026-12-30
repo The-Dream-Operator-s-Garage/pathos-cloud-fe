@@ -277,6 +277,7 @@ export default defineComponent({
 }
 
 .ft-panel__header {
+  flex-wrap: wrap; // a longer language on a phone takes a second row
   display: flex;
   align-items: center;
   gap: 10px;

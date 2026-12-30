@@ -19,7 +19,7 @@
       <header class="dock-bar">
         <span class="dock-bar__plate">
           <q-icon name="adjust" size="13px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization">{{ $t('capture.dock.title') }}</span>
+          <span class="dock-bar__title nasalization" :title="$t('capture.dock.title')">{{ $t('capture.dock.title') }}</span>
         </span>
         <span class="dock-bar__meta mono">{{ meta }}</span>
         <q-space />

@@ -20,7 +20,7 @@
              and the box is built around that measure. -->
         <span class="dock-bar__plate">
           <q-icon name="architecture" size="13px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization">{{ $t('maker.schema.title') }}</span>
+          <span class="dock-bar__title nasalization" :title="$t('maker.schema.title')">{{ $t('maker.schema.title') }}</span>
         </span>
         <span class="dock-bar__meta mono">
           {{ $t('maker.schema.inProgress', { count: store.draftCount }) }}
@@ -792,6 +792,9 @@ export default defineComponent({
 }
 
 .start-tmpl__name {
+  // the name gives way first, down to a readable stub; then the meta line
+  flex-shrink: 9999;
+  min-width: 36px;
   font-size: 0.78em;
   font-weight: 600;
   color: var(--ink);
@@ -803,6 +806,9 @@ export default defineComponent({
 }
 
 .start-tmpl__meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 0.66em;
   color: var(--ink-mute);
   white-space: nowrap;

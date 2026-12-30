@@ -21,7 +21,7 @@
       <header class="dock-bar">
         <span class="dock-bar__plate">
           <q-icon name="article" size="13px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization">{{ $t('maker.dock.title') }}</span>
+          <span class="dock-bar__title nasalization" :title="$t('maker.dock.title')">{{ $t('maker.dock.title') }}</span>
         </span>
         <span class="dock-bar__meta mono">
           {{ $t('maker.dock.inProgress', { count: store.draftCount }) }}

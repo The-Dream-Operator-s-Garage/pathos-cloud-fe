@@ -31,7 +31,7 @@
   <div class="feed-tpl" data-obs="trial.feeds" data-testid="feed-templates" :data-state="state">
     <div class="feed-tpl__head">
       <q-icon name="dynamic_feed" size="13px" class="feed-tpl__mark" />
-      <span class="feed-tpl__title nasalization">{{ $t('trial.feeds.title') }}</span>
+      <span class="feed-tpl__title nasalization" :title="$t('trial.feeds.title')">{{ $t('trial.feeds.title') }}</span>
       <span v-if="state === 'ready'" class="feed-tpl__count mono" data-testid="feed-templates-count">{{ $t('trial.feeds.count', { drawn: activeCount, total: templates.length }) }}</span>
       <span class="feed-tpl__fill" />
       <MicroChip v-if="set" class="feed-tpl__door" kind="skeleton" :id="set.id" :path="set.path" collapsed dense :title="$t('trial.feeds.openSet')" />
@@ -528,7 +528,7 @@ export default defineComponent({
 
 .feed-tpl__head { border-bottom: 1px solid var(--grey-5); }
 .feed-tpl__mark { flex: none; color: var(--indigo-8); }
-.feed-tpl__title { font-size: 0.72em; font-weight: 600; white-space: nowrap; }
+.feed-tpl__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 0.72em; font-weight: 600; white-space: nowrap; }
 .feed-tpl__count,
 .feed-tpl__n { flex: none; font-size: 0.62em; color: var(--indigo-8); white-space: nowrap; }
 .feed-tpl__fill { flex: 1 1 auto; }

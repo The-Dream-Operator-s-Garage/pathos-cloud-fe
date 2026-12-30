@@ -32,7 +32,7 @@
       <header class="dock-bar">
         <span class="dock-bar__plate">
           <q-icon :name="ROACH" size="15px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization">{{ $t('bugs.dock.title') }}</span>
+          <span class="dock-bar__title nasalization" :title="$t('bugs.dock.title')">{{ $t('bugs.dock.title') }}</span>
         </span>
         <span class="dock-bar__meta mono">{{ meta }}</span>
         <q-space />

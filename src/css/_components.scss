@@ -1032,6 +1032,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  // The count gives way first; a long window name in another language then
+  // ends in an ellipsis inside its plate instead of running under the lights.
+  .dock-bar__meta { flex-shrink: 9999; }
+  .dock-bar__plate { min-width: 0; }
+  .dock-bar__plate .dock-bar__icon { flex: 0 0 auto; }
 
   .traffic {
     position: absolute;

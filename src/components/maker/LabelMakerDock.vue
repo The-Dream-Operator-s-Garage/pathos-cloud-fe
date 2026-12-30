@@ -16,7 +16,7 @@
              itself the way the feed's post cards do. -->
         <span class="dock-bar__plate">
           <q-icon name="label" size="13px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization">{{ $t('maker.labelDock.title') }}</span>
+          <span class="dock-bar__title nasalization" :title="$t('maker.labelDock.title')">{{ $t('maker.labelDock.title') }}</span>
         </span>
         <span class="dock-bar__meta mono">
           {{ selected ? selected.name : $t('maker.labelDock.workshop') }}

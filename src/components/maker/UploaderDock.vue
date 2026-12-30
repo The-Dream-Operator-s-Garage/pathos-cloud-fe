@@ -17,7 +17,7 @@
       <header class="dock-bar">
         <span class="dock-bar__plate">
           <q-icon name="upload" size="13px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization">{{ $t('maker.uploader.title') }}</span>
+          <span class="dock-bar__title nasalization" :title="$t('maker.uploader.title')">{{ $t('maker.uploader.title') }}</span>
         </span>
         <span class="dock-bar__meta mono">
           {{ $t('maker.uploader.inCourse', { count: store.uploadCount }) }}{{ store.busyCount ? ' · ' + $t('maker.uploader.uploading', { count: store.busyCount }) : '' }}
@@ -1166,6 +1166,11 @@ export default defineComponent({
 // plates stand inside its container, bottom-right, over the content: the
 // note's in the well, the files' in the drop frame. ──
 .method__plates {
+  // two long words share the box: each may end in an ellipsis (the tip says it)
+  max-width: calc(100% - 10px);
+  .method__submit { flex: 0 1 auto; min-width: 0; }
+  :deep(.q-btn__content) { flex-wrap: nowrap; min-width: 0; }
+  :deep(.q-btn__content .block) { overflow: hidden; text-overflow: ellipsis; }
   position: absolute;
   right: 8px;
   bottom: 8px;

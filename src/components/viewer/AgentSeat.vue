@@ -483,6 +483,9 @@ export default defineComponent({
 
 .agent-seat__key,
 .agent-seat__act {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -535,6 +538,10 @@ export default defineComponent({
   color: var(--card-ink, var(--teal-9, #00695c));
 }
 .agent-seat__pick {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   height: 18px;
   padding: 0 7px;
   border: 1px solid rgba(var(--ink-rgb, 30, 30, 30), 0.25);

@@ -27,7 +27,7 @@
   <div class="ghost-review" data-obs="trial.review" data-testid="ghost-review" :data-state="state">
     <div class="ghost-review__head">
       <q-icon name="fact_check" size="13px" class="ghost-review__mark" />
-      <span class="ghost-review__title nasalization">{{ $t('trial.review.title') }}</span>
+      <span class="ghost-review__title nasalization" :title="$t('trial.review.title')">{{ $t('trial.review.title') }}</span>
       <span class="ghost-review__fill" />
       <div class="ghost-review__tabs" role="tablist" :aria-label="$t('trial.review.tabs')">
         <button
@@ -245,7 +245,7 @@ export default defineComponent({
 .ghost-review__head { min-height: 24px; padding: 3px 4px 3px 8px; border-bottom: 1px solid var(--grey-5); }
 .ghost-review__foot { padding: 3px 8px; border-top: 1px solid var(--grey-5); font-size: 0.66em; color: var(--orange-8); }
 .ghost-review__mark { flex: none; color: var(--orange-8); }
-.ghost-review__title { font-size: 0.72em; font-weight: 600; white-space: nowrap; }
+.ghost-review__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 0.72em; font-weight: 600; white-space: nowrap; }
 .ghost-review__fill { flex: 1 1 auto; }
 
 .ghost-review__tabs {
