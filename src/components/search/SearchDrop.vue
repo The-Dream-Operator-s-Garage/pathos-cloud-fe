@@ -27,7 +27,7 @@
         <span class="side-search__row-hash">{{ row.hash.slice(0, 6) }}</span>
       </button>
     </section>
-    <div v-if="pending" class="side-search__hint"><q-spinner-dots size="14px" /> {{ $t('viewer.search.looking', { name: finder }) }}</div>
+    <div v-if="pending && query.trim()" class="side-search__hint"><q-spinner-dots size="14px" /> {{ $t('viewer.search.looking', { name: finder }) }}</div>
     <div v-else-if="query.trim() && !groups.length" class="side-search__hint">{{ $t('viewer.search.nothing', { query: query.trim() }) }}</div>
   </div>
 </template>

@@ -9,40 +9,10 @@
       :data-dock-key="'maker'"
       :style="{ zIndex: windows.zOf('maker'), '--dock-right': windows.dockRight + 'px', '--trail-shift': windows.trailShiftOf('maker') + 'px', '--dock-seat': 'var(--seat-maker)', ...windows.winDragStyle('maker') }"
     >
-      <!-- ── Thin header: title left, Mac-style traffic lights right ──
-           THE NAME IS A PLATE (2026-08-26, user ask) — the window states
-           itself in the same object the feed's post cards state themselves
-           with, `.post-square__foot .post-square__chip`: glyph, name, one
-           hairline box. The icon and the title were two loose items in the
-           bar's flex row (a teal glyph, then `Post maker` in the display
-           face); wrapping them makes the pair ONE thing, which is what the
-           card's foot plate is. The count stays outside it — the plate names
-           the window, it does not report on it. -->
-      <header class="dock-bar">
-        <span class="dock-bar__plate">
-          <q-icon name="article" size="13px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization" :title="$t('maker.dock.title')">{{ $t('maker.dock.title') }}</span>
-        </span>
-        <span class="dock-bar__meta mono">
-          {{ $t('maker.dock.inProgress', { count: store.draftCount }) }}
-        </span>
-        <q-space />
-        <div class="traffic">
-          <button data-obs="dock.maker.close" type="button" class="traffic__dot traffic__dot--red"
-            :title="$t('maker.dock.closeTip')" @click="store.close()">
-            <q-icon name="close" />
-          </button>
-          <button data-obs="dock.maker.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            :title="$t('common.window.minimize')" @click="store.minimize()">
-            <q-icon name="remove" />
-          </button>
-          <button data-obs="dock.maker.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="store.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')"
-            @click="store.toggleMaximize()">
-            <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
-          </button>
-        </div>
-      </header>
+      <DockHeader icon="article" :title="$t('maker.dock.title')" :meta="$t('maker.dock.inProgress', { count: store.draftCount })"
+        obs="dock.maker" :store="store" :close-tip="$t('maker.dock.closeTip')">
+        <PostSearchBar clipboard="open" />
+      </DockHeader>
 
       <!-- The band between the header and the tabs (2026-09-26, user ask):
            the dashboard window's slim frieze in this window's tones — plate
@@ -90,6 +60,8 @@ import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
 import PostMakerSurface from './PostMakerSurface.vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
+import DockHeader from 'src/components/maker/DockHeader.vue'
+import PostSearchBar from 'src/components/search/PostSearchBar.vue'
 import { useMakerStore, draftLabel } from 'src/stores/maker'
 import { useWindowsStore } from 'src/stores/windows'
 import { useNavStore } from 'src/stores/navigation'
@@ -98,7 +70,7 @@ import { kindWord, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'MakerDock',
-  components: { PostMakerSurface, FriezeChecker },
+  components: { DockHeader, PostSearchBar, PostMakerSurface, FriezeChecker },
   emits: ['created'],
 
   setup (props, { emit }) {
@@ -226,6 +198,8 @@ export default defineComponent({
   // one grey layer on `.dock-window--creation` now and no window sets a tone
   // for it, so every tone in this colorway is a rung of the ladder again. The
   // chip's lit glyph on the bar kept its own `--chip-glow`.)
+  --dock-plate: var(--maker-contrast); // the head's floor: the ink the side viewer wears round a post
+  --dock-tone: var(--indigo-6);
   --dock-rule: var(--maker-contrast);
   // ⚠ THE FAMILY MOVED ON 2026-09-07 (user ask: "posts -> indigo") — the levels named here
   // are indigo — the feed surface's own family's now; the dials above them follow in `_tokens.scss`.
@@ -244,43 +218,6 @@ export default defineComponent({
 // is written `var(--brown-10, #3e2723)` inline. It takes the window's deep
 // step, the same tone the active tab's rim does.
 .dock-tab:hover { color: var(--maker-deep); }
-
-// ── THE HEADER PLATE (2026-08-26, user ask) ──
-//
-// The feed card's post plate, worn by the window's own name. Same dials as
-// `.maker-surface__post` in PostMakerSurface — MicroChip's rim/wash/ink at
-// 4px corners, lettered in `--font-display` — and the two move together:
-// they are the SAME object, once at the top of the window and once at the
-// control that publishes out of it.
-//
-// Scoped to `.maker-dock` on purpose. `.dock-bar` is shared chrome (six
-// windows wear it, `css/_components.scss`), and the ask was about the post
-// maker; the plate reaching the other five would be a decision nobody made.
-// ⚠ ITS RIM IS SOLID SINCE 2026-08-26 (second user ask:
-// "use solid blue-grey-8 on the contrast color, borders and buttons"). The
-// card's plate closes itself with a 18% wash of the ink, which is a hairline
-// meant to be read at card scale in a column of many; up here the plate is
-// the window's NAME, there is exactly one of it, and the wash left it barely
-// attached to the bar. Solid at the same 1px: the box is stated, the plate's
-// fill and ink stay the card's.
-.dock-bar__plate {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border: 1px solid var(--maker-contrast);
-  border-radius: 4px;
-  background: rgba(var(--ink-rgb), 0.04);
-  transition: background 0.12s, border-color 0.12s;
-
-  // ⚠ GLYPH AND NAME BOTH LETTER IN THE CONTRAST since 2026-08-26's third
-  // ask ("…on buttons, inner borders of the window, titles, tabs"). They were
-  // the card plate's ink at 0.78 — the chip's own value, which is right on a
-  // card in a feed and wrong here, where this is the one TITLE the window
-  // has. The glyph keeps MicroChip's 0.85 opacity step under the word.
-  .dock-bar__icon { color: var(--maker-contrast); opacity: 0.85; }
-  .dock-bar__title { color: var(--maker-contrast); }
-}
 
 // ── Draft tabs — the window's contrast tone (2026-08-26, user ask) ──
 //

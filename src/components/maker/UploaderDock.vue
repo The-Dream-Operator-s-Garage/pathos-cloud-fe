@@ -9,36 +9,10 @@
       :data-dock-key="'uploader'"
       :style="{ zIndex: windows.zOf('uploader'), '--dock-right': windows.dockRight + 'px', '--trail-shift': windows.trailShiftOf('hub') + 'px', '--dock-seat': 'var(--seat-hub)', ...windows.winDragStyle('uploader') }"
     >
-      <!-- ── Thin header: title left, Mac-style traffic lights right ──
-           THE NAME IS A PLATE (2026-08-26, user ask: the uploader repaints
-           "in the same style as the post section") — the same glyph + name +
-           hairline-box object MakerDock wears, the feed card's foot plate
-           worn as the window's name. The count stays outside it, as there. -->
-      <header class="dock-bar">
-        <span class="dock-bar__plate">
-          <q-icon name="upload" size="13px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization" :title="$t('maker.uploader.title')">{{ $t('maker.uploader.title') }}</span>
-        </span>
-        <span class="dock-bar__meta mono">
-          {{ $t('maker.uploader.inCourse', { count: store.uploadCount }) }}{{ store.busyCount ? ' · ' + $t('maker.uploader.uploading', { count: store.busyCount }) : '' }}
-        </span>
-        <q-space />
-        <div class="traffic">
-          <button data-obs="dock.uploader.close" type="button" class="traffic__dot traffic__dot--red"
-            :title="$t('maker.uploader.closeTip')" @click="store.close()">
-            <q-icon name="close" />
-          </button>
-          <button data-obs="dock.uploader.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            :title="$t('common.window.minimize')" @click="store.minimize()">
-            <q-icon name="remove" />
-          </button>
-          <button data-obs="dock.uploader.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="store.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')"
-            @click="store.toggleMaximize()">
-            <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
-          </button>
-        </div>
-      </header>
+      <DockHeader icon="upload" :title="$t('maker.uploader.title')" :meta="$t('maker.uploader.inCourse', { count: store.uploadCount }) + (store.busyCount ? ' · ' + $t('maker.uploader.uploading', { count: store.busyCount }) : '')"
+        obs="dock.uploader" :store="store" :close-tip="$t('maker.uploader.closeTip')">
+        <NodeSearchBar clipboard="open" />
+      </DockHeader>
 
       <!-- The band between the header and the tabs (2026-09-26, user ask):
            the dashboard window's slim frieze in this window's tones — plate
@@ -303,6 +277,8 @@ import { defineComponent, ref, computed, watch, nextTick, onMounted, onBeforeUnm
 import { useQuasar } from 'quasar'
 import MakerHeader from './MakerHeader.vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
+import DockHeader from 'src/components/maker/DockHeader.vue'
+import NodeSearchBar from 'src/components/search/NodeSearchBar.vue'
 import FileExplorer from './FileExplorer.vue'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 import { useUploaderStore, uploadLabel } from 'src/stores/uploader'
@@ -344,7 +320,7 @@ const KIND_ICON = { text: 'notes', image: 'image', video: 'movie', audio: 'music
 
 export default defineComponent({
   name: 'UploaderDock',
-  components: { MakerHeader, FileExplorer, MarkdownBody, FriezeChecker, LabelSuggestionTray, LinkCatchList },
+  components: { DockHeader, NodeSearchBar, MakerHeader, FileExplorer, MarkdownBody, FriezeChecker, LabelSuggestionTray, LinkCatchList },
   emits: ['created'],
 
   setup (props, { emit }) {
@@ -976,12 +952,14 @@ export default defineComponent({
   // one grey layer on `.dock-window--creation` now and no window sets a tone
   // for it, so every tone in this colorway is a rung of the ladder again. The
   // chip's lit glyph on the bar kept its own `--chip-glow`.)
+  --dock-plate: var(--uploader-contrast); // the head's floor: the ink the side viewer wears round a node
+  --dock-tone: var(--teal-7);
   --dock-rule: var(--uploader-contrast);
   // ⚠ THE FAMILY MOVED ON 2026-09-07 (user ask: "uploads -> teal") — the levels named here
   // are teal (the August family, one rung deeper)'s now; the dials above them follow in `_tokens.scss`.
-  --dock-rule-strong: var(--teal-9);
+  --dock-rule-strong: color-mix(in srgb, var(--uploader-contrast) 67%, #000);
   --dock-ink: var(--uploader-contrast);
-  --dock-ink-mute: var(--teal-4);
+  --dock-ink-mute: color-mix(in srgb, var(--uploader-contrast) 60%, var(--teal-1));
   --dock-well: var(--teal-1);
   // The band under the header's PLATE (2026-09-26): the family's darkest
   // rung, Material 900. The wave is the platform's cream, stated once on
@@ -989,32 +967,14 @@ export default defineComponent({
   --dock-frieze: var(--teal-10);
   --maker-contrast: var(--uploader-contrast);
   --maker-pale: var(--teal-1);
-  --maker-deep: var(--teal-9);
+  --maker-deep: var(--dock-rule-strong);
   --q-primary: var(--uploader-contrast);
 }
 
 // The one brown in the shared chrome that is NOT a dial — the tab-hover ink,
 // written `var(--brown-10, #3e2723)` inline. The window's deep step, as in
 // the maker.
-.dock-tab:hover { color: var(--teal-9); }
-
-// ── THE HEADER PLATE — MakerDock's `.dock-bar__plate`, dial for dial, in
-// this window's contrast. Same scoping argument: the plate is stated at the
-// window, never on the shared `.dock-bar`, and its rim is SOLID because up
-// here the plate is the window's one NAME. ──
-.dock-bar__plate {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border: 1px solid var(--uploader-contrast);
-  border-radius: 4px;
-  background: rgba(var(--ink-rgb), 0.04);
-  transition: background 0.12s, border-color 0.12s;
-
-  .dock-bar__icon { color: var(--uploader-contrast); opacity: 0.85; }
-  .dock-bar__title { color: var(--uploader-contrast); }
-}
+.dock-tab:hover { color: var(--dock-rule-strong); }
 
 // ── Upload tabs — the lit lip and the new-tab glyph read the window's own
 // contrast, not the shared chrome's `#00829c` (which keeps lighting the
@@ -1211,7 +1171,7 @@ export default defineComponent({
   padding-bottom: 38px;
 
   &::placeholder { color: var(--ink-mute); }
-  &:focus { outline: none; border-color: var(--teal-9); }
+  &:focus { outline: none; border-color: var(--dock-rule-strong); }
 
   // Files dragged over the note light it as a drop target — the drop
   // zone's own live-edge grammar (the wash restates the contrast's channels

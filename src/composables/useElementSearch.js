@@ -149,8 +149,9 @@ export function useElementSearch ({ scope, suggested = ref(null), recent = () =>
     return out
   })
   const flat = computed(() => groups.value.flatMap((g) => g.rows))
-  // whether the list has anything to say
-  const showing = computed(() => open.value && !!(groups.value.length || pending.value || q.value.trim()))
+  // whether the list has anything to say; an answer still on its way to a
+  // field since emptied is not news
+  const showing = computed(() => open.value && !!(groups.value.length || q.value.trim()))
 
   const move = (d) => {
     open.value = true

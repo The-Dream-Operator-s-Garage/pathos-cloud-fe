@@ -13,6 +13,7 @@ A dock is a window opened by a footer button. Each dock has a Pinia store that h
 | `dashboard/src/components/maker/UploaderDock.vue` | The uploader window: note and files sections per upload tab, plus the uploads gallery |
 | `dashboard/src/components/maker/LabelMakerDock.vue` | The label maker window: browse the label tree and add, rename, move, suggest, fork or delete |
 | `dashboard/src/components/maker/SchemaBuilderDock.vue` | The schema builder window: define a schema's keys, fork or extend one, or instantiate one |
+| `dashboard/src/components/maker/DockHeader.vue` | The head of every creation window: lights, name, count and the search bar of what the window makes |
 | `dashboard/src/components/maker/MakerHeader.vue` | The title, then the author chip beside the label search, then the label box, with no captions; shared by the makers |
 | `dashboard/src/components/maker/AuthorPicker.vue` | The chip naming who signs the new element, and its menu of identities with faces and organization seats |
 | `dashboard/src/components/maker/LabelPicker.vue` | Pick one label from the user's leaf labels |
@@ -43,6 +44,18 @@ Every dock root is a `.dock-window` element with these hooks:
 | `data-obs` | literal, for example `dock.uploader` | Click id for the observability client |
 
 Each dock's store exposes `close`, `minimize` and `toggleMaximize`, which the three traffic-light buttons call.
+
+**`DockHeader.vue`** is the head of the six creation windows: the four here, capture (`dashboard/src/components/capture`) and bugs (`dashboard/src/components/bugs`). It is built like the side viewer's head: a 38px floor in the ink of the window's kind, and on it one cream bar.
+
+| Prop | Meaning |
+|---|---|
+| `icon`, `title` | The window's name |
+| `meta` | A short count or state; hidden when the window is 560px wide or less |
+| `store` | The window's store |
+| `obs` | The window's `data-obs` id; each light adds its own word |
+| `closeTip` | The red light's tooltip |
+
+The default slot takes the search bar (`dashboard/doc/ui/search.md`). The colours are two dials set on the window's root: `--dock-plate`, the ink, and `--dock-tone`, the kind's colour. The ink is the one the side viewer wears around the same kind (`ink` in `dashboard/src/utils/kinds.js`): indigo for posts, teal for uploads and capture, red for labels, the skeletons' brown for schemas. Bugs wears its own brown.
 
 Opening and closing a dock is recorded on the navigation trail with the codes in `DOCK_WINDOWS` (`dashboard/src/utils/navActions.js`).
 

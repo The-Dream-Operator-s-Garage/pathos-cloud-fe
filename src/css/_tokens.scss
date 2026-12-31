@@ -2113,7 +2113,9 @@ $warning:   #F2C037;
   // `--lime-10` → `--teal-7`: the August family, one rung deeper than the
   // August index (its 500 read 3.67 white-on-fill; 600 reads 4.32, 3.85:1 on
   // the coat), with 800 above it as the deep step. No hand-mixed rung.
-  --uploader-contrast: var(--teal-7);
+  // THE SIDE VIEWER'S INK for a node (`ink` in kinds.js): each creation window
+  // speaks in the tone the side viewer wears round what the window makes.
+  --uploader-contrast: var(--teal-10);
 
   // ── THE POST WINDOW'S COAT (2026-08-26, user ask: "for the grey veil on
   // top of the post window, use blue-grey instead of grey, and make the veil
@@ -2220,7 +2222,9 @@ $warning:   #F2C037;
   // 3.68 white-on-fill where deep-purple's read 7.33; 600 is the first rung
   // to clear ~4:1 (4.23, 3.78:1 on the coat). `--red-7-rgb` replaces
   // `--deep-purple-6-rgb` for the alpha washes.
-  --labels-contrast: var(--red-7);
+  // THE SIDE VIEWER'S INK for a label (`ink` in kinds.js): each creation window
+  // speaks in the tone the side viewer wears round what the window makes.
+  --labels-contrast: var(--red-10);
 
   // ── THE LABELS WINDOW'S COAT (2026-09-04, user ask — the repaint above) ─
   // `--uploader-coat`'s construction with the veil's FAMILY turned: the
@@ -2270,7 +2274,8 @@ $warning:   #F2C037;
   //
   // ⚠ THE SIXTH SANCTIONED BREAK IN THE ONE-PLAQUE LAW — `api/scripts/fsck.js`
   // `SANCTIONED_COATS` names `BugDock.vue` → `--bugs-coat`.
-  --bugs-contrast: var(--brown-7);
+  // The brown family's ink, as the other creation windows wear theirs.
+  --bugs-contrast: var(--brown-10);
   --bugs-veil: rgba(215, 204, 200, 0.4);
   --bugs-coat:
     linear-gradient(var(--bugs-veil), var(--bugs-veil)),

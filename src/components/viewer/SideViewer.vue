@@ -997,12 +997,12 @@ export default defineComponent({
 }
 
 // The head carries the search board, whose drop hangs OVER the divider and
-// the well — so it stands above them in the stack.
+// the well, so it stands above them in the stack.
 .side-viewer__head {
   flex: 0 0 var(--side-viewer-head-h);
   min-width: 0;
   position: relative;
-  z-index: 3;
+  z-index: 5; // over the split lines of the well (4)
 }
 
 // ── THE DIVIDER: the pinwheel's top side, kept alone (template note).
