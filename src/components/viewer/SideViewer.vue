@@ -989,7 +989,7 @@ export default defineComponent({
   // ⭐ 10px AGAIN since 2026-11-04 (user ask: "make the corners of the side
   // viewer match the roundness of the flyout viewers") — `.element-flyout`'s
   // 10px, the coat it was born in; the flush boxes turn at 9 inside it.
-  --side-viewer-r: 10px;
+  --side-viewer-r: var(--window-r);
   --side-viewer-inner-r: calc(var(--side-viewer-r) - 1px);
   border-radius: var(--side-viewer-r);
   overflow: hidden;

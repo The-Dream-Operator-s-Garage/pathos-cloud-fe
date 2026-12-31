@@ -1144,7 +1144,7 @@
   }
 }
 
-// ── ⭐ THE SIX CREATION WINDOWS: THE RAIL'S LIP, SQUARE, SIZED BY THE EDGE
+// ── ⭐ THE SIX CREATION WINDOWS: THE RAIL'S LIP, SIZED BY THE EDGE
 // (2026-12-28, user ask: "modify the windows width and height on desktop mode
 // … apply this border, but with the same width as on the friezebar around the
 // creative windows border, instead of the transparent lip … square instead of
@@ -1156,10 +1156,21 @@
 // re-inked (rim, sheet, lip), so every rule that drops a flush side still does.
 // THE SIZE comes from utils/dockSize.js: `--win-w`, `--win-h`.
 .dock-window--creation.dock-window--sizable {
-  --dock-radius: 0px;
   --dock-edge: var(--plaque-flat);
   --dock-edge-lip: var(--grey-6);
   --dock-edge-rim: var(--dock-ink-mute, var(--grey-6));
+  // THE TOP CORNERS ARE THE SIDE VIEWER'S (2026-12-30, user ask: "as rounded
+  // as the side viewer ones", square only to blend with the header, or on a
+  // side that touches the screen's edge). The rim is painted 1px OUTSIDE this
+  // box, so the box turns 1px tighter. `--dock-room-l/r` is the daylight left
+  // at each side; a corner is whole from 4px of it and square within 1px (a
+  // dragged edge may rest half a pixel short). The
+  // meld squares both through `--dock-radius`, below.
+  --dock-radius: calc(var(--window-r) - 1px);
+  --dock-room-l: var(--dock-gap);
+  --dock-room-r: var(--dock-gap);
+  border-top-left-radius: clamp(0px, (var(--dock-room-l) - 1px) * 3, var(--dock-radius));
+  border-top-right-radius: clamp(0px, (var(--dock-room-r) - 1px) * 3, var(--dock-radius));
   container: creation-dock / inline-size; // the bodies stack by the window's width, not the screen's
 }
 
@@ -1174,6 +1185,7 @@
   .dock-window--creation.is-melded:not(.is-max):not(.is-split-left):not(.is-split-right) {
     top: var(--top-chrome-h, var(--media-tabs-h, 0px));
     border-top: none;
+    --dock-radius: 0px; // one surface with the header: no corner between them
     clip-path: inset(0 -12px 0 -12px);
   }
 
@@ -1181,6 +1193,21 @@
   html.has-tab-chain .dock-window--creation.is-melded:not(.is-max) > .dock-bar { margin-top: var(--media-tabs-park-h, 0px); }
 
   .dock-window--sizable.is-sizing { transition: none; user-select: none; }
+}
+
+// The rooms where the box is not free to float: the right split half runs to
+// the screen's edge; ≤900px a window stands on the left one.
+.dock-window--creation.dock-window--sizable.is-split-right { --dock-room-r: 0px; }
+
+@media (max-width: 900px) {
+  .dock-window--creation.dock-window--sizable:not(.is-split-right) {
+    --dock-room-l: 0px;
+    --dock-room-r: calc(var(--dock-right, 0px) + var(--dock-gap) - var(--win-dx, 0px));
+  }
+}
+
+@media (max-width: 600px) {
+  .dock-window--creation.dock-window--sizable:not(.is-split-right) { --dock-room-r: var(--phone-win-r); }
 }
 
 html.is-dock-edge,
@@ -1427,12 +1454,16 @@ html.is-dock-edge * { cursor: var(--dock-edge-cursor) !important; }
     --dock-w: min(var(--win-w, calc(50vw - var(--dock-right, 0px) - var(--dock-gap))), calc(100vw - var(--dock-right, 0px)));
     width: var(--dock-w);
     right: auto;
-    left: clamp(
+    --dock-l: clamp(
       var(--dock-gap),
       calc(var(--dock-seat, 75vw) + var(--trail-shift, 0px) - var(--dock-w) / 2),
       calc(100vw - var(--dock-right, 0px) - var(--dock-gap) - var(--dock-w))
     );
+    left: var(--dock-l);
     translate: var(--win-dx, 0px) 0;
+    // the daylight at each side, dragged offset and all: the corners read it
+    --dock-room-l: calc(var(--dock-l) + var(--win-dx, 0px));
+    --dock-room-r: calc(100vw - var(--dock-l) - var(--dock-w) - var(--win-dx, 0px));
   }
 }
 

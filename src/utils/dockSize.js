@@ -22,6 +22,7 @@
 import { useWindowsStore } from 'src/stores/windows'
 
 const EDGE = 6 // px of the window, from its outer edge in, that hold a grip
+const CORNER = 12 // …and how far along an edge its corner's grip reaches: the round cap takes the tip away
 const SNAP = 10
 const MIN_W = 380
 const MIN_H = 260
@@ -34,8 +35,12 @@ function gripOf (e) {
   if (!win || PINNED.some((c) => win.classList.contains(c)) || useWindowsStore().isMobile) return null
   const r = win.getBoundingClientRect()
   const wide = window.innerWidth >= WIDE
-  const n = e.clientY - r.top < EDGE ? 'n' : ''
-  const x = !wide ? '' : e.clientX - r.left < EDGE ? 'w' : r.right - e.clientX <= EDGE ? 'e' : ''
+  const top = e.clientY - r.top
+  const left = e.clientX - r.left
+  const right = r.right - e.clientX
+  const side = top < EDGE ? CORNER : EDGE
+  const x = !wide ? '' : left < side ? 'w' : right <= side ? 'e' : ''
+  const n = top < (x ? CORNER : EDGE) ? 'n' : ''
   return n || x ? { win, key: win.dataset.dockKey, dir: n + x, rect: r } : null
 }
 

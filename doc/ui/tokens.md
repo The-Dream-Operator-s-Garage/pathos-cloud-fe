@@ -72,11 +72,11 @@ Kind colours are not chosen from these ramps in a component. A component takes t
 
 | Family | Names |
 |---|---|
-| Radius | `--radius-xs` (0.25em), `--radius-sm` (0.5em), `--radius-md` (0.85em), `--radius-lg` (1.25em), `--radius-xl` (2.5em), `--radius-pill` |
+| Radius | `--radius-xs` (0.25em), `--radius-sm` (0.5em), `--radius-md` (0.85em), `--radius-lg` (1.25em), `--radius-xl` (2.5em), `--radius-pill`; `--window-r` (10px), the corner of the side viewer and the creation windows |
 | Border | `--border-ink`, `--border-hair`, `--border-light`, `--border-line` (each a full `border` value) |
 | Shadow | `--shadow-carved`, `--shadow-carved-pressed`, `--shadow-card`, `--shadow-soft`, `--shadow-raised`, `--shadow-side-edge`, `--rail-lip-cast` |
 
-Radii are in `em`: they scale with the font size of the element they are used on.
+Radii are in `em` (except `--window-r` and the pill): they scale with the font size of the element they are used on.
 
 ### Element families
 

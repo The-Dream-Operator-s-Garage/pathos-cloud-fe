@@ -232,6 +232,7 @@ A dock is a window that rises from the footer. The nine docks live outside this 
 - Maker, uploader, capture, schema builder, label maker and bugs also call `useNavStore().recordDock(key, 'open' | 'close')`, which writes the act into the current stop of the trail.
 - Shared chrome classes are global, in `css/_components.scss`: `.dock-window`, `.dock-bar`, `.traffic` and `.traffic__dot`, `.dock-tabs`, `.dock-side-head`, `.side-head`.
 - Width, height and horizontal drag on desktop come from `windows.winDragStyle(key)` (custom properties `--win-dx`, `--win-w`, `--win-h`) and `windows.winSizeClass(key)`.
+- The six resizable docks (`.dock-window--sizable`) have the side viewer's round top corners (`--window-r`). Both go square while the window is melded with the header (`is-melded`); one goes square while its side touches the screen's edge. That second rule is CSS alone: `--dock-room-l` and `--dock-room-r` hold the space left at each side, and the corner is a `clamp()` of it.
 
 ## The frieze family
 
