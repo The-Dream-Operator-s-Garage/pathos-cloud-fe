@@ -23,7 +23,7 @@
 
       <!-- ── Draft tabs — one per unposted item. Comment drafts (parent
            set) carry a reply icon so they read as replies at a glance. ── -->
-      <div class="dock-tabs">
+      <DockTabs :active="store.activeId" obs="dock.maker.new" :new-tip="$t('maker.dock.newDraft')" @new="newDraft">
         <button data-obs="dock.maker.tab"
           v-for="d in store.drafts"
           :key="d.id"
@@ -39,11 +39,7 @@
             <q-icon name="close" size="11px" />
           </span>
         </button>
-        <button data-obs="dock.maker.new" type="button" class="dock-tab dock-tab--new" :title="$t('maker.dock.newDraft')"
-          @click="newDraft">
-          <q-icon name="add" size="14px" />
-        </button>
-      </div>
+      </DockTabs>
 
       <!-- ── Body: the shared post-maker surface (same component the
            viewers embed in their comment panes) ── -->
@@ -61,6 +57,7 @@ import { useRouter } from 'vue-router'
 import PostMakerSurface from './PostMakerSurface.vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import DockHeader from 'src/components/maker/DockHeader.vue'
+import DockTabs from 'src/components/maker/DockTabs.vue'
 import PostSearchBar from 'src/components/search/PostSearchBar.vue'
 import { useMakerStore, draftLabel } from 'src/stores/maker'
 import { useWindowsStore } from 'src/stores/windows'
@@ -70,7 +67,7 @@ import { kindWord, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'MakerDock',
-  components: { DockHeader, PostSearchBar, PostMakerSurface, FriezeChecker },
+  components: { DockHeader, DockTabs, PostSearchBar, PostMakerSurface, FriezeChecker },
   emits: ['created'],
 
   setup (props, { emit }) {
@@ -213,53 +210,6 @@ export default defineComponent({
   // `.dock-window__frieze` in `_components.scss` — not a per-window dial.
   --dock-frieze: var(--indigo-10);
 }
-
-// The one brown in the shared chrome that is NOT a dial — a tab's hover ink
-// is written `var(--brown-10, #3e2723)` inline. It takes the window's deep
-// step, the same tone the active tab's rim does.
-.dock-tab:hover { color: var(--maker-deep); }
-
-// ── Draft tabs — the window's contrast tone (2026-08-26, user ask) ──
-//
-// The active tab's lit lip and the new-tab glyph's hover were `#00829c`, the
-// shared dock chrome's teal (it still lights the other five windows' tabs).
-// Here they read `--maker-contrast`, the dial every accent in this window
-// reads, so the whole thing lights up in exactly one colour. (The tone under
-// it moved twice the same day — `--grey-6`, then `--blue-grey-8`, then
-// `--blue-grey-6` — which is why it is a dial and not a level.)
-//
-// These tabs are rendered by THIS component, so they carry its scope
-// attribute and a plain two-class rule outranks the global one — no
-// `:deep()`, and nothing changes for the docks that share the stylesheet.
-.dock-tab--new:hover { color: var(--maker-contrast); }
-
-// ── DENSE TABS, AND A RING ON THE LIT ONE (2026-12-30, user ask) ──
-//
-// Less air inside each tab and above the row, the names in the display face.
-// The selected tab's lip runs down both sides: a real 2px border, because an
-// inset shadow paints one straight edge and leaves a wedge in each round
-// shoulder. The side padding gives back the pixel the border takes, so a tab
-// keeps its width when it is selected.
-.dock-tabs { padding-top: 3px; }
-.dock-tab {
-  --tab-pad-l: 6px;
-  --tab-pad-r: 4px;
-  gap: 4px;
-  height: 21px;
-  padding: 0 var(--tab-pad-r) 0 var(--tab-pad-l);
-  border-radius: 6px 6px 0 0;
-  font-family: var(--font-display);
-
-  &.is-active {
-    padding: 0 calc(var(--tab-pad-r) - 1px) 0 calc(var(--tab-pad-l) - 1px);
-    border: 2px solid var(--maker-contrast);
-    border-bottom: none;
-    box-shadow: none;
-  }
-}
-.dock-tab--new { --tab-pad-l: 5px; --tab-pad-r: 5px; }
-// a thumb needs the taller target
-@media (max-width: 600px) { .dock-tab { height: 26px; } }
 
 // ── Body — hosts the shared PostMakerSurface (editor + refs grid) ──
 .dock-body {

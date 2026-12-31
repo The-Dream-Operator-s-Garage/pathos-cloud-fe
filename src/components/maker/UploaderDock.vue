@@ -24,7 +24,7 @@
       <!-- ── Upload tabs — one per upload in course. The glyph reads the
            tab's CONTENT (files, then link, then note) now that the three
            methods are simultaneous sections and no tab has a mode. ── -->
-      <div class="dock-tabs">
+      <DockTabs :active="store.activeId" obs="dock.uploader.new" :new-tip="$t('maker.uploader.newUpload')" @new="store.addUpload()">
         <button
           v-for="u in store.uploads"
           :key="u.id"
@@ -40,11 +40,7 @@
             <q-icon name="close" size="11px" />
           </span>
         </button>
-        <button data-obs="dock.uploader.new" type="button" class="dock-tab dock-tab--new" :title="$t('maker.uploader.newUpload')"
-          @click="store.addUpload()">
-          <q-icon name="add" size="14px" />
-        </button>
-      </div>
+      </DockTabs>
 
       <!-- ── Body: upload editor left, file explorer right ── -->
       <!-- Talavero's label suggestions on this dock's uploads (2026-10-14) —
@@ -278,6 +274,7 @@ import { useQuasar } from 'quasar'
 import MakerHeader from './MakerHeader.vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import DockHeader from 'src/components/maker/DockHeader.vue'
+import DockTabs from 'src/components/maker/DockTabs.vue'
 import NodeSearchBar from 'src/components/search/NodeSearchBar.vue'
 import FileExplorer from './FileExplorer.vue'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
@@ -320,7 +317,7 @@ const KIND_ICON = { text: 'notes', image: 'image', video: 'movie', audio: 'music
 
 export default defineComponent({
   name: 'UploaderDock',
-  components: { DockHeader, NodeSearchBar, MakerHeader, FileExplorer, MarkdownBody, FriezeChecker, LabelSuggestionTray, LinkCatchList },
+  components: { DockHeader, DockTabs, NodeSearchBar, MakerHeader, FileExplorer, MarkdownBody, FriezeChecker, LabelSuggestionTray, LinkCatchList },
   emits: ['created'],
 
   setup (props, { emit }) {
@@ -970,18 +967,6 @@ export default defineComponent({
   --maker-deep: var(--dock-rule-strong);
   --q-primary: var(--uploader-contrast);
 }
-
-// The one brown in the shared chrome that is NOT a dial — the tab-hover ink,
-// written `var(--brown-10, #3e2723)` inline. The window's deep step, as in
-// the maker.
-.dock-tab:hover { color: var(--dock-rule-strong); }
-
-// ── Upload tabs — the lit lip and the new-tab glyph read the window's own
-// contrast, not the shared chrome's `#00829c` (which keeps lighting the
-// docks that have no colorway). Scoped here, so a plain two-class rule
-// outranks the global one — no `:deep()`, as in MakerDock. ──
-.dock-tab.is-active { box-shadow: inset 0 2px 0 var(--uploader-contrast); }
-.dock-tab--new:hover { color: var(--uploader-contrast); }
 
 // ── Body: editor left, explorer right (2026-08-26, user ask: the explorer
 // occupies 40% of the SCREEN's width). `40vw`, not a % of the body — the

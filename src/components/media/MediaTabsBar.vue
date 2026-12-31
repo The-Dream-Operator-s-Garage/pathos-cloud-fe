@@ -462,6 +462,7 @@
          7px flat grey strip until then). Always mounted, click-through,
          `display: none` above 600px. -->
     <div class="media-tabs__wall" aria-hidden="true" />
+  </div>
     <!-- ── ⭐ THE CHAIN (2026-12-21, user ask: the queue "starts being drawn on
          the left edge of the screen, on the bottom left corner of the header
          … a little piece where the chain starts … flat on the left side and
@@ -484,8 +485,11 @@
          frieze bar instead of the left one"): while a feed is up the chain
          starts at its RIGHT rail's outer edge and follows it (`chainLeft`);
          elsewhere, at x 0. Same ask: the tabs are the windows' own grey, the
-         two end pieces stay cream, and every piece is two checkers tall. -->
-    <div class="media-tabs__chain nasalization" :style="{ '--chain-left': chainLeft + 'px' }">
+         two end pieces stay cream, and every piece is two checkers tall.
+         A layer of its own at the end of the page, not a child of the rail:
+         it stands over a window that touches the header (`windows.chainZ`). -->
+  <Teleport to="body">
+    <div class="media-tabs__chain nasalization" :style="{ '--chain-left': chainLeft + 'px', zIndex: windows.chainZ }">
       <button data-obs="chain.newer"
         v-if="tabs.length"
         type="button"
@@ -527,7 +531,7 @@
         <q-icon name="sym_o_keyboard_double_arrow_right" size="14px" class="media-tabs__glyph" />
       </button>
     </div>
-  </div>
+  </Teleport>
   <!-- ── ⭐ THE LIPS RIDE ON TOP (2026-11-16, user ask: "make sure the bottom
        and top lip of the friezebar is always on top of everything") ───────
        The rail's two lips — TOP = the lead's coat + the frieze's top rule,
@@ -1132,6 +1136,7 @@ export default defineComponent({
       rowEl,
       measureRow,
       chainLeft,
+      windows,
       capOdd,
       range,
       canPrev,
@@ -2404,10 +2409,11 @@ export default defineComponent({
   --mtab-icon: 10px;
   --mcap-type: 8.5px;
   --mcap-icon: 11px;
-  position: absolute;
-  top: 100%;
+  position: fixed;
+  top: calc(var(--top-chrome-h, var(--media-tabs-h)) - var(--media-tabs-rim)); // its first row lies on the rail's rim
   left: var(--chain-left, 0px);
   max-width: calc(100% - var(--chain-left, 0px));
+  pointer-events: none; // each piece takes its own
   display: flex;
   align-items: flex-start;
 }

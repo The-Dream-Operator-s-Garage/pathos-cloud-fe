@@ -138,7 +138,7 @@ The flow is closed and explicit: `conversionService.offers` lists what can be do
 
 ## The window rail
 
-`MediaTabsBar` is always mounted, with or without windows. Prop: `slide` (default true; whether the header can slide on a phone).
+`MediaTabsBar` is always mounted, with or without windows. Its chain of parked windows is teleported to the end of `body`, fixed under the rail, so it can stand over a dock that touches the header (`windows.chainZ`) without lifting the rail. Prop: `slide` (default true; whether the header can slide on a phone).
 
 | Piece | Behaviour |
 |---|---|

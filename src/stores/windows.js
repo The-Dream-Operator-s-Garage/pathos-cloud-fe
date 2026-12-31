@@ -58,6 +58,7 @@ import { defineStore } from 'pinia'
 // at 3045 — bar chrome, over the docks' band and under a flyout's.
 const Z_BASE = 3010
 const Z_TOP = 3140
+const Z_RAIL = 3125 // the header rail (MediaTabsBar `.media-tabs`)
 const isFlyoutKey = (key) => String(key).startsWith('flyout:')
 // (RAIL_W 46 — the parked right-edge column + its gap — and PANEL_W 300 —
 // the expanded pins column — are RETIRED as of 2026-09-02: the pins widget
@@ -292,6 +293,15 @@ export const useWindowsStore = defineStore('windows', {
       // lifted over the bars only while a flyout is behind it (Z_TOP note)
       const lifted = s.order.slice(0, i).some(isFlyoutKey)
       return (lifted ? Z_TOP : Z_BASE) + 1 + i
+    },
+
+    // The parked-window chain hangs over a window that touches the header,
+    // also when that window is lifted above the rail. It takes the window's
+    // own z and wins the tie by standing last in the page, so a flyout
+    // focused after the window still covers it.
+    chainZ () {
+      const touching = this.isMobile ? [] : this.order.filter((k) => this.winSize[k] && this.winSize[k].meld)
+      return Math.max(Z_RAIL, ...touching.map((k) => this.zOf(k)))
     },
 
     // ⭐ NO SIDE PANEL STANDS AT THE RIGHT EDGE SINCE 2026-09-02 — the pins

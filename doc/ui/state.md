@@ -140,7 +140,7 @@ Users: the router, `layouts/MainLayout.vue`, `components/layout/StackPanel.vue`,
 | `mobilePane` | `feed` or `viewer`; painted on `<html>` as `is-pane-feed` / `is-pane-viewer`. |
 | `split`, `viewerKind` | A left / right pair of docks; the kind shown in the side viewer. |
 
-Getters: `zOf(key)` (the z-index of a window; flyout keys `flyout:<id>` always sit above docks), `flyoutUp`, `trailShiftOf(key)`, `winDragStyle(key)`, `winSizeClass(key)`, `splitSideOf(key)`, and `railWidth`, `dockRight`, `footerPanelInset`, `railKeys`, which return 0 or an empty list.
+Getters: `zOf(key)` (the z-index of a window; flyout keys `flyout:<id>` always sit above docks), `chainZ` (the z-index of the parked-window chain: the rail's, or that of the topmost dock melded with the header), `flyoutUp`, `trailShiftOf(key)`, `winDragStyle(key)`, `winSizeClass(key)`, `splitSideOf(key)`, and `railWidth`, `dockRight`, `footerPanelInset`, `railKeys`, which return 0 or an empty list.
 
 Actions: `focus(key)`, `release(key)`; `openPanel`, `closePanel`, `minimizePanel`, `restorePanel`, `toggleMaximizePanel`, `togglePanel` for `stack` and `pins`; `setTrailOffset`, `persistTrail`; `setWinDrag`, `clearWinDrag`, `setWinSize`, `persistWinSize`; `initViewportWatch()`; `setMobilePane`, `toggleMobilePane`; `enterSplit`, `exitSplit`.
 

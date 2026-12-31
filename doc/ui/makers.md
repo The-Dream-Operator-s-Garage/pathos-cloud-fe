@@ -14,6 +14,7 @@ A dock is a window opened by a footer button. Each dock has a Pinia store that h
 | `dashboard/src/components/maker/LabelMakerDock.vue` | The label maker window: browse the label tree and add, rename, move, suggest, fork or delete |
 | `dashboard/src/components/maker/SchemaBuilderDock.vue` | The schema builder window: define a schema's keys, fork or extend one, or instantiate one |
 | `dashboard/src/components/maker/DockHeader.vue` | The head of every creation window: lights, name, count and the search bar of what the window makes |
+| `dashboard/src/components/maker/DockTabs.vue` | The tab row of the post maker and the uploader, with its fixed "+" |
 | `dashboard/src/components/maker/MakerHeader.vue` | The title, then the author chip beside the label search, then the label box, with no captions; shared by the makers |
 | `dashboard/src/components/maker/AuthorPicker.vue` | The chip naming who signs the new element, and its menu of identities with faces and organization seats |
 | `dashboard/src/components/maker/LabelPicker.vue` | Pick one label from the user's leaf labels |
@@ -56,6 +57,8 @@ Each dock's store exposes `close`, `minimize` and `toggleMaximize`, which the th
 | `closeTip` | The red light's tooltip |
 
 The default slot takes the search bar (`dashboard/doc/ui/search.md`). The colours are two dials set on the window's root: `--dock-plate`, the ink, and `--dock-tone`, the kind's colour. The ink is the one the side viewer wears around the same kind (`ink` in `dashboard/src/utils/kinds.js`): indigo for posts, teal for uploads and capture, red for labels, the skeletons' brown for schemas. Bugs wears its own brown.
+
+**`DockTabs.vue`** is the tab row of the post maker and the uploader. The tabs go in its default slot, one `.dock-tab` each, and scroll (the wheel runs them). The "+" stays on the window's right edge, cream on the window's ink, and the tabs pass behind it. The tabs are 21px tall (26px on a phone), in the display face, with a 2px ring on the selected one. Props: `active` (the selected tab's id; a change brings that tab into view), `newTip`, `obs`. Emits `new`. Its tones are `--dock-ink` and `--dock-rule-strong`. The other docks draw `.dock-tabs` themselves. Browser test: `dashboard/test/dock-tabs.mjs`.
 
 Opening and closing a dock is recorded on the navigation trail with the codes in `DOCK_WINDOWS` (`dashboard/src/utils/navActions.js`).
 
