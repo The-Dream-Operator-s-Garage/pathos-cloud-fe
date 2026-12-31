@@ -25,9 +25,10 @@ export default {
     postPrivately: 'Post privately'
   },
   author: {
-    label: 'Authoring as',
     entity: 'entity #{id}',
-    acting: 'acting'
+    acting: 'acting',
+    search: 'Search by name, handle or organization…',
+    noMatch: 'No identity matches'
   },
   grid: {
     toTop: 'keys down the first column — flip to a top row',
@@ -143,18 +144,11 @@ export default {
     kindBinary: 'binary'
   },
   labelBox: {
-    onNode: 'Labels on this node',
-    onPost: 'Labels on this post',
-    onFork: 'Labels on this fork',
-    attached: '{count} attached',
-    empty: 'No labels yet — pick one from the dropdown above.',
-    authorTip: 'author: {name}',
     momentTip: 'The pathchain moment hash is generated on submit',
     moment: 'moment: on submit',
     remove: 'Remove {name}'
   },
   labelPicker: {
-    title: 'Add label',
     search: 'Search labels…',
     noMatch: 'No matching labels'
   },
@@ -178,7 +172,7 @@ export default {
     asComment: 'This post will be published as a {act}',
     commentOn: 'comment on',
     replyNote: '— the reply linkage lives on the comment\'s skeleton, not in its text. Until posted, this draft stays as a tab in the footer post maker.',
-    titlePlaceholder: 'optional',
+    titlePlaceholder: 'Title (optional)',
     skeletons: 'Skeletons in this post',
     skeletonsHint: '— pick every key of a grid to create it; the ⟪skeleton⟫ token in the body marks where it goes',
     unsetKeys: 'A skeleton below still has unset keys — pick them to create it before posting.',

@@ -36,7 +36,7 @@ A label is one name in a tree of categories. Its ancestry (root › … › leaf
 
 ### Contracts
 
-**`LabelBundleRail`** — props `labels` (array of label rows as the API returns them: `{ id, name, chain, system_label, owner, added_by }`), `wrap`, `inert`, `side`. No emits. Grouping is done by `labelBundles` in `dashboard/src/utils/labelBundles.js`:
+**`LabelBundleRail`** — props `labels` (array of label rows as the API returns them: `{ id, name, chain, system_label, owner, added_by }`), `wrap`, `inert`, `side`, `removable` (ids that wear a remove button; the makers pass the user's own picks). Emits `remove` with the label id. Grouping is done by `labelBundles` in `dashboard/src/utils/labelBundles.js`:
 
 - a platform label (`system_label`) goes on a plate per root, headed by the `verified` glyph, items shown without the root name;
 - a label with an `added_by` card goes on a plate per attacher, headed by that entity's face (`entities/EntityAvatar.vue`, 12px), items shown as full chains;

@@ -9,35 +9,11 @@
       :data-dock-key="'labelMaker'"
       :style="{ zIndex: windows.zOf('labelMaker'), '--dock-right': windows.dockRight + 'px', '--trail-shift': windows.trailShiftOf('labelMaker') + 'px', '--dock-seat': 'var(--seat-labelMaker)', ...windows.winDragStyle('labelMaker') }"
     >
-      <!-- ── Thin header: title left, Mac-style traffic lights right ── -->
-      <header class="dock-bar">
-        <!-- THE NAME IS A PLATE (2026-09-04) — the maker's and the uploader's
-             device: glyph + name in one hairline box, so the window states
-             itself the way the feed's post cards do. -->
-        <span class="dock-bar__plate">
-          <q-icon name="label" size="13px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization" :title="$t('maker.labelDock.title')">{{ $t('maker.labelDock.title') }}</span>
-        </span>
-        <span class="dock-bar__meta mono">
-          {{ selected ? selected.name : $t('maker.labelDock.workshop') }}
-        </span>
-        <q-space />
-        <div class="traffic">
-          <button data-obs="dock.label-maker.close" type="button" class="traffic__dot traffic__dot--red"
-            :title="$t('common.action.close')" @click="store.close()">
-            <q-icon name="close" />
-          </button>
-          <button data-obs="dock.label-maker.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            :title="$t('common.window.minimize')" @click="store.minimize()">
-            <q-icon name="remove" />
-          </button>
-          <button data-obs="dock.label-maker.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="store.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')"
-            @click="store.toggleMaximize()">
-            <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
-          </button>
-        </div>
-      </header>
+      <!-- A label found in the head is selected here, in the workshop. -->
+      <DockHeader icon="label" :title="$t('maker.labelDock.title')" :meta="selected ? selected.name : $t('maker.labelDock.workshop')"
+        obs="dock.label-maker" :store="store">
+        <LabelSearchBar clipboard="open" pick-only @pick="(row) => selectById({ id: row.id, name: row.primary })" />
+      </DockHeader>
 
       <!-- The band under the header (2026-09-26, user ask): the dashboard
            window's slim frieze in this window's tones — plate = the family's
@@ -260,6 +236,8 @@ import { labelService } from 'src/services/label.service'
 import { useNavStore } from 'src/stores/navigation'
 import { errorText, t } from 'src/i18n'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
+import DockHeader from 'src/components/maker/DockHeader.vue'
+import LabelSearchBar from 'src/components/search/LabelSearchBar.vue'
 import LabelTreeMini from 'src/components/labels/LabelTreeMini.vue'
 import LabelMiniMaker from 'src/components/labels/LabelMiniMaker.vue'
 
@@ -268,7 +246,7 @@ import LabelMiniMaker from 'src/components/labels/LabelMiniMaker.vue'
 // the selection (right): child/brother appends, rename, re-hang, fork.
 export default defineComponent({
   name: 'LabelMakerDock',
-  components: { FriezeChecker, LabelTreeMini, LabelMiniMaker },
+  components: { DockHeader, LabelSearchBar, FriezeChecker, LabelTreeMini, LabelMiniMaker },
 
   setup () {
     const store = useLabelMakerStore()
@@ -555,9 +533,11 @@ export default defineComponent({
   --dock-rule: var(--labels-contrast);
   // ⚠ THE FAMILY MOVED ON 2026-09-07 (user ask: "labels -> red") — the levels named here
   // are red's now; the dials above them follow in `_tokens.scss`.
-  --dock-rule-strong: var(--red-9);
+  --dock-plate: var(--labels-contrast); // the head's floor: the ink the side viewer wears round a label
+  --dock-tone: var(--red-7);
+  --dock-rule-strong: color-mix(in srgb, var(--labels-contrast) 67%, #000);
   --dock-ink: var(--labels-contrast);
-  --dock-ink-mute: var(--red-4);
+  --dock-ink-mute: color-mix(in srgb, var(--labels-contrast) 60%, var(--red-1));
   --dock-well: var(--red-1);
   // The band under the header's PLATE (2026-09-26): the family's darkest
   // rung, Material 900. The wave is the platform's cream, stated once on
@@ -566,25 +546,7 @@ export default defineComponent({
   --ltm-accent: var(--labels-contrast);
   --ltm-accent-rgb: var(--red-7-rgb);
   --q-primary: var(--labels-contrast);
-  --q-secondary: var(--red-9);
-}
-
-// ── THE HEADER PLATE — the maker's `.dock-bar__plate`, dial for dial, in
-// this window's contrast. Stated at the window, never on the shared
-// `.dock-bar`; its rim is SOLID because up here the plate is the window's
-// one NAME. ──
-.dock-bar__plate {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border: 1px solid var(--labels-contrast);
-  border-radius: 4px;
-  background: rgba(var(--ink-rgb), 0.04);
-  transition: background 0.12s, border-color 0.12s;
-
-  .dock-bar__icon { color: var(--labels-contrast); opacity: 0.85; }
-  .dock-bar__title { color: var(--labels-contrast); }
+  --q-secondary: var(--red-7);
 }
 
 .dock-body {

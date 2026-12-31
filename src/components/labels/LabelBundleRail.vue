@@ -58,6 +58,14 @@
             :class="{ 'is-leaf': i === lp.names.length - 1 }"
           >{{ name }}</span>
         </component>
+        <button
+          v-if="removable.includes(lp.id)"
+          type="button"
+          class="label-rail__remove"
+          :title="$t('maker.labelBox.remove', { name: lp.names[lp.names.length - 1] })"
+          :aria-label="$t('maker.labelBox.remove', { name: lp.names[lp.names.length - 1] })"
+          @click.stop="$emit('remove', lp.id)"
+        ><q-icon name="close" size="10px" /></button>
       </span>
     </div>
   </div>
@@ -81,8 +89,11 @@ export default defineComponent({
     // hold anchors): faces and labels draw, the row keeps the click.
     inert: { type: Boolean, default: false },
     // Doors to the SIDE viewer instead of the pages (see the template note).
-    side: { type: Boolean, default: false }
+    side: { type: Boolean, default: false },
+    // Label ids that wear a remove button (a maker's own picks).
+    removable: { type: Array, default: () => [] }
   },
+  emits: ['remove'],
   setup (props) {
     const bundles = computed(() => labelBundles(props.labels))
     // A plain left click only — a modified click keeps the href's new tab.
@@ -195,6 +206,21 @@ export default defineComponent({
     font-weight: 700;
     color: var(--red-10, #b71c1c);
   }
+}
+.label-rail__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin: 0 -2px 0 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--red-9, #c62828);
+  cursor: pointer;
+  &:hover, &:focus-visible { background: var(--red-9, #c62828); color: #fff; outline: none; }
 }
 .element-card__label-glyph {
   flex: 0 0 auto;

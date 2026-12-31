@@ -2071,7 +2071,13 @@ $warning:   #F2C037;
   // `--maker-pale`, `--maker-deep`; the satellites that still named cyan
   // levels directly (LabelBox, RefBrowser) read dials now, so the next move
   // is three lines and nothing else.
-  --maker-contrast: var(--indigo-6);
+  // ⚠ A SIXTH MOVE, 2026-12-30 (user ask: "use the same indigo tone used for
+  // posts on the side viewer") — `--indigo-6` → `--indigo-10`, the post kind's
+  // `ink` in `kinds.js`: the tone the side viewer's bar, wave and rail wear
+  // around a post. `--maker-deep` went with it, to the tone a post window's
+  // own header letters in (`windowInk('posts')`, the ink 67% over black), so a
+  // hover still reads as more than the resting rim.
+  --maker-contrast: var(--indigo-10);
 
   // ── THE FAMILY'S OTHER TWO DIALS (2026-08-26, the day's second window) ────
   // `MakerHeader` is ONE component worn by TWO colorways now — the post
@@ -2084,7 +2090,7 @@ $warning:   #F2C037;
   // turns all three (`--maker-contrast` included) to the teal map in one
   // block, and the header follows whichever window it is mounted in.
   --maker-pale: var(--indigo-1);
-  --maker-deep: var(--indigo-8);
+  --maker-deep: color-mix(in srgb, var(--indigo-10) 67%, #000);
 
   // ── THE UPLOADER'S CONTRAST, AS A DIAL (2026-08-26, user ask: repaint the
   // uploader "in the same style as the post section", teal for blue-grey "on

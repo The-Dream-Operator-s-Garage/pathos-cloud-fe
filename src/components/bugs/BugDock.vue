@@ -29,29 +29,10 @@
       @dragleave.self="dropping = false"
       @drop.prevent="onDrop"
     >
-      <header class="dock-bar">
-        <span class="dock-bar__plate">
-          <q-icon :name="ROACH" size="15px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization" :title="$t('bugs.dock.title')">{{ $t('bugs.dock.title') }}</span>
-        </span>
-        <span class="dock-bar__meta mono">{{ meta }}</span>
-        <q-space />
-        <div class="traffic">
-          <button data-obs="dock.bugs.close" type="button" class="traffic__dot traffic__dot--red"
-            :title="$t('bugs.dock.close')" @click="store.close()">
-            <q-icon name="close" />
-          </button>
-          <button data-obs="dock.bugs.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            :title="$t('common.window.minimize')" @click="store.minimize()">
-            <q-icon name="remove" />
-          </button>
-          <button data-obs="dock.bugs.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="store.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')"
-            @click="store.toggleMaximize()">
-            <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
-          </button>
-        </div>
-      </header>
+      <DockHeader :icon="ROACH" :title="$t('bugs.dock.title')" :meta="meta"
+        obs="dock.bugs" :store="store" :close-tip="$t('bugs.dock.close')">
+        <PostSearchBar clipboard="open" host-tone />
+      </DockHeader>
 
       <FriezeChecker :rows="2" class="dock-window__frieze" />
 
@@ -217,6 +198,8 @@
 import { defineComponent, ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
+import DockHeader from 'src/components/maker/DockHeader.vue'
+import PostSearchBar from 'src/components/search/PostSearchBar.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import SlotRefPicker from 'src/components/maker/SlotRefPicker.vue'
 import { useBugsStore, BUG_KINDS, KIND_META } from 'src/stores/bugs'
@@ -236,7 +219,7 @@ const MAX_SHOTS = 8
 
 export default defineComponent({
   name: 'BugDock',
-  components: { FriezeChecker, MicroChip, SlotRefPicker },
+  components: { DockHeader, PostSearchBar, FriezeChecker, MicroChip, SlotRefPicker },
   setup () {
     const store = useBugsStore()
     const windows = useWindowsStore()
@@ -514,9 +497,11 @@ export default defineComponent({
 .bug-dock {
   --dock-coat: var(--bugs-coat);
   --dock-rule: var(--bugs-contrast);
-  --dock-rule-strong: var(--brown-8);
+  --dock-plate: var(--bugs-contrast);
+  --dock-tone: var(--brown-7);
+  --dock-rule-strong: color-mix(in srgb, var(--bugs-contrast) 67%, #000);
   --dock-ink: var(--bugs-contrast);
-  --dock-ink-mute: var(--brown-4);
+  --dock-ink-mute: color-mix(in srgb, var(--bugs-contrast) 60%, var(--brown-1));
   --dock-well: var(--brown-1);
   --dock-frieze: var(--brown-10);
   --q-primary: var(--bugs-contrast);
@@ -526,20 +511,8 @@ export default defineComponent({
 .bug-dock.is-snapping { opacity: 0; pointer-events: none; transition: none; }
 .bug-dock.is-dropping .bug-body { box-shadow: inset 0 0 0 2px var(--bugs-contrast); }
 
-.dock-tab:hover { color: var(--brown-8); }
+.dock-tab:hover { color: var(--dock-rule-strong); }
 .dock-tab.is-active { box-shadow: inset 0 2px 0 var(--bugs-contrast); }
-.dock-bar__plate {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border: 1px solid var(--bugs-contrast);
-  border-radius: 4px;
-  background: rgba(var(--ink-rgb), 0.04);
-  .dock-bar__icon { color: var(--bugs-contrast); opacity: 0.9; }
-  .dock-bar__title { color: var(--bugs-contrast); }
-}
-
 .bug-lenses {
   display: inline-flex;
   gap: 10px;

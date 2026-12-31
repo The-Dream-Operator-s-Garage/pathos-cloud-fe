@@ -16,29 +16,10 @@
       :data-dock-key="'capture'"
       :style="{ zIndex: windows.zOf('capture'), '--dock-right': windows.dockRight + 'px', '--trail-shift': windows.trailShiftOf('hub') + 'px', '--dock-seat': 'var(--seat-hub)', ...windows.winDragStyle('capture') }"
     >
-      <header class="dock-bar">
-        <span class="dock-bar__plate">
-          <q-icon name="adjust" size="13px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization" :title="$t('capture.dock.title')">{{ $t('capture.dock.title') }}</span>
-        </span>
-        <span class="dock-bar__meta mono">{{ meta }}</span>
-        <q-space />
-        <div class="traffic">
-          <button data-obs="dock.capture.close" type="button" class="traffic__dot traffic__dot--red"
-            :title="$t('capture.dock.closeTip')" @click="store.close()">
-            <q-icon name="close" />
-          </button>
-          <button data-obs="dock.capture.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            :title="$t('common.window.minimize')" @click="store.minimize()">
-            <q-icon name="remove" />
-          </button>
-          <button data-obs="dock.capture.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="store.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')"
-            @click="store.toggleMaximize()">
-            <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
-          </button>
-        </div>
-      </header>
+      <DockHeader icon="adjust" :title="$t('capture.dock.title')" :meta="meta"
+        obs="dock.capture" :store="store" :close-tip="$t('capture.dock.closeTip')">
+        <NodeSearchBar clipboard="open" />
+      </DockHeader>
 
       <FriezeChecker :rows="2" class="dock-window__frieze" />
 
@@ -87,6 +68,8 @@
 <script>
 import { defineComponent, computed } from 'vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
+import DockHeader from 'src/components/maker/DockHeader.vue'
+import NodeSearchBar from 'src/components/search/NodeSearchBar.vue'
 import MicroChip from 'src/components/shared/MicroChip.vue'
 import LabelSuggestionTray from 'src/components/labels/LabelSuggestionTray.vue'
 import { useLabelSuggestionsStore } from 'src/stores/labelSuggestions'
@@ -101,7 +84,7 @@ import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'CaptureDock',
-  components: { FriezeChecker, MicroChip, LabelSuggestionTray, TranscriptTray, CameraFace, RecorderFace, NotepadFace },
+  components: { DockHeader, NodeSearchBar, FriezeChecker, MicroChip, LabelSuggestionTray, TranscriptTray, CameraFace, RecorderFace, NotepadFace },
   emits: ['created'],
   setup (props, { emit }) {
     const store = useCaptureStore()
@@ -144,25 +127,16 @@ export default defineComponent({
 .capture-dock {
   --dock-coat: var(--uploader-coat);
   --dock-rule: var(--uploader-contrast);
-  --dock-rule-strong: var(--teal-9);
+  --dock-plate: var(--uploader-contrast);
+  --dock-tone: var(--teal-7);
+  --dock-rule-strong: color-mix(in srgb, var(--uploader-contrast) 67%, #000);
   --dock-ink: var(--uploader-contrast);
-  --dock-ink-mute: var(--teal-4);
+  --dock-ink-mute: color-mix(in srgb, var(--uploader-contrast) 60%, var(--teal-1));
   --dock-well: var(--teal-1);
   --dock-frieze: var(--teal-10);
   --q-primary: var(--uploader-contrast);
 }
-.dock-tab:hover { color: var(--teal-9); }
-.dock-bar__plate {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border: 1px solid var(--uploader-contrast);
-  border-radius: 4px;
-  background: rgba(var(--ink-rgb), 0.04);
-  .dock-bar__icon { color: var(--uploader-contrast); opacity: 0.85; }
-  .dock-bar__title { color: var(--uploader-contrast); }
-}
+.dock-tab:hover { color: var(--dock-rule-strong); }
 .dock-tab.is-active { box-shadow: inset 0 2px 0 var(--uploader-contrast); }
 
 .capture-body {

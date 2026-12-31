@@ -9,39 +9,10 @@
       :data-dock-key="'schemaBuilder'"
       :style="{ zIndex: windows.zOf('schemaBuilder'), '--dock-right': windows.dockRight + 'px', '--trail-shift': windows.trailShiftOf('schemaBuilder') + 'px', '--dock-seat': 'var(--seat-schemaBuilder)', ...windows.winDragStyle('schemaBuilder') }"
     >
-      <!-- ── Thin header: title left, Mac-style traffic lights right ── -->
-      <header class="dock-bar">
-        <!-- THE NAME IS A PLATE (2026-09-05, with this window's colorway) —
-             the maker's, the uploader's and the labels window's device:
-             glyph + name in one hairline box, so the window states itself
-             the way the feed's post cards do. This dock was the last of the
-             four still lettering its name loose on the bar. ⚠ The glyph
-             steps 14px → 13px joining the plate: the other three are 13px
-             and the box is built around that measure. -->
-        <span class="dock-bar__plate">
-          <q-icon name="architecture" size="13px" class="dock-bar__icon" />
-          <span class="dock-bar__title nasalization" :title="$t('maker.schema.title')">{{ $t('maker.schema.title') }}</span>
-        </span>
-        <span class="dock-bar__meta mono">
-          {{ $t('maker.schema.inProgress', { count: store.draftCount }) }}
-        </span>
-        <q-space />
-        <div class="traffic">
-          <button data-obs="dock.schema-builder.close" type="button" class="traffic__dot traffic__dot--red"
-            :title="$t('maker.schema.closeTip')" @click="store.close()">
-            <q-icon name="close" />
-          </button>
-          <button data-obs="dock.schema-builder.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            :title="$t('common.window.minimize')" @click="store.minimize()">
-            <q-icon name="remove" />
-          </button>
-          <button data-obs="dock.schema-builder.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="store.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')"
-            @click="store.toggleMaximize()">
-            <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
-          </button>
-        </div>
-      </header>
+      <DockHeader icon="architecture" :title="$t('maker.schema.title')" :meta="$t('maker.schema.inProgress', { count: store.draftCount })"
+        obs="dock.schema-builder" :store="store" :close-tip="$t('maker.schema.closeTip')">
+        <SkeletonSearchBar clipboard="open" />
+      </DockHeader>
 
       <!-- The band between the header and the tabs (2026-09-26, user ask):
            the dashboard window's slim frieze in this window's tones — plate
@@ -97,7 +68,7 @@
               :key="t.id"
               class="start-tmpl"
             >
-              <q-icon name="architecture" size="14px" :style="{ color: '#5b6c82' }" />
+              <q-icon name="architecture" size="14px" :style="{ color: 'var(--schemas-contrast)' }" />
               <span class="start-tmpl__name mono">{{ t.name }}</span>
               <span class="start-tmpl__meta">
                 {{ $t('maker.schema.fields', { count: t.slots.length }, t.slots.length) }} · {{ t.owner_username || $t('maker.schema.platform') }}
@@ -138,7 +109,7 @@
               :key="t.id"
               class="start-tmpl"
             >
-              <q-icon name="architecture" size="14px" :style="{ color: '#5b6c82' }" />
+              <q-icon name="architecture" size="14px" :style="{ color: 'var(--schemas-contrast)' }" />
               <router-link class="start-tmpl__name mono" :to="`/skeletons/${t.id}`">{{ t.name }}</router-link>
               <span class="start-tmpl__meta">
                 {{ $t('maker.schema.fields', { count: t.slots.length }, t.slots.length) }} · {{ t.owner_username || $t('maker.schema.platform') }}
@@ -300,6 +271,8 @@ import { skeletonService } from 'src/services/skeleton.service'
 import { kindFor } from 'src/utils/kinds'
 import { errorText, kindWord, t } from 'src/i18n'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
+import DockHeader from 'src/components/maker/DockHeader.vue'
+import SkeletonSearchBar from 'src/components/search/SkeletonSearchBar.vue'
 import LabelFieldPicker from 'src/components/labels/LabelFieldPicker.vue'
 
 // Every referenceable pathchain element kind — mirrors the API's
@@ -327,7 +300,7 @@ const kindName = (value) => (KIND_OF[value] ? kindWord(KIND_OF[value], 2) : valu
 
 export default defineComponent({
   name: 'SchemaBuilderDock',
-  components: { FriezeChecker, LabelFieldPicker },
+  components: { DockHeader, SkeletonSearchBar, FriezeChecker, LabelFieldPicker },
 
   setup () {
     const $q = useQuasar()
@@ -624,48 +597,37 @@ export default defineComponent({
   // one grey layer on `.dock-window--creation` now and no window sets a tone
   // for it, so every tone in this colorway is a rung of the ladder again. The
   // chip's lit glyph on the bar kept its own `--chip-glow`.)
+  // THE INK IS THE SIDE VIEWER'S (user ask: "the same emphasis/contrasting
+  // color we use on the side viewer"): a schema stands there in the skeletons'
+  // brown, so every accent in here reads that. The sheet stays yellow, the
+  // SCHEMAS button's own family, and so does the button.
+  --schemas-contrast: var(--brown-10);
+  --dock-plate: var(--schemas-contrast);
+  --dock-tone: var(--brown-7);
   --dock-rule: var(--schemas-contrast);
   // ⚠ THE FAMILY MOVED ON 2026-09-07 (user ask: "skeletons -> yellow") — the levels named here
   // are yellow's now; the dials above them follow in `_tokens.scss`.
   // ⚠ `--yellow-deep` is HAND-MIXED: yellow's contrast is already its 900, and
   // that 900 is the family's ceiling (2.4:1 on the coat) — read `$yellow-*`.
-  --dock-rule-strong: var(--yellow-deep);
+  --dock-rule-strong: color-mix(in srgb, var(--schemas-contrast) 67%, #000);
   --dock-ink: var(--schemas-contrast);
-  --dock-ink-mute: var(--yellow-9);
+  --dock-ink-mute: color-mix(in srgb, var(--schemas-contrast) 60%, var(--yellow-1));
   --dock-well: var(--yellow-1);
   // The band under the header's PLATE (2026-09-26): the family's darkest
   // rung — `--yellow-deep`, the hand-mixed step, since yellow's own 900 is
   // the family's ceiling and reads as the contrast here, not as a plate.
   // The wave is the platform's cream, stated once on `.dock-window__frieze`
   // in `_components.scss` — not a per-window dial.
-  --dock-frieze: var(--yellow-deep);
+  --dock-frieze: var(--schemas-contrast);
   --ltm-accent: var(--schemas-contrast);
-  --ltm-accent-rgb: var(--yellow-10-rgb);
+  --ltm-accent-rgb: 62, 39, 35; // brown-10's channels
   --q-primary: var(--schemas-contrast);
 }
 
 // The one brown in the shared chrome that is NOT a dial — the tab-hover ink,
 // written `var(--brown-10, #3e2723)` inline. The window's deep step, as in
 // the other three.
-.dock-tab:hover { color: var(--yellow-deep); }
-
-// ── THE HEADER PLATE — MakerDock's `.dock-bar__plate`, dial for dial, in
-// this window's contrast. Same scoping argument: the plate is stated at the
-// window, never on the shared `.dock-bar`, and its rim is SOLID because up
-// here the plate is the window's one NAME. ──
-.dock-bar__plate {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border: 1px solid var(--schemas-contrast);
-  border-radius: 4px;
-  background: rgba(var(--ink-rgb), 0.04);
-  transition: background 0.12s, border-color 0.12s;
-
-  .dock-bar__icon { color: var(--schemas-contrast); opacity: 0.85; }
-  .dock-bar__title { color: var(--schemas-contrast); }
-}
+.dock-tab:hover { color: var(--dock-rule-strong); }
 
 // ── Schema tabs — the lit lip and the new-tab glyph read the window's own
 // contrast, not the shared chrome's `#00829c` (which keeps lighting the two
@@ -733,7 +695,7 @@ export default defineComponent({
   text-align: left;
   transition: border-color 0.12s, box-shadow 0.12s;
 
-  &:hover { border-color: rgba(var(--yellow-10-rgb), 0.5); box-shadow: var(--shadow-soft); }
+  &:hover { border-color: color-mix(in srgb, var(--schemas-contrast) 50%, transparent); box-shadow: var(--shadow-soft); }
 }
 
 .start-define__title {
@@ -837,7 +799,7 @@ export default defineComponent({
   cursor: pointer;
   transition: border-color 0.12s, color 0.12s;
 
-  &:hover { border-color: rgba(var(--yellow-10-rgb), 0.5); color: var(--schemas-contrast); }
+  &:hover { border-color: color-mix(in srgb, var(--schemas-contrast) 50%, transparent); color: var(--schemas-contrast); }
 }
 
 // ── Body (define mode) ──
@@ -957,7 +919,7 @@ export default defineComponent({
   color: var(--ink-soft);
   cursor: pointer;
 
-  &:hover { border-color: rgba(var(--yellow-10-rgb), 0.5); color: var(--schemas-contrast); }
+  &:hover { border-color: color-mix(in srgb, var(--schemas-contrast) 50%, transparent); color: var(--schemas-contrast); }
 }
 
 .kind-chip {
@@ -971,7 +933,7 @@ export default defineComponent({
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: #fff;
-  background: var(--kind-color, #5b6c82);
+  background: var(--kind-color, var(--schemas-contrast));
   flex-shrink: 0;
 }
 

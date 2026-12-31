@@ -14,6 +14,7 @@ The dashboard is documented in small packs under `dashboard/doc/ui/`, one per ar
 | Skeletons, posts, feed, comments, claims | `dashboard/doc/ui/elements-skeletons-posts.md` |
 | Side viewer and window rail | `dashboard/doc/ui/viewers.md` |
 | Creation windows | `dashboard/doc/ui/makers.md` |
+| Search bars, and the copied element they offer | `dashboard/doc/ui/search.md` |
 | Boards | `dashboard/doc/ui/boards.md` |
 | Chat, capture, identity | `dashboard/doc/ui/chat-capture-identity.md` |
 | Typing trace | `dashboard/doc/ui/typing.md` |

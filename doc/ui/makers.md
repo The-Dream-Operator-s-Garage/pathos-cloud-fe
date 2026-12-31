@@ -13,10 +13,10 @@ A dock is a window opened by a footer button. Each dock has a Pinia store that h
 | `dashboard/src/components/maker/UploaderDock.vue` | The uploader window: note and files sections per upload tab, plus the uploads gallery |
 | `dashboard/src/components/maker/LabelMakerDock.vue` | The label maker window: browse the label tree and add, rename, move, suggest, fork or delete |
 | `dashboard/src/components/maker/SchemaBuilderDock.vue` | The schema builder window: define a schema's keys, fork or extend one, or instantiate one |
-| `dashboard/src/components/maker/MakerHeader.vue` | Author picker, label picker and label box in three labelled rows; shared by the makers |
-| `dashboard/src/components/maker/AuthorPicker.vue` | Select which identity signs the new element |
+| `dashboard/src/components/maker/MakerHeader.vue` | The title, then the author chip beside the label search, then the label box, with no captions; shared by the makers |
+| `dashboard/src/components/maker/AuthorPicker.vue` | The chip naming who signs the new element, and its menu of identities with faces and organization seats |
 | `dashboard/src/components/maker/LabelPicker.vue` | Pick one label from the user's leaf labels |
-| `dashboard/src/components/maker/LabelBox.vue` | The labels an element will carry: fixed ones and removable chosen ones |
+| `dashboard/src/components/maker/LabelBox.vue` | The moment line and the labels an element will carry, drawn by `labels/LabelBundleRail.vue`; the chosen ones can be removed |
 | `dashboard/src/components/maker/RefBrowser.vue` | Search and browse elements to reference from a post body |
 | `dashboard/src/components/maker/SlotRefPicker.vue` | Search one element to bind into a slot, optionally locked to a kind |
 | `dashboard/src/components/maker/FileExplorer.vue` | Gallery or list of the user's uploads |
@@ -60,6 +60,8 @@ Opening and closing a dock is recorded on the navigation trail with the codes in
 Emits `posted` with `{ created, parent }` and `close`.
 
 The surface reads and writes the maker store's draft through `patchDraft`, so an embedded surface and the dock tab show the same work. A draft holds `title`, `content`, `labelIds`, `authorEntityId`, `references`, `grids`, an optional `parent` and the typing stream id.
+
+The title: `draft.title` holds only what the author typed. While it is empty the field shows, and the post is sent with, `draftTitle(draft)` from the maker store: the first line of the body that has words of its own, without its markdown (`titleFromBody` in `dashboard/src/utils/bodyTitle.js`). A comment has no title.
 
 Submit flow:
 
@@ -153,19 +155,18 @@ Instantiating from the start list calls `skeletonService.instantiateById` with n
 | Prop | Type | Default |
 |---|---|---|
 | `typeId` | Number | 1 |
-| `targetKind` | String | `'node'` |
 | `canonicLabels` | Array | `[]` |
 | `compact`, `dense` | Boolean | false |
 | `initialAuthorId` | Number | null |
 | `initialLabels` | Array | `[]` |
 
-Emits `update:authorEntityId`, `update:labelIds`, `update:userLabels`. It lays out `AuthorPicker`, `LabelPicker` and `LabelBox`.
+Emits `update:authorEntityId`, `update:labelIds`, `update:userLabels`. It lays out `AuthorPicker`, `LabelPicker` and `LabelBox`. Its dials `--maker-field-h` (24px, 22px when `compact`) and `--maker-field-r` size every control in it, and the host window's `--maker-*` dials colour them.
 
 | Component | Props | Emits | Data source |
 |---|---|---|---|
-| `AuthorPicker` | `modelValue` (Number), `compact` | `update:modelValue`, `options-loaded` | `authService.getAuthorables` |
-| `LabelPicker` | `excludeIds` (Array), `compact` | `picked` | `labelService.listLeaves` |
-| `LabelBox` | `author`, `canonicLabels`, `userLabels`, `targetKind`, `compact` | `remove-label` | props only |
+| `AuthorPicker` | `modelValue` (Number) | `update:modelValue`, `options-loaded` (twice: names, then cards) | `authService.getAuthorables`, then again with `cards` for the faces and seats |
+| `LabelPicker` | `excludeIds` (Array) | `picked` | `labelService.listLeaves` |
+| `LabelBox` | `author`, `canonicLabels`, `userLabels` | `remove-label` | props, and `recoverAncestry` for each label's full chain |
 | `SlotRefPicker` | `lockedKind` (String), `hint` | `pick` | `refService.search` |
 
 `AuthorPicker` is also mounted by the comment maker. `LabelPicker` is also mounted by the skeleton table. `SlotRefPicker` is also mounted by the bug dock, the skeleton instance editor and the organization page.

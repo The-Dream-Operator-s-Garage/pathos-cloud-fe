@@ -71,7 +71,7 @@
                     <q-icon name="close" size="11px" />
                   </button>
                 </div>
-                <LabelPicker compact :exclude-ids="usedIds" @picked="onPicked(c.i, $event)" />
+                <LabelPicker :exclude-ids="usedIds" @picked="onPicked(c.i, $event)" />
               </div>
             </template>
             <template v-else-if="c.kind === 'ghost-key'">

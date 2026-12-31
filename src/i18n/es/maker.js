@@ -25,9 +25,10 @@ export default {
     postPrivately: 'Publicar en privado'
   },
   author: {
-    label: 'Publicas como',
     entity: 'entidad #{id}',
-    acting: 'en uso'
+    acting: 'en uso',
+    search: 'Buscar por nombre, usuario u organización…',
+    noMatch: 'Ninguna identidad coincide'
   },
   grid: {
     toTop: 'claves en la primera columna: pasarlas a la fila de arriba',
@@ -143,18 +144,11 @@ export default {
     kindBinary: 'binario'
   },
   labelBox: {
-    onNode: 'Etiquetas de este nodo',
-    onPost: 'Etiquetas de esta publicación',
-    onFork: 'Etiquetas de este fork',
-    attached: '{count} en total',
-    empty: 'Aún no hay etiquetas: elige una en el menú de arriba.',
-    authorTip: 'autoría: {name}',
     momentTip: 'El hash del momento en la pathchain se genera al enviar',
     moment: 'momento: al enviar',
     remove: 'Quitar {name}'
   },
   labelPicker: {
-    title: 'Agregar etiqueta',
     search: 'Buscar etiquetas…',
     noMatch: 'Ninguna etiqueta coincide'
   },
@@ -178,7 +172,7 @@ export default {
     asComment: 'Esta publicación saldrá como un {act}',
     commentOn: 'comentario en',
     replyNote: '— el vínculo con lo que respondes está en el esqueleto del comentario, no en su texto. Hasta que lo publiques, este borrador se queda como pestaña en el editor de publicaciones de la barra inferior.',
-    titlePlaceholder: 'opcional',
+    titlePlaceholder: 'Título (opcional)',
     skeletons: 'Esqueletos en esta publicación',
     skeletonsHint: '— elige todas las claves de una cuadrícula para crearla; la marca ⟪skeleton⟫ en el texto indica dónde va',
     unsetKeys: 'A un esqueleto de abajo aún le faltan claves: elígelas para crearlo antes de publicar.',

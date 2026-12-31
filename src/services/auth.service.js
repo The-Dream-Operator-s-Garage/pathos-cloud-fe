@@ -102,8 +102,9 @@ export const authService = {
   // Returns entities the user can author as: their full identity tree
   // (self + alter-egos, flattened depth-first with depth/parent_id) + orgs.
   // `acting` marks the identity the current JWT acts as.
-  async getAuthorables () {
-    const { data } = await api.get('/identity/authorables')
+  // `cards` adds each row's face and organization seats, a slower read.
+  async getAuthorables ({ cards = false } = {}) {
+    const { data } = await api.get('/identity/authorables', { params: cards ? { cards: 1 } : {} })
     return data
   },
 

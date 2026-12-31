@@ -179,7 +179,7 @@
                     <q-icon name="close" size="11px" />
                   </button>
                 </div>
-                <LabelPicker compact :exclude-ids="usedLabelIds" @picked="onPicked" />
+                <LabelPicker :exclude-ids="usedLabelIds" @picked="onPicked" />
               </div>
             </template>
 
@@ -195,7 +195,7 @@
                     <q-icon name="close" size="11px" />
                   </button>
                 </div>
-                <LabelPicker compact :exclude-ids="usedLabelIds" @picked="onPicked" />
+                <LabelPicker :exclude-ids="usedLabelIds" @picked="onPicked" />
               </div>
             </template>
 

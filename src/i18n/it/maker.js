@@ -25,9 +25,10 @@ export default {
     postPrivately: 'Pubblica in privato'
   },
   author: {
-    label: 'Crei come',
     entity: 'entità #{id}',
-    acting: 'in uso'
+    acting: 'in uso',
+    search: 'Cerca per nome, handle o organizzazione…',
+    noMatch: 'Nessuna identità corrispondente'
   },
   grid: {
     toTop: 'chiavi nella prima colonna: passa a una riga in alto',
@@ -143,18 +144,11 @@ export default {
     kindBinary: 'binario'
   },
   labelBox: {
-    onNode: 'Etichette su questo nodo',
-    onPost: 'Etichette su questo post',
-    onFork: 'Etichette su questo fork',
-    attached: '{count} assegnate',
-    empty: 'Ancora nessuna etichetta: scegline una dal menu qui sopra.',
-    authorTip: 'autore: {name}',
     momentTip: 'L’hash del momento nella pathchain si genera all’invio',
     moment: 'momento: all’invio',
     remove: 'Rimuovi {name}'
   },
   labelPicker: {
-    title: 'Aggiungi etichetta',
     search: 'Cerca etichette…',
     noMatch: 'Nessuna etichetta corrisponde'
   },
@@ -178,7 +172,7 @@ export default {
     asComment: 'Questo post verrà pubblicato come {act}',
     commentOn: 'commento su',
     replyNote: '— il legame con ciò che commenti sta nello scheletro del commento, non nel testo. Finché non la pubblichi, questa bozza resta come scheda nell’editor di post in basso.',
-    titlePlaceholder: 'facoltativo',
+    titlePlaceholder: 'Titolo (facoltativo)',
     skeletons: 'Scheletri in questo post',
     skeletonsHint: '— scegli tutte le chiavi di una griglia per crearla; il segno ⟪skeleton⟫ nel testo indica dove va',
     unsetKeys: 'Uno scheletro qui sotto ha ancora chiavi da scegliere: completale per crearlo prima di pubblicare.',

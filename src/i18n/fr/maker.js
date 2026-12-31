@@ -25,9 +25,10 @@ export default {
     postPrivately: 'Publier en privé'
   },
   author: {
-    label: 'Publier en tant que',
     entity: 'entité #{id}',
-    acting: 'actif'
+    acting: 'actif',
+    search: 'Rechercher par nom, pseudo ou organisation…',
+    noMatch: 'Aucune identité trouvée'
   },
   grid: {
     toTop: 'clés dans la première colonne : passer à une ligne en haut',
@@ -143,18 +144,11 @@ export default {
     kindBinary: 'binaire'
   },
   labelBox: {
-    onNode: 'Étiquettes de ce nœud',
-    onPost: 'Étiquettes de cette publication',
-    onFork: 'Étiquettes de ce fork',
-    attached: '{count} attachées',
-    empty: 'Aucune étiquette : choisissez-en une dans la liste ci-dessus.',
-    authorTip: 'auteur : {name}',
     momentTip: 'Le hash du moment dans la pathchain est généré à l’envoi',
     moment: 'moment : à l’envoi',
     remove: 'Retirer {name}'
   },
   labelPicker: {
-    title: 'Ajouter une étiquette',
     search: 'Chercher une étiquette…',
     noMatch: 'Aucune étiquette ne correspond'
   },
@@ -178,7 +172,7 @@ export default {
     asComment: 'Cette publication paraîtra comme {act}',
     commentOn: 'commentaire sur',
     replyNote: 'Le lien de réponse se trouve dans le squelette du commentaire, pas dans son texte. Jusqu’à sa publication, ce brouillon reste un onglet de l’éditeur de publications, en bas.',
-    titlePlaceholder: 'facultatif',
+    titlePlaceholder: 'Titre (facultatif)',
     skeletons: 'Squelettes dans cette publication',
     skeletonsHint: 'choisissez toutes les clés d’une grille pour la créer ; le repère ⟪skeleton⟫ dans le corps indique où elle va',
     unsetKeys: 'Il manque encore des clés à un squelette ci-dessous : choisissez-les pour le créer avant de publier.',

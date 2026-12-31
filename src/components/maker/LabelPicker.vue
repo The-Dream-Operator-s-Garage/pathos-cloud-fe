@@ -1,11 +1,5 @@
 <template>
-  <div class="label-picker" :class="{ 'is-compact': compact }">
-    <div v-if="!compact" class="picker-label">
-      <q-icon name="label" size="13px" class="q-mr-xs" />
-      <span>{{ $t('maker.labelPicker.title') }}</span>
-      <span v-if="loading" class="text-dim q-ml-sm" style="font-size:.92em;">{{ $t('common.word.loading') }}</span>
-    </div>
-
+  <div class="label-picker">
     <q-select
       ref="selectRef"
       v-model="searchValue"
@@ -19,6 +13,7 @@
       dense outlined :dark="false"
       :loading="loading"
       :placeholder="$t('maker.labelPicker.search')"
+      :aria-label="$t('maker.header.labels')"
       class="picker-select"
       popup-content-class="picker-popup-light"
       :hide-dropdown-icon="false"
@@ -27,16 +22,12 @@
     >
       <template #option="{ opt, itemProps }">
         <q-item v-bind="itemProps" dense class="leaf-option">
-          <q-item-section avatar>
-            <q-icon name="label" size="13px" />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label style="font-size:0.85em;">
-              <span class="parent-name" v-if="opt.parent_name">[{{ opt.parent_name }}]</span>
-              <span class="sep">&nbsp;&gt;&nbsp;</span>
-              <span class="leaf-name">{{ opt.name }}</span>
-            </q-item-label>
-          </q-item-section>
+          <span class="leaf-plate">
+            <q-icon name="label" size="10px" />
+            <span v-if="opt.parent_name">{{ opt.parent_name }}</span>
+            <span v-if="opt.parent_name" class="leaf-sep">›</span>
+            <span class="leaf-name">{{ opt.name }}</span>
+          </span>
         </q-item>
       </template>
 
@@ -59,8 +50,7 @@ export default defineComponent({
   name: 'LabelPicker',
   props: {
     // Already-picked label ids (so we can hide them from the dropdown)
-    excludeIds: { type: Array, default: () => [] },
-    compact: { type: Boolean, default: false }
+    excludeIds: { type: Array, default: () => [] }
   },
   emits: ['picked'],
 
@@ -124,41 +114,28 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.label-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
+.label-picker { min-width: 0; }
+.picker-select { font-size: 0.78em; }
 
-.picker-label {
-  display: flex;
+// A row is the label as every label section draws it (LabelBundleRail): red
+// words on a cream plate, the leaf in bold.
+.leaf-option { min-height: 24px; padding: 2px 6px; align-items: center; }
+.leaf-plate {
+  display: inline-flex;
   align-items: center;
-  font-size: 0.72em;
-  color: rgba(var(--ink-rgb), 0.7);
-  letter-spacing: 0.04em;
+  gap: 4px;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--grey-5);
+  border-radius: 4px;
+  background: var(--light-cream);
+  color: var(--red-9);
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
-  padding-left: 2px;
+  white-space: nowrap;
 }
-
-.picker-select { font-size: 0.88em; }
-
-.label-picker.is-compact {
-  gap: 0;
-  .picker-select { font-size: 0.78em; }
-  // ⚠ THE CONTROL'S BOX IS NOT STATED HERE ANY MORE (2026-08-26, user ask).
-  // It carried `height/min-height: 30px` on the dense control and a matching
-  // `.q-field__marginal`, from the pass that squeezed the pickers into a
-  // shared row. The field aesthetic — 26px box, 13px corners, `--maker-pale`
-  // fill, 2px `--maker-contrast` rim, thick icons — is stated ONCE in
-  // `MakerHeader.vue` (`.row-field :deep(.q-field--outlined)`), for the title
-  // input and both pickers together. Restating a height here would win on
-  // specificity (four classes against three) and silently undo it.
-
-}
-
-.leaf-option {
-  .parent-name { color: rgba(var(--ink-rgb), 0.6); font-family: 'Space Mono', monospace; }
-  .sep         { color: rgba(255,255,255,0.3); }
-  .leaf-name   { color: #e8e6ff; font-weight: 500; }
-}
+.leaf-sep { opacity: 0.55; }
+.leaf-name { color: var(--red-10); font-weight: 700; }
 </style>

@@ -25,9 +25,10 @@ export default {
     postPrivately: 'Publicar só para mim'
   },
   author: {
-    label: 'Publicando como',
     entity: 'entidade #{id}',
-    acting: 'em uso'
+    acting: 'em uso',
+    search: 'Buscar por nome, usuário ou organização…',
+    noMatch: 'Nenhuma identidade encontrada'
   },
   grid: {
     toTop: 'chaves na primeira coluna — mudar para a linha de cima',
@@ -143,18 +144,11 @@ export default {
     kindBinary: 'binário'
   },
   labelBox: {
-    onNode: 'Etiquetas deste nó',
-    onPost: 'Etiquetas deste post',
-    onFork: 'Etiquetas deste fork',
-    attached: '{count} adicionadas',
-    empty: 'Nenhuma etiqueta ainda — escolha uma na lista acima.',
-    authorTip: 'autoria: {name}',
     momentTip: 'O hash do momento na pathchain é gerado no envio',
     moment: 'momento: no envio',
     remove: 'Remover {name}'
   },
   labelPicker: {
-    title: 'Adicionar etiqueta',
     search: 'Buscar etiquetas…',
     noMatch: 'Nenhuma etiqueta corresponde'
   },
@@ -178,7 +172,7 @@ export default {
     asComment: 'Este post será publicado como {act}',
     commentOn: 'comentário em',
     replyNote: '— a ligação da resposta fica no esqueleto do comentário, não no texto. Até ser publicado, este rascunho continua como uma aba do editor de posts, no rodapé.',
-    titlePlaceholder: 'opcional',
+    titlePlaceholder: 'Título (opcional)',
     skeletons: 'Esqueletos neste post',
     skeletonsHint: '— escolha todas as chaves de uma grade para criá-la; o marcador ⟪skeleton⟫ no corpo mostra onde ela entra',
     unsetKeys: 'Um esqueleto abaixo ainda tem chaves por definir — escolha-as para criá-lo antes de publicar.',

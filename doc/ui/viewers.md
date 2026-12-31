@@ -81,7 +81,9 @@ Prop: `recent` (recent stops, offered before typing). Emits `open({ address, lab
 - Scope ("what"): everything, posts, people and agents, labels, nodes, paths, schemas and skeletons, moments, links.
 - Target ("where"): open in the side viewer or as a window.
 - Typing searches after a 160 ms pause: `refService.search` per kind (4 results per kind under "everything", 12 for one kind), and `refService.fulltext` for node bodies once the text has 3 characters and the scope is everything or nodes.
-- A pasted address (`kind/hash`, optional `pathos:` prefix, at least 8 hex characters) is resolved directly through the reference summary.
+- A pasted address (any shape `parseAddressText` reads, at least 8 hex characters) is resolved directly through the reference summary.
+- On focus with an empty field, an element whose address or hash is on the clipboard is offered as the only row, unless it is the one already shown. Else the recent stops are listed.
+- The engine, the list and the clipboard reading are shared with the per-kind bars: `dashboard/doc/ui/search.md`.
 
 ## `SideElementView`
 

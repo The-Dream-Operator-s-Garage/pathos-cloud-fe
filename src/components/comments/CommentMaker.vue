@@ -67,7 +67,7 @@
     </div>
 
     <div class="comment-maker__strip">
-      <AuthorPicker v-model="authorEntityId" compact class="comment-maker__author" />
+      <AuthorPicker v-model="authorEntityId" class="comment-maker__author" />
       <span class="comment-maker__hint">{{ error || $t('comments.maker.hint') }}</span>
       <span class="comment-maker__fill" />
       <button type="button" class="comment-maker__btn" :disabled="posting" @click="cancel">{{ $t('common.action.cancel') }}</button>
@@ -336,25 +336,6 @@ export default defineComponent({
   flex: 0 1 170px;
   min-width: 0;
 }
-
-// The publish-as picker as a PILL: AuthorPicker's dense outlined q-select
-// (a 40px form field in the dock) cut to the strip's 22px row, its kind
-// chip dropped — the glyph already says person vs alter-ego vs org.
-.comment-maker__author :deep(.q-field__control),
-.comment-maker__author :deep(.q-field__native),
-.comment-maker__author :deep(.q-field__marginal) {
-  min-height: 22px;
-  height: 22px;
-}
-.comment-maker__author :deep(.q-field__control) {
-  padding: 0 4px 0 7px;
-  border-radius: 11px;
-  font-size: 0.8em;
-}
-.comment-maker__author :deep(.q-field__control::before) { border-radius: 11px; }
-.comment-maker__author :deep(.q-field__control::after) { border-radius: 11px; }
-.comment-maker__author :deep(.kind-chip) { display: none; }
-.comment-maker__author :deep(.kind-icon) { font-size: 13px !important; margin-right: 4px; }
 
 .comment-maker__hint {
   min-width: 0;

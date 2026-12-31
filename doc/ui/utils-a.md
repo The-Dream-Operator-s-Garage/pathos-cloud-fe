@@ -17,6 +17,7 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 | `dashboard/src/utils/elementShape.js` | Turn a reference into the per-kind row the viewers draw |
 | `dashboard/src/utils/elementSummary.js` | Cached summary of an element, one read per session |
 | `dashboard/src/utils/elementTarget.js` | Turn an element into a floating-window target |
+| `dashboard/src/utils/bodyTitle.js` | A post's default title from its body's first written line, and the name of its first element |
 | `dashboard/src/utils/embedMarkup.js` | Reduce pasted embed markup to its address |
 | `dashboard/src/utils/entityDisplay.js` | Cached entity summary and the acting seat's id |
 | `dashboard/src/utils/entityDoor.js` | Intercept clicks on entity and moment links |
@@ -146,6 +147,8 @@ Every module is plain JavaScript with named exports. "Reactive read" means the f
 **`mediaKind.js`.** `faceOf(node)` returns the renderer name: `embed`, `text`, `image`, `video`, `audio`, or `card` (the download card). `KIND_ICON` maps file kinds to icons. `iconFor(node)` and `titleOf(node)` describe a node; `iconForTarget(target)` and `titleOfTarget(target)` describe a floating-window target.
 
 **`showable.js`.** `isShowableNode(node)` is true when the node has an embed descriptor or is a media file (`MEDIA_FILE_KINDS`: image, video, audio).
+
+**`bodyTitle.js`.** `titleFromBody(body)` returns the first line with words of its own, without markdown, cut at 120 characters; blank lines, rules, embeds and bare links are passed over. `firstRefLabel(body)` returns the label of the first pathos reference.
 
 **`embedMarkup.js`.** `srcFromEmbedMarkup(text)` returns the one URL a pasted embed snippet carries, or null.
 

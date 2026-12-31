@@ -97,7 +97,7 @@ Each creation dock has a four-token colourway: `-flat` (the solid tile), `-contr
 
 | Dock | Tokens |
 |---|---|
-| Post maker | `--maker-flat`, `--maker-contrast`, `--maker-veil`, `--maker-coat`, plus `--maker-pale`, `--maker-deep` |
+| Post maker | `--maker-flat`, `--maker-contrast`, `--maker-veil`, `--maker-coat`, plus `--maker-pale`, `--maker-deep`. The contrast is `--indigo-10`, the post kind's `ink`, so the window matches a post in the side viewer |
 | Uploader | `--uploader-flat`, `--uploader-contrast`, `--uploader-veil`, `--uploader-coat` |
 | Schema builder | `--schemas-flat`, `--schemas-contrast`, `--schemas-veil`, `--schemas-coat` |
 | Label maker | `--labels-flat`, `--labels-contrast`, `--labels-veil`, `--labels-coat` |
@@ -187,7 +187,7 @@ The mixins are used by `css/_utilities.scss` and `css/_components.scss`. A compo
 | `.dock-window` | The base of every dock window and of the stack and pins windows. Variants: `.dock-window--creation`, `.dock-window--chat`, `.dock-window--dashboard`, `.dock-window--sizable`; states `is-max`, `is-split-left`, `is-split-right`, `is-edit`. |
 | `.dock-bar` | A window's title bar, with `.dock-bar__icon`, `.dock-bar__title`, `.dock-bar__meta`, `.dock-bar__action`, and the variant `.dock-bar--park`. |
 | `.traffic`, `.traffic__dot` | The three window dots; modifiers `traffic__dot--red`, `traffic__dot--yellow`, `traffic__dot--green`. |
-| `.dock-tabs`, `.dock-tab` | The draft tabs inside a dock, with `.dock-tab__icon`, `.dock-tab__label`, `.dock-tab__x`. |
+| `.dock-tabs`, `.dock-tab` | The draft tabs inside a dock, with `.dock-tab__icon`, `.dock-tab__label`, `.dock-tab__x`. The post maker restyles its own in `MakerDock.vue`: 21px tall (26px on a phone), the display face, and a 2px ring on the selected tab. |
 | `.dock-side-head` | The head button of a parked side window. |
 | `.side-head` | The title row of the stack and pins panels, with `.side-head__title`, `.side-head__glyph`, `.side-head__label`, `.side-head__open`. |
 | `.flyout-window`, `.flyout-window__frieze`, `.flyout-window__well` | The shared frame of floating windows. |

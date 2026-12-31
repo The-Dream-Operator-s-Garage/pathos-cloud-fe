@@ -20,7 +20,6 @@
       <!-- Author + labels (shared across all targetTypes that need attribution) -->
       <MakerHeader
         v-if="targetType !== 'label' && targetType !== 'skeleton'"
-        :target-kind="makerHeaderKind"
         :type-id="form.typeId || 1"
         :canonic-labels="canonicLabels"
         @update:author-entity-id="form.authorEntityId = $event"
@@ -255,11 +254,6 @@ export default defineComponent({
 
     const headerTitle = computed(() => {
       return t(HEAD_KEYS[props.mode][props.targetType])
-    })
-
-    const makerHeaderKind = computed(() => {
-      if (props.mode === 'fork') return 'fork'
-      return props.targetType
     })
 
     const submitIcon = computed(() => ({
@@ -581,7 +575,6 @@ export default defineComponent({
       dialogStyle,
       headerIcon,
       headerTitle,
-      makerHeaderKind,
       submitIcon,
       submitLabel,
       canSubmitMake,

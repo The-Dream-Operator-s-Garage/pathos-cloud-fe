@@ -31,7 +31,6 @@
       <section class="maker-surface__editor">
         <MakerHeader
           :key="draft.id"
-          target-kind="post"
           :type-id="2"
           :canonic-labels="canonicLabels"
           :compact="embed"
@@ -42,24 +41,18 @@
           @update:label-ids="patch({ labelIds: $event })"
           @update:user-labels="patch({ labels: $event })"
         >
-          <!-- The title rides the header row (title | author | labels) so
-               the meta chrome costs ONE control line before the editor. -->
           <template v-if="!draft.parent" #title>
-            <!-- ⚠ PLACEHOLDER, NOT A FLOATING LABEL (2026-08-26, user ask:
-                 "way denser"). A q-input's label floats INTO the control's
-                 top, which is the whole reason Quasar's dense field is 40px
-                 tall; the row carries its own tiny label at the left now
-                 (MakerHeader's `.row-label`), so the field is free to be the
-                 26px box the ask wants. `optional` alone as the hint — the
-                 word "title" is already stated one column to the left, and
-                 repeating it inside the box is the kind of duplication a
-                 dense row cannot pay for. -->
+            <!-- A placeholder, not a floating label: Quasar's label floats
+                 inside the control and forces it to 40px. -->
             <q-input
-              :model-value="draft.title" :dark="false" outlined dense
+              :model-value="titleShown" :dark="false" outlined dense
+              :class="{ 'is-auto-title': titleShown && !draft.title }"
               data-typing-surface="FIELD"
               data-typing-field="post-title"
               :placeholder="$t('maker.surface.titlePlaceholder')"
-              @update:model-value="patch({ title: $event })"
+              :aria-label="$t('maker.header.title')"
+              @update:model-value="onTitle"
+              @blur="titleTyping = false"
             />
           </template>
         </MakerHeader>
@@ -120,7 +113,7 @@
             v-for="g in draftGrids"
             :key="g.id"
             :grid="g"
-            :title-hint="draft.title"
+            :title-hint="autoTitle"
             @update:grid="patchGrid"
             @minted="onMinted"
             @discard="discardGrid(g.id)"
@@ -192,7 +185,7 @@
     <AccessTreeDialog
       v-model="accessOpen"
       :content="pendingBody"
-      :title="draft.title"
+      :title="autoTitle"
       @confirm="doPost"
       @cancel="posting = false"
     />
@@ -210,7 +203,7 @@ import NoteEditor from 'src/components/nodes/NoteEditor.vue'
 import DraftSkeletonGrid from './DraftSkeletonGrid.vue'
 import LinkCatchList from 'src/components/shared/LinkCatchList.vue'
 import { useLinkCatch } from 'src/composables/useLinkCatch'
-import { useMakerStore } from 'src/stores/maker'
+import { useMakerStore, draftTitle } from 'src/stores/maker'
 import { useNavStore } from 'src/stores/navigation'
 import { postService } from 'src/services/post.service'
 import { nodeService } from 'src/services/node.service'
@@ -506,7 +499,7 @@ export default defineComponent({
         const stream = streamToName(d)
         if (stream) await typing.seal(stream, body)
         const r = await postService.create({
-          title: d.title,
+          title: draftTitle(d),
           content: body,
           labelIds: d.labelIds,
           authorEntityId: d.authorEntityId,
@@ -538,7 +531,7 @@ export default defineComponent({
           useNavStore().recordAction(parent ? 'COMMENT' : 'CREATE_POST', {
             targetType: parent ? parent.kind : 'post',
             targetId: parent ? parent.id : (created?.id ?? null),
-            targetLabel: d.title || (parent ? 'comment' : 'post'),
+            targetLabel: draftTitle(d) || (parent ? 'comment' : 'post'),
             targetPath: created?.path || null
           })
         } catch (_) { /* a post must never fail because its log did */ }
@@ -556,7 +549,22 @@ export default defineComponent({
       }
     }
 
+    // ── THE TITLE FOLLOWS THE FIRST LINE until the author types one
+    // (utils/bodyTitle.js). Emptying the field hands it back to the body, but
+    // only once they leave it: refilling under the caret would fight them.
+    const titleTyping = ref(false)
+    const autoTitle = computed(() => draftTitle(draft.value))
+    const titleShown = computed(() => draft.value?.title || (titleTyping.value ? '' : autoTitle.value))
+    const onTitle = (v) => {
+      titleTyping.value = true
+      patch({ title: v || '' })
+    }
+
     return {
+      titleTyping,
+      autoTitle,
+      titleShown,
+      onTitle,
       store,
       draft,
       patch,
@@ -643,6 +651,9 @@ export default defineComponent({
   min-height: 0;
   flex: 1;
 }
+
+// a title taken from the body reads a step quieter than one typed by hand
+.is-auto-title :deep(.q-field__native) { opacity: 0.72; }
 
 // ── Comment-target banner ──
 .maker-surface__parent {

@@ -27,7 +27,11 @@
        names the row. Fanned out, the address made the posts and people
        scans resolve their whole candidate lists (4–8 s), and every other
        read in the side viewer queued behind them.
-       Empty field + focus = the viewer's own history ("recently viewed").
+       Empty field + focus = the element on the clipboard, alone, when its
+       address or hash was copied (composables/useClipboardAddress.js); else
+       the viewer's own history ("recently viewed").
+       The engine is composables/useElementSearch.js and the list is
+       search/SearchDrop.vue, both shared with the per-kind bars.
        Keys: `/` focuses (outside any field), ↑ ↓ walk, Enter opens, Esc
        closes. -->
   <div ref="rootEl" class="side-search" :class="{ 'is-open': open }">
@@ -95,7 +99,7 @@
         autocomplete="off"
         :placeholder="$t(kindMeta.findKey, { name: seatName })"
         :aria-label="$t('viewer.search.field', { scope: $t(kindMeta.wordKey) })"
-        @focus="open = true"
+        @focus="onFocus"
         @keydown.down.prevent="move(1)"
         @keydown.up.prevent="move(-1)"
         @keydown.enter.prevent="pick(flat[active])"
@@ -127,86 +131,40 @@
     </div>
 
     <!-- THE DROP: grouped by kind, drawn as each kind answers. -->
-    <div v-if="open && (groups.length || pending || q.trim())" class="side-search__drop" role="listbox">
-      <div v-if="!q.trim() && groups.length" class="side-search__hint">{{ $t('viewer.search.recentHint') }}</div>
-      <section v-for="g in groups" :key="g.key" class="side-search__group" :style="{ '--pill-tone': g.color }">
-        <header class="side-search__group-head">
-          <q-icon :name="g.icon" size="12px" />
-          <span>{{ g.word }}</span>
-          <span class="side-search__group-n">{{ g.rows.length }}</span>
-        </header>
-        <button
-          v-for="row in g.rows" :key="g.key + ':' + row.address"
-          type="button"
-          class="side-search__row"
-          :class="{ 'is-active': flat[active] === row }"
-          role="option"
-          :aria-selected="flat[active] === row"
-          @mousedown.prevent
-          @mouseenter="active = flat.indexOf(row)"
-          @click="pick(row)"
-        >
-          <span class="side-search__row-primary">{{ row.primary }}</span>
-          <span v-if="row.byWords" class="side-search__row-secondary">{{ $t('viewer.search.wordsMatch') }}</span>
-          <span v-else-if="row.secondary" class="side-search__row-secondary">{{ row.secondary }}</span>
-          <span class="side-search__row-hash">{{ row.hash.slice(0, 6) }}</span>
-        </button>
-      </section>
-      <div v-if="pending" class="side-search__hint"><q-spinner-dots size="14px" /> {{ $t('viewer.search.looking', { name: seatName }) }}</div>
-      <div v-else-if="q.trim() && !groups.length" class="side-search__hint">{{ $t('viewer.search.nothing', { query: q.trim() }) }}</div>
+    <div v-if="showing" class="side-search__drop">
+      <SearchDrop
+        v-model:active="active"
+        :groups="groups" :flat="flat" :pending="pending" :query="q" :finder="seatName"
+        @pick="pick"
+      />
     </div>
   </div>
 </template>
 
 <script>
-import { defineComponent, ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
-import { refService } from 'src/services/ref.service'
+import { defineComponent, ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import SearchDrop from 'src/components/search/SearchDrop.vue'
 import { feedService } from 'src/services/feed.service'
-import { kindFor, kindsWord } from 'src/utils/kinds'
-import { t } from 'src/i18n'
+import { SEARCH_KINDS, useElementSearch } from 'src/composables/useElementSearch'
+import { useClipboardAddress } from 'src/composables/useClipboardAddress'
+import { kindFor } from 'src/utils/kinds'
 
 // The WHAT dropdown. `key` = the /refs/search kind ('all' fans out to all).
-const SCOPE_DEFS = [
-  { key: 'all', icon: 'travel_explore', color: '#5d4037' },
-  { key: 'posts' },
-  { key: 'entities' },
-  { key: 'labels' },
-  { key: 'nodes' },
-  { key: 'paths' },
-  { key: 'skeletons' },
-  { key: 'moments' },
-  { key: 'links' }
-]
+const SCOPE_DEFS = [{ key: 'all', icon: 'travel_explore', color: '#5d4037' }, ...SEARCH_KINDS.map((key) => ({ key }))]
 const SCOPES = SCOPE_DEFS.map((s) => ({
   ...(s.key === 'all' ? s : { ...s, icon: kindFor(s.key).icon, color: kindFor(s.key).color }),
   wordKey: `viewer.search.kind.${s.key}`,
   shortKey: `viewer.search.short.${s.key}`,
   findKey: `viewer.search.ask.${s.key}`
 }))
-const KIND_KEYS = SCOPES.filter((s) => s.key !== 'all').map((s) => s.key)
 const WHERES = [
   { key: 'viewer', wordKey: 'viewer.search.openViewer', icon: 'view_sidebar' },
   { key: 'window', wordKey: 'viewer.search.openWindow', icon: 'open_in_new' }
 ]
-const DEBOUNCE_MS = 160
-const ADDRESS_RE = /^(?:pathos:)?(posts|skeletons|nodes|labels|paths|links|moments|secrets|entities)\/([0-9a-f]{8,})$/i
-
-// A pasted address → `{ kind, address, hash }` (posts/ reads as skeletons/).
-const addressOf = (text) => {
-  const m = ADDRESS_RE.exec(text)
-  if (!m) return null
-  const kind = m[1].toLowerCase() === 'posts' ? 'skeletons' : m[1].toLowerCase()
-  const hash = m[2].toLowerCase()
-  return { kind, address: `${kind}/${hash}`, hash }
-}
-
-// Session cache: one answer per (kind, q, limit) — a second keystroke back
-// to a prefix already asked costs nothing, and narrowing All (4 a kind) to
-// one kind (12) asks again instead of keeping the 4.
-const cache = new Map()
 
 export default defineComponent({
   name: 'SideSearchBoard',
+  components: { SearchDrop },
   props: {
     // The viewer's history, newest first — `{ address, kind, label }` —
     // shown as "recently viewed" while the field is empty.
@@ -216,13 +174,8 @@ export default defineComponent({
   setup (props, { emit }) {
     const rootEl = ref(null)
     const inputEl = ref(null)
-    const q = ref('')
     const scope = ref('all')
     const where = ref('viewer')
-    const open = ref(false)
-    const active = ref(0)
-    const pending = ref(0)
-    const results = ref({}) // kind → rows
     const seat = ref(null)
 
     const kindMeta = computed(() => SCOPES.find((s) => s.key === scope.value) || SCOPES[0])
@@ -230,118 +183,33 @@ export default defineComponent({
     // its face left the board 2026-11-06 for the icon in the field.
     const seatName = computed(() => seat.value?.display_name || 'Talavero')
 
-    const rowOf = (r, kind) => ({
-      kind: r.kind || kind,
-      address: r.address || `${r.kind || kind}/${r.hash}`,
-      hash: String(r.hash || '').toLowerCase(),
-      primary: r.primary || r.label || (kind + ' #' + r.id),
-      secondary: typeof r.secondary === 'string' ? r.secondary : ''
+    // The copied element, alone; the one already in the viewer is not news.
+    const clip = useClipboardAddress(() => scope.value === 'all' ? SEARCH_KINDS : [scope.value])
+    const suggested = computed(() => {
+      const hit = clip.hit.value
+      const shown = String(props.recent[0]?.address || '').split('/').pop()
+      return hit && hit.hash !== shown ? hit : null
     })
-
-    // ── the fan-out ────────────────────────────────────────────────
-    let seq = 0
-    let timer = null
-    const ask = async (kind, text, my) => {
-      const limit = scope.value === 'all' ? 4 : 12
-      const key = [kind, text, limit].join('\u0000')
-      let rows = cache.get(key)
-      if (!rows) {
-        pending.value++
-        try {
-          if (kind === 'address') {
-            // the pasted address, named by its own summary
-            const s = (await refService.summary(text))?.summary
-            rows = s && s.id != null && !s.locked ? [{ primary: s.primary, secondary: s.secondary || '' }] : []
-          } else if (kind === 'fulltext') {
-            const r = await refService.fulltext(text, 6)
-            rows = (r?.nodes || []).map((n) => rowOf({
-              kind: 'nodes',
-              id: n.id,
-              hash: String(n.path || '').split('/').pop(),
-              address: n.path,
-              primary: String(n.snippet || '').replace(/^---[\s\S]*?\n(?:name:\s*)?/, '').split('\n').find((l) => l.trim()) || ('node #' + n.id)
-            }, 'nodes')).map((row) => ({ ...row, byWords: true }))
-          } else {
-            const r = await refService.search(kind, text, limit)
-            rows = (r?.results || []).filter((x) => !x.locked).map((x) => rowOf(x, kind))
-          }
-          cache.set(key, rows)
-        } catch (_) {
-          rows = []
-        } finally {
-          pending.value--
-        }
-      }
-      if (my !== seq) return
-      results.value = { ...results.value, [kind]: rows }
-    }
-
-    const run = () => {
-      const text = q.value.trim()
-      const my = ++seq
-      results.value = {}
-      active.value = 0
-      if (!text) return
-      const addr = addressOf(text)
-      if (addr) return ask('address', addr.address, my)
-      const kinds = scope.value === 'all' ? KIND_KEYS : [scope.value]
-      kinds.forEach((k) => ask(k, text, my))
-      if (text.length >= 3 && (scope.value === 'all' || scope.value === 'nodes')) ask('fulltext', text, my)
-    }
-
-    watch(q, () => {
+    const search = useElementSearch({
+      scope,
+      suggested,
+      recent: () => props.recent.filter((r) => r.address).map((r) => ({
+        kind: r.kind,
+        address: r.address,
+        hash: String(r.address).split('/').pop(),
+        primary: r.name || r.label || r.address,
+        label: r.label || r.address,
+        secondary: ''
+      }))
+    })
+    const { q, open } = search
+    const onFocus = () => {
       open.value = true
-      if (timer) clearTimeout(timer)
-      timer = setTimeout(run, DEBOUNCE_MS)
-    })
+      if (!q.value.trim()) clip.look()
+    }
     const setScope = (k) => {
       scope.value = k
-      run()
       if (inputEl.value) inputEl.value.focus()
-    }
-
-    // ── the drop's groups ──────────────────────────────────────────
-    const groups = computed(() => {
-      const text = q.value.trim()
-      if (!text) {
-        const rows = props.recent.map((r) => ({
-          kind: r.kind,
-          address: r.address,
-          hash: String(r.address || '').split('/').pop(),
-          primary: r.name || r.label || r.address,
-          label: r.label || r.address,
-          secondary: ''
-        })).filter((r) => r.address)
-        return rows.length ? [{ key: 'recent', word: t('viewer.search.recent'), icon: 'history', color: '#5d4037', rows }] : []
-      }
-      const out = []
-      const addr = addressOf(text)
-      if (addr) {
-        // the element's own headline once its summary lands
-        const named = (results.value.address || [])[0]
-        const kind = kindsWord(addr.kind)
-        const face = named?.primary
-          ? { primary: named.primary, secondary: named.secondary || kind }
-          : { primary: t('viewer.search.openAddress'), label: 'Open this address', secondary: kind } // i18n-ok: `label` is saved with the history
-        out.push({ key: 'address', word: t('viewer.search.address'), icon: 'link', color: kindFor(addr.kind).color, rows: [{ ...addr, ...face }] })
-      }
-      const seen = new Set()
-      for (const s of SCOPES) {
-        if (s.key === 'all') continue
-        let rows = (results.value[s.key] || []).slice()
-        if (s.key === 'nodes') rows = rows.concat(results.value.fulltext || [])
-        rows = rows.filter((r) => r.hash && !seen.has(r.address) && seen.add(r.address))
-        if (rows.length) out.push({ key: s.key, word: t(s.wordKey), icon: s.icon, color: s.color, rows })
-      }
-      return out
-    })
-    const flat = computed(() => groups.value.flatMap((g) => g.rows))
-
-    const move = (d) => {
-      open.value = true
-      const n = flat.value.length
-      if (!n) return
-      active.value = (active.value + d + n) % n
     }
 
     const close = () => {
@@ -384,7 +252,6 @@ export default defineComponent({
     onBeforeUnmount(() => {
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('pointerdown', onDown, true)
-      if (timer) clearTimeout(timer)
     })
 
     return {
@@ -392,18 +259,13 @@ export default defineComponent({
       WHERES,
       rootEl,
       inputEl,
-      q,
+      ...search,
       scope,
       where,
-      open,
-      active,
-      pending,
+      onFocus,
       kindMeta,
       seatName,
-      groups,
-      flat,
       setScope,
-      move,
       close,
       pick
     }
@@ -704,74 +566,6 @@ export default defineComponent({
   background: var(--light-cream, #fcf3e0);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
   scrollbar-width: thin;
-}
-
-.side-search__group + .side-search__group { margin-top: 6px; }
-
-.side-search__group-head {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 6px;
-  color: var(--pill-tone);
-  font-size: 0.6em;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.side-search__group-n { opacity: 0.6; font-variant-numeric: tabular-nums; }
-
-.side-search__row {
-  width: 100%;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 4px 8px 4px 10px;
-  border: 0;
-  border-left: 2px solid transparent;
-  border-radius: 5px;
-  background: transparent;
-  color: rgba(var(--ink-rgb), 0.88);
-  font-family: var(--font-body, inherit);
-  font-size: 0.78em;
-  text-align: left;
-  cursor: pointer;
-  &.is-active {
-    background: color-mix(in srgb, var(--pill-tone) 12%, white);
-    border-left-color: var(--pill-tone);
-  }
-}
-.side-search__row-primary {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.side-search__row-secondary {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: rgba(var(--ink-rgb), 0.5);
-  font-size: 0.9em;
-}
-.side-search__row-hash {
-  flex: 0 0 auto;
-  margin-left: auto;
-  color: var(--pill-tone);
-  font-family: var(--font-mono, monospace);
-  font-size: 0.82em;
-  opacity: 0.75;
-}
-
-.side-search__hint {
-  padding: 4px 8px;
-  color: rgba(var(--ink-rgb), 0.55);
-  font-size: 0.7em;
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 </style>
 

@@ -87,7 +87,6 @@
                on top of them). One caption per field, the header's. -->
           <MakerHeader
             dense
-            target-kind="node"
             :canonic-labels="canonicLabels"
             :initial-author-id="upload.authorEntityId"
             :initial-labels="upload.labels"

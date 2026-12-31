@@ -229,9 +229,10 @@ export default defineComponent({
   --dock-rule: var(--maker-contrast);
   // ⚠ THE FAMILY MOVED ON 2026-09-07 (user ask: "posts -> indigo") — the levels named here
   // are indigo — the feed surface's own family's now; the dials above them follow in `_tokens.scss`.
-  --dock-rule-strong: var(--indigo-8);
+  --dock-rule-strong: var(--maker-deep);
   --dock-ink: var(--maker-contrast);
-  --dock-ink-mute: var(--indigo-4);
+  // the contrast itself, thinned with the pale: one hue at every strength
+  --dock-ink-mute: color-mix(in srgb, var(--maker-contrast) 60%, var(--maker-pale));
   --dock-well: var(--indigo-1);
   // The band under the header's PLATE (2026-09-26): the family's darkest
   // rung, Material 900. The wave is the platform's cream, stated once on
@@ -242,7 +243,7 @@ export default defineComponent({
 // The one brown in the shared chrome that is NOT a dial — a tab's hover ink
 // is written `var(--brown-10, #3e2723)` inline. It takes the window's deep
 // step, the same tone the active tab's rim does.
-.dock-tab:hover { color: var(--indigo-8); }
+.dock-tab:hover { color: var(--maker-deep); }
 
 // ── THE HEADER PLATE (2026-08-26, user ask) ──
 //
@@ -293,8 +294,35 @@ export default defineComponent({
 // These tabs are rendered by THIS component, so they carry its scope
 // attribute and a plain two-class rule outranks the global one — no
 // `:deep()`, and nothing changes for the docks that share the stylesheet.
-.dock-tab.is-active { box-shadow: inset 0 2px 0 var(--maker-contrast); }
 .dock-tab--new:hover { color: var(--maker-contrast); }
+
+// ── DENSE TABS, AND A RING ON THE LIT ONE (2026-12-30, user ask) ──
+//
+// Less air inside each tab and above the row, the names in the display face.
+// The selected tab's lip runs down both sides: a real 2px border, because an
+// inset shadow paints one straight edge and leaves a wedge in each round
+// shoulder. The side padding gives back the pixel the border takes, so a tab
+// keeps its width when it is selected.
+.dock-tabs { padding-top: 3px; }
+.dock-tab {
+  --tab-pad-l: 6px;
+  --tab-pad-r: 4px;
+  gap: 4px;
+  height: 21px;
+  padding: 0 var(--tab-pad-r) 0 var(--tab-pad-l);
+  border-radius: 6px 6px 0 0;
+  font-family: var(--font-display);
+
+  &.is-active {
+    padding: 0 calc(var(--tab-pad-r) - 1px) 0 calc(var(--tab-pad-l) - 1px);
+    border: 2px solid var(--maker-contrast);
+    border-bottom: none;
+    box-shadow: none;
+  }
+}
+.dock-tab--new { --tab-pad-l: 5px; --tab-pad-r: 5px; }
+// a thumb needs the taller target
+@media (max-width: 600px) { .dock-tab { height: 26px; } }
 
 // ── Body — hosts the shared PostMakerSurface (editor + refs grid) ──
 .dock-body {

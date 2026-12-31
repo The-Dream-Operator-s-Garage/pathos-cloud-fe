@@ -1,4 +1,18 @@
 export default {
+  // The per-kind search bars, and the copied element every search bar offers.
+  search: {
+    clipboard: 'Nei tuoi appunti',
+    find: {
+      posts: 'Trova un post…',
+      entities: 'Trova qualcuno…',
+      labels: "Trova un'etichetta…",
+      nodes: 'Trova un nodo…',
+      paths: 'Trova un percorso…',
+      skeletons: 'Trova uno schema…',
+      moments: 'Trova un momento…',
+      links: 'Trova un link…'
+    }
+  },
   // One fact on a card's foot or beside a grant.
   fact: {
     by: 'da {name}'

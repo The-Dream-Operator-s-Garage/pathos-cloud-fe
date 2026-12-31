@@ -3,6 +3,7 @@ import { useWindowsStore } from './windows'
 import { useNavStore } from './navigation'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 import { kindWord, t } from 'src/i18n'
+import { titleFromBody, firstRefLabel } from 'src/utils/bodyTitle'
 
 // The post maker's in-progress state. Every unposted draft is a tab in the
 // MakerDock; the whole set survives reloads via localStorage so half-written
@@ -12,14 +13,20 @@ import { kindWord, t } from 'src/i18n'
 
 const LS_KEY = 'pathos_maker_drafts'
 
+// The title a post goes out with: the author's own, else the first line they
+// wrote. Never copied into the draft, so it follows the body until they type
+// one. A comment has no title.
+export const draftTitle = (d) =>
+  (d?.title || '').trim() || (d && !d.parent ? titleFromBody(d.content) : '')
+
 // Tab label shared by the dock's tab strip and the footer minitab: the
-// title, else the first non-empty body line, else a placeholder. Comment
+// title, else the first written line, else the first element it refers to,
+// else a placeholder. Comment
 // drafts (parent set) fall back to a "comment on …" placeholder so the
 // tab reads as a reply even before any text exists.
 export const draftLabel = (d) => {
   if (!d) return t('common.word.untitled')
-  const own = (d.title || '').trim() ||
-    (d.content || '').split('\n').map(s => s.replace(/^#+\s*/, '').trim()).find(Boolean) || ''
+  const own = (d.title || '').trim() || titleFromBody(d.content) || firstRefLabel(d.content)
   const fallback = d.parent
     ? t('common.maker.commentOn', { kind: kindWord(d.parent.kind), id: d.parent.id })
     : t('common.word.untitled')

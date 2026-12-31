@@ -37,6 +37,8 @@ Paths are relative to `dashboard/src/`.
 | `composables/useRenderDepth.js` | The nesting budget for embedded previews. |
 | `composables/useWindowedFeed.js` | A windowed list: a few mounted blocks, spacers for the rest. |
 | `composables/useLinkCatch.js` | Detects links and files pasted while authoring and offers to add them. |
+| `composables/useElementSearch.js` | The search engine behind the side viewer's board and every search bar (`dashboard/doc/ui/search.md`). |
+| `composables/useClipboardAddress.js` | The element whose address or hash is on the clipboard (`dashboard/doc/ui/search.md`). |
 | `composables/useMadeByLens.js` | The feed's author-kind filter and its saved default. |
 | `composables/useTypingRecorder.js` | The typing recorder: document listeners, blocks, the send queue. |
 | `composables/useTopDock.js` | Measures of the top rail and the docked-window rectangle. |

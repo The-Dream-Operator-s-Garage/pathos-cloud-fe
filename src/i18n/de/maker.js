@@ -25,9 +25,10 @@ export default {
     postPrivately: 'Privat posten'
   },
   author: {
-    label: 'Du schreibst als',
     entity: 'Entität #{id}',
-    acting: 'aktiv'
+    acting: 'aktiv',
+    search: 'Nach Name, Handle oder Organisation suchen…',
+    noMatch: 'Keine passende Identität'
   },
   grid: {
     toTop: 'Schlüssel in der ersten Spalte: in die oberste Zeile umklappen',
@@ -143,18 +144,11 @@ export default {
     kindBinary: 'binär'
   },
   labelBox: {
-    onNode: 'Labels an diesem Knoten',
-    onPost: 'Labels an diesem Beitrag',
-    onFork: 'Labels an diesem Fork',
-    attached: '{count} angehängt',
-    empty: 'Noch keine Labels: Wähle oben eins aus.',
-    authorTip: 'von: {name}',
     momentTip: 'Der Pathchain-Hash des Moments entsteht beim Absenden',
     moment: 'Moment: beim Senden',
     remove: '{name} entfernen'
   },
   labelPicker: {
-    title: 'Label hinzufügen',
     search: 'Labels suchen…',
     noMatch: 'Keine passenden Labels'
   },
@@ -178,7 +172,7 @@ export default {
     asComment: 'Dieser Beitrag wird ein {act}',
     commentOn: 'Kommentar zu',
     replyNote: '(die Verknüpfung liegt im Skelett des Kommentars, nicht in seinem Text; bis zum Posten bleibt dieser Entwurf als Tab im Beitragseditor der Fußleiste).',
-    titlePlaceholder: 'optional',
+    titlePlaceholder: 'Titel (optional)',
     skeletons: 'Skelette in diesem Beitrag',
     skeletonsHint: '(wähle alle Schlüssel einer Tabelle, um sie zu erstellen; das ⟪skeleton⟫-Zeichen im Text zeigt, wo sie hinkommt)',
     unsetKeys: 'Ein Skelett unten hat noch offene Schlüssel: Wähle sie, um es vor dem Posten zu erstellen.',
