@@ -1148,8 +1148,8 @@
 // (2026-12-28, user ask: "modify the windows width and height on desktop mode
 // … apply this border, but with the same width as on the friezebar around the
 // creative windows border, instead of the transparent lip … square instead of
-// rounded") — post, schemas, labels, bugs, capture, uploader. Chat and the
-// dashboard share the footprint and keep its glass and its corners.
+// rounded") — post, schemas, labels, bugs, capture, uploader, and chat since
+// 2027-01-01. The dashboard shares the footprint and keeps its glass.
 //
 // THE LIP is the feed rail's, 1 · 2 · 1px: the family's light line, cream, and
 // a grey-6 line against the window. It is the glass edge's own three parts
@@ -1218,8 +1218,8 @@ html.is-dock-edge * { cursor: var(--dock-edge-cursor) !important; }
 // keep raw text with the distinctive font it already has") ──────────────────
 // The FOUR CREATION WINDOWS type in the display face. ONE dial,
 // `--input-font`, declared on the four roots — the same four the frieze band
-// went to the same day; chat and the dashboard share the footprint below and
-// are not creative windows, so they are not named here and keep their faces.
+// went to the same day. Chat joined 2027-01-01 (user ask: nasalization on its
+// main texts); the dashboard shares the footprint and keeps its face.
 // The selector list catches every field that states no face of its own
 // (Quasar's `.q-field__native` is the <input> itself in a q-input and the
 // value <div> in a q-select; `.q-field__input` is a select's filter input);
@@ -1234,7 +1234,8 @@ html.is-dock-edge * { cursor: var(--dock-edge-cursor) !important; }
 .maker-dock,
 .uploader-dock,
 .schema-dock,
-.label-dock {
+.label-dock,
+.chat-dock {
   --input-font: var(--font-display);
 
   input,
@@ -1278,14 +1279,20 @@ html.is-dock-edge * { cursor: var(--dock-edge-cursor) !important; }
   // never painted — it lies on the shell's coat — so the thread now reads on
   // cream while the column beside it stays a green well, which is the same
   // figure/ground step the brown docks have had since the plaque pass.
-  // ⭐ 2026-10-12: the DASHBOARD's five dials, to the declaration (user ask:
-  // the chat window "under the same color pallette as the general dashboard
-  // window"); the `--chat-tone-*` ramp the SFCs read names the same levels.
-  --dock-well: var(--grey-4);
-  --dock-rule: var(--grey-4);
-  --dock-rule-strong: var(--grey-5);
-  --dock-ink: var(--brown-8);
-  --dock-ink-mute: var(--brown-4);
+  // ⭐ 2027-01-01 (user ask: the chat's "background color cyan-7", darker cyan
+  // for the contacts): the coat is this window's own again, and the ramp its
+  // bubbles read turns cyan in here. Values and contrast: _tokens.scss.
+  --dock-coat: var(--chat-coat);
+  --dock-well: var(--chat-side);
+  --dock-rule: var(--chat-line);
+  --dock-rule-strong: var(--chat-side);
+  --dock-ink: var(--chat-ink);
+  --dock-ink-mute: var(--chat-ink-mute);
+  --chat-tone-1: var(--chat-pale);
+  --chat-tone-2: var(--chat-mine);
+  --chat-tone-3: var(--chat-line);
+  --chat-tone-4: var(--chat-side);
+  --chat-tone-10: var(--chat-ink);
 }
 
 // ── CHAT VERTICAL CAP (2026-08-05, user ask: "make it extend only up to 60%
@@ -1302,6 +1309,13 @@ html.is-dock-edge * { cursor: var(--dock-edge-cursor) !important; }
     60vh,
     calc(100vh - var(--dock-gap) - var(--top-chrome-h, var(--media-tabs-h, 0px)) - var(--media-tabs-park-h, 0px) - var(--nav-footer-h))
   );
+}
+
+// …until its top edge is dragged (2027-01-01, utils/dockSize.js): a stated
+// height would outrank the `top` that carries the dragged size.
+@media (min-width: 601px) {
+  .dock-window--chat.is-tall:not(.is-max),
+  .dock-window--chat.is-melded:not(.is-max) { height: auto; }
 }
 
 // ── DASHBOARD COLORWAY (2026-08-10) — the FLYOUT FAMILY'S coat on a dock's

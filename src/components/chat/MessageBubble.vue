@@ -46,13 +46,9 @@ export default defineComponent({
   &.is-mine { justify-content: flex-end; }
 }
 
-// The chat window's LIME colorway (2026-08-03, hue-swapped from green
-// 2026-08-05) reaches the bubbles: theirs is paper on a --lime-3 rim, MINE is
-// the well tone --lime-2 on the heavier --lime-4 — so "who said it" is stated
-// by how lime the bubble is, on a bed that is the window's own --lime-1 coat.
-// Both fills are OPAQUE; the teal `rgba(#00829c, .09)` my side used to wear
-// was the last translucency left in here, and a tint over a coloured coat is
-// not the colour it was drawn as.
+// Theirs is paper, MINE is the host's tint (`--chat-tone-2`): pale cyan in the
+// chat window, grey in the dashboard's agent row. Both fills are OPAQUE: a
+// tint over a coloured coat is not the colour it was drawn as.
 .msg-bubble {
   max-width: min(72%, 560px);
   padding: 7px 12px 5px;
@@ -70,9 +66,9 @@ export default defineComponent({
 }
 
 .msg-bubble__author {
-  font-size: 0.68em;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: 0.72em;
+  font-weight: 400; // the display face has one weight
   letter-spacing: 0.04em;
   color: var(--chat-tone-10);
   margin-bottom: 2px;
@@ -94,7 +90,7 @@ export default defineComponent({
   justify-content: flex-end;
   gap: 6px;
   font-size: 0.62em;
-  color: var(--ink-mute, #8995a8);
+  color: var(--chat-ink-mute);
   margin-top: 3px;
 }
 </style>

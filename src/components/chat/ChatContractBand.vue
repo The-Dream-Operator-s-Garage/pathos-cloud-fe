@@ -250,7 +250,7 @@ export default defineComponent({
   max-height: 34%;
   overflow-y: auto;
   border-bottom: 1px solid rgba(var(--ink-rgb), 0.12);
-  background: rgba(#00829c, 0.04);
+  background: var(--chat-pale);
 
   scrollbar-width: thin;
   scrollbar-color: rgba(var(--ink-rgb), 0.3) transparent;
@@ -260,7 +260,7 @@ export default defineComponent({
 
 .contract-band__hint {
   font-size: 0.72em;
-  color: var(--ink-mute, #8995a8);
+  color: var(--chat-ink-mute);
   line-height: 1.4;
 }
 
@@ -367,8 +367,8 @@ export default defineComponent({
   .q-icon { color: #0b7a8a; }
 }
 .contract-attention__title {
-  font-size: 0.72em;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 0.74em;
   letter-spacing: 0.02em;
   color: var(--ink, #1f2a38);
   margin-right: auto;

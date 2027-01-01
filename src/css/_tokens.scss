@@ -722,6 +722,13 @@ $cyan-11: #84ffff;
 // this surface makes with `#00829c`, stated in a family instead of a
 // hard-coded value ──
 $cyan-9:  #00838f;
+// THE CHAT WINDOW'S FAMILY (2027-01-01, user ask: the chat "cyan-7", "darker
+// cyan tones for the contacts left side"). -7 is the coat; -10 the contacts
+// column; -1/-2 the light surfaces laid on the coat.
+$cyan-1:  #e0f7fa;
+$cyan-2:  #b2ebf2;
+$cyan-7:  #00acc1;
+$cyan-10: #006064;
 $cyan-14: #00b8d4;
 // ⭐ BLUE-GREY (2026-09-22 PM, user ask: "re-coloring them all on blue-grey
 // quasar tones" — every author/entity surface): Quasar `blue-grey-7`
@@ -1402,6 +1409,21 @@ $warning:   #F2C037;
   --chat-tone-3: var(--grey-4);   // the hairline (= --dock-rule)
   --chat-tone-4: var(--brown-4);  // the heavy line + the muted ink (= --dock-ink-mute)
   --chat-tone-10: var(--brown-8); // the ink (= --dock-ink)
+  // ⭐ THE CHAT WINDOW IS CYAN (2027-01-01, user ask). The ramp above is what a
+  // bubble wears OUTSIDE the window (the dashboard's agent row);
+  // `.dock-window--chat` re-points it to cyan inside. Cyan-7 is a mid tone:
+  // white reads 2.7:1 on it, so the coat takes a near-black cyan ink (6:1) and
+  // the dark column takes cream (6.6:1).
+  --chat-coat: #{$cyan-7};
+  --chat-ink: color-mix(in srgb, #{$cyan-10} 35%, black);      // words on the coat
+  --chat-ink-mute: color-mix(in srgb, #{$cyan-10} 55%, black); // quiet words on the coat and the bubbles (4.8:1)
+  --chat-line: #{$cyan-9};       // hairlines, on the coat and in the column
+  --chat-pale: #{$cyan-1};       // a light strip on the coat (the contract)
+  --chat-mine: #{$cyan-2};       // my bubbles, the consent strip
+  --chat-side: #{$cyan-10};      // the contacts column
+  --chat-side-row: color-mix(in srgb, #{$cyan-10} 72%, black); // a contact's row
+  --chat-side-ink: var(--light-cream);
+  --chat-side-mute: #{$cyan-2};  // handles, excerpts (5.6:1 on the column)
   --identity-head-ink: var(--entity-ink);
   --identity-head-mute: var(--entity-accent);
   --identity-frieze: #{$blue-grey-10};

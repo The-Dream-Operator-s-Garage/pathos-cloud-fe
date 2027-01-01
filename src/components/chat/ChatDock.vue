@@ -1,20 +1,11 @@
 <template>
-  <!-- The chat window — 7th docked window rising from the nav bar. Since
-       2026-08-03 it wears the CREATION FOOTPRINT (`.dock-window--creation`,
-       user ask: "make the window occupy the same dimensions as the maker and
-       uploader windows when expanded"), so the five docks are one window on
-       every screen — right half of the display, daylight off the crown strip
-       and the side column, welded to the nav bar's top edge OVER the footer
-       frieze band. Its own identity is the LIME COLORWAY
-       (`.dock-window--chat`, opaque — the glass shell and its backdrop blur
-       are gone, hue-swapped from green 2026-08-05) plus the slim frieze band
-       under the header — and since 2026-08-26 that colorway is its LINES, its
-       WELLS and its INK only: the COAT left for the nav bar's own
-       `--plaque-coat`, shared by all six docks (user ask: they should match
-       "the exact same bar color"). So the header row and the message bed are
-       cream and the conversations column stays a green well. Since 2026-08-05 the window also caps its OWN height
-       at 60% of the screen when open — the maximize (green) traffic light
-       reclaims the full span every other creation dock always has.
+  <!-- The chat window — a docked window rising from the nav bar on the
+       CREATION FOOTPRINT (`.dock-window--creation`). Its colorway is CYAN
+       (`.dock-window--chat`): a cyan-7 coat with near-black cyan ink, and a
+       darker cyan contacts column with cream ink. Names, headings, hints and
+       fields are in the display face; message bodies keep the body face.
+       Opens at 60% of the screen's height; its edges resize it
+       (utils/dockSize.js) and the green light reclaims the full span.
 
        Left column: the conversations you're part of + the new-conversation
        entity search. Main area: the open conversation as classic chat —
@@ -25,7 +16,7 @@
     <section data-obs="dock.chat"
       v-if="store.isOpen && !store.isMinimized"
       class="chat-dock dock-window dock-window--creation dock-window--chat"
-      :class="{ 'is-max': store.isMaximized, 'is-faces': facesOnly, 'is-list-open': listOverlay }"
+      :class="[{ 'is-max': store.isMaximized, 'is-faces': facesOnly, 'is-list-open': listOverlay }, windows.winSizeClass('chat')]"
       :data-dock-key="'chat'"
       :style="{ zIndex: windows.zOf('chat'), '--dock-right': windows.dockRight + 'px', '--trail-shift': windows.trailShiftOf('chat') + 'px', '--dock-seat': 'var(--seat-chat)', ...windows.winDragStyle('chat') }"
     >
@@ -261,7 +252,7 @@
                 @keydown.enter.exact.prevent="beginSend"
               />
               <q-btn
-                unelevated dense no-caps color="primary" icon="send"
+                unelevated dense no-caps icon="send" class="chat-dock__send"
                 :loading="sending" :disable="composerLocked || !draftText.trim()"
                 :title="$t('common.action.sendEnter')"
                 @click="beginSend"
@@ -755,37 +746,17 @@ export default defineComponent({
   flex-direction: column;
 }
 
-// The band under the header, SLIM (2026-08-05, was full-height two-wave
-// green — user ask: "scoping it to using only one SVG and compressing its
-// height"): the same half-height, one-layer recipe the media viewer's header
-// band uses (`slim` on FriezeBar). Slim only ever renders layer two, so
-// there is no wave-one dial to set. Base = this family's own darkest tone
-// (`--lime-10`, doing double duty as the colorway's ink elsewhere in this
-// file); pattern = `--brown-1`, the neutral every other frieze band's
-// lightest wave is drawn in, rather than a second lime tone. `flex: 0 0 auto`
-// because the shell is a flex column and a decorative band is the first
-// thing it would squash.
-// ⭐ THE DASHBOARD'S RECIPE (2026-10-12, user ask: "recolor the author and
-// chat windows under the same color pallette as the general dashboard
-// window"). The identity coat, head and slate frieze of 2026-10-11 eve are
-// gone: the sheet is the creation footprint's `--dock-coat` (the bar's
-// plaque, inherited — not restated), the head is `.dock-window--creation`'s
-// own (coat + `--dock-rule` underline, `--dock-ink` title, `--dock-ink-mute`
-// meta) and the slim frieze is the flyout family's `--grey-9` plate with
-// FriezeBar's default waves — exactly what DashboardDock wears. The dials
-// themselves are `.dock-window--chat`'s (_components.scss), the dashboard's
-// greys + browns via `--chat-tone-*`.
-// ⭐ 2026-11-02: a 2-row `FriezeChecker` like every footer window's band —
-// the same `--grey-9` as its ink squares, the lip cream between them.
+// The band under the header: a 2-row checker like every footer window's, its
+// squares in the window's own ink.
 .chat-dock__frieze {
   flex: 0 0 auto;
-  --frieze-check-ink: var(--grey-9);
+  --frieze-check-ink: var(--chat-ink);
   border-bottom: 1px solid var(--dock-rule, var(--grey-4)); // the head's underline, mirrored (`.dock-window__frieze`'s note)
 }
 
 .dock-bar__left { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.dock-bar__title { font-weight: 700; font-size: 0.78em; }
-.dock-bar__meta { font-size: 0.68em; text-transform: uppercase; letter-spacing: 0.05em; }
+.dock-bar__title { font-family: var(--font-display); font-weight: 400; font-size: 0.82em; }
+.dock-bar__meta { font-family: var(--font-display); font-size: 0.68em; text-transform: uppercase; letter-spacing: 0.05em; }
 
 .chat-dock__body {
   position: relative;   // the phone's expanded contacts column overlays this
@@ -796,17 +767,14 @@ export default defineComponent({
 }
 
 // ── Conversations column ──
-// A WELL (--lime-2) set into the window's coat, the same figure/ground step
-// the side widgets' scroll wells take out of their brown plaque. The coat
-// under it was --lime-1 until 2026-08-26 and is the bar's cream plaque now,
-// so this step is warm-sheet-to-green-well rather than one tone off another
-// — a bigger step than it was, and the reason the column reads as a column.
+// The dark side of the window: cyan-10, cream ink, rows one step deeper.
 .chat-dock__list {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-right: 1px solid var(--chat-tone-3);
-  background: var(--chat-tone-2);
+  border-right: 1px solid var(--chat-line);
+  background: var(--chat-side);
+  color: var(--chat-side-ink);
 }
 
 .chat-dock__list-head {
@@ -814,13 +782,13 @@ export default defineComponent({
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px 4px;
-  font-size: 0.66em;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 0.7em;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--chat-tone-10);
-  .q-btn { color: var(--chat-tone-10); }
-  .q-btn.is-active { color: var(--chat-tone-10); background: var(--chat-tone-1); }
+  color: var(--chat-side-ink);
+  .q-btn { color: var(--chat-side-ink); }
+  .q-btn.is-active { color: var(--chat-ink); background: var(--chat-coat); }
 }
 
 .chat-dock__new {
@@ -828,7 +796,7 @@ export default defineComponent({
   flex-direction: column;
   gap: 4px;
   padding: 4px 10px 8px;
-  border-bottom: 1px dashed var(--chat-tone-4);
+  border-bottom: 1px dashed var(--chat-line);
 }
 
 .chat-dock__entity {
@@ -839,11 +807,12 @@ export default defineComponent({
   border: 1px solid var(--chat-tone-3);
   border-radius: 6px;
   background: var(--paper-card, #ffffff);
-  font-family: inherit;
+  font-family: var(--font-display);
   font-size: 0.78em;
+  color: var(--chat-ink);
   cursor: pointer;
   text-align: left;
-  &:hover { border-color: var(--chat-tone-10); color: var(--chat-tone-10); }
+  &:hover { background: var(--chat-mine); }
   .q-icon { color: var(--chat-tone-4); }
 }
 .chat-dock__entity-hash { margin-left: auto; opacity: 0.45; font-size: 0.85em; }
@@ -858,33 +827,34 @@ export default defineComponent({
   gap: 4px;
 
   scrollbar-width: thin;
-  scrollbar-color: var(--chat-tone-4) transparent;
+  scrollbar-color: var(--chat-coat) transparent;
   &::-webkit-scrollbar       { width: 4px; }
-  &::-webkit-scrollbar-thumb { background: var(--chat-tone-4); border-radius: 2px; }
+  &::-webkit-scrollbar-thumb { background: var(--chat-coat); border-radius: 2px; }
 }
 
-// A row is a --lime-1 card on the column's --lime-2 floor (both still lime —
-// the coat above them left, the well and its cards did not); the ACTIVE one
-// goes to PAPER, which is the same "current = the lightest thing here" device
-// the dock tab strip uses, with --lime-4 (the colorway's heavy line) closing
-// it. Nothing here is translucent: the whole window is opaque now.
+// A row is a step deeper than the column; the ACTIVE one takes the coat of the
+// conversation beside it, so the open chat and its contact are one colour.
 .chat-row {
   display: flex;
   flex-direction: column;
   gap: 3px;
   padding: 6px 8px;
-  border: 1px solid var(--chat-tone-3);
+  border: 1px solid var(--chat-line);
   border-radius: 8px;
-  background: var(--chat-tone-1);
+  background: var(--chat-side-row);
+  color: var(--chat-side-ink);
+  --row-mute: var(--chat-side-mute);
   font-family: inherit;
   cursor: pointer;
   text-align: left;
   transition: border-color 0.12s, background 0.12s;
 
-  &:hover { border-color: var(--chat-tone-4); }
+  &:hover { border-color: var(--chat-coat); }
   &.is-active {
-    border-color: var(--chat-tone-4);
-    background: var(--paper-card, #ffffff);
+    border-color: var(--chat-coat);
+    background: var(--chat-coat);
+    color: var(--chat-ink);
+    --row-mute: var(--chat-ink-mute);
   }
 }
 
@@ -906,9 +876,8 @@ export default defineComponent({
 }
 
 .chat-row__name {
-  font-size: 0.74em;
-  font-weight: 700;
-  color: var(--chat-tone-10);
+  font-family: var(--font-display);
+  font-size: 0.78em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -916,7 +885,7 @@ export default defineComponent({
 
 .chat-row__handle {
   font-size: 0.62em;
-  color: rgba(var(--ink-rgb), 0.5);
+  color: var(--row-mute);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -933,39 +902,41 @@ export default defineComponent({
   flex: 0 0 auto;
   font-size: 0.6em;
   font-weight: 700;
-  color: var(--chat-tone-10);
-  background: var(--chat-tone-2);
-  border: 1px solid var(--chat-tone-3);
+  color: inherit;
+  border: 1px solid currentColor;
   border-radius: 7px;
   padding: 0 4px;
 }
 
 .chat-row__badge {
   margin-left: auto;
+  font-family: var(--font-display);
   font-size: 0.62em;
-  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding: 0 5px;
   border-radius: 7px;
-  border: 1px solid var(--chat-tone-4);
-  color: var(--chat-tone-10);
+  border: 1px solid currentColor;
+  color: inherit;
   flex: 0 0 auto;
-  &.is-declined { border-color: rgba(#c10015, 0.45); color: #a5121f; }
+  &.is-declined { color: var(--row-mute); }
 }
 .chat-row__last {
   font-size: 0.7em;
-  color: var(--ink-mute, #8995a8);
+  color: var(--row-mute);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .chat-dock__hint {
+  font-family: var(--font-display);
   font-size: 0.74em;
-  color: var(--ink-mute, #8995a8);
+  color: var(--chat-ink-mute);
   padding: 10px;
   line-height: 1.4;
+
+  .chat-dock__list & { color: var(--chat-side-mute); }
 }
 
 // ── Conversation ──
@@ -981,8 +952,10 @@ export default defineComponent({
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  font-size: 0.82em;
+  font-family: var(--font-display);
+  font-size: 0.88em;
   border-bottom: 1px solid var(--chat-tone-3);
+  strong { font-weight: 400; }
   color: var(--chat-tone-10);
   .q-icon { color: var(--chat-tone-10); }
 }
@@ -998,24 +971,20 @@ export default defineComponent({
   height: 7px;
   border-radius: 50%;
   background: #21ba45;
-  box-shadow: 0 0 0 2px rgba(#21ba45, 0.22);
+  box-shadow: 0 0 0 2px var(--light-cream);
   flex-shrink: 0;
 }
 
 .chat-dock__seen {
   font-size: 0.62em;
-  color: var(--ink-mute, #8995a8);
+  color: var(--chat-ink-mute);
   text-align: right;
   padding: 0 6px;
   margin-top: -2px;
 }
 
 // The thread lies on the window's own coat, inherited from the shell and
-// never painted here — the bubbles carry the tone difference, so the bed
-// stays quiet. ⭐ WHICH IS WHY THIS SURFACE CHANGED WITHOUT BEING TOUCHED on
-// 2026-08-26: the coat went from --lime-1 to --plaque-coat and the biggest
-// face in the window went cream with it. A `background` on this rule would
-// have held the green and split the window in two.
+// never painted here; the bubbles carry the tone difference.
 .chat-dock__msgs {
   flex: 1;
   min-height: 0;
@@ -1026,9 +995,9 @@ export default defineComponent({
   gap: 4px;
 
   scrollbar-width: thin;
-  scrollbar-color: var(--chat-tone-4) transparent;
+  scrollbar-color: var(--chat-side) transparent;
   &::-webkit-scrollbar       { width: 4px; }
-  &::-webkit-scrollbar-thumb { background: var(--chat-tone-4); border-radius: 2px; }
+  &::-webkit-scrollbar-thumb { background: var(--chat-side); border-radius: 2px; }
 }
 
 .chat-dock__composer {
@@ -1040,13 +1009,21 @@ export default defineComponent({
 
   .q-input { flex: 1; }
   .q-btn { flex-shrink: 0; margin-bottom: 2px; }
+  .chat-dock__send { background: var(--chat-side); color: var(--chat-side-ink); }
 }
+
+// What lies on the cyan stands on its own opaque floor: a field is paper, and
+// a poll's or an invite's tint (made for a pale page) gets paper under it.
+.chat-dock .q-field :deep(.q-field__control) { background: var(--paper-card, #ffffff); }
+.chat-dock .chat-dock__msgs :deep(.poll-card),
+.chat-dock .chat-dock__msgs :deep(.invite-card) { background-color: var(--paper-card, #ffffff); }
 
 .chat-dock__consent {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
+  font-family: var(--font-display);
   font-size: 0.78em;
   border-bottom: 1px dashed var(--chat-tone-4);
   background: var(--chat-tone-2);
@@ -1055,8 +1032,9 @@ export default defineComponent({
   span { flex: 1; }
 }
 .chat-dock__gate {
+  font-family: var(--font-display);
   font-size: 0.7em;
-  color: var(--coral-deep, #b25e49);
+  color: var(--chat-ink);
   text-align: right;
   padding: 0 14px 8px;
 }
@@ -1065,10 +1043,11 @@ export default defineComponent({
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
+  font-family: var(--font-display);
   font-size: 0.78em;
-  border-bottom: 1px dashed rgba(#b25e49, 0.45);
-  background: rgba(#b25e49, 0.06);
-  .q-icon { color: #b25e49; }
+  border-bottom: 1px dashed var(--chat-tone-4);
+  background: var(--chat-tone-1);
+  color: var(--chat-ink);
   span { flex: 1; }
 }
 
@@ -1079,8 +1058,15 @@ export default defineComponent({
   align-items: center;
   justify-content: center;
   gap: 10px;
-  color: var(--ink-mute, #8995a8);
+  color: var(--chat-ink-mute);
+  font-family: var(--font-display);
   font-size: 0.82em;
+}
+
+// Pulled narrow, the window keeps room for the conversation: the contacts give
+// way first. By the window's own width (`creation-dock`), not the screen's.
+@container creation-dock (max-width: 560px) {
+  .chat-dock__body { grid-template-columns: minmax(0, 34%) minmax(0, 1fr); }
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -1116,7 +1102,7 @@ export default defineComponent({
     .chat-dock__rows { padding: 6px 4px; }
 
     // The row IS its face: no name, no handle, no preview, no badge text. The
-    // active conversation still reads — it keeps the paper fill and the heavy
+    // active conversation still reads — it keeps the lit cyan fill and its
     // rim, which is all a 26px tile needs to say "this one".
     .chat-row {
       padding: 3px;

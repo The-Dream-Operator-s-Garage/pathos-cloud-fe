@@ -33,6 +33,10 @@ State lives in the chat store (`dashboard/src/stores/chat.js`): the conversation
 
 ### `ChatDock.vue`
 
+Look: a cyan window (`.dock-window--chat` in `dashboard/src/css/_components.scss`). The coat is `--chat-coat` with near-black cyan words (`--chat-ink`, `--chat-ink-mute`); the contacts column is the darker `--chat-side` with cream words, and the open conversation's row takes the coat's colour. White words do not read on the coat; use the two inks. Names, headings, hints and fields are in `--font-display`; message bodies keep the body face. Inside the window `--chat-tone-*` is re-pointed to cyan for the bubbles; outside it (the dashboard's agent row) the ramp stays grey. Anything laid on the coat needs an opaque floor of its own.
+
+Size: it opens at 60% of the screen's height and its left, right and top edges resize it (`dashboard/src/utils/dockSize.js`). Under 560px of its own width the contacts column narrows first.
+
 No props. The left column lists conversations and a search box that finds entities through `refService.search`; picking one calls `chatService.open` with that entity's id, which finds or creates the conversation.
 
 The feed comes from `chatService.feed(chatId)` as `{ chat, members, items }`, oldest first. Items are drawn by kind:

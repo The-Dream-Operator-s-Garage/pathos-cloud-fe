@@ -102,7 +102,7 @@ Each creation dock has a four-token colourway: `-flat` (the solid tile), `-contr
 | Schema builder | `--schemas-flat`, `--schemas-contrast`, `--schemas-veil`, `--schemas-coat` |
 | Label maker | `--labels-flat`, `--labels-contrast`, `--labels-veil`, `--labels-coat` |
 | Bug dock | `--bugs-flat`, `--bugs-contrast`, `--bugs-veil`, `--bugs-coat` |
-| Chat | `--chat-tone-1`, `--chat-tone-2`, `--chat-tone-3`, `--chat-tone-4`, `--chat-tone-10` |
+| Chat | `--chat-coat`, `--chat-ink`, `--chat-ink-mute`, `--chat-line`, `--chat-pale`, `--chat-mine`, `--chat-side`, `--chat-side-row`, `--chat-side-ink`, `--chat-side-mute`; the bubbles read `--chat-tone-1`, `--chat-tone-2`, `--chat-tone-3`, `--chat-tone-4`, `--chat-tone-10`, grey outside the window and cyan inside it |
 | Identity | `--identity-veil`, `--identity-coat`, `--identity-head`, `--identity-head-ink`, `--identity-head-mute`, `--identity-frieze`, `--identity-frieze-wave` |
 
 ### Chrome dimensions

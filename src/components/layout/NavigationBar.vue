@@ -1847,17 +1847,13 @@ export default defineComponent({
   &:active { transform: translateY(0); }
 }
 
-// ⚠ CHAT AND THE DASHBOARD ARE THE TWO WINDOWS WITH NO SHEET OF THEIR OWN —
-// the one-plaque law's remaining two — so their tabs keep the bar's
-// `--plaque-flat` face and state their colorway in the rim and ink alone.
-// That is the correct reading of "match your window": these two windows ARE
-// the bar's material, and a tab that invented a sheet for them would say
-// something about the window that is not true.
+// ⚠ THE DASHBOARD IS THE ONE WINDOW WITH NO SHEET OF ITS OWN, so its tab keeps
+// the bar's `--plaque-flat` face and states its colorway in the rim and ink.
 .minitab--chat {
-  // 2026-10-11 eve: the chat window wears the IDENTITY colorway now.
-  --mtab-face: var(--chat-tone-1);
-  --mtab-rim-ink: var(--chat-tone-4);
-  --mtab-ink: var(--chat-tone-10);
+  // 2027-01-01: the chat window has a cyan coat of its own, and its tab wears it.
+  --mtab-face: var(--chat-coat);
+  --mtab-rim-ink: var(--chat-side);
+  --mtab-ink: var(--chat-ink);
 }
 .minitab--dashboard {
   --mtab-rim-ink: var(--grey-6);
