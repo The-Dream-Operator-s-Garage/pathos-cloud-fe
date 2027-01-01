@@ -42,6 +42,7 @@ export default async ({ page, relevantErrors }) => {
       padTop: cs(run).paddingTop,
       ring: ['Top', 'Left', 'Right'].map((s) => cs(on)[`border${s}Width`] + ' ' + cs(on)[`border${s}Color`]),
       plusBg: cs(plus).backgroundColor,
+      plusRim: [cs(plus).borderRadius, cs(plus).boxShadow],
       plusInk: cs(plus.querySelector('.q-icon')).color,
       bold: cs(plus.querySelector('.q-icon')).fontVariationSettings,
       hit: plus.contains(document.elementFromPoint((p.l + p.r) / 2, (p.t + p.b) / 2))
@@ -59,6 +60,7 @@ export default async ({ page, relevantErrors }) => {
     law(`${w.key}: the selected tab is ringed on three sides in the window's ink`, g.ring.every((r) => r === `2px ${w.ink}`), g.ring)
     law(`${w.key}: the row overflows and the "+" stands on the window's right edge`, g.sw > g.cw && g.win.r - g.plus.r <= 3 && g.hit, g)
     law(`${w.key}: a bold cream "+" on the ink`, g.plusBg === w.ink && g.plusInk === CREAM && /700/.test(g.bold), [g.plusBg, g.plusInk, g.bold])
+    law(`${w.key}: the "+" is square, with a fine line inside its edge`, g.plusRim[0] === '0px' && /0px 0px 0px 3px inset/.test(g.plusRim[1]), g.plusRim)
     law(`${w.key}: a new tab is brought out from behind the "+"`, g.on.r <= g.plus.l && g.on.l >= g.win.l, [g.on, g.plus])
     if (shot) await page.screenshot({ path: `${shot}-${w.key}.png`, clip: { x: Math.max(0, g.win.l - 10), y: Math.max(0, g.win.t - 40), width: Math.min(g.win.w + 20, 1440), height: 150 } })
     const at = g.plus

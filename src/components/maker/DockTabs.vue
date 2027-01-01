@@ -90,8 +90,11 @@ export default defineComponent({
   justify-content: center;
   padding: 0;
   border: 0;
-  border-radius: 6px 0 0 0;
+  border-radius: 0;
   background: var(--dock-ink);
+  // a fine cream line just inside the edge: on the edge itself it would melt
+  // into the pale row
+  box-shadow: inset 0 0 0 2px var(--dock-ink), inset 0 0 0 3px color-mix(in srgb, var(--light-cream) 45%, var(--dock-ink));
   color: var(--light-cream);
   cursor: pointer;
   transition: background 0.12s;
