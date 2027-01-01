@@ -166,7 +166,7 @@ No props. It shows the acting identity's avatar and name and the role badges the
 
 ### `IdentityDock.vue`
 
-No props. It has two faces.
+No props. It is a grey window (`dashboard/doc/ui/shell.md` § The grey windows). It has two faces.
 
 **Ghost face** (a free-trial guest):
 

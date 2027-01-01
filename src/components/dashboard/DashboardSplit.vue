@@ -256,11 +256,11 @@ export default defineComponent({
   justify-content: center;
   width: 12px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--dock-inner-r, 6px);
   background: #fff;
-  border: 1px solid var(--brown-3, #bcaaa4);
-  color: var(--brown-5, #8d6e63);
-  box-shadow: 0 1px 2px rgba(62, 39, 35, 0.18);
+  border: 1px solid var(--dock-rule-strong, var(--brown-3));
+  color: var(--dock-ink-mute, var(--brown-5));
+  box-shadow: 0 1px 2px rgba(var(--ink-rgb-deep), 0.18);
   transition: border-color 120ms, color 120ms, background 120ms;
 
   .dash-split--v > .dash-divider > & { width: 28px; height: 12px; }
@@ -268,11 +268,11 @@ export default defineComponent({
 
 .dash-divider:hover,
 .dash-divider.is-dragging {
-  background: var(--brown-6, #795548);
+  background: var(--dock-ink, var(--brown-6));
   .dash-divider__grip {
-    border-color: var(--brown-6, #795548);
-    color: var(--brown-8, #4e342e);
-    background: var(--brown-1, #efebe9);
+    border-color: var(--dock-ink, var(--brown-6));
+    color: var(--dock-ink, var(--brown-8));
+    background: var(--dock-soft, var(--brown-1));
   }
 }
 
@@ -286,14 +286,14 @@ export default defineComponent({
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 1px solid var(--brown-3, #bcaaa4);
+  border: 1px solid var(--dock-rule-strong, var(--brown-3));
   background: #fff;
-  color: var(--brown-5, #8d6e63);
+  color: var(--dock-ink-mute, var(--brown-5));
   cursor: pointer;
 
   &--h { top: calc(50% + 20px); left: 50%; transform: translateX(-50%); }
   &--v { left: calc(50% + 24px); top: 50%; transform: translateY(-50%); }
 
-  &:hover { color: var(--brown-8, #4e342e); border-color: var(--brown-6, #795548); background: var(--brown-1, #efebe9); }
+  &:hover { color: var(--dock-ink, var(--brown-8)); border-color: var(--dock-ink, var(--brown-6)); background: var(--dock-soft, var(--brown-1)); }
 }
 </style>

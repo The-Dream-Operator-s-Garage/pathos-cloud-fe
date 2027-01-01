@@ -15,21 +15,11 @@
       bottom edge WELDED to the nav bar's top edge, both top corners rounded,
       maximize to the screen's left edge, full width under 600px, and a
       minitab on the footer strip to park on;
-    · the LINES, THE WELL AND THE INK are the FLYOUT FAMILY's —
-      `.dock-window--dashboard` points the `--dock-*` dials at the greys that
-      box is drawn in (`--grey-4` lines and well, `--grey-5` strong edge,
-      brown-8/brown-4 head ink), the same seam chat uses to go lime.
-      ⚠ THE COAT IS NO LONGER AMONG THEM (2026-08-26, user ask: the
-      dashboards, chat, post, skeletons, labels and uploads windows should all
-      be light-cream "with the same veil/effect as the footer navigation bar
-      so the windows match the exact same bar color"). This rule declared
-      `--dock-coat: var(--grey-3)`; it declares nothing of the sort now and
-      inherits `--plaque-coat` from the footprint, so the board's SHEET comes
-      from the bar and only its lines come from the flyout. Do not restate the
-      dial here to "complete the set" — `fsck --static`'s `dock-coat` witness
-      fails on a second declaration anywhere. Inside it, the family's own two pieces:
-      a `slim` FriezeBar on a `--grey-9` base and the sunk, bevelled
-      `.flyout-window__well`.
+    · the LINES, THE WELL, THE INK and the inner corners are the GREY
+      WINDOWS' (`.dock-window--grey`, shared with the identity window and the
+      navigation stack), its head is `WindowHead`, and the coat is the
+      footprint's own `--plaque-coat` (do not restate `--dock-coat`:
+      `fsck --static`'s `dock-coat` witness fails on a second declaration).
 
   So it reads as the skeleton viewer's sibling while behaving as the maker's.
 
@@ -62,39 +52,20 @@
   <transition name="dock-slide">
     <section data-obs="dock.dashboard"
       v-if="store.isOpen && !store.isMinimized"
-      class="dashboard-dock dock-window dock-window--creation dock-window--dashboard"
+      class="dashboard-dock dock-window dock-window--creation dock-window--dashboard dock-window--grey"
       :class="{ 'is-max': store.isMaximized, 'is-edit': store.isEditing }"
       :data-dock-key="'dashboard'"
       :style="{ zIndex: windows.zOf('dashboard'), '--dock-right': windows.dockRight + 'px', ...windows.winDragStyle('dashboard') }"
     >
-      <header class="dock-bar">
-        <div class="traffic">
-          <button data-obs="dock.dashboard.close" type="button" class="traffic__dot traffic__dot--red"
-            :title="$t('common.action.close')" @click="store.close()">
-            <q-icon name="close" />
-          </button>
-          <button data-obs="dock.dashboard.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            :title="$t('dashboard.dock.minimize')" @click="store.minimize()">
-            <q-icon name="remove" />
-          </button>
-          <button data-obs="dock.dashboard.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="store.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')"
-            @click="store.toggleMaximize()">
-            <q-icon :name="store.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
-          </button>
-        </div>
-        <!-- The same mark the nav bar's button wears, so the button and the
-             window it opens are one object seen twice. Material SYMBOLS
-             (`sym_o_`) — see specs/gotchas.md on unmatched ligatures. -->
-        <q-icon name="sym_o_empty_dashboard" size="14px" class="dock-bar__icon" />
-        <span class="dock-bar__title nasalization">{{ $t('dashboard.dock.head') }}</span>
-        <span class="dock-bar__meta mono">{{ meta }}</span>
-      </header>
+      <!-- The mark is the one the nav bar's button wears: the button and the
+           window it opens are one object seen twice. -->
+      <WindowHead class="dock-bar" icon="sym_o_empty_dashboard" :title="$t('dashboard.dock.head')" obs="dock.dashboard"
+        :maximized="store.isMaximized" :tips="{ minimize: $t('dashboard.dock.minimize') }"
+        @close="store.close()" @minimize="store.minimize()" @maximize="store.toggleMaximize()">
+        <span class="mono" :title="meta">{{ meta }}</span>
+      </WindowHead>
 
-      <!-- The flyout family's band, on its `--grey-9` base: dark where the
-           bar's default plate is light, so the motif inverts and the brown
-           waves read as the light ON a dark strip. -->
-      <FriezeChecker :rows="2" class="flyout-window__frieze" />
+      <FriezeChecker :rows="2" class="dock-window__frieze" />
 
       <!-- The tab strip: one tab per open board, the ghost mints a new one,
            the pencil flips edit mode for the open board. -->
@@ -230,6 +201,7 @@
 import { defineComponent, ref, computed, watch } from 'vue'
 import { provideRenderDepth, DEPTH_DEFAULT } from 'src/composables/useRenderDepth'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
+import WindowHead from 'src/components/layout/WindowHead.vue'
 import DashboardBoard from 'src/components/dashboard/DashboardBoard.vue'
 import DashboardComposer from 'src/components/dashboard/DashboardComposer.vue'
 import ConversationPicker from 'src/components/chat/ConversationPicker.vue'
@@ -241,7 +213,7 @@ import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'DashboardDock',
-  components: { FriezeChecker, DashboardBoard, DashboardComposer, ConversationPicker, CuentistaRow },
+  components: { FriezeChecker, WindowHead, DashboardBoard, DashboardComposer, ConversationPicker, CuentistaRow },
   setup () {
     const store = useDashboardStore()
     const windows = useWindowsStore()
@@ -342,7 +314,7 @@ export default defineComponent({
 
 <style lang="scss" scoped>
 // The shell, the weld and the maximize are `.dock-window--creation`'s, the
-// coat is `.dock-window--dashboard`'s six dials, and the band and well are
+// coat and ink are `.dock-window--grey`'s dials, and the band and well are
 // the flyout family's two named pieces — all in css/_components.scss (the
 // `.is-edit` expansion lives there too, beside the geometry it overrides).
 // What belongs HERE is what the window CONTAINS: the strip's grey skin and
@@ -355,6 +327,8 @@ export default defineComponent({
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  border-radius: var(--dock-inner-r);
+  border-color: var(--dock-rule-strong);
 
   // The family well is a flex ROW (`.flyout-window__well`), so its one
   // child must GROW or it sizes to content — the same contract
@@ -375,16 +349,16 @@ export default defineComponent({
   // space round the minis): the family well's 8px inset comes off while it
   // holds a board, and the well states its rim for the board — the 1px
   // `--grey-5` line its two lit walls draw (`.flyout-window__well`) is the
-  // dividers' colour and width, its INNER corners (`--radius-md` less the
+  // dividers' colour and width, its INNER corners (`--dock-inner-r` less the
   // line) the corners a corner slot's mini turns with.
   &:not(.is-composing) {
     padding: 0;
     --dash-rule: var(--grey-5, #bdbdbd);
     --dash-rule-w: 1px;
-    --dash-r-tl: calc(var(--radius-md) - 1px);
-    --dash-r-tr: calc(var(--radius-md) - 1px);
-    --dash-r-br: calc(var(--radius-md) - 1px);
-    --dash-r-bl: calc(var(--radius-md) - 1px);
+    --dash-r-tl: calc(var(--dock-inner-r) - 1px);
+    --dash-r-tr: calc(var(--dock-inner-r) - 1px);
+    --dash-r-br: calc(var(--dock-inner-r) - 1px);
+    --dash-r-bl: calc(var(--dock-inner-r) - 1px);
   }
 }
 
@@ -483,7 +457,7 @@ export default defineComponent({
   .dock-tab {
     background: var(--dock-well, var(--grey-4));
     border-color: var(--dock-rule);
-    color: var(--dock-ink, var(--brown-8));
+    color: var(--dock-ink);
 
     &:hover { background: var(--dock-coat); }
     &.is-active {
@@ -508,7 +482,7 @@ export default defineComponent({
   padding: 8px 10px;
   font-size: 0.72em;
   font-style: italic;
-  color: var(--dock-ink-mute, var(--brown-4));
+  color: var(--dock-ink-mute);
 }
 
 .dashboard-dock__boards-row {
@@ -524,10 +498,10 @@ export default defineComponent({
   text-align: left;
   font: inherit;
   font-size: 0.76em;
-  color: var(--dock-ink, var(--brown-8));
+  color: var(--dock-ink);
 
   &:last-child { border-bottom: none; }
-  &:hover { background: rgba(0, 184, 212, 0.07); }
+  &:hover { background: var(--dock-soft); }
 }
 
 .dashboard-dock__boards-name {
@@ -541,13 +515,13 @@ export default defineComponent({
 .dashboard-dock__boards-tmpl {
   flex-shrink: 0;
   font-size: 0.82em;
-  color: var(--dock-ink-mute, var(--brown-4));
+  color: var(--dock-ink-mute);
 }
 
 .dashboard-dock__boards-id {
   flex-shrink: 0;
   font-size: 0.82em;
-  color: var(--dock-ink-mute, var(--brown-4));
+  color: var(--dock-ink-mute);
 }
 
 .dashboard-dock__edit {
@@ -558,17 +532,17 @@ export default defineComponent({
   height: 24px;
   margin-bottom: 3px;
   border: 1px solid var(--dock-rule-strong, var(--grey-5));
-  border-radius: 6px;
+  border-radius: var(--dock-inner-r);
   background: none;
-  color: var(--dock-ink-mute, var(--brown-4));
+  color: var(--dock-ink-mute);
   cursor: pointer;
   flex-shrink: 0;
 
-  &:hover { color: var(--dock-ink, var(--brown-8)); border-color: var(--dock-ink-mute, var(--brown-4)); }
+  &:hover { color: var(--dock-ink); border-color: var(--dock-ink-mute); }
   &.is-on {
     background: var(--paper-card);
-    color: #00829c;
-    border-color: #00829c;
+    color: var(--dock-ink);
+    border-color: var(--dock-ink);
   }
 }
 </style>

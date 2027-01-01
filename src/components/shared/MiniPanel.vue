@@ -328,8 +328,9 @@ export default defineComponent({
   // the slot touches one, square elsewhere); they stop at this panel — its
   // children reset them (below), so a Mini nested in this one keeps the
   // family's corners.
-  border-radius: var(--mini-r-tl, var(--radius-md)) var(--mini-r-tr, var(--radius-md))
-    var(--mini-r-br, var(--pit-r, 6.34px)) var(--mini-r-bl, var(--pit-r, 6.34px));
+  // In a grey window all four are that window's one inner corner.
+  border-radius: var(--mini-r-tl, var(--dock-inner-r, var(--radius-md))) var(--mini-r-tr, var(--dock-inner-r, var(--radius-md)))
+    var(--mini-r-br, var(--dock-inner-r, var(--pit-r, 6.34px))) var(--mini-r-bl, var(--dock-inner-r, var(--pit-r, 6.34px)));
   box-shadow: var(--shadow-card);
   overflow: hidden;
   transition: border-color 0.12s, box-shadow 0.12s, transform 0.08s;

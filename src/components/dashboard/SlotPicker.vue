@@ -216,13 +216,13 @@ export default defineComponent({
   padding: 0 8px;
   background: #fff;
   border: 1px solid var(--dock-rule, var(--grey-4));
-  border-radius: 6px;
+  border-radius: var(--dock-inner-r, 6px);
 
-  &:focus-within { border-color: var(--brown-6, #795548); }
+  &:focus-within { border-color: var(--dock-ink, var(--brown-6)); }
 }
 
-.slot-picker__glyph { color: var(--brown-5, #8d6e63); flex-shrink: 0; }
-.slot-picker__busy { color: var(--brown-5, #8d6e63); flex-shrink: 0; }
+.slot-picker__glyph { color: var(--dock-ink-mute, var(--brown-5)); flex-shrink: 0; }
+.slot-picker__busy { color: var(--dock-ink-mute, var(--brown-5)); flex-shrink: 0; }
 
 .slot-picker__field {
   flex: 1;
@@ -247,8 +247,8 @@ export default defineComponent({
   overflow-y: auto;
   background: #fff;
   border: 1px solid var(--dock-rule-strong, var(--grey-5));
-  border-radius: 6px;
-  box-shadow: 0 6px 18px rgba(62, 39, 35, 0.14);
+  border-radius: var(--dock-inner-r, 6px);
+  box-shadow: 0 6px 18px rgba(var(--ink-rgb-deep), 0.14);
   text-align: left;
 }
 
@@ -279,7 +279,7 @@ export default defineComponent({
   font-size: 0.76em;
   color: var(--dock-ink, var(--brown-8));
 
-  &:hover { background: rgba(121, 85, 72, 0.08); }
+  &:hover { background: var(--dock-soft, var(--brown-1)); }
 }
 
 .slot-picker__primary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

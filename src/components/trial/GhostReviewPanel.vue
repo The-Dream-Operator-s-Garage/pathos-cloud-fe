@@ -280,7 +280,7 @@ export default defineComponent({
   height: 20px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--radius-xs);
+  border-radius: var(--dock-inner-r, var(--radius-xs));
   background: transparent;
   color: var(--orange-8);
   cursor: pointer;

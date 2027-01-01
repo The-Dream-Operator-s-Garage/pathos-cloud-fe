@@ -77,7 +77,7 @@ export default defineComponent({
   padding: 0;
   box-sizing: border-box;
   border: 1px solid var(--grey-5);
-  border-radius: var(--radius-sm);
+  border-radius: var(--dock-inner-r, var(--radius-sm));
   overflow: hidden;
   background: var(--grey-5);   // the grout between the tiles
 }
@@ -127,6 +127,7 @@ export default defineComponent({
   &:hover { background: var(--light-cream); }
   &.is-on { background: var(--grey-9); color: var(--light-cream); cursor: default; }
   &:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--orange-8); }
+  &.is-on:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--light-cream); }
 }
 
 // Over the whole tile, unseen: the press and the focus are the radio's own.

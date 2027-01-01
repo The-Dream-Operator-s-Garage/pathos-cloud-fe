@@ -513,7 +513,7 @@ export default defineComponent({
   min-width: 0;
   min-height: 0;
   background: var(--grey-3);
-  color: var(--indigo-10);
+  color: var(--dock-ink, var(--indigo-10));
   overflow: hidden;
 }
 
@@ -527,10 +527,10 @@ export default defineComponent({
 }
 
 .feed-tpl__head { border-bottom: 1px solid var(--grey-5); }
-.feed-tpl__mark { flex: none; color: var(--indigo-8); }
+.feed-tpl__mark { flex: none; color: var(--dock-ink, var(--indigo-8)); }
 .feed-tpl__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 0.72em; font-weight: 600; white-space: nowrap; }
 .feed-tpl__count,
-.feed-tpl__n { flex: none; font-size: 0.62em; color: var(--indigo-8); white-space: nowrap; }
+.feed-tpl__n { flex: none; font-size: 0.62em; color: var(--dock-ink, var(--indigo-8)); white-space: nowrap; }
 .feed-tpl__fill { flex: 1 1 auto; }
 .feed-tpl__door { flex: none; }
 
@@ -542,13 +542,13 @@ export default defineComponent({
   height: 20px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--radius-xs);
+  border-radius: var(--dock-inner-r, var(--radius-xs));
   background: transparent;
-  color: var(--indigo-8);
+  color: var(--dock-ink, var(--indigo-8));
   cursor: pointer;
 
   &:hover:not(:disabled),
-  &:focus-visible { border-color: var(--indigo-3); color: var(--indigo-10); outline: none; }
+  &:focus-visible { border-color: var(--dock-rule-strong, var(--indigo-3)); color: var(--dock-ink, var(--indigo-10)); outline: none; }
   &:disabled { opacity: 0.35; cursor: default; }
   &--remove:hover:not(:disabled) { border-color: var(--red-4); color: var(--red-10); }
 }
@@ -567,7 +567,7 @@ export default defineComponent({
   padding: 10px;
   font-size: 0.74em;
   line-height: 1.4;
-  color: var(--indigo-8);
+  color: var(--dock-ink, var(--indigo-8));
 
   .q-icon { flex: none; margin-top: 1px; }
 }
@@ -575,9 +575,9 @@ export default defineComponent({
 .feed-tpl__notice {
   padding: 5px 8px;
   font-size: 0.72em;
-  color: var(--indigo-10);
-  background: var(--indigo-1);
-  border-bottom: 1px solid var(--indigo-3);
+  color: var(--dock-ink, var(--indigo-10));
+  background: var(--dock-soft, var(--indigo-1));
+  border-bottom: 1px solid var(--dock-rule-strong, var(--indigo-3));
 }
 
 .feed-tpl__side {
@@ -590,7 +590,7 @@ export default defineComponent({
   border-bottom: 1px solid var(--grey-5);
 }
 
-.feed-tpl__side-word { flex: none; color: var(--indigo-8); }
+.feed-tpl__side-word { flex: none; color: var(--dock-ink, var(--indigo-8)); }
 .feed-tpl__side-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .feed-tpl__side-pick { flex: 1 1 auto; min-width: 0; }
 
@@ -598,15 +598,15 @@ export default defineComponent({
   flex: none;
   height: 20px;
   padding: 0 7px;
-  border: 1px solid var(--orange-8);
-  border-radius: 0;
+  border: 1px solid var(--dock-rule-strong, var(--orange-8));
+  border-radius: var(--dock-inner-r, 0);
   background: transparent;
   color: inherit;
   font-family: var(--font-display);
   font-size: 0.9em;
   cursor: pointer;
 
-  &:focus-visible { outline: 1px solid var(--orange-10); outline-offset: 1px; }
+  &:focus-visible { outline: 1px solid var(--red-10); outline-offset: 1px; }
   &:disabled { opacity: 0.5; cursor: default; }
 }
 
@@ -616,7 +616,7 @@ export default defineComponent({
   &.is-off .feed-tpl__name { color: var(--grey-8); }
 }
 
-.feed-tpl__tpl-head { background: var(--indigo-1); }
+.feed-tpl__tpl-head { background: var(--dock-soft, var(--indigo-1)); }
 
 .feed-tpl__fold {
   display: flex;
@@ -629,7 +629,7 @@ export default defineComponent({
   color: inherit;
   cursor: pointer;
 
-  &:focus-visible { outline: 1px solid var(--indigo-8); outline-offset: 1px; }
+  &:focus-visible { outline: 1px solid var(--dock-ink, var(--indigo-8)); outline-offset: 1px; }
 }
 
 .feed-tpl__name {
@@ -647,11 +647,11 @@ export default defineComponent({
   align-items: center;
   gap: 2px;
   padding: 0 5px;
-  border: 1px solid var(--orange-8);
+  border: 1px solid var(--red-4);
   border-radius: var(--radius-pill);
   font-size: 0.62em;
-  color: var(--orange-10);
-  background: var(--orange-1);
+  color: var(--red-10);
+  background: var(--red-1);
 }
 
 .feed-tpl__switch {
@@ -669,8 +669,8 @@ export default defineComponent({
   font-size: 0.6em;
   cursor: pointer;
 
-  &.is-on { flex-direction: row-reverse; padding: 0 3px 0 7px; border-color: var(--indigo-8); background: var(--indigo-8); color: var(--indigo-1); }
-  &:focus-visible { outline: 1px solid var(--indigo-10); outline-offset: 1px; }
+  &.is-on { flex-direction: row-reverse; padding: 0 3px 0 7px; border-color: var(--dock-ink, var(--indigo-8)); background: var(--dock-ink, var(--indigo-8)); color: var(--dock-soft, var(--indigo-1)); }
+  &:focus-visible { outline: 1px solid var(--dock-ink, var(--indigo-10)); outline-offset: 1px; }
   &:disabled { cursor: default; opacity: 0.7; }
 }
 
@@ -680,7 +680,7 @@ export default defineComponent({
   border-radius: var(--radius-pill);
   background: var(--grey-6);
 
-  .is-on > & { background: var(--indigo-1); }
+  .is-on > & { background: var(--dock-soft, var(--indigo-1)); }
 }
 
 .feed-tpl__blurb {
@@ -689,7 +689,7 @@ export default defineComponent({
   font-size: 0.72em;
   line-height: 1.35;
   color: var(--ink-soft);
-  background: var(--indigo-1);
+  background: var(--dock-soft, var(--indigo-1));
 }
 
 .feed-tpl__list {
@@ -707,8 +707,8 @@ export default defineComponent({
 
   &.is-dragging { opacity: 0.45; }
   // The drop mark is an inset line, so the row does not move under the pointer.
-  &.is-over { box-shadow: inset 0 2px 0 var(--indigo-8); }
-  &.is-warned { background: var(--orange-1); }
+  &.is-over { box-shadow: inset 0 2px 0 var(--dock-ink, var(--indigo-8)); }
+  &.is-warned { background: var(--red-1); }
 }
 
 .feed-tpl__tools {
@@ -720,8 +720,8 @@ export default defineComponent({
   row-gap: 1px;
 }
 
-.feed-tpl__grip { cursor: grab; color: var(--indigo-4); display: grid; place-items: center; &:active { cursor: grabbing; } }
-.feed-tpl__pos { font-size: 0.66em; color: var(--indigo-8); }
+.feed-tpl__grip { cursor: grab; color: var(--dock-ink-mute, var(--indigo-4)); display: grid; place-items: center; &:active { cursor: grabbing; } }
+.feed-tpl__pos { font-size: 0.66em; color: var(--dock-ink, var(--indigo-8)); }
 
 .feed-tpl__mini { flex: 1 1 auto; min-width: 0; }
 
@@ -731,7 +731,7 @@ export default defineComponent({
   gap: 4px;
   padding: 0 2px 3px;
   font-size: 0.7em;
-  color: var(--orange-10);
+  color: var(--red-10);
 }
 
 .feed-tpl__add { padding: 6px 8px 8px 25px; border-top: 1px solid var(--grey-4); }

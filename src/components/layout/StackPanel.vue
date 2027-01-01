@@ -164,7 +164,7 @@
   <section data-obs="stack"
     v-if="win.open && !win.minimized"
     ref="panelEl"
-    class="stack-panel dock-window"
+    class="stack-panel dock-window dock-window--grey"
     :class="{ 'is-max': isMax, 'is-resizing': resizing, 'is-dragging': dragging }"
     :style="{
       zIndex: EDGE_Z_OPEN,
@@ -174,29 +174,23 @@
     @mouseenter="clearLeave"
     @mouseleave="onHoverLeave"
   >
-    <!-- Head: name · skeleton door (the user's NAVIGATION skeleton in the
-         flyout viewer) · the green light. The dots and the `layers` glyph it
-         led with (2026-12-01) are the strip's, which stands right above. -->
-    <header class="side-head stack-head">
-      <span class="side-head__title stack-head__title nasalization">
-        <span class="side-head__label">{{ $t('shell.stack.title') }}</span>
-      </span>
+    <!-- Head: the green light · name · skeleton door (the user's NAVIGATION
+         skeleton in the flyout viewer). Green alone: a click on the strip
+         above closes the panel. Not a `.dock-bar`, which is the foot's. -->
+    <WindowHead class="side-head stack-head" title-class="side-head__label" :title="$t('shell.stack.title')" obs="stack"
+      :lights="['maximize']" :maximized="isMax"
+      :tips="{ maximize: isMax ? $t('shell.panel.restoreHeight') : $t('shell.panel.fullHeight') }"
+      @maximize="toggleMax">
       <button data-obs="stack.open-skeleton" type="button" class="side-head__open" :disabled="skeletonOpening"
         :title="$t('shell.stack.openSkeleton')"
         @click.stop="openSkeleton">
         <q-icon name="sym_o_mitre" size="13px" />
       </button>
-      <div class="traffic">
-        <button data-obs="stack.maximize" type="button" class="traffic__dot traffic__dot--green"
-          :title="isMax ? $t('shell.panel.restoreHeight') : $t('shell.panel.fullHeight')" @click.stop="toggleMax">
-          <q-icon :name="isMax ? 'close_fullscreen' : 'open_in_full'" />
-        </button>
-      </div>
-    </header>
+    </WindowHead>
 
     <!-- The flyout's thin band, twice: between the head and the well, and
          between the well and the foot. -->
-    <FriezeChecker :rows="2" class="stack-frieze" />
+    <FriezeChecker :rows="2" class="dock-window__frieze" />
 
     <div v-if="trail.length === 0" class="stack-empty">{{ $t('shell.stack.empty') }}</div>
 
@@ -228,7 +222,7 @@
       </SidePanelItem>
     </div>
 
-    <FriezeChecker :rows="2" class="stack-frieze stack-frieze--inner" />
+    <FriezeChecker :rows="2" class="dock-window__frieze" />
 
     <!-- Foot: count · THE HEIGHT HANDLE · history. On a desktop the whole bar
          drags the panel's height (⭐ 2026-12-23, "let me manipulate the height
@@ -281,11 +275,12 @@ import { navService } from 'src/services/nav.service'
 import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import SidePanelItem from './SidePanelItem.vue'
 import FriezeChecker from './FriezeChecker.vue'
+import WindowHead from './WindowHead.vue'
 import { t } from 'src/i18n'
 
 export default defineComponent({
   name: 'StackPanel',
-  components: { SidePanelItem, FriezeChecker, EntityAvatar },
+  components: { SidePanelItem, FriezeChecker, WindowHead, EntityAvatar },
 
   setup () {
     const router = useRouter()
@@ -1174,9 +1169,9 @@ export default defineComponent({
   background: var(--plaque-coat);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  border: 1px solid var(--grey-6);
+  border: 1px solid var(--dock-edge);
   border-top: none; // the rail's lip closes it
-  border-radius: 0;
+  border-radius: 0 0 var(--dock-radius) var(--dock-radius);
   box-shadow:
     0 10px 24px rgba(var(--ink-rgb-deep), 0.18),
     5px 0 12px rgba(var(--ink-rgb-deep), 0.16);
@@ -1405,41 +1400,8 @@ export default defineComponent({
   opacity: 0.85;
 }
 
-// ── THE BANDS ARE THE FLYOUT'S SINCE 2026-09-02 (user ask: "change the
-// friezebar [to] match the thin friezebars on the node flyout viewers") —
-// `FriezeBar slim` with `ElementFlyout.vue`'s `.element-flyout__frieze`
-// dials VERBATIM: a `--grey-8` plate under the one `--brown-1` wave, and
-// NOTHING ELSE. No scoped height (slim's own `calc(--frieze-h / 2)` IS the
-// flyout's box), no fixed fit (`auto 117%`, slim's), the carve ON (slim's
-// half-offsets — the flyout's band is grooved), no `flip` (the flyout's
-// band runs the default way, and the widget stands at the LEFT now, where
-// the drawer's un-flipped bands stood; the flip was minted for the RIGHT
-// edge). Both bands wear it: the top edge's and the inner one between the
-// well and the header — the inner one being the flyout's band in the
-// flyout's own POSITION, the one line between a box's bar and its well.
-// For this `.stack-frieze` LEFT the side-chrome trio rule in
-// `_components.scss` (drawer + pins keep it — a duo now): that rule's
-// `--frieze-bar-h: 15px` / `auto 13px` / carve-off / grey-2+grey-4 waves were
-// the 2026-08-21 → 09-02 dress.
-// ⚠ DO NOT RESTATE `height:` HERE. What stood on this rule from 2026-07-24
-// until today — `height: var(--frieze-bar-h, var(--frieze-h))` — silently
-// DEFEATS `slim`, whose half height lives in the component's own
-// `.frieze-bar--slim` rule: a host-side height with a full-`--frieze-h`
-// fallback wins the cascade and the "slim" band renders at full height with
-// the slim mask fit, i.e. a stretched motif. The flyout states `flex` and the
-// two paint dials and lets the component size itself; so does this.
-// ⭐ 2026-11-02 — both bands are 2-row `FriezeChecker`s (the footer
-// windows' checker ask), the pins widget's dress: `--grey-8` ink squares,
-// the lip cream between them and in the 1px outer lips. Still no `height:`
-// here — the checker sizes itself.
-.stack-frieze {
-  flex: 0 0 auto;
-  --frieze-check-ink: var(--grey-8, #616161);
-}
-// Each band has the list's `--grey-6` rim on ONE face; the other face gets
-// the same line, so both thin lips read against an edge on a cream coat.
-.stack-frieze:not(.stack-frieze--inner) { border-top: 1px solid var(--grey-6, #9e9e9e); }
-.stack-frieze--inner { border-bottom: 1px solid var(--grey-6, #9e9e9e); }
+// (The two bands are `.dock-window__frieze`, css/_components.scss: the grey
+// windows' checker with its double lips. No `height:` here.)
 
 .stack-empty {
   display: flex;
@@ -1686,11 +1648,14 @@ export default defineComponent({
 // its glyph. ⭐ 2026-12-23: the tiles are ROUND (user ask: "make the icons of
 // the listed elements round, like the collapsed bar ones") — the strip's 6px
 // on a 15px tile is all but a half-circle, which on a square tile is a circle.
-// (`--stack-tile-r` 2px squares from 12-01.)
-.stack-head__title { justify-content: flex-start; }
+// The well, its rows and the row you are on turn at the window's one inner
+// corner; that row is marked in the window's dark grey, its tile and chip keep
+// the kind's colour.
 .stack-list:not(.is-parked) {
-  border-radius: var(--stack-tile-r, 2px);
-  :deep(.side-item) { border-radius: var(--stack-tile-r, 2px); }
+  border-color: var(--dock-rule-strong);
+  border-radius: var(--dock-inner-r);
+  :deep(.side-item) { border-radius: var(--dock-inner-r); }
+  :deep(.side-item.is-current) { background: color-mix(in srgb, var(--dock-ink) 10%, transparent); border-color: var(--dock-ink); }
   :deep(.side-item__btn--inverse) {
     order: -1;
     border-radius: 50%;
@@ -1785,6 +1750,7 @@ export default defineComponent({
     max-width: none;
     height: var(--phone-win-h);
     max-height: none;
+    border-bottom-left-radius: 0;
   }
   .stack-panel.is-max,
   :root.is-feed-railed .stack-panel.is-max {

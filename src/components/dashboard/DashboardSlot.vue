@@ -253,8 +253,8 @@ export default defineComponent({
 
   // The edit marks are INSET rings, not borders: a border would take a
   // pixel of the flush slot's room (and move the mini when edit toggles).
-  &.is-empty.is-editing { box-shadow: inset 0 0 0 1px var(--brown-3, #bcaaa4); }
-  &.is-dragover { box-shadow: inset 0 0 0 2px var(--brown-6, #795548); background: rgba(121, 85, 72, 0.06); }
+  &.is-empty.is-editing { box-shadow: inset 0 0 0 1px var(--dock-rule-strong, var(--brown-3)); }
+  &.is-dragover { box-shadow: inset 0 0 0 2px var(--dock-ink, var(--brown-6)); background: var(--dock-soft, var(--brown-1)); }
 }
 
 .dash-slot__body {
@@ -358,12 +358,12 @@ export default defineComponent({
   font-size: 0.62em;
   letter-spacing: 0.04em;
   padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--brown-1, #efebe9);
-  color: var(--brown-8, #4e342e);
-  border: 1px solid var(--brown-3, #bcaaa4);
+  border-radius: var(--dock-inner-r, 4px);
+  background: var(--dock-soft, var(--brown-1));
+  color: var(--dock-ink, var(--brown-8));
+  border: 1px solid var(--dock-rule-strong, var(--brown-3));
 }
-.dash-slot__field-kind { color: var(--brown-5, #8d6e63); }
+.dash-slot__field-kind { color: var(--dock-ink-mute, var(--brown-5)); }
 
 .dash-slot__tools {
   position: absolute;
@@ -384,13 +384,13 @@ export default defineComponent({
   justify-content: center;
   width: 20px;
   height: 20px;
-  border-radius: 4px;
-  border: 1px solid var(--brown-3, #bcaaa4);
+  border-radius: var(--dock-inner-r, 4px);
+  border: 1px solid var(--dock-rule-strong, var(--brown-3));
   background: #fff;
-  color: var(--brown-5, #8d6e63);
+  color: var(--dock-ink-mute, var(--brown-5));
   cursor: pointer;
 
-  &:hover { color: var(--brown-8, #4e342e); border-color: var(--brown-6, #795548); background: var(--brown-1, #efebe9); }
+  &:hover { color: var(--dock-ink, var(--brown-8)); border-color: var(--dock-ink, var(--brown-6)); background: var(--dock-soft, var(--brown-1)); }
   &--clear:hover { color: var(--coral-deep); border-color: var(--coral-deep); background: #fff; }
 }
 
@@ -402,15 +402,15 @@ export default defineComponent({
   gap: 4px;
   margin-top: 6px;
   padding: 1px 8px;
-  border: 1px solid var(--brown-3);
+  border: 1px solid var(--dock-rule-strong, var(--brown-3));
   border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--brown-8);
+  color: var(--dock-ink, var(--brown-8));
   font-family: var(--font-display);
   font-size: 0.62em;
   cursor: pointer;
 
   &:hover,
-  &:focus-visible { border-color: var(--brown-6); background: var(--brown-1); outline: none; }
+  &:focus-visible { border-color: var(--dock-ink, var(--brown-6)); background: var(--dock-soft, var(--brown-1)); outline: none; }
 }
 </style>

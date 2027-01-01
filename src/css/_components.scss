@@ -1097,6 +1097,29 @@
   // 1.33px, the rest open to the coat): a border under 1px, or a board
   // starting on a half px, may be rounded and eat a line. The outer top line
   // stands in for the head's own underline, so a head above a band draws none.
+  // (The rule itself is `.dock-window`'s, below this footprint: the grey
+  // windows wear the same lips.)
+
+  // The tab strip on the plaque: resting tabs are the wells' --brown-2 in
+  // --brown-3 rims; the ACTIVE tab keeps its paper face and teal inset — the
+  // one accent left on the chrome, saying "current" the way it always has.
+  .dock-tabs { border-bottom: 1px solid var(--dock-rule); }
+  .dock-tab {
+    background: var(--dock-well, var(--brown-2));
+    border-color: var(--dock-rule);
+    color: var(--dock-ink, var(--brown-8));
+
+    &:hover { background: var(--dock-coat); color: var(--brown-10, #3e2723); }
+    &.is-active {
+      background: var(--paper-card);
+      border-color: var(--dock-rule-strong, var(--brown-4));
+    }
+  }
+}
+
+// THE BAND UNDER A WINDOW'S HEAD, and its double lips (reasons: the creation
+// footprint above).
+.dock-window {
   --lip-hair: 1px;
   --lip-cream: 1px;
   --lip-box: 3px;
@@ -1124,22 +1147,6 @@
       background-size: 100% var(--lip-box);
       background-repeat: no-repeat;
       pointer-events: none;
-    }
-  }
-
-  // The tab strip on the plaque: resting tabs are the wells' --brown-2 in
-  // --brown-3 rims; the ACTIVE tab keeps its paper face and teal inset — the
-  // one accent left on the chrome, saying "current" the way it always has.
-  .dock-tabs { border-bottom: 1px solid var(--dock-rule); }
-  .dock-tab {
-    background: var(--dock-well, var(--brown-2));
-    border-color: var(--dock-rule);
-    color: var(--dock-ink, var(--brown-8));
-
-    &:hover { background: var(--dock-coat); color: var(--brown-10, #3e2723); }
-    &.is-active {
-      background: var(--paper-card);
-      border-color: var(--dock-rule-strong, var(--brown-4));
     }
   }
 }
@@ -1318,39 +1325,45 @@ html.is-dock-edge * { cursor: var(--dock-edge-cursor) !important; }
   .dock-window--chat.is-melded:not(.is-max) { height: auto; }
 }
 
-// ── DASHBOARD COLORWAY (2026-08-10) — the FLYOUT FAMILY'S coat on a dock's
-// footprint. The panel was a floating flyout for one pass ("the very same
-// aesthetic as the current flyout skeleton viewer") and then moved to the bar
-// ("make it rise from the bottom, like the other creative expanded versions…
-// attached to the footer nav bar"); these six values are how it keeps the
-// first ask while obeying the second, and they are exactly the tones
-// `SkeletonFlyout` argued its way to — `--grey-3` plaque, `--grey-4` lines,
-// the `--grey-4` well sunk one step under the coat, `--grey-5` for the strong
-// edge, and the family's two WARM marks left standing: brown-8 head ink,
-// brown-4 meta. Same dial seam chat used to go lime; no repainting modifier,
-// no second copy of the chrome.
-//
-// Note what this makes the greys do here that the browns do next door: coat
-// and rule are one step apart (1.06:1), which is the flyout's own quiet edge
-// and NOT the brown chrome's contrast — right, because this window is drawn to
-// be looked INTO rather than worked in, and the well inside it is where the
-// step actually falls.
-.dock-window--dashboard {
-  // ⚠ THE COAT LEFT THIS COLORWAY TOO (2026-08-26, the same ask) — `--grey-3`
-  // was the flyout family's plaque, and the board now takes `--plaque-coat`
-  // from the shared footprint. The note above about coat and rule sitting one
-  // step apart (1.06:1, "the flyout's own quiet edge") is what CHANGED: the
-  // cream sheet under `--grey-4` lines is a warm/cool step rather than a
-  // value one, so the board's edges read by hue now and the well below is
-  // carrying more of the depth than it used to. The two warm marks the flyout
-  // family kept standing (brown-8 head ink, brown-4 meta) are now marks on a
-  // warm sheet, which is why the ink dials are untouched — they were already
-  // the right family for this coat, four settings before it arrived.
+// ── THE GREY WINDOWS: identity, dashboard, navigation stack ─────────────
+// One colorway for the three: cream coat, grey lines and wells, and ONE
+// contrast, the dark grey, for names, glyphs, rules, selected states and the
+// band's squares. An element's own colours (chips, cards, kind tiles) are not
+// the window's and stay. Corners: the window turns at `--window-r`, everything
+// in it at `--dock-inner-r`.
+.dock-window--grey {
   --dock-well: var(--grey-4);
+  --dock-soft: var(--grey-2);
   --dock-rule: var(--grey-4);
   --dock-rule-strong: var(--grey-5);
-  --dock-ink: var(--brown-8);
-  --dock-ink-mute: var(--brown-4);
+  --dock-ink: var(--grey-9);
+  --dock-ink-mute: var(--grey-7);
+  --dock-frieze: var(--grey-9);
+  --dock-radius: var(--window-r);
+  --dock-inner-r: var(--window-inner-r);
+  // the one frame line, `--grey-6`, on all three
+  --dock-edge-w: 1px;
+  --dock-edge: var(--grey-6);
+  --dock-edge-lip: transparent;
+  --dock-edge-rim: transparent;
+  // the tables a board shows
+  --skel-table-ink: var(--grey-9);
+  --skel-table-ink-mute: var(--grey-7);
+  --skel-table-hover: var(--grey-8);
+  // the bubbles in the board's agent row
+  --chat-tone-4: var(--grey-7);
+  --chat-tone-10: var(--grey-9);
+  // the storage, budget and bag sections are written in the orange ramp for
+  // the places they stand alone; in these windows that ramp is the greys
+  --orange-1: var(--grey-2);
+  --orange-3: var(--grey-5);
+  --orange-8: var(--grey-8);
+  --orange-10: var(--grey-9);
+
+  .dock-tab {
+    border-radius: var(--dock-inner-r) var(--dock-inner-r) 0 0;
+    &.is-active { box-shadow: inset 0 2px 0 var(--dock-ink); }
+  }
 }
 
 // THE BOARD STICKS TO THE RIGHT EDGE AT REST TOO (2026-09-05, user ask: the

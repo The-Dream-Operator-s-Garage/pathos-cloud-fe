@@ -7,7 +7,7 @@
        act), the foot its slot count and depth with the thread doors.
        Acts: edit (owner) · template (owner) · share · pin · open. The side
        viewer and the flyout window both draw this; it FILLS the host. -->
-  <div v-if="loading && !mark" class="dashboard-card__loading"><q-spinner size="14px" color="brown-6" /></div>
+  <div v-if="loading && !mark" class="dashboard-card__loading"><q-spinner size="14px" color="grey-8" /></div>
   <InfoChip v-else-if="failed" kind="dashboards" :address="address" :label="name" />
   <CardPanel v-else kind="dashboards" :address="address" :open="isOpen" :fill="fill" pit-fit>
     <template #cap>

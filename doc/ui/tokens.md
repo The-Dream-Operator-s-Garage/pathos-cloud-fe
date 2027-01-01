@@ -72,11 +72,11 @@ Kind colours are not chosen from these ramps in a component. A component takes t
 
 | Family | Names |
 |---|---|
-| Radius | `--radius-xs` (0.25em), `--radius-sm` (0.5em), `--radius-md` (0.85em), `--radius-lg` (1.25em), `--radius-xl` (2.5em), `--radius-pill`; `--window-r` (10px), the corner of the side viewer and the creation windows |
+| Radius | `--radius-xs` (0.25em), `--radius-sm` (0.5em), `--radius-md` (0.85em), `--radius-lg` (1.25em), `--radius-xl` (2.5em), `--radius-pill`; `--window-r` (10px), the corner of the side viewer and the creation windows; `--window-inner-r` (6px), everything inside a grey window |
 | Border | `--border-ink`, `--border-hair`, `--border-light`, `--border-line` (each a full `border` value) |
 | Shadow | `--shadow-carved`, `--shadow-carved-pressed`, `--shadow-card`, `--shadow-soft`, `--shadow-raised`, `--shadow-side-edge`, `--rail-lip-cast` |
 
-Radii are in `em` (except `--window-r` and the pill): they scale with the font size of the element they are used on.
+Radii are in `em` (except `--window-r`, `--window-inner-r` and the pill): they scale with the font size of the element they are used on.
 
 ### Element families
 
@@ -184,7 +184,7 @@ The mixins are used by `css/_utilities.scss` and `css/_components.scss`. A compo
 
 | Class | What it is |
 |---|---|
-| `.dock-window` | The base of every dock window and of the stack and pins windows. Variants: `.dock-window--creation`, `.dock-window--chat`, `.dock-window--dashboard`, `.dock-window--sizable`; states `is-max`, `is-split-left`, `is-split-right`, `is-edit`. |
+| `.dock-window` | The base of every dock window and of the stack and pins windows. Variants: `.dock-window--creation`, `.dock-window--chat`, `.dock-window--dashboard`, `.dock-window--grey`, `.dock-window--sizable`; states `is-max`, `is-split-left`, `is-split-right`, `is-edit`. |
 | `.dock-bar` | A window's title bar, with `.dock-bar__icon`, `.dock-bar__title`, `.dock-bar__meta`, `.dock-bar__action`, and the variant `.dock-bar--park`. |
 | `.traffic`, `.traffic__dot` | The three window dots; modifiers `traffic__dot--red`, `traffic__dot--yellow`, `traffic__dot--green`. |
 | `.dock-tabs`, `.dock-tab` | The draft tabs inside a dock, with `.dock-tab__icon`, `.dock-tab__label`, `.dock-tab__x`. The post maker and the uploader wear the denser row of `maker/DockTabs.vue`. |

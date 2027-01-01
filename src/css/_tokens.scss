@@ -1538,9 +1538,13 @@ $warning:   #F2C037;
   --radius-lg:  1.25em;
   --radius-pill: 999px;
   --radius-xl:  2.5em;
-  // A STANDING WINDOW'S CORNER, at its outermost line: the side viewer and the
-  // six creation windows.
+  // A STANDING WINDOW'S CORNER, at its outermost line: the side viewer, the
+  // six creation windows and the three grey ones.
   --window-r:   10px;
+  // THE CORNER OF EVERYTHING INSIDE A GREY WINDOW (identity, dashboard,
+  // navigation stack): wells, cards, rows, buttons, fields, tabs. In px: an em
+  // radius changes with each element's type size. Worn as `--dock-inner-r`.
+  --window-inner-r: 6px;
   // THE MINI HEADS' CHIP ZONE — ONE PAIR OF DIALS (⭐ 2026-09-21 PM8, user
   // ask: "make sure we have a consistent sizing and padding on both headers
   // for the node and for the skeleton pill containers so they look the

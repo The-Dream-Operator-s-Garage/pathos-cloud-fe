@@ -50,6 +50,7 @@ No props. It reads the dashboard store (`dashboard/src/stores/dashboard.js`): `t
 - The tab strip has one tab per open board and a last tab that opens `DashboardComposer`.
 - The pencil switches edit mode for the active tab. If the board answers that the user cannot write it (`cannot-write`), edit mode is turned off.
 - The share button opens `ConversationPicker` with the active board's address.
+- Colours, head and inner corners are the grey windows' (`dashboard/doc/ui/shell.md` § The grey windows). The parts of a board read the same dials and fall back to brown outside such a window.
 - It provides the render depth for the minis inside the board through `useRenderDepth`.
 
 ## `DashboardBoard.vue`

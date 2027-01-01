@@ -296,7 +296,7 @@ export default defineComponent({
   border-bottom: 1px solid var(--dock-rule, var(--grey-4));
   background: var(--dock-coat, var(--grey-3));
 
-  &.is-dragover { box-shadow: inset 0 0 0 2px var(--teal-12, #00b8d4); }
+  &.is-dragover { box-shadow: inset 0 0 0 2px var(--dock-ink, var(--teal-12)); }
 }
 
 .cuentista-row__bar {
@@ -323,8 +323,8 @@ export default defineComponent({
   flex-shrink: 0;
 
   &.is-on {
-    background: var(--teal-12, #00b8d4);
-    border-color: var(--teal-12, #00b8d4);
+    background: var(--dock-ink, var(--teal-12));
+    border-color: var(--dock-ink, var(--teal-12));
     animation: cuentista-pulse 1.2s ease-in-out infinite;
   }
 }
@@ -366,7 +366,7 @@ export default defineComponent({
   overflow-y: auto;
   padding: 6px;
   background: var(--dock-well, var(--grey-4));
-  border-radius: 6px;
+  border-radius: var(--dock-inner-r, 6px);
 }
 
 .cuentista-row__line {
@@ -393,14 +393,14 @@ export default defineComponent({
   height: 28px;
   padding: 0 9px;
   border: 1px solid var(--dock-rule-strong, var(--grey-5));
-  border-radius: 6px;
+  border-radius: var(--dock-inner-r, 6px);
   background: #fff;
   font: inherit;
   font-size: 0.76em;
   color: var(--dock-ink, var(--brown-8));
   outline: none;
 
-  &:focus { border-color: var(--teal-12, #00b8d4); }
+  &:focus { border-color: var(--dock-ink, var(--teal-12)); }
   &::placeholder { color: var(--dock-ink-mute, var(--brown-4)); }
 }
 
@@ -411,12 +411,12 @@ export default defineComponent({
   width: 30px;
   height: 28px;
   border: 1px solid var(--dock-rule-strong, var(--grey-5));
-  border-radius: 6px;
+  border-radius: var(--dock-inner-r, 6px);
   background: #fff;
   color: var(--dock-ink, var(--brown-8));
   cursor: pointer;
 
-  &:hover:not(:disabled) { color: var(--teal-12, #00b8d4); border-color: var(--teal-12, #00b8d4); }
+  &:hover:not(:disabled) { color: var(--dock-ink, var(--teal-12)); border-color: var(--dock-ink, var(--teal-12)); }
   &:disabled { opacity: 0.5; cursor: default; }
 }
 

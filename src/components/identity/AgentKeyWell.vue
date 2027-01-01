@@ -213,10 +213,10 @@ export default defineComponent({
   gap: 6px;
   padding: 8px;
   background: var(--dock-well);
-  border: 1px solid var(--brown-1);
+  border: 1px solid var(--grey-3);
   border-top-color: var(--dock-rule-strong);
   border-left-color: var(--dock-rule-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--dock-inner-r);
   color: var(--dock-ink);
 }
 .agent-key__head {
@@ -251,7 +251,7 @@ export default defineComponent({
   padding: 5px 8px;
   background: var(--paper-card, #fff);
   border: 1px solid var(--dock-rule);
-  border-radius: var(--radius-sm);
+  border-radius: var(--dock-inner-r);
 }
 .agent-key__facts { flex: 1 1 130px; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
 .agent-key__name { font-size: 0.78em; font-weight: 700; }
@@ -267,7 +267,7 @@ export default defineComponent({
   padding: 0 7px;
   box-sizing: border-box;
   border: 1px solid var(--dock-rule-strong);
-  border-radius: var(--radius-xs);
+  border-radius: var(--dock-inner-r);
   background: var(--paper-card, #fff);
   color: var(--dock-ink);
   font-size: 12px;
@@ -281,7 +281,7 @@ export default defineComponent({
   min-height: 26px;
   padding: 2px 9px;
   border: 1px solid var(--dock-rule-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--dock-inner-r);
   background: var(--grey-2);
   color: var(--dock-ink);
   font-size: 0.7em;

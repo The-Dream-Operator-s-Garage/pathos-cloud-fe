@@ -271,10 +271,10 @@ export default defineComponent({
   gap: 6px;
   padding: 8px;
   background: var(--dock-well);
-  border: 1px solid var(--brown-1);
+  border: 1px solid var(--grey-3);
   border-top-color: var(--dock-rule-strong);
   border-left-color: var(--dock-rule-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--dock-inner-r);
 }
 .trash-panel__head {
   display: flex;
@@ -291,7 +291,7 @@ export default defineComponent({
   font-size: 0.9em;
   padding: 0 6px;
   border: 1px solid var(--dock-rule-strong);
-  border-radius: 8px;
+  border-radius: var(--dock-inner-r);
 }
 .trash-panel__refresh {
   margin-left: auto;
@@ -322,7 +322,7 @@ export default defineComponent({
   gap: 5px;
   padding: 2px 6px;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--dock-inner-r);
   background: none;
   color: var(--dock-ink);
   font-size: 0.72em;
@@ -346,7 +346,7 @@ export default defineComponent({
   min-width: 0;
   padding: 2px 6px;
   border: 1px solid var(--dock-rule-strong);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--dock-inner-r);
   background: var(--grey-1, #fafafa);
   color: var(--dock-ink);
   font-size: 0.7em;
@@ -358,7 +358,7 @@ export default defineComponent({
   gap: 4px;
   padding: 3px 9px;
   border: 1px solid var(--dock-rule-strong);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--dock-inner-r);
   background: var(--grey-2);
   color: var(--dock-ink);
   font-size: 0.7em;
@@ -375,7 +375,7 @@ export default defineComponent({
 .trash-panel__move {
   padding: 0 4px;
   border: 1px solid var(--dock-rule-strong);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--dock-inner-r);
   background: var(--grey-2);
   color: var(--dock-ink);
   font-size: 0.64em;

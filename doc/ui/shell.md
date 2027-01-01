@@ -28,6 +28,7 @@ All paths are relative to `dashboard/src/` unless they start with `dashboard/`.
 | `components/layout/FriezeBarVertical.vue` | Vertical wave band, variant A (used on a box's left edge). |
 | `components/layout/FriezeBarVerticalB.vue` | Vertical wave band, variant B: A with the wave pattern mirrored (used on the right edge). |
 | `components/layout/FriezeChecker.vue` | Decorative checkerboard band, two or three rows of square cells. |
+| `components/layout/WindowHead.vue` | The head of the grey windows (identity, dashboard, navigation stack): lights at the left, name in the middle, the default slot at the right. |
 | `components/layout/RgbHairline.vue` | Decorative three-line divider (grey rule, gradient band, grey rule). |
 
 ## Boot
@@ -208,6 +209,18 @@ No props. Reads `useNavStore()` (`trail`, `history`, `historyIndex`, `checkpoint
 - The strip can be dragged sideways; the offset is `--stack-dx`, shared through `utils/headerMagnets.js` (`stackDx`, `saveStackDx`).
 - Persists `{ pinned, h, lastH }` in `localStorage` under `pathos.stackPanel`.
 - On a phone the green dot calls `windows.toggleMaximizePanel('stack')`.
+- The panel is a grey window (§ The grey windows) with round bottom corners. Its head has the green light alone; its foot keeps the count, the height grip and the history button.
+
+## The grey windows
+
+The identity window, the dashboard and the stack panel share `.dock-window--grey` (`css/_components.scss`), `WindowHead` and the `.dock-window__frieze` band with its double lips.
+
+- One contrast, `--dock-ink` (`--grey-9`), for names, glyphs, selected states and the band's squares; `--dock-ink-mute` for quiet words. Elements shown inside (chips, cards, kind tiles) keep their kind's colours.
+- The window turns at `--window-r`; everything in it at `--dock-inner-r` (`--window-inner-r`, 6px). A component that also stands elsewhere writes `var(--dock-inner-r, <its own radius>)`, and `var(--dock-ink, <its own ink>)`.
+- The class re-points the `--orange-*` ramp to greys, so the storage, budget and bag sections turn grey in these windows alone.
+- `WindowHead` props: `title`, `titleClass`, `icon`, `obs`, `lights` (among `close`, `minimize`, `maximize`), `maximized`, `tips`. Emits `close`, `minimize`, `maximize`.
+
+Test: `dashboard/test/grey-windows.mjs`, through the driver.
 
 ## The pins window (`components/layout/PinsDrawer.vue`)
 

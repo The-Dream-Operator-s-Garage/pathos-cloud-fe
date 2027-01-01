@@ -53,7 +53,7 @@
       </button>
     </div>
 
-    <div v-if="loading && !layout" class="dash-board__loading"><q-spinner size="18px" color="brown-6" /></div>
+    <div v-if="loading && !layout" class="dash-board__loading"><q-spinner size="18px" color="grey-8" /></div>
     <div v-else-if="failed" class="dash-board__failed">
       <q-icon name="lock" size="14px" />
       <span>{{ $t('dashboard.board.unreadable') }}</span>
@@ -257,8 +257,8 @@ export default defineComponent({
   gap: 8px;
   flex-shrink: 0;
   padding: 4px 6px;
-  border-bottom: 1px solid var(--brown-2, #d7ccc8);
-  background: var(--brown-1, #efebe9);
+  border-bottom: 1px solid var(--dock-rule, var(--brown-2));
+  background: var(--dock-soft, var(--brown-1));
 }
 
 .dash-board__name {
@@ -266,22 +266,22 @@ export default defineComponent({
   width: 220px;
   height: 26px;
   padding: 0 8px;
-  border: 1px solid var(--brown-3, #bcaaa4);
-  border-radius: 6px;
+  border: 1px solid var(--dock-rule-strong, var(--brown-3));
+  border-radius: var(--dock-inner-r, 6px);
   background: #fff;
   font: inherit;
   font-size: 0.8em;
   font-weight: 600;
-  color: var(--brown-8, #4e342e);
+  color: var(--dock-ink, var(--brown-8));
 
-  &:focus { outline: none; border-color: var(--brown-6, #795548); }
-  &::placeholder { font-weight: 400; color: var(--brown-4, #a1887f); }
+  &:focus { outline: none; border-color: var(--dock-ink, var(--brown-6)); }
+  &::placeholder { font-weight: 400; color: var(--dock-ink-mute, var(--brown-4)); }
 }
 
 .dash-board__hint {
   font-size: 0.7em;
   font-style: italic;
-  color: var(--brown-5, #8d6e63);
+  color: var(--dock-ink-mute, var(--brown-5));
 }
 
 .dash-board__tmpl {
@@ -289,7 +289,7 @@ export default defineComponent({
   align-items: center;
   gap: 3px;
   font-size: 0.68em;
-  color: var(--brown-5, #8d6e63);
+  color: var(--dock-ink-mute, var(--brown-5));
 }
 
 .dash-board__tool {
@@ -298,16 +298,16 @@ export default defineComponent({
   gap: 5px;
   height: 26px;
   padding: 0 9px;
-  border: 1px solid var(--brown-3, #bcaaa4);
-  border-radius: 6px;
+  border: 1px solid var(--dock-rule-strong, var(--brown-3));
+  border-radius: var(--dock-inner-r, 6px);
   background: #fff;
-  color: var(--brown-8, #4e342e);
+  color: var(--dock-ink, var(--brown-8));
   font: inherit;
   font-size: 0.72em;
   cursor: pointer;
   flex-shrink: 0;
 
-  &:hover { border-color: var(--brown-6, #795548); background: var(--brown-1, #efebe9); }
+  &:hover { border-color: var(--dock-ink, var(--brown-6)); background: var(--dock-soft, var(--brown-1)); }
   &:disabled { opacity: 0.5; cursor: default; }
 }
 
@@ -321,7 +321,7 @@ export default defineComponent({
   gap: 6px;
   padding: 10px;
   font-size: 0.76em;
-  color: var(--brown-5, #8d6e63);
+  color: var(--dock-ink-mute, var(--brown-5));
 }
 .dash-board__error { color: #a03d3d; padding: 4px 8px; }
 </style>

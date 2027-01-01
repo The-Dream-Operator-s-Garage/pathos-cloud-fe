@@ -11,27 +11,9 @@
   dock-coat witness's law), the `.dock-bar` header row with a traffic
   light, a rising cast, a rounded free corner.
 
-  ⭐ 2026-09-11 (user ask: "apply to it the same aesthetic and inner frieze
-  bar as the dashboard window so they look consistent instead of the
-  identity window being orange") — THE ORANGE MAP IS RETIRED. For eleven
-  days this window was the one QUASAR ORANGE surface on the platform
-  (orange-3 hairlines, orange-1/-2 wells, orange-10 ink, orange-8
-  contrast); it now wears the FLYOUT FAMILY's chrome, the same five
-  `--dock-*` values `.dock-window--dashboard` declares — `--grey-4` lines
-  and wells, `--grey-5` strong edge, brown-8 / brown-4 head ink — plus the
-  family's two named pieces the board also carries: the `slim` FriezeBar on
-  its `--grey-9` base (`.flyout-window__frieze`) between the head and the
-  body, and the two-tone BEVEL on the wells (grey-5 on the lit walls,
-  brown-1 where the floor climbs back). The dials are the seam, not a
-  repaint: the same one chat used to go lime and the board used to go grey,
-  so the two windows the footer bar's two ends open are now one family seen
-  twice. The COAT never moved — it was `--plaque-coat` before and after,
-  which is why this is a colorway change and not a coat one.
-
-  ⚠ The `--orange-*` ramp itself STAYS MINTED in _tokens.scss (§ THE
-  IDENTITY WINDOW'S ORANGE MAP): nothing else reads it today, but it is a
-  hand-declared family (the file never imports Quasar's palette) and
-  deleting it is a separate, reversible decision from wearing it.
+  COLOURS, head and band are the GREY WINDOWS' (`.dock-window--grey`,
+  `WindowHead`, `.dock-window__frieze`), shared with the dashboard and the
+  navigation stack.
 
   CONTENT, top to bottom:
     · the PROFILE CARD — face, name, @handle (the drawer block's facts at
@@ -64,7 +46,7 @@
   <transition name="dock-slide">
     <section data-obs="dock.identity"
       v-if="identity.isOpen && !identity.isMinimized"
-      class="identity-dock dock-window"
+      class="identity-dock dock-window dock-window--grey"
       :class="{ 'is-max': identity.isMaximized }"
       :data-dock-key="'identity'"
       :style="{ zIndex: windows.zOf('identity'), ...windows.winDragStyle('identity') }"
@@ -75,35 +57,13 @@
            yellow parks it as a tab on top of the identity section (the
            creation docks' minitab, NavigationBar `parkedTabs`), green fills
            the run between the rail and the footer. -->
-      <header class="dock-bar">
-        <div class="traffic">
-          <button data-obs="dock.identity.close" type="button" class="traffic__dot traffic__dot--red"
-            :title="$t('common.action.close')" @click="identity.close()">
-            <q-icon name="close" />
-          </button>
-          <button data-obs="dock.identity.minimize" type="button" class="traffic__dot traffic__dot--yellow"
-            :title="$t('identity.window.minimize')" @click="identity.minimize()">
-            <q-icon name="remove" />
-          </button>
-          <button data-obs="dock.identity.maximize" type="button" class="traffic__dot traffic__dot--green"
-            :title="identity.isMaximized ? $t('common.window.restoreSize') : $t('common.window.maximize')" @click="identity.toggleMaximize()">
-            <q-icon :name="identity.isMaximized ? 'close_fullscreen' : 'open_in_full'" />
-          </button>
-        </div>
-        <q-icon name="person" size="14px" class="dock-bar__icon" />
-        <span class="dock-bar__title nasalization">{{ $t('identity.window.title') }}</span>
-        <q-space />
-        <span class="dock-bar__meta mono">{{ handle }}</span>
-      </header>
+      <WindowHead class="dock-bar" icon="person" :title="$t('identity.window.title')" obs="dock.identity"
+        :maximized="identity.isMaximized" :tips="{ minimize: $t('identity.window.minimize') }"
+        @close="identity.close()" @minimize="identity.minimize()" @maximize="identity.toggleMaximize()">
+        <span class="mono" :title="handle">{{ handle }}</span>
+      </WindowHead>
 
-      <!-- THE FLYOUT FAMILY'S BAND (2026-09-11) — the dashboard window's
-           piece, mounted at the same station: between the head and what the
-           window holds. `slim` (half height, one wave) on the family's
-           `--grey-9` base through `.flyout-window__frieze`, so the motif
-           inverts and the brown waves read as the light ON a dark strip —
-           the one carved, one dark thing in the box, at both ends of the
-           bar now. -->
-      <FriezeChecker :rows="2" class="flyout-window__frieze" />
+      <FriezeChecker :rows="2" class="dock-window__frieze" />
 
       <!-- A GUEST'S IDENTITY (2026-12-27, docs/plans/free-trial.md, thread
            T6). A hosted ghost has no profile to edit, no organizations, no
@@ -684,6 +644,7 @@ import { useFlyoutViewersStore } from 'src/stores/flyoutViewers'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
+import WindowHead from 'src/components/layout/WindowHead.vue'
 import PackageImport from 'src/components/trial/PackageImport.vue'
 import GoogleKeep from 'src/components/trial/GoogleKeep.vue'
 import BudgetMeter from 'src/components/trial/BudgetMeter.vue'
@@ -703,7 +664,7 @@ import { momentText } from 'src/utils/time'
 
 export default defineComponent({
   name: 'IdentityDock',
-  components: { EntityAvatar, OrgLogoChip, FriezeChecker, MicroChip, TrashPanel, AuthForm, LanguageSwitch, AgentKeyWell, PackageImport, BudgetMeter, GoogleKeep, StorageTier, StorageMode, RootPackage },
+  components: { EntityAvatar, OrgLogoChip, FriezeChecker, WindowHead, MicroChip, TrashPanel, AuthForm, LanguageSwitch, AgentKeyWell, PackageImport, BudgetMeter, GoogleKeep, StorageTier, StorageMode, RootPackage },
   setup () {
     const $q = useQuasar()
     const router = useRouter()
@@ -1047,25 +1008,9 @@ export default defineComponent({
 // and reach RIGHT (the stack panel's mirrored-at-this-corner pair). The
 // shared coat, the FLYOUT FAMILY's lines.
 .identity-dock {
-  // ⭐ THE COLORWAY (2026-09-11, user ask: "the same aesthetic … as the
-  // dashboard window … instead of the identity window being orange") — the
-  // five values `.dock-window--dashboard` declares, restated here rather than
-  // shared through that class because that class is also a GEOMETRY (right-
-  // edge join, edit mode, the maximize footprint) and this window rises at
-  // the opposite corner. The dials are the house seam for exactly this: chat
-  // went lime through them, the board went grey, the post window blue-grey —
-  // a window in another colorway is a handful of properties on its root and
-  // nothing else.
-  // ⚠ `--dock-coat` IS NOT AMONG THEM and must not be added: the sheet comes
-  // from `--plaque-coat` below (`background`), and `fsck --static`'s
-  // `dock-coat` witness fails on an unsanctioned second declaration. A
-  // colorway is its lines, wells and ink — never its sheet.
-  --dock-well: var(--grey-4);
-  --dock-rule: var(--grey-4);
-  --dock-rule-strong: var(--grey-5);
-  --dock-ink: var(--brown-8);
-  --dock-ink-mute: var(--brown-4);
-
+  // Colours and corners are `.dock-window--grey`'s (css/_components.scss). The
+  // sheet is `--plaque-coat`, below; do not declare `--dock-coat` here
+  // (`fsck --static`'s `dock-coat` witness).
   left: 0;
   right: auto;
   bottom: var(--nav-footer-h);
@@ -1084,11 +1029,11 @@ export default defineComponent({
   background: var(--plaque-coat); // ⭐ 2026-10-12: the dashboard's sheet (was `--identity-coat`)
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  border: 1px solid var(--dock-rule-strong);
+  border: 1px solid var(--dock-edge);
   border-left: none;
   border-bottom: none;
   border-top-left-radius: 0;
-  border-top-right-radius: var(--radius-md);
+  border-top-right-radius: var(--dock-radius);
   // ⭐ the head-bar drag (2026-10-12, utils/dockDrag.js; sideways only 10-31)
   translate: var(--win-dx, 0px) 0;
   box-shadow:
@@ -1120,8 +1065,8 @@ export default defineComponent({
     height: var(--phone-win-h);
     max-height: none;
     translate: none;
-    border-right: 1px solid var(--dock-rule-strong);
-    border-top-right-radius: var(--radius-md);
+    border-right: 1px solid var(--dock-edge);
+    border-top-right-radius: var(--dock-radius);
   }
   .identity-dock.is-max {
     right: 0;
@@ -1131,35 +1076,6 @@ export default defineComponent({
     border-top-right-radius: 0;
   }
 }
-
-// The header row on the shared coat, ruled and inked in the family's dials —
-// `--dock-rule` under it, `--dock-ink` on the glyph and title, `--dock-ink-mute`
-// on the meta. The same three the board's head wears at the bar's other end.
-// ⭐ THE HEAD IS THE BODY'S COAT (2026-09-22 PM4d, user ask: "paint the
-// header with the same color as the body of the window"; PM4c had it
-// blue-grey-9 for one commit): `--identity-head` = `--identity-coat`, the
-// veil over the cream — one material from the head to the floor — with the
-// entity family's INK on the glyph and title and its ACCENT on the meta so
-// the words read on the light coat and tie to the slate frieze under them.
-// The rule under the head is the FRIEZE's floor (-10), so head → frieze
-// reads as a light band then a dark one cut into it. The board's three head
-// dials (`--dock-rule` / `--dock-ink` / `--dock-ink-mute`) still dress the
-// BODY — the wells' rules and the section titles.
-// ⭐ THE DASHBOARD'S HEAD AND FRIEZE (2026-10-12, user ask: "recolor the
-// author and chat windows under the same color pallette as the general
-// dashboard window"): the head on the window's own plaque with the
-// `--grey-4` underline, the brown dial inks; the slim frieze back on
-// `.flyout-window__frieze`'s `--grey-9` plate with FriezeBar's default
-// waves. The blue-grey `--identity-head*` / `--identity-frieze*` recipe of
-// 2026-09-22 PM4c/d is in git (the tokens stay minted, unworn here).
-.identity-dock .dock-bar {
-  background: var(--plaque-coat);
-  border-bottom: 1px solid var(--dock-rule);
-}
-
-.identity-dock .dock-bar__icon,
-.identity-dock .dock-bar__title { color: var(--dock-ink); }
-.identity-dock .dock-bar__meta { color: var(--dock-ink-mute); text-transform: none; }
 
 .identity-dock__body {
   flex: 1 1 auto;
@@ -1183,7 +1099,7 @@ export default defineComponent({
   padding: 10px;
   background: var(--paper-card, #fff);
   border: 1px solid var(--dock-rule);
-  border-radius: var(--radius-md);
+  border-radius: var(--dock-inner-r);
 }
 
 // The guest's window (free trial T6): the card, one sentence, the form.
@@ -1197,7 +1113,7 @@ export default defineComponent({
 
 .identity-dock__ghost-form {
   border: 1px solid var(--dock-rule);
-  border-radius: var(--radius-md);
+  border-radius: var(--dock-inner-r);
   overflow: hidden;
 }
 
@@ -1245,7 +1161,7 @@ export default defineComponent({
   gap: 5px;
   padding: 3px 9px;
   border: 1px solid var(--dock-rule-strong);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--dock-inner-r);
   background: var(--grey-2);
   color: var(--dock-ink);
   font-size: 0.7em;
@@ -1278,7 +1194,7 @@ export default defineComponent({
   padding: 8px 10px;
   background: var(--grey-3);
   border: 1px solid var(--dock-rule-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--dock-inner-r);
   color: var(--dock-ink);
 
   .q-icon { color: var(--dock-ink); }
@@ -1313,10 +1229,10 @@ export default defineComponent({
   gap: 6px;
   padding: 8px;
   background: var(--dock-well);
-  border: 1px solid var(--brown-1);
+  border: 1px solid var(--grey-3);
   border-top-color: var(--dock-rule-strong);
   border-left-color: var(--dock-rule-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--dock-inner-r);
 }
 
 .identity-dock__well-head {
@@ -1335,7 +1251,7 @@ export default defineComponent({
   font-size: 0.9em;
   padding: 0 6px;
   border: 1px solid var(--dock-rule-strong);
-  border-radius: 8px;
+  border-radius: var(--dock-inner-r);
 }
 
 .identity-dock__refresh {
@@ -1365,7 +1281,7 @@ export default defineComponent({
   padding: 7px 8px;
   background: var(--paper-card, #fff);
   border: 1px solid var(--dock-rule);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--dock-inner-r);
 }
 
 .identity-dock__org-head {
@@ -1392,7 +1308,7 @@ export default defineComponent({
   text-transform: uppercase;
   letter-spacing: 0.06em;
   padding: 1px 6px;
-  border-radius: 7px;
+  border-radius: var(--dock-inner-r);
   border: 1px solid var(--grey-7);
   color: var(--grey-7);
   flex: 0 0 auto;
@@ -1434,7 +1350,7 @@ export default defineComponent({
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding: 1px 7px;
-  border-radius: 8px;
+  border-radius: var(--dock-inner-r);
   background: var(--grey-7);
   color: #fff;
 }
@@ -1472,7 +1388,7 @@ export default defineComponent({
   padding: 6px 8px;
   background: var(--paper-card, #fff);
   border: 1px solid var(--dock-rule);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--dock-inner-r);
 }
 
 .identity-dock__storage-glyph { color: var(--grey-7); flex: 0 0 auto; }
@@ -1587,7 +1503,7 @@ export default defineComponent({
   align-self: flex-start;
   padding: 1px 8px;
   border: 1px solid var(--grey-7);
-  border-radius: 8px;
+  border-radius: var(--dock-inner-r);
   font-size: 0.6em;
   font-weight: 700;
   text-transform: uppercase;
@@ -1637,7 +1553,7 @@ export default defineComponent({
   padding: 5px 8px;
   background: var(--paper-card, #fff);
   border: 1px solid var(--dock-rule);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--dock-inner-r);
 
   &.is-mandated { border-style: dashed; }
   &--received { background: transparent; border-color: transparent; border-top: 1px dashed var(--dock-rule); border-radius: 0; }
@@ -1654,7 +1570,7 @@ export default defineComponent({
   padding: 5px 8px;
   background: var(--paper-card, #fff);
   border: 1px solid var(--dock-rule);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--dock-inner-r);
 
   & + & { margin-top: 4px; }
   &.is-revoked { opacity: 0.55; background: transparent; border-style: dashed; }
@@ -1663,8 +1579,9 @@ export default defineComponent({
 }
 // the Pins toggle reads ON in the key row's own teal, OFF as a plain tiny button
 .identity-dock__key-pins.is-on {
-  color: var(--teal-8);
-  border-color: var(--teal-8);
+  color: var(--light-cream);
+  background: var(--dock-ink);
+  border-color: var(--dock-ink);
 }
 
 .identity-dock__key-fresh {
@@ -1674,7 +1591,7 @@ export default defineComponent({
   padding: 8px;
   margin-bottom: 6px;
   border: 1px dashed var(--dock-rule-strong);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--dock-inner-r);
   background: var(--paper-card, #fff);
 }
 
@@ -1692,7 +1609,7 @@ export default defineComponent({
   word-break: break-all;
   user-select: all;
   padding: 4px 6px;
-  border-radius: 4px;
+  border-radius: var(--dock-inner-r);
   background: var(--grey-2, #eeeeee);
   color: var(--dock-ink);
 }
@@ -1713,7 +1630,7 @@ export default defineComponent({
   padding: 0 6px;
   font-size: 11px;
   border: 1px solid var(--dock-rule);
-  border-radius: 4px;
+  border-radius: var(--dock-inner-r);
   background: var(--paper-card, #fff);
   color: var(--dock-ink);
 }
@@ -1751,7 +1668,7 @@ export default defineComponent({
   max-width: 45%;
   padding: 1px 7px;
   border: 1px solid var(--grey-7);
-  border-radius: 8px;
+  border-radius: var(--dock-inner-r);
   font-size: 0.6em;
   font-weight: 700;
   text-transform: uppercase;
@@ -1776,7 +1693,7 @@ export default defineComponent({
   flex: 1 1 auto;
   padding: 2px 8px 2px 4px;
   border: 1px solid var(--dock-rule);
-  border-radius: 9px;
+  border-radius: var(--dock-inner-r);
   background: var(--paper-card, #fff);
   opacity: 0.6;
 
@@ -1813,7 +1730,7 @@ export default defineComponent({
   width: 22px;
   height: 22px;
   border: 1px solid var(--dock-rule);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--dock-inner-r);
   background: none;
   color: rgba(66, 66, 66, 0.45);
   cursor: pointer;

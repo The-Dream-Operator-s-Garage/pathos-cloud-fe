@@ -196,7 +196,7 @@ export default defineComponent({
   margin: 0 0 8px;
   padding: 6px 8px 8px;
   border: 1px solid var(--orange-3);
-  border-radius: var(--radius-xs);
+  border-radius: var(--dock-inner-r, var(--radius-xs));
   background: var(--orange-1);
   color: var(--orange-10);
   text-align: left;
@@ -226,7 +226,7 @@ export default defineComponent({
   flex: none;
   width: 16px;
   height: 16px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--dock-inner-r, var(--radius-xs));
   background: var(--light-cream);
 }
 
@@ -264,7 +264,7 @@ export default defineComponent({
   height: 24px;
   padding: 0 9px;
   border: 1px solid var(--orange-8);
-  border-radius: var(--radius-xs);
+  border-radius: var(--dock-inner-r, var(--radius-xs));
   background: var(--light-cream);
   color: var(--orange-10);
   font-family: var(--font-display);

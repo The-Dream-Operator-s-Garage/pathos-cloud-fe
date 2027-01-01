@@ -68,7 +68,7 @@
 
     <div class="obs-table__body">
       <div v-if="state === 'loading' && !data" class="obs-table__quiet">
-        <q-spinner size="14px" color="brown-6" />
+        <q-spinner size="14px" color="grey-8" />
       </div>
 
       <!-- A refusal, said calmly: who can read this, and what to do. -->
@@ -249,7 +249,7 @@ export default defineComponent({
   height: 20px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--radius-xs);
+  border-radius: var(--dock-inner-r, var(--radius-xs));
   background: transparent;
   color: var(--skel-table-ink-mute, var(--brown-4));
   cursor: pointer;
@@ -288,7 +288,7 @@ export default defineComponent({
 .obs-table__problem {
   flex-wrap: wrap;
   color: var(--skel-table-ink, var(--brown-8));
-  background: var(--brown-1);
+  background: var(--dock-soft, var(--brown-1));
   border-bottom: 1px solid var(--skel-table-rule, var(--grey-4));
 }
 
