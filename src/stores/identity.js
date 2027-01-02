@@ -69,6 +69,7 @@ export const useIdentityStore = defineStore('identity', {
     keys: [],
     keysLoaded: false,
     keyTranslate: false, // a `translate` key of this person would reach the agents
+    keyAsk: false, // an `ask` key of this person would reach the agent inside an application
     loaded: false,
     loading: false,
     // { [rootEntityId]: [member_id, …] } — see BADGES_KEY above.
@@ -192,7 +193,7 @@ export const useIdentityStore = defineStore('identity', {
       if (isGhostSession()) return // refused to a hosted ghost; nothing to read
       try {
         const r = await authService.keys()
-        if (r.success) { this.keys = r.keys || []; this.keyTranslate = !!r.translate; this.keysLoaded = true }
+        if (r.success) { this.keys = r.keys || []; this.keyTranslate = !!r.translate; this.keyAsk = !!r.ask; this.keysLoaded = true }
       } catch (_) { /* a mask / agent seat answers 403 — the well says so */ }
     },
 
@@ -256,6 +257,12 @@ export const useIdentityStore = defineStore('identity', {
     // another language, paid from this person's DOG. Same shape as above.
     async newTranslateKey ({ label } = {}) {
       const r = await authService.mintCapability({ purpose: 'translate', label })
+      if (r.success) await this.loadKeys()
+      return r
+    },
+    // An ASK key: an application asks its agent here for this person. Same shape.
+    async newAskKey ({ label } = {}) {
+      const r = await authService.mintCapability({ purpose: 'ask', label })
       if (r.success) await this.loadKeys()
       return r
     },

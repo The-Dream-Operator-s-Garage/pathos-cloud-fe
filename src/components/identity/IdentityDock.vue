@@ -464,6 +464,9 @@
             <div v-else-if="freshKey.purpose === 'translate'" class="identity-dock__hint" data-testid="identity-key-hint-translate">
               {{ $t('identity.keys.hintTranslate') }}
             </div>
+            <div v-else-if="freshKey.purpose === 'ask'" class="identity-dock__hint" data-testid="identity-key-hint-ask">
+              {{ $t('identity.keys.hintAsk') }}
+            </div>
             <div v-else class="identity-dock__hint">
               {{ freshKey.alterEgo ? $t('identity.keys.hintChromeAs', { name: freshKey.alterEgo.display_name }) : $t('identity.keys.hintChromeYou') }}
             </div>
@@ -573,6 +576,19 @@
               <q-spinner v-if="keyBusy === 'new-translate'" size="11px" />
               <q-icon v-else name="translate" size="13px" />
               <span>{{ $t('identity.keys.newTranslate') }}</span>
+            </button>
+            <button
+              v-if="identity.keyAsk"
+              type="button"
+              class="identity-dock__btn"
+              data-testid="identity-key-new-ask"
+              :disabled="keyBusy !== null"
+              :title="$t('identity.keys.newAskTitle')"
+              @click="newAskKey"
+            >
+              <q-spinner v-if="keyBusy === 'new-ask'" size="11px" />
+              <q-icon v-else name="graphic_eq" size="13px" />
+              <span>{{ $t('identity.keys.newAsk') }}</span>
             </button>
           </div>
         </div>
@@ -878,7 +894,7 @@ export default defineComponent({
     const copied = ref(false)
     const liveKeys = computed(() => identity.keys.filter((k) => !k.revoked_at))
     // a key's purpose, said by the mark of what it serves (Chrome's own, in colour)
-    const purposeGlyph = (p) => (p === 'chrome-history' ? BRANDS.chrome : p === 'publish' ? 'publish' : p === 'translate' ? 'translate' : 'vpn_key')
+    const purposeGlyph = (p) => (p === 'chrome-history' ? BRANDS.chrome : p === 'publish' ? 'publish' : p === 'translate' ? 'translate' : p === 'ask' ? 'graphic_eq' : 'vpn_key')
     const newChromeKey = async () => {
       keyBusy.value = 'new'
       try {
@@ -912,6 +928,7 @@ export default defineComponent({
     }
     const newPublishKey = () => newSeatKey('publish', 'App publish', identity.newPublishKey) // i18n-ok (saved)
     const newTranslateKey = () => newSeatKey('translate', 'Translate', identity.newTranslateKey) // i18n-ok (saved)
+    const newAskKey = () => newSeatKey('ask', 'Studio agent', identity.newAskKey) // i18n-ok (saved)
     const copyKey = async () => {
       try { await navigator.clipboard.writeText(freshKey.value.token); copied.value = true } catch (_) { copied.value = false }
     }
@@ -959,6 +976,7 @@ export default defineComponent({
       newChromeKey,
       newPublishKey,
       newTranslateKey,
+      newAskKey,
       copyKey,
       revokeKey,
       toggleKeyPins,
