@@ -624,7 +624,7 @@ export default defineComponent({
       // semantics (every event kind lands in a chat surface or the polls
       // band one click away). Targeted per-event acks live in ChatDock.
       if (chatStore.isOpen && !chatStore.isMinimized && events.unreadCount > 0) {
-        events.ackAll()
+        chatStore.ackRaised()
       }
     }
     // A FACE on the chat strip (2026-10-31): the window up on THAT
@@ -639,7 +639,7 @@ export default defineComponent({
       if (!chatStore.isOpen) chatStore.open()
       else if (chatStore.isMinimized) chatStore.restore()
       else windows.focus('chat')
-      if (events.unreadCount > 0) events.ackAll()
+      if (events.unreadCount > 0) chatStore.ackRaised()
     }
 
     // ── Dashboard window toggle (2026-08-10) ─────────────────

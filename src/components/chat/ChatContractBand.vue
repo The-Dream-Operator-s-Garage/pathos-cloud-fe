@@ -3,7 +3,9 @@
        derived from recorded state (chat_member seats + element_access
        ledgers), never prose. One row per element this conversation has
        put on the table; each member wears their ACTUAL readability, so
-       the panel cannot claim an audience the chain contradicts. -->
+       the panel cannot claim an audience the chain contradicts. Only an
+       element's owner is told who else reads it: for anyone else the row
+       speaks of themselves (`scope: 'self'`) and says so. -->
   <div class="contract-band">
     <div v-if="loading" class="contract-band__hint">{{ $t('chat.contract.loading') }}</div>
 
@@ -61,6 +63,7 @@
               <q-icon :name="a.sees ? 'visibility' : 'visibility_off'" size="11px" />
               {{ nameOf(a.entity_id) }}
             </span>
+            <span v-if="s.scope !== 'all'" class="contract-share__note">{{ $t('chat.contract.ownerOnly') }}</span>
           </div>
         </div>
       </div>
@@ -348,6 +351,11 @@ export default defineComponent({
   color: #1a8a35;
   .q-icon { opacity: 0.85; }
   &.is-out { color: #a5121f; }
+}
+
+.contract-share__note {
+  font-size: 0.68em;
+  color: var(--ink-mute, #8995a8);
 }
 
 // Attention receipts (G stage 2) — a dashed rule sets the consent section

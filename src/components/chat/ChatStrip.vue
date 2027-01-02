@@ -131,8 +131,9 @@ export default defineComponent({
     const windows = useWindowsStore()
     const shown = computed(() => (windows.isMobile ? recent.value.slice(0, 1) : recent.value))
     const peerOf = (c) => (c?.members || []).find((m) => !m.is_me) || null
-    // The conversation on screen has nothing unread, whatever the list says.
-    const unreadOf = (c) => (props.active && c.id === chat.activeChatId ? 0 : c.unread || 0)
+    // The conversation on screen has nothing unread, whatever the list says,
+    // while its reader is at the end of it.
+    const unreadOf = (c) => (props.active && chat.readingEnd && c.id === chat.activeChatId ? 0 : c.unread || 0)
     const cap = (n) => (n > 99 ? '99+' : String(n))
     const countOf = (c) => {
       const u = unreadOf(c)

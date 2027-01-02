@@ -47,7 +47,7 @@
 
       <!-- fill in an instance of your own: dates, references, a search -->
       <SkeletonInstanceEditor
-        v-if="isInstance && isOwner && editable"
+        v-if="isInstance && isOwner && editable && !isMessage"
         :skeleton-id="el.id" :slots="slots" @changed="edited"
       />
 
@@ -175,6 +175,8 @@ export default defineComponent({
     const isSkeleton = computed(() => props.el.kind === 'skeletons' && !!row.value.id)
     const isSchema = computed(() => isSkeleton.value && !!row.value.is_schema)
     const isInstance = computed(() => isSkeleton.value && !isSchema.value && row.value.ancestor_id != null && row.value.ancestor_id !== row.value.id)
+    // a message is edited in its conversation; the slot routes refuse its fields
+    const isMessage = computed(() => isInstance.value && row.value.name === 'MESSAGE')
     const isClaim = computed(() => isInstance.value && row.value.name === 'CLAIM')
     const provable = computed(() => ['nodes', 'paths', 'links'].includes(props.el.kind))
     // a node is edited from its card and a post from its own
@@ -295,7 +297,7 @@ export default defineComponent({
     // a translation was of the text before this edit
     const edited = () => { forgetTranslation(props.el?.address); load(true) }
 
-    return { edited, loading, busy, error, row, slots, file, provable, isInstance, versions, instances, instancesTotal, newerBody, egosOpen, anchorsOpen, entity, entityLabels, moment, organization, orgAccess, isOwner, isSelf, isGhost, isSchema, isClaim, editable, acts, load, loadInstances, useLatest, onForked }
+    return { edited, loading, busy, error, row, slots, file, provable, isInstance, versions, instances, instancesTotal, newerBody, egosOpen, anchorsOpen, entity, entityLabels, moment, organization, orgAccess, isOwner, isSelf, isGhost, isSchema, isClaim, isMessage, editable, acts, load, loadInstances, useLatest, onForked }
   }
 })
 </script>

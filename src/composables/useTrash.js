@@ -12,6 +12,8 @@
 //     screen is not in a bin until THIS session throws it. From then on the
 //     key is lit and the same press restores it (the undo), and the toast
 //     carries the same undo.
+//   · the ANSWER — a throw can be done and its answer lost, late or broken.
+//     Then `/trash/state` is asked, and only what it confirms is said.
 //   · the EPOCH — `trashEpoch` ticks on every throw and restore. The Trash
 //     section re-reads on it, and a list may drop the element on it.
 import { ref, computed } from 'vue'
@@ -46,31 +48,82 @@ export function forgetThrownItem (itemId) {
 const say = (message, actions) => Notify.create({ message, timeout: actions ? 6000 : 3500, position: 'top', classes: 'trash-toast', actions })
 const refusal = (e) => errorText(e, { fallback: t('common.useTrash.noAnswer') })
 
+const codeOf = (e) => Number(e?.response?.data?.error?.code) || 0
+// What a failed act says. Without an answer the client only has its own words.
+const failed = (e) => say(e?.response ? refusal(e) : t('common.useTrash.noAnswer'))
+
+// Did the server answer for this act? No answer and a 5xx leave it unknown:
+// the work may be done, or still be under way. A full quota (507) is a refusal.
+const unanswered = (e) => !e?.response || (e.response.status >= 500 && e.response.status !== 507)
+
+// Where an element stands after an act whose answer does not settle it.
+// `settled(state)` says the act is done; an unknown act is asked about a few
+// times, since it may still be running. → the state, or null: not confirmed.
+const ASKS = 4
+const ASK_GAP_MS = 2000
+const confirm = async (type, id, e, settled) => {
+  for (let n = unanswered(e) ? ASKS : 1; n > 0; n--) {
+    try {
+      const s = await trashService.state({ kind: type, id })
+      if (settled(s)) return s
+    } catch (_) { /* unreadable: nothing is confirmed by it */ }
+    if (n > 1) await new Promise((resolve) => setTimeout(resolve, ASK_GAP_MS))
+  }
+  return null
+}
+
+// One act at a time on an element: an act may wait long for its answer, and
+// a second press meanwhile would only be refused.
+const acting = new Set()
+const alone = async (key, act) => {
+  if (acting.has(key)) return false
+  acting.add(key)
+  try { return await act() } finally { acting.delete(key) }
+}
+
 // The two acts, free of any component: a list that draws many faces in one
 // `v-for` (the feed) cannot call a composable per row and presses these.
-// `word` names the element in the toast ("post", "node"…).
-export async function restoreElement (type, id, word = 'element') {
+// `word` names the element in the toast ("post", "node"…). → is it done?
+export const restoreElement = (type, id, word = 'element') => alone(`${type}:${id}`, async () => {
   const key = `${type}:${id}`
   const itemId = thrownItems.value.get(key)
   if (!itemId) return false
   try {
     await trashService.restore(itemId)
-    setThrown(key, null)
-    say(kindText('common.useTrash.restored', word))
-    return true
-  } catch (e) { say(refusal(e)); return false }
-}
+  } catch (e) {
+    // 40400: no such item in a bin. It was restored before, here or elsewhere.
+    const out = (unanswered(e) || codeOf(e) === 40400) &&
+      await confirm(type, id, e, (s) => s?.success === true && s.trashed === false)
+    if (!out) { failed(e); return false }
+  }
+  setThrown(key, null)
+  say(kindText('common.useTrash.restored', word))
+  return true
+})
 
-export async function throwElement (type, id, word = 'element') {
+export const throwElement = (type, id, word = 'element') => alone(`${type}:${id}`, async () => {
   const key = `${type}:${id}`
+  let item
+  let also = 0
   try {
     const r = await trashService.throwAway({ kind: type, id })
-    setThrown(key, r.item?.id ?? null)
-    const told = r.also ? t('common.useTrash.thrownWith', { count: r.also }, r.also) : t('common.useTrash.thrown')
-    say(told, [{ label: t('common.action.undo'), color: 'white', handler: () => restoreElement(type, id, word) }])
-    return true
-  } catch (e) { say(refusal(e)); return false }
-}
+    item = r.item
+    also = r.also
+  } catch (e) {
+    // 40901: already in a bin. The state names the item only to its owner.
+    const s = (unanswered(e) || codeOf(e) === 40901) &&
+      await confirm(type, id, e, (x) => x?.trashed === true && x.item?.id != null)
+    if (!s) { failed(e); return false }
+    item = s.item
+  }
+  setThrown(key, item?.id ?? null)
+  const told = also ? t('common.useTrash.thrownWith', { count: also }, also) : t('common.useTrash.thrown')
+  // Nothing to take back alone: a part comes back with its whole, and an
+  // erased element never does.
+  const undo = item?.id != null && !item.part_of && !item.erased_at
+  say(told, undo ? [{ label: t('common.action.undo'), color: 'white', handler: () => restoreElement(type, id, word) }] : undefined)
+  return true
+})
 
 export const toggleElement = (type, id, word) => (isThrown(type, id) ? restoreElement(type, id, word) : throwElement(type, id, word))
 

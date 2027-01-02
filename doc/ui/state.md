@@ -229,6 +229,8 @@ holder.restore()
 
 `spec` returns `{ kind, id, label, ownerId }`. Returns `{ trashType, throwable, thrown, trashBusy, trashTitle, trashIcon, toggleTrash }`. Throwable prefixes are the keys of `TRASH_TYPE`: nodes, skeletons, posts, dashboards, paths, links. `throwable` also requires the viewer (or their root entity) to own the element; an unknown owner counts as owned. Throwing shows a notice with Undo. Module functions: `throwElement`, `restoreElement`, `toggleElement`, `isThrown`, `forgetThrownItem`; `trashEpoch` bumps on every change. The set of thrown items lives in memory for the page's lifetime.
 
+An unclear answer (none, a 5xx other than 507, or 40901 on a throw and 40400 on a restore) is checked against `GET /api/trash/state` before anything is said: the server may have finished the work after the client stopped waiting. Only a confirmed state is marked; otherwise the act is reported as failed. One act at a time per element.
+
 ### `useElementCard(props, emit, spec)`
 
 Called by every kind's card. `spec` returns `{ kind, id, address, label, ownerId, target, text }`; `text` says the card draws text that can be translated. Exports `CARD_PROPS` and `CARD_EMITS`, which every card spreads into its own props and emits.

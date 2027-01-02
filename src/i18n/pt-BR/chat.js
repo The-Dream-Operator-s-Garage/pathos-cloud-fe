@@ -11,7 +11,8 @@ export default {
     publicElement: 'elemento público',
     canRead: 'pode ler',
     granted: 'concedido',
-    grantedBy: 'concedido por {name}'
+    grantedBy: 'concedido por {name}',
+    ownerOnly: 'só quem é titular vê quem mais pode lê-lo'
   },
   seat: {
     PENDING: 'pendente',
@@ -60,7 +61,21 @@ export default {
     hintWaiting: 'Esperando a outra parte aceitar…',
     hint: 'Mensagem — refs [[pathos:kind/hash]] aparecem como miniaturas',
     seen: 'visto',
-    seenBy: 'visto por {names}'
+    seenBy: 'visto por {names}',
+    earlier: 'Carregar mensagens anteriores',
+    earlierFailed: 'As mensagens anteriores não carregaram. Tente de novo',
+    newBelow: 'Mensagens novas',
+    jumpMissing: 'Essa mensagem é antiga demais ou não está mais aqui.',
+    refAdd: 'Adicionar uma referência',
+    refKind: 'Tipo de elemento a procurar',
+    refMissing: 'Esse endereço não indica nada que você possa ler.',
+    editing: 'Editando sua mensagem',
+    replying: 'Respondendo',
+    replyingTo: 'Respondendo a {name}',
+    replyingSelf: 'Respondendo a você',
+    hintEdit: 'O novo texto da sua mensagem',
+    hintShort: 'Mensagem',
+    editFirst: 'Salve ou cancele sua edição primeiro.'
   },
   justYou: 'só você',
   errors: {
@@ -106,5 +121,28 @@ export default {
     reverseFailed: 'não foi possível reverter',
     applyFailed: 'não foi possível aplicar',
     modifyFailed: 'não foi possível modificar'
+  },
+  message: {
+    from: 'Mensagem de {name}',
+    menu: 'O que você pode fazer com esta mensagem',
+    reply: 'Responder',
+    translate: 'Traduzir',
+    pin: 'Fixar',
+    unpin: 'Desafixar',
+    copy: 'Copiar o endereço',
+    copyFailed: 'Não foi possível copiar o endereço',
+    skeleton: 'Ver o esqueleto',
+    side: 'Abrir no visualizador lateral',
+    access: 'Quem pode ler isto',
+    accessReader: 'Você pode ler. Só quem escreveu vê quem mais pode.',
+    accessPublic: 'Qualquer pessoa pode ler.',
+    accessClosed: 'Você não pode mais ler.',
+    accessFailed: 'Não foi possível verificar quem pode ler. Tente de novo.',
+    edited: 'Editada: {when}',
+    throw: 'Jogar na lixeira',
+    restore: 'Tirar da lixeira',
+    quoteGone: 'Responde a uma mensagem que você não pode ver',
+    quoteOpen: 'Ir para esta mensagem',
+    quoteEmpty: 'Uma mensagem sem texto'
   }
 }

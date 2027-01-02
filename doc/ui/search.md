@@ -56,5 +56,6 @@ Text that counts: `posts/<hash>` and `post/<hash>` (any kind but secrets, whole 
 | Label maker | labels | Selects it in the workshop |
 | Capture | nodes | Opens it |
 | Bugs | posts, in the window's own brown | Opens it |
+| Chat composer | the kind picked there, in the window's ink | Puts the reference in the text |
 
-All six pass `clipboard="open"`. They sit in `maker/DockHeader.vue`, the head these windows share (`dashboard/doc/ui/makers.md`).
+The creation windows pass `clipboard="open"`. They sit in `maker/DockHeader.vue`, the head these windows share (`dashboard/doc/ui/makers.md`).

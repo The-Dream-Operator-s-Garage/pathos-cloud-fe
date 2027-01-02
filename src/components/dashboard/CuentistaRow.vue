@@ -32,24 +32,24 @@
     <div v-if="open" class="cuentista-row__body">
       <div ref="threadEl" class="cuentista-row__thread">
         <div v-if="loading" class="cuentista-row__line"><q-spinner size="12px" /></div>
-        <div v-else-if="!items.length" class="cuentista-row__line">
+        <div v-else-if="!shownItems.length" class="cuentista-row__line">
           {{ $t('dashboard.cuentista.empty') }}
         </div>
-        <template v-for="it in items" :key="it.id + '-' + (it.link_id || 0)">
+        <template v-for="it in shownItems" :key="it.id + '-' + (it.link_id || 0)">
           <PollCard
             v-if="it.kind === 'poll'"
             :item="it"
             :viewer-ids="viewerIds"
             @modify="onModify"
             @applied="onApplied"
-            @voted="loadThread"
+            @voted="loadThread()"
           />
           <MessageBubble
             v-else
-            :body="it.body || ''"
-            :author="it.author"
+            :item="it"
             :mine="it.author?.id !== seat?.id"
-            :when="it.moment"
+            :show-author="heads.has(it.id)"
+            :menu="true"
           />
         </template>
       </div>
@@ -101,6 +101,8 @@ import api from 'src/services/api'
 import { useAuthStore } from 'src/stores/auth'
 import { useEventsStore } from 'src/stores/events'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
+import { isThrown, trashEpoch } from 'src/composables/useTrash'
+import { runHeads } from 'src/utils/messageRuns'
 import { errorText, t } from 'src/i18n'
 
 export default defineComponent({
@@ -128,6 +130,10 @@ export default defineComponent({
     const gate = ref(null)
     const gateMsg = computed(() => (gate.value ? gate.value() : ''))
     const items = ref([])
+    // A message thrown away leaves at once; its undo finds it in place.
+    const shownItems = computed(() => items.value.filter((i) => !isThrown('skeleton', i.id)))
+    const heads = computed(() => runHeads(shownItems.value, { pair: true }))
+    watch(trashEpoch, () => { if (open.value) loadThread({ stay: true }) })
     const nanoRefs = ref([])
     const dragOver = ref(false)
     const seat = ref(null)
@@ -164,9 +170,11 @@ export default defineComponent({
       if (threadEl.value) threadEl.value.scrollTop = threadEl.value.scrollHeight
     }
 
-    const loadThread = async () => {
+    // `stay`: nothing new was said, so the reader is left where they are and
+    // the thread is not taken away while it is read again.
+    const loadThread = async ({ stay = false } = {}) => {
       if (!chatId.value) return
-      loading.value = true
+      if (!stay) loading.value = true
       try {
         const r = await chatService.feed(chatId.value, 40)
         if (r.success) {
@@ -176,6 +184,7 @@ export default defineComponent({
           busy.value = !!last && last.kind === 'message' && last.author?.id !== seat.value?.id
         }
       } catch (_) { /* keep the old thread */ }
+      if (stay) return
       loading.value = false
       scrollToEnd()
     }
@@ -264,6 +273,7 @@ export default defineComponent({
         busy.value = false
         if (open.value) loadThread()
       }
+      if (ev.kind === 'chat.edited' && ev.meta?.chat_id === chatId.value && open.value) loadThread({ stay: true })
     })
 
     return {
@@ -274,6 +284,8 @@ export default defineComponent({
       ask,
       gateMsg,
       items,
+      shownItems,
+      heads,
       nanoRefs,
       dragOver,
       seat,

@@ -52,6 +52,9 @@ const MOMENT = /^\w{3}, (\d{1,2}) (\w{3}) (\d{4}) · (\d{1,2}):(\d{2}) ([AP])M$/
 // some answers carry the bare instant instead, its UTC hour the place's own
 const ISO = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/
 const HOW = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }
+// An instant with no place of its own, written on the moments' clock and naming
+// it, so that it reads beside a moment without seeming another day.
+export const utcTime = (at) => formatDate(at, { ...HOW, timeZoneName: 'short' })
 export const momentText = (datetime) => {
   const m = currentLocale() === SOURCE ? null : MOMENT.exec(datetime || '')
   if (!m) return currentLocale() !== SOURCE && ISO.test(datetime || '') ? formatDate(datetime, HOW) : datetime || ''

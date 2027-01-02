@@ -528,6 +528,8 @@ Response interceptor:
 
 ### `trash.service.js` — `trashService`
 
+The four POSTs wait 30 s instead of the client's usual 10. `state` takes `kind/hash` or `{ kind, id }`.
+
 | Function | Request |
 |---|---|
 | `list`(params = {}) | GET /api/trash |

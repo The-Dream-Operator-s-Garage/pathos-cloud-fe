@@ -87,7 +87,8 @@ export default defineComponent({
     const pick = (c) => {
       if (!props.shareRef) { open.value = false; return }
       const chat = useChatStore()
-      const existing = chat.getDraft ? chat.getDraft(c.id) : (chat.drafts[c.id] || '')
+      chat.load()
+      const existing = chat.draftFor(c.id)
       const chip = `[[pathos:${props.shareRef}]]`
       chat.setDraft(c.id, existing ? `${existing} ${chip}` : chip)
       chat.setActive(c.id)

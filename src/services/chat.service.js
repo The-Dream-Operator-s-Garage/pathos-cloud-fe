@@ -16,9 +16,12 @@ export const chatService = {
     return data
   },
 
-  // → { chat, members[], items[] } oldest → newest.
-  async feed (chatId, limit = 100) {
-    const { data } = await api.get(`/chats/${chatId}/feed`, { params: { limit } })
+  // → { chat, members[], items[], has_more, send_gate } oldest → newest: the
+  // newest `limit` items, or with `before` (an item's link_id) the newest
+  // `limit` of those older than it. `has_more`: older ones exist.
+  // Reading tells the others "seen"; `mark: false` reads without saying so.
+  async feed (chatId, limit = 100, before = null, { mark = true } = {}) {
+    const { data } = await api.get(`/chats/${chatId}/feed`, { params: { limit, ...(before ? { before } : {}), ...(mark ? {} : { mark: 0 }) } })
     return data
   },
 
@@ -32,9 +35,22 @@ export const chatService = {
   // Send; `shareRefs` = refs the sender shares with the conversation.
   // `typing` ({ stream }) names the composer's typing stream; the door takes
   // the field and binds nothing — chat typing stays in the sender's log
-  // (docs/concepts/typing.md § 6.1).
-  async send (chatId, content, shareRefs = [], typing = null) {
-    const { data } = await api.post(`/chats/${chatId}/messages`, { content, shareRefs, ...(typing?.stream ? { typing: { stream: typing.stream } } : {}) })
+  // (docs/concepts/typing.md § 6.1). `parent` = the address of the message
+  // answered, `skeletons/<hash>`, one of this conversation.
+  async send (chatId, content, shareRefs = [], typing = null, { parent = null } = {}) {
+    const { data } = await api.post(`/chats/${chatId}/messages`, {
+      content,
+      shareRefs,
+      ...(typing?.stream ? { typing: { stream: typing.stream } } : {}),
+      ...(parent ? { parent } : {})
+    })
+    return data
+  },
+
+  // Rewrite a message of the acting seat's own → { message }. `shareRefs` as
+  // in `send`; who already had the message goes on having it.
+  async edit (chatId, messageId, content, shareRefs = []) {
+    const { data } = await api.patch(`/chats/${chatId}/messages/${messageId}`, { content, shareRefs })
     return data
   },
 

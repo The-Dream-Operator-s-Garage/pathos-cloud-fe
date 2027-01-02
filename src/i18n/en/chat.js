@@ -11,7 +11,8 @@ export default {
     publicElement: 'public element',
     canRead: 'can read',
     granted: 'granted',
-    grantedBy: 'granted by {name}'
+    grantedBy: 'granted by {name}',
+    ownerOnly: 'only its owner sees who else can read it'
   },
   seat: {
     PENDING: 'pending',
@@ -60,7 +61,21 @@ export default {
     hintWaiting: 'Waiting for them to accept…',
     hint: 'Message — [[pathos:kind/hash]] refs render as minis',
     seen: 'seen',
-    seenBy: 'seen by {names}'
+    seenBy: 'seen by {names}',
+    earlier: 'Load earlier messages',
+    earlierFailed: 'Earlier messages did not load. Try again',
+    newBelow: 'New messages',
+    jumpMissing: 'That message is too far back, or no longer here.',
+    refAdd: 'Add a reference',
+    refKind: 'Kind of element to look for',
+    refMissing: 'That address names nothing you can read.',
+    editing: 'Editing your message',
+    replying: 'Replying',
+    replyingTo: 'Replying to {name}',
+    replyingSelf: 'Replying to yourself',
+    hintEdit: 'The new text of your message',
+    hintShort: 'Message',
+    editFirst: 'Save or cancel your edit first.'
   },
   justYou: 'just you',
   errors: {
@@ -106,5 +121,28 @@ export default {
     reverseFailed: 'reverse failed',
     applyFailed: 'apply failed',
     modifyFailed: 'modify failed'
+  },
+  message: {
+    from: 'Message from {name}',
+    menu: 'What you can do with this message',
+    reply: 'Reply',
+    translate: 'Translate',
+    pin: 'Pin',
+    unpin: 'Unpin',
+    copy: 'Copy address',
+    copyFailed: 'The address could not be copied',
+    skeleton: 'View skeleton',
+    side: 'Open in the side viewer',
+    access: 'Who can read this',
+    accessReader: 'You can read it. Only its author sees who else can.',
+    accessPublic: 'Anyone can read it.',
+    accessClosed: 'You cannot read it any more.',
+    accessFailed: 'Who can read it could not be checked. Try again.',
+    edited: 'Edited: {when}',
+    throw: 'Throw away',
+    restore: 'Take out of the bin',
+    quoteGone: 'Answers a message you cannot see',
+    quoteOpen: 'Go to this message',
+    quoteEmpty: 'A message without text'
   }
 }

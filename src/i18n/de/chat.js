@@ -11,7 +11,8 @@ export default {
     publicElement: 'öffentliches Element',
     canRead: 'kann lesen',
     granted: 'freigegeben',
-    grantedBy: 'freigegeben von {name}'
+    grantedBy: 'freigegeben von {name}',
+    ownerOnly: 'nur wer es besitzt, sieht, wer es sonst noch lesen kann'
   },
   seat: {
     PENDING: 'offen',
@@ -60,7 +61,21 @@ export default {
     hintWaiting: 'Warten auf Zustimmung der anderen Seite…',
     hint: 'Nachricht: [[pathos:kind/hash]] erscheint als Mini',
     seen: 'gesehen',
-    seenBy: 'gesehen von {names}'
+    seenBy: 'gesehen von {names}',
+    earlier: 'Frühere Nachrichten laden',
+    earlierFailed: 'Frühere Nachrichten wurden nicht geladen. Versuch es noch einmal',
+    newBelow: 'Neue Nachrichten',
+    jumpMissing: 'Diese Nachricht liegt zu weit zurück oder ist nicht mehr hier.',
+    refAdd: 'Verweis hinzufügen',
+    refKind: 'Art des gesuchten Elements',
+    refMissing: 'Diese Adresse nennt nichts, was du lesen kannst.',
+    editing: 'Nachricht bearbeiten',
+    replying: 'Antwort',
+    replyingTo: 'Antwort an {name}',
+    replyingSelf: 'Antwort an dich selbst',
+    hintEdit: 'Der neue Text deiner Nachricht',
+    hintShort: 'Nachricht',
+    editFirst: 'Speichere deine Änderung zuerst oder brich sie ab.'
   },
   justYou: 'nur du',
   errors: {
@@ -106,5 +121,28 @@ export default {
     reverseFailed: 'Umkehren fehlgeschlagen',
     applyFailed: 'Anwenden fehlgeschlagen',
     modifyFailed: 'Ändern fehlgeschlagen'
+  },
+  message: {
+    from: 'Nachricht von {name}',
+    menu: 'Was du mit dieser Nachricht tun kannst',
+    reply: 'Antworten',
+    translate: 'Übersetzen',
+    pin: 'Anpinnen',
+    unpin: 'Pin lösen',
+    copy: 'Adresse kopieren',
+    copyFailed: 'Die Adresse konnte nicht kopiert werden',
+    skeleton: 'Skelett ansehen',
+    side: 'In der Seitenansicht öffnen',
+    access: 'Wer das lesen kann',
+    accessReader: 'Du kannst sie lesen. Wer sonst noch, sieht nur, wer sie geschrieben hat.',
+    accessPublic: 'Alle können sie lesen.',
+    accessClosed: 'Du kannst sie nicht mehr lesen.',
+    accessFailed: 'Wer sie lesen kann, ließ sich nicht prüfen. Versuch es noch einmal.',
+    edited: 'Bearbeitet: {when}',
+    throw: 'In den Papierkorb werfen',
+    restore: 'Aus dem Papierkorb holen',
+    quoteGone: 'Antwortet auf eine Nachricht, die du nicht sehen kannst',
+    quoteOpen: 'Zu dieser Nachricht',
+    quoteEmpty: 'Eine Nachricht ohne Text'
   }
 }

@@ -199,66 +199,157 @@
               </span>
             </div>
 
-            <div ref="scrollRef" class="chat-dock__msgs">
-              <template v-for="item in items" :key="item.id">
-                <!-- Access polls: the decider gets the Yes/No card. -->
-                <PollCard
-                  v-if="item.kind === 'poll'"
-                  :item="item"
-                  :viewer-ids="myIds"
-                  @voted="loadFeed({ silent: true })"
-                />
-                <!-- Organization invites: the invitee gets Accept/Decline. -->
-                <OrgInviteCard
-                  v-else-if="item.kind === 'org_invite'"
-                  :item="item"
-                  :viewer-ids="myIds"
-                  @answered="loadFeed({ silent: true })"
-                />
-                <MessageBubble
-                  v-else
-                  :body="item.body"
-                  :author="item.author"
-                  :mine="isMine(item)"
-                  :when="item.moment"
-                />
-                <!-- The quiet seen line (Thread G): under the newest of MY
-                     messages the other side's watermark covers. -->
-                <div
-                  v-if="seenMarker && seenMarker.afterId === item.id"
-                  class="chat-dock__seen"
-                  :title="seenMarker.at || undefined"
-                >{{ seenMarker.text }}</div>
-              </template>
-              <div v-if="!loadingFeed && !items.length" class="chat-dock__hint">
-                {{ $t('chat.dock.noMessages') }}
+            <div class="chat-dock__reading">
+              <div ref="scrollRef" class="chat-dock__msgs" data-testid="chat-msgs" @scroll.passive="onScroll">
+                <div ref="threadRef" class="chat-dock__thread">
+                  <div v-if="hasMore && items.length" class="chat-dock__earlier">
+                    <button
+                      type="button" class="chat-dock__pill"
+                      data-obs="chat.earlier" data-testid="chat-earlier"
+                      :disabled="loadingEarlier"
+                      @click="loadEarlier"
+                    >
+                      <q-spinner v-if="loadingEarlier" size="12px" />
+                      <q-icon v-else name="history" size="13px" />
+                      <span>{{ earlierFailed ? $t('chat.dock.earlierFailed') : $t('chat.dock.earlier') }}</span>
+                    </button>
+                  </div>
+                  <!-- `data-item` is what the scroll position and a jump are
+                       held by; it lands on each card's own root. -->
+                  <template v-for="item in shownItems" :key="item.id">
+                    <!-- Access polls: the decider gets the Yes/No card. -->
+                    <PollCard
+                      v-if="item.kind === 'poll'"
+                      :data-item="item.id"
+                      :item="item"
+                      :viewer-ids="myIds"
+                      @voted="refresh(item)"
+                    />
+                    <!-- Organization invites: the invitee gets Accept/Decline. -->
+                    <OrgInviteCard
+                      v-else-if="item.kind === 'org_invite'"
+                      :data-item="item.id"
+                      :item="item"
+                      :viewer-ids="myIds"
+                      @answered="refresh(item)"
+                    />
+                    <MessageBubble
+                      v-else
+                      :data-item="item.id"
+                      :class="{ 'is-jumped': jumpedId === item.id }"
+                      :item="item"
+                      :mine="isMine(item)"
+                      :show-author="heads.has(item.id)"
+                      menu
+                      :can-reply="!composerLocked"
+                      @reply="startReply"
+                      @edit="startEdit"
+                      @jump="jumpTo"
+                    />
+                    <!-- The quiet seen line (Thread G): under the newest of MY
+                         messages the other side's watermark covers. -->
+                    <div
+                      v-if="seenMarker && seenMarker.afterId === item.id"
+                      class="chat-dock__seen"
+                      :title="seenMarker.at || undefined"
+                    >{{ seenMarker.text }}</div>
+                  </template>
+                  <div v-if="feedRead && !shownItems.length" class="chat-dock__hint">
+                    {{ $t('chat.dock.noMessages') }}
+                  </div>
+                </div>
               </div>
+              <!-- Something arrived while the reader was further up. -->
+              <button
+                v-if="newBelow"
+                type="button" class="chat-dock__pill chat-dock__below"
+                data-obs="chat.newBelow" data-testid="chat-new-below"
+                @click="scrollToEnd"
+              >
+                <q-icon name="arrow_downward" size="13px" />
+                <span>{{ $t('chat.dock.newBelow') }}</span>
+              </button>
             </div>
 
-            <footer class="chat-dock__composer">
-              <!-- THE TYPING TRACE: the composer is a CHAT surface. Its
-                   name is stated (`chat-message`) because its hint can
-                   say "invite", which the recorder's label rule refuses
-                   (docs/concepts/typing.md § 7, § 13). -->
-              <q-input
-                ref="composerRef"
-                v-model="draftText"
-                data-typing-surface="CHAT"
-                data-typing-field="chat-message"
-                type="textarea" outlined dense autogrow :dark="false"
-                :input-style="{ maxHeight: '110px' }"
-                :disable="composerLocked"
-                :placeholder="composerHint"
-                @keydown.enter.exact.prevent="beginSend"
-              />
-              <q-btn
-                unelevated dense no-caps icon="send" class="chat-dock__send"
-                :loading="sending" :disable="composerLocked || !draftText.trim()"
-                :title="$t('common.action.sendEnter')"
-                @click="beginSend"
-              />
+            <footer
+              class="chat-dock__composer"
+              :class="{ 'is-dropping': dropping }"
+              data-testid="chat-composer"
+              @dragover="onDragOver"
+              @dragleave="onDragLeave"
+              @drop="onDrop"
+              @keydown.esc="onEscape"
+            >
+              <!-- What the composer is for, when it is not a new message. On a
+                   phone it makes room while an element is being looked for. -->
+              <div v-if="(editing || replyTo) && !(finderOpen && windows.isMobile)" class="chat-dock__about" data-testid="chat-about" :data-about="editing ? 'edit' : 'reply'">
+                <q-icon :name="editing ? 'edit' : 'reply'" size="13px" />
+                <b>{{ editing ? $t('chat.dock.editing') : replyName }}</b>
+                <span class="chat-dock__about-text">{{ excerptOf(editing ? editing.item : replyTo) }}</span>
+                <button
+                  type="button" class="chat-dock__tool"
+                  data-testid="chat-about-cancel"
+                  :title="$t('common.action.cancelEsc')" :aria-label="$t('common.action.cancelEsc')"
+                  @click="leaveAbout"
+                ><q-icon name="close" size="14px" /></button>
+              </div>
+
+              <!-- Find an element to put in the text: the search family's own
+                   bar, one kind at a time, in this window's ink. -->
+              <div v-if="finderOpen && !composerLocked" class="chat-dock__finder" data-testid="chat-finder" @keydown.esc.capture="onFinderEscape">
+                <div class="chat-dock__kinds" role="group" :aria-label="$t('chat.dock.refKind')">
+                  <button
+                    v-for="k in FIND_KINDS" :key="k"
+                    type="button" class="chat-dock__tool"
+                    :class="{ 'is-active': k === findKind }"
+                    :aria-pressed="k === findKind ? 'true' : 'false'"
+                    :title="$t(`viewer.search.kind.${k}`)" :aria-label="$t(`viewer.search.kind.${k}`)"
+                    :data-kind="k"
+                    @click="pickKind(k)"
+                  ><q-icon :name="kindFor(k).icon" size="14px" /></button>
+                </div>
+                <ElementSearchBar ref="finderRef" :kind="findKind" pick-only host-tone @pick="onFound" />
+              </div>
+
+              <div class="chat-dock__write">
+                <button
+                  type="button" class="chat-dock__tool chat-dock__add"
+                  :class="{ 'is-active': finderOpen }"
+                  :disabled="composerLocked"
+                  :title="$t('chat.dock.refAdd')" :aria-label="$t('chat.dock.refAdd')"
+                  :aria-expanded="finderOpen ? 'true' : 'false'"
+                  data-obs="chat.reference" data-testid="chat-add-ref"
+                  @click="toggleFinder"
+                ><q-icon name="add_link" size="18px" /></button>
+                <!-- THE TYPING TRACE: the composer is a CHAT surface. Its
+                     name is stated (`chat-message`) because its hint can
+                     say "invite", which the recorder's label rule refuses
+                     (docs/concepts/typing.md § 7, § 13). -->
+                <q-input
+                  ref="composerRef"
+                  v-model="draftText"
+                  data-typing-surface="CHAT"
+                  data-typing-field="chat-message"
+                  type="textarea" outlined dense autogrow :dark="false"
+                  :input-style="{ maxHeight: '110px' }"
+                  :disable="composerLocked"
+                  :placeholder="composerHint"
+                  @keydown.enter.exact="onEnter"
+                  @paste="onPaste"
+                />
+                <q-btn
+                  unelevated dense no-caps :icon="editing ? 'check' : 'send'" class="chat-dock__send"
+                  :loading="sending" :disable="composerLocked || !draftText.trim()"
+                  :title="editing ? $t('common.action.saveEnter') : $t('common.action.sendEnter')"
+                  :aria-label="editing ? $t('common.action.saveEnter') : $t('common.action.sendEnter')"
+                  @click="beginSend"
+                />
+              </div>
             </footer>
-            <div v-if="gateMsg" class="chat-dock__gate">{{ gateMsg }}</div>
+            <!-- Both lines stand there while empty: a reader's voice says
+                 what changes in a region it already knows. -->
+            <div class="chat-dock__gate" role="status" data-testid="chat-gate">{{ gateMsg }}</div>
+            <div class="chat-dock__spoken" role="status" aria-atomic="false" data-testid="chat-spoken"><span>{{ newBelow ? $t('chat.dock.newBelow') : '' }}</span><span>{{ editing ? $t('chat.dock.editing') : replyTo ? replyName : '' }}</span></div>
           </template>
 
           <div v-else class="chat-dock__empty">
@@ -277,35 +368,49 @@
       <AccessTreeDialog
         v-model="shareOpen"
         mode="share"
-        :content="pendingText"
-        :title="othersOf(activeChat)"
-        @confirm="doSend"
-        @cancel="sending = false"
+        :content="job ? job.body : ''"
+        :title="job ? job.to : ''"
+        @confirm="runJob"
+        @cancel="dropJob"
       />
     </section>
   </transition>
 </template>
 
 <script>
-import { defineComponent, ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
-import { useChatStore } from 'src/stores/chat'
+import { defineComponent, ref, shallowRef, reactive, computed, watch, nextTick, onBeforeUnmount } from 'vue'
+import { useChatStore, mergeFeed, feedTouches, newestLink } from 'src/stores/chat'
 import { useWindowsStore } from 'src/stores/windows'
 import { useAuthStore } from 'src/stores/auth'
 import { useEventsStore } from 'src/stores/events'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
+import { SEARCH_KINDS } from 'src/composables/useElementSearch'
+import { resolveAddressText } from 'src/composables/useClipboardAddress'
+import { isThrown, trashEpoch } from 'src/composables/useTrash'
 import { chatService } from 'src/services/chat.service'
 import { refService } from 'src/services/ref.service'
+import { parseAddressText } from 'src/utils/addressText'
+import { kindFor } from 'src/utils/kinds'
+import { runHeads } from 'src/utils/messageRuns'
+import { stripPathosRefs } from 'src/utils/pathosRefs'
 import MessageBubble from './MessageBubble.vue'
 import PollCard from './PollCard.vue'
 import ChatContractBand from './ChatContractBand.vue'
 import OrgInviteCard from 'src/components/organizations/OrgInviteCard.vue'
 import AccessTreeDialog from 'src/components/maker/AccessTreeDialog.vue'
+import ElementSearchBar from 'src/components/search/ElementSearchBar.vue'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
 import FriezeChecker from 'src/components/layout/FriezeChecker.vue'
 import { errorText, formatDate, t } from 'src/i18n'
 
 const REF_RE = /[!-]?\[\[pathos:[a-z]+\/[0-9a-f]{4,64}(?:\|[^\]]*)?\]\]/
+const PAGE = 100 // one read of a feed
+const JUMP_PAGES = 8 // how far back a jump goes looking for the message answered
+const FILL_PAGES = 5 // how many missed pages a refresh fetches to stay joined to what is held
+const NEAR_END = 48 // px from the end that still count as reading the end
+const CONSENT_CODES = [40311, 40312, 40313]
+const HOUSE_MIME = 'application/x-pathos-ref'
 
 export default defineComponent({
   name: 'ChatDock',
@@ -315,6 +420,7 @@ export default defineComponent({
     ChatContractBand,
     OrgInviteCard,
     AccessTreeDialog,
+    ElementSearchBar,
     EntityAvatar,
     OrgLogoChip,
     FriezeChecker
@@ -331,9 +437,8 @@ export default defineComponent({
     const loadingChats = ref(false)
     const items = ref([])
     const members = ref([])
-    const loadingFeed = ref(false)
-    const sending = ref(false)
-    const scrollRef = ref(null)
+    const hasMore = ref(false)
+    const feedRead = ref(false) // this conversation's feed has answered
 
     // The contract band (Thread K): open state + a tick the band reloads
     // on — bumped by every successful feed read, so shares and poll
@@ -341,12 +446,20 @@ export default defineComponent({
     const contractOpen = ref(false)
     const feedTick = ref(0)
 
-    // Consent gate (2026-07): my seat state + the other side's.
-    const myStatus = ref('ACCEPTED')
-    const pendingOthers = ref(false)
+    // Consent gate (2026-07): my seat state + the other side's. The list row
+    // says both before the feed does. Until one of them has, nobody knows
+    // whether this seat accepted, and the composer stays closed.
+    const myStatus = ref(null)
+    const sendGate = ref(undefined) // the server's word; undefined = it has not said
     const consenting = ref(null)
-    const gateError = ref(null)
-    const gateMsg = computed(() => (gateError.value ? errorText(gateError.value, { area: 'chat' }) : ''))
+    // What was refused or missed, per conversation: a refusal that arrives
+    // after the reader moved on waits in the conversation it is about.
+    const troubles = reactive({})
+    const gateMsg = computed(() => {
+      const e = troubles[store.activeChatId]
+      if (!e) return ''
+      return e.say ? t(e.say) : errorText(e, { area: 'chat' })
+    })
 
     const composeOpen = ref(false)
     const entityQuery = ref('')
@@ -366,13 +479,11 @@ export default defineComponent({
     // presentation and would otherwise sit over a desktop conversation.
     watch(() => windows.isMobile, (m) => { if (!m) listOverlay.value = false })
 
-    const shareOpen = ref(false)
-    const pendingText = ref('')
-
-    const myIds = computed(() => {
-      const u = auth.user || {}
-      return [u.entityId, u.rootEntityId, u.id].map((x) => parseInt(x, 10)).filter(Boolean)
-    })
+    // A conversation belongs to the seat that is acting, and the server
+    // counts no other identity of the same person: not as the author of a
+    // message, not as the one a poll or an invitation asks. So neither does
+    // this window: one's own mask, met in a conversation, is somebody else.
+    const myIds = computed(() => [parseInt(auth.entityId, 10)].filter(Boolean))
 
     const activeChat = computed(() => chats.value.find((c) => c.id === store.activeChatId) || null)
 
@@ -412,19 +523,302 @@ export default defineComponent({
     // typing stays in the log). A send seals the stream on the exact text
     // it sends (the trimmed one), names it, retires it, and the cleared
     // composer starts over.
+    // Taking up or leaving an edit hands the field another text too.
     const typing = useTypingRecorder()
     const composerRef = ref(null)
-    watch(() => store.activeChatId, () => { typing.forget(composerRef.value) }, { flush: 'sync' })
 
+    // ── What the composer is for, per conversation ───────────────
+    // `replyTo`: the message answered. `edit`: { item, text }, the message
+    // being rewritten and its text so far. The draft in the store is never
+    // touched by an edit, so it is there again when the edit ends.
+    const work = reactive({})
+    const workOf = (chatId) => work[chatId] || (work[chatId] = { replyTo: null, edit: null })
+    const editing = computed(() => work[store.activeChatId]?.edit || null)
+    const replyTo = computed(() => (editing.value ? null : work[store.activeChatId]?.replyTo || null))
+
+    const textOf = (chatId) => work[chatId]?.edit?.text ?? store.draftFor(chatId)
+    const setText = (chatId, v) => {
+      const edit = work[chatId]?.edit
+      if (edit) edit.text = v
+      else store.setDraft(chatId, v)
+    }
     const draftText = computed({
-      get: () => store.activeChatId != null ? store.draftFor(store.activeChatId) : '',
-      set: (v) => { if (store.activeChatId != null) store.setDraft(store.activeChatId, v) }
+      get: () => store.activeChatId != null ? textOf(store.activeChatId) : '',
+      set: (v) => {
+        if (store.activeChatId == null) return
+        delete troubles[store.activeChatId]
+        setText(store.activeChatId, v ?? '')
+      }
     })
 
-    const scrollToEnd = async () => {
+    const fieldEl = () => composerRef.value?.nativeEl || null
+    const focusField = async (at = null) => {
       await nextTick()
+      const el = fieldEl()
+      if (!el) return
+      el.focus()
+      const c = at ?? el.value.length
+      el.setSelectionRange(c, c)
+    }
+
+    const excerptOf = (item) => stripPathosRefs(item?.body || '').replace(/\s+/g, ' ').trim().slice(0, 160)
+    const replyName = computed(() => {
+      const a = replyTo.value?.author
+      if (!a) return t('chat.dock.replying')
+      if (isMine(replyTo.value)) return t('chat.dock.replyingSelf')
+      return t('chat.dock.replyingTo', { name: a.display_name || a.username || `#${a.id}` })
+    })
+    const endEdit = (chatId) => {
+      if (!work[chatId]?.edit) return
+      if (chatId === store.activeChatId) typing.forget(composerRef.value)
+      work[chatId].edit = null
+    }
+    // An edit with unsaved words is not replaced by the next thing picked:
+    // saving, Escape and the cancel key are the ways out of it.
+    const keepsEdit = (chatId) => {
+      const edit = work[chatId]?.edit
+      if (!edit || edit.text === (edit.item.body || '')) return false
+      troubles[chatId] = { say: 'chat.dock.editFirst' }
+      focusField()
+      return true
+    }
+    const startReply = (item) => {
+      const chatId = store.activeChatId
+      if (!chatId || !item?.path || keepsEdit(chatId)) return
+      endEdit(chatId)
+      workOf(chatId).replyTo = item
+      focusField()
+    }
+    const startEdit = (item) => {
+      const chatId = store.activeChatId
+      if (!chatId || !item || !isMine(item) || keepsEdit(chatId)) return
+      typing.forget(composerRef.value)
+      workOf(chatId).edit = { item, text: item.body || '' }
+      delete troubles[chatId]
+      focusField()
+    }
+    const leaveAbout = () => {
+      const chatId = store.activeChatId
+      if (editing.value) endEdit(chatId)
+      else if (work[chatId]) work[chatId].replyTo = null
+      if (troubles[chatId]?.say) delete troubles[chatId]
+      focusField()
+    }
+    // Before the search bar hears it: the bar would only let go of the focus.
+    const onFinderEscape = (e) => {
+      if (e.isComposing) return
+      e.preventDefault()
+      e.stopPropagation()
+      finderOpen.value = false
+      focusField()
+    }
+    const onEscape = (e) => {
+      if (e.defaultPrevented || e.isComposing) return
+      if (finderOpen.value) finderOpen.value = false
+      else if (editing.value || replyTo.value) { leaveAbout(); e.stopPropagation(); return } else return
+      e.stopPropagation()
+      focusField()
+    }
+    const onEnter = (e) => {
+      if (e.isComposing) return // this Enter picks a word in the input method
+      e.preventDefault()
+      beginSend()
+    }
+
+    // ── References put into the text ─────────────────────────
+    // Written without a label: the reference draws its own name for whoever
+    // may read the element, and a name typed into the message would tell it
+    // to everybody else. What opens to the members is decided at the send,
+    // in the share tree.
+    const FIND_KINDS = SEARCH_KINDS
+    const finderOpen = ref(false)
+    const findKind = ref('posts')
+    const finderRef = ref(null)
+    const dropping = ref(false)
+
+    const focusFinder = async () => { await nextTick(); finderRef.value?.focus() }
+    const toggleFinder = () => {
+      finderOpen.value = !finderOpen.value
+      if (finderOpen.value) focusFinder()
+      else focusField()
+    }
+    const pickKind = (k) => { findKind.value = k; focusFinder() }
+
+    // A post is a skeleton, and the share tree knows it by that address only.
+    const refText = (kind, hash) => `[[pathos:${kind === 'posts' ? 'skeletons' : kind}/${hash}]]`
+    // The reference a piece of text names outright; 'ask' when it names one by
+    // a row id or a shortened hash, which has to be looked up; null otherwise.
+    const refIn = (text) => {
+      const a = parseAddressText(text)
+      if (!a || !a.kind) return null // a bare run of hex may be a key
+      return a.hash && a.hash.length >= 32 ? refText(a.kind, a.hash) : 'ask'
+    }
+    const lookUp = async (text) => {
+      const row = await resolveAddressText(text)
+      return row?.hash ? refText(row.kind, row.hash) : null
+    }
+
+    // → where it was put
+    const putAtCaret = (ref) => {
+      const chatId = store.activeChatId
+      if (!chatId || composerLocked.value) return -1
+      const v = textOf(chatId)
+      const el = fieldEl()
+      const from = Math.min(el?.selectionStart ?? v.length, v.length)
+      const to = Math.min(el?.selectionEnd ?? from, v.length)
+      const gap = from && !/\s/.test(v[from - 1]) ? ' ' : ''
+      const text = gap + ref + (/^\s/.test(v.slice(to)) ? '' : ' ')
+      draftText.value = v.slice(0, from) + text + v.slice(to)
+      focusField(from + text.length)
+      return from + gap.length
+    }
+    const onFound = (row) => {
+      finderOpen.value = false
+      if (row?.hash) putAtCaret(refText(row.kind, row.hash))
+    }
+
+    // Is this still the text a look-up was started for?
+    const placeOf = () => {
+      const chatId = store.activeChatId
+      const seat = auth.entityId
+      const edit = work[chatId]?.edit || null
+      return () => store.activeChatId === chatId && auth.entityId === seat && (work[chatId]?.edit || null) === edit
+    }
+
+    const onPaste = async (e) => {
+      const pasted = e.clipboardData?.getData('text/plain') || ''
+      // One whole reference, as the makers write them: it keeps the sign that
+      // says how it is drawn, and its label goes. In a longer text the
+      // references are the author's own words.
+      const whole = /^\s*([!-]?)(\[\[[^[\]]+\]\])\s*$/.exec(pasted)
+      if (!whole && /^\s*[!-]?\[\[/.test(pasted)) return
+      const sign = whole ? whole[1] : ''
+      const ref = refIn(whole ? whole[2] : pasted)
+      if (!ref) return
+      if (ref !== 'ask') { e.preventDefault(); putAtCaret(sign + ref); return }
+      // It lands as it is, and becomes the reference when the answer names one
+      // and the text is still there.
+      const named = whole ? whole[2].replace(/\|.*(?=\]\]$)/s, '') : pasted.trim()
+      const raw = sign + named
+      const here = placeOf()
+      let at = (fieldEl()?.selectionStart ?? 0) + pasted.indexOf(raw)
+      if (whole) { e.preventDefault(); at = putAtCaret(raw) }
+      const row = await lookUp(named)
+      const found = row && sign + row
+      const v = draftText.value
+      if (!found || at < 0 || !here() || v.slice(at, at + raw.length) !== raw) return
+      const caret = fieldEl()?.selectionStart ?? v.length
+      draftText.value = v.slice(0, at) + found + v.slice(at + raw.length)
+      focusField(caret >= at + raw.length ? caret + found.length - raw.length : Math.min(caret, at))
+    }
+
+    // What the dashboard's drags carry: the house MIME (search results, staged
+    // references, board tabs), or an address, a reference or a page link as text.
+    const onDragOver = (e) => {
+      if (composerLocked.value) return
+      const types = [...(e.dataTransfer?.types || [])]
+      if (!types.includes(HOUSE_MIME) && (types.includes('Files') || !types.some((x) => x === 'text/plain' || x === 'text/uri-list'))) return
+      // The field takes plain text by itself, and shows where it will land.
+      if (types.includes(HOUSE_MIME) || e.target !== fieldEl()) {
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'copy'
+      }
+      dropping.value = true
+    }
+    const onDragLeave = (e) => { if (!e.currentTarget.contains(e.relatedTarget)) dropping.value = false }
+    const onDrop = async (e) => {
+      dropping.value = false
+      const dt = e.dataTransfer
+      if (!dt || composerLocked.value) return
+      let named = ''
+      try {
+        const load = JSON.parse(dt.getData(HOUSE_MIME))
+        named = load?.address || load?.path || ''
+      } catch (_) { /* not the house's drag */ }
+      const house = !!named
+      if (!named) named = (dt.getData('text/uri-list') || '').split('\n').find((l) => l && !l.startsWith('#'))?.trim() || ''
+      if (!named || !refIn(named)) named = (house && named) || dt.getData('text/plain') || ''
+      const ref = refIn(named.replace(/^\s*[!-](?=\[\[)/, ''))
+      if (!ref) {
+        if (house) { e.preventDefault(); troubles[store.activeChatId] = { say: 'chat.dock.refMissing' } } else if (e.target !== fieldEl()) e.preventDefault()
+        return // any other text is the field's own business
+      }
+      e.preventDefault()
+      if (ref !== 'ask') { putAtCaret(ref); return }
+      const chatId = store.activeChatId
+      const here = placeOf()
+      const found = await lookUp(named)
+      if (!here()) return
+      if (found) putAtCaret(found)
+      else troubles[chatId] = { say: 'chat.dock.refMissing' }
+    }
+
+    // ── Where the reader is ──────────────────────────────────
+    // `following`: they are at the end, and go on being there as messages
+    // arrive, as quoted elements draw themselves, and as a phone's keyboard
+    // takes half the window. Only their own scroll changes it.
+    const scrollRef = ref(null)
+    const threadRef = ref(null)
+    const following = ref(true)
+    const newBelow = ref(false)
+    let lastTop = 0
+    watch(following, (v) => { store.readingEnd = v }, { immediate: true, flush: 'sync' })
+    const atEnd = () => {
       const el = scrollRef.value
-      if (el) el.scrollTop = el.scrollHeight
+      return !!el && el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_END
+    }
+    // What arrived while the reader was further up was read without saying
+    // "seen", and its events wait here. Reaching the end is what says it.
+    let owesRead = false
+    let owedAcks = []
+    const reachedEnd = () => {
+      following.value = true
+      newBelow.value = false
+      if (owesRead || owedAcks.length) loadFeed()
+    }
+    const toEnd = () => { const el = scrollRef.value; if (el) el.scrollTop = el.scrollHeight }
+    const scrollToEnd = async () => {
+      reachedEnd()
+      await nextTick()
+      toEnd()
+    }
+    const onScroll = () => {
+      const el = scrollRef.value
+      if (!el) return
+      if (atEnd()) {
+        if (!following.value) reachedEnd()
+      } else if (el.scrollTop < lastTop - 1) following.value = false // up; content that grew is not a scroll
+      lastTop = el.scrollTop
+    }
+    const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (following.value) toEnd() })
+    watch([scrollRef, threadRef], (now) => {
+      sizes?.disconnect()
+      for (const el of now) if (el) sizes?.observe(el)
+    }, { flush: 'post' })
+    onBeforeUnmount(() => sizes?.disconnect())
+
+    const rowEl = (id) => scrollRef.value?.querySelector(`[data-item="${id}"]`) || null
+    // Change the list under the reader: whatever they were looking at stays
+    // where it was on the screen.
+    const changeItems = async (change) => {
+      const box = scrollRef.value
+      const held = []
+      if (box && !following.value) {
+        const { top, bottom } = box.getBoundingClientRect()
+        for (const el of box.querySelectorAll('[data-item]')) {
+          const r = el.getBoundingClientRect()
+          if (r.bottom > top && r.top < bottom) held.push([el.dataset.item, r.top])
+        }
+      }
+      change()
+      await nextTick()
+      if (following.value) { toEnd(); return }
+      for (const [id, was] of held) {
+        const el = rowEl(id)
+        if (!el) continue
+        box.scrollTop += el.getBoundingClientRect().top - was
+        return
+      }
     }
 
     const loadChats = async () => {
@@ -436,42 +830,248 @@ export default defineComponent({
       loadingChats.value = false
     }
 
-    const loadFeed = async ({ silent = false } = {}) => {
-      if (!store.activeChatId) { items.value = []; return }
-      if (!silent) loadingFeed.value = true
-      try {
-        const r = await chatService.feed(store.activeChatId)
-        if (r.success) {
-          const grew = r.items.length !== items.value.length
-          items.value = r.items
-          members.value = r.members
-          myStatus.value = r.my_status || 'ACCEPTED'
-          pendingOthers.value = !!r.pending_others
-          gateError.value = null
-          feedTick.value++
-          // Reading the feed IS the receipt — the strip's chip for this
-          // conversation clears with it.
-          store.markRead(store.activeChatId)
-          if (grew) scrollToEnd()
-        }
-      } catch (_) { /* conversation may have been left/denied */ }
-      loadingFeed.value = false
+    // ── Reading the feed ─────────────────────────────────────
+    // Every read remembers the conversation and the seat it was asked for, and
+    // its number. An answer for another conversation is dropped; so is one
+    // older than what is drawn, whether a later read or the reader's own
+    // message, edit or throw got there first.
+    let asked = 0
+    let drawn = 0
+    let changedAt = 0
+    let edge = null // link of the oldest item of the newest page
+    let readTo = 0 // link of the newest item of that page, as it was read
+    const here = () => {
+      const chatId = store.activeChatId
+      const seat = auth.entityId
+      return () => store.activeChatId === chatId && auth.entityId === seat
+    }
+    const changedHere = () => { changedAt = drawn = ++asked }
+
+    // What the list says of the open conversation, until its feed has answered.
+    const takeRow = () => {
+      const c = activeChat.value
+      members.value = c?.members || []
+      myStatus.value = c?.my_status || null
+      sendGate.value = c?.send_gate
+    }
+    watch(activeChat, () => { if (!feedRead.value) takeRow() }, { immediate: true, flush: 'sync' })
+
+    const clearFeed = () => {
+      items.value = []
+      takeRow()
+      hasMore.value = false
+      feedRead.value = false
+      loadingEarlier.value = false
+      earlierFailed.value = false
+      jumpedId.value = null
+      finderOpen.value = false
+      dropping.value = false
+      following.value = true
+      newBelow.value = false
+      earlierRun = null
+      edge = null
+      readTo = 0
+      owesRead = false
+      owedAcks = []
+      drawn = ++asked
     }
 
-    // The composer freezes once the opener is out and the other side has
-    // not consented yet (the server enforces 40311/40313 regardless).
-    const iOpened = computed(() =>
-      items.value.some((i) => i.kind === 'message' && myIds.value.includes(i.author?.id)))
-    const otherDeclined = computed(() =>
-      (members.value || []).some((m) => !m.is_me && m.status === 'DECLINED'))
-    const composerLocked = computed(() =>
-      myStatus.value === 'DECLINED' || otherDeclined.value ||
-      (pendingOthers.value && iOpened.value))
+    // More arrived than one page holds: fetch what lies between, so the earlier
+    // pages on screen stay joined to the newest one.
+    const joinToHeld = async (chatId, r, wanted) => {
+      let page = r.items || []
+      let more = !!r.has_more
+      for (let n = 0; n < FILL_PAGES; n++) {
+        if (!more || !wanted() || feedTouches(readTo, page)) break
+        const gap = await chatService.feed(chatId, PAGE, page[0].link_id, { mark: false })
+        if (!gap.success || !gap.items?.length) break
+        page = [...gap.items, ...page]
+        more = !!gap.has_more
+      }
+      return { page, more }
+    }
+
+    // `fresh` starts the conversation again at its newest page.
+    const loadFeed = async ({ fresh = false } = {}) => {
+      const chatId = store.activeChatId
+      if (!chatId) { clearFeed(); return }
+      const still = here()
+      const my = ++asked
+      const mark = fresh || !feedRead.value || following.value
+      const acks = mark ? [...owedAcks] : []
+      try {
+        const r = await chatService.feed(chatId, PAGE, null, { mark })
+        if (!r.success) return
+        const { page, more } = fresh
+          ? { page: r.items || [], more: !!r.has_more }
+          : await joinToHeld(chatId, r, () => still() && my > drawn)
+        if (!still()) return
+        if (my < drawn) {
+          // overtaken by what the reader did here, and nobody read since
+          if (my < changedAt && asked === changedAt) loadFeed()
+          return
+        }
+        drawn = my
+        const first = fresh || !feedRead.value
+        const merged = first ? { items: page, hasMore: more } : mergeFeed(items.value, hasMore.value, page, more, readTo)
+        const arrived = !first && newestLink(page) > newestLink(items.value)
+        edge = page[0]?.link_id || null
+        readTo = newestLink(page)
+        if (first) following.value = true
+        await changeItems(() => {
+          items.value = merged.items
+          hasMore.value = merged.hasMore
+          members.value = r.members || []
+          myStatus.value = r.my_status || null
+          sendGate.value = r.send_gate
+          feedRead.value = true
+          feedTick.value++
+          const e = troubles[chatId]
+          if (e && CONSENT_CODES.includes(Number(e.code)) && !gateCode.value) delete troubles[chatId]
+          // Reading the end of the feed IS the receipt — the strip's chip for
+          // this conversation clears with it, and so do its events.
+          if (mark) {
+            store.markRead(chatId)
+            store.reachUnseen(chatId)
+            owesRead = false
+            if (acks.length) {
+              owedAcks = owedAcks.filter((id) => !acks.includes(id))
+              events.ack(acks)
+            }
+          } else if (arrived) { owesRead = true; store.leaveUnseen(chatId) }
+        })
+        if (!still() || following.value) return
+        if (atEnd()) reachedEnd() // it all fits: there is nothing to scroll to
+        else if (arrived) newBelow.value = true
+      } catch (_) { /* conversation may have been left/denied */ }
+    }
+
+    // One item read again, wherever it lies: the newest page does not reach
+    // the ones loaded above it. An item that no longer comes back is gone.
+    const refresh = async (item) => {
+      const chatId = store.activeChatId
+      const still = here()
+      const above = item?.link_id && edge && item.link_id < edge
+      loadFeed()
+      if (!above) return
+      try {
+        const r = await chatService.feed(chatId, 1, item.link_id + 1, { mark: false })
+        if (!r.success || !still()) return
+        const now = (r.items || []).find((i) => i.id === item.id)
+        changeItems(() => {
+          items.value = items.value.flatMap((i) => (i.id === item.id ? (now ? [now] : []) : [i]))
+        })
+      } catch (_) { /* as it was */ }
+    }
+
+    // ── Earlier pages ────────────────────────────────────────
+    const loadingEarlier = ref(false)
+    const earlierFailed = ref(false)
+    // → true when older messages were added. A page already on its way is
+    // waited for, not asked for twice.
+    let earlierRun = null
+    const loadEarlier = () => {
+      if (earlierRun) return earlierRun
+      const run = readEarlier().finally(() => { if (earlierRun === run) earlierRun = null })
+      earlierRun = run
+      return run
+    }
+    const readEarlier = async () => {
+      const chatId = store.activeChatId
+      const from = items.value.find((i) => i.link_id)?.link_id
+      if (!chatId || !from || !hasMore.value) return false
+      const still = here()
+      loadingEarlier.value = true
+      earlierFailed.value = false
+      let added = false
+      try {
+        const r = await chatService.feed(chatId, PAGE, from, { mark: false })
+        if (!still()) return false
+        // the list starts elsewhere since: this page would not join it
+        if (r.success && items.value.find((i) => i.link_id)?.link_id === from) {
+          const have = new Set(items.value.map((i) => i.id))
+          const older = (r.items || []).filter((i) => i.link_id < from && !have.has(i.id))
+          added = older.length > 0
+          following.value = false // they asked to look back
+          await changeItems(() => {
+            items.value = [...older, ...items.value]
+            hasMore.value = added && !!r.has_more
+          })
+        }
+      } catch (_) {
+        if (still()) earlierFailed.value = true
+      }
+      if (still()) loadingEarlier.value = false
+      return added
+    }
+
+    // To the message answered, loading earlier pages until it is there.
+    const jumpedId = ref(null)
+    let jumpTimer = null
+    onBeforeUnmount(() => clearTimeout(jumpTimer))
+    const jumpTo = async (parent) => {
+      if (!parent?.id) return
+      const chatId = store.activeChatId
+      const still = here()
+      if (troubles[chatId]?.say) delete troubles[chatId]
+      const has = () => shownItems.value.some((i) => i.id === parent.id)
+      for (let n = 0; !has() && n < JUMP_PAGES; n++) {
+        const first = items.value.find((i) => i.link_id)?.link_id
+        if (parent.link_id && first && first <= parent.link_id) break // it would be here
+        const added = await loadEarlier()
+        if (!still()) return
+        if (!added) break
+      }
+      await nextTick()
+      const el = has() ? rowEl(parent.id) : null
+      if (!el) { troubles[chatId] = { say: 'chat.dock.jumpMissing' }; return }
+      following.value = false
+      el.scrollIntoView({ block: 'center' })
+      if (atEnd()) reachedEnd()
+      jumpedId.value = parent.id
+      clearTimeout(jumpTimer)
+      jumpTimer = setTimeout(() => { jumpedId.value = null }, 1800)
+    }
+
+    // ── What is drawn ────────────────────────────────────────
+    // A message thrown away leaves at once; its undo finds it in place.
+    const shownItems = computed(() => items.value.filter((i) => !isThrown('skeleton', i.id)))
+    const heads = computed(() => runHeads(shownItems.value, { pair: members.value.length === 2 }))
+    watch(trashEpoch, () => {
+      for (const w of Object.values(work)) {
+        if (w.replyTo && isThrown('skeleton', w.replyTo.id)) w.replyTo = null
+      }
+      for (const [chatId, w] of Object.entries(work)) {
+        if (w.edit && isThrown('skeleton', w.edit.item.id)) endEdit(Number(chatId))
+      }
+      if (!store.standing) return
+      if (feedRead.value) { changedHere(); loadFeed() }
+      loadChats()
+    })
+
+    // ── May the composer send? ───────────────────────────────
+    // The server's own answer (`send_gate`) when it gave one; the same rule
+    // worked out here otherwise. In a pair the opener waits for the other
+    // side; among more, one silent or declining seat stops nobody.
+    const gateCode = computed(() => {
+      if (sendGate.value !== undefined) return sendGate.value
+      if (myStatus.value === 'DECLINED') return 40312
+      if (myStatus.value === 'PENDING') return null // a reply accepts
+      const others = members.value.filter((m) => !m.is_me)
+      if (!others.length) return null
+      if (others.every((m) => m.status === 'DECLINED')) return 40313
+      const wrote = items.value.some((i) => i.kind === 'message' && isMine(i))
+      return wrote && !others.some((m) => (m.status || 'ACCEPTED') === 'ACCEPTED') ? 40311 : null
+    })
+    const gateKnown = computed(() => !!myStatus.value && (feedRead.value || sendGate.value !== undefined))
+    const composerLocked = computed(() => !gateKnown.value || !!gateCode.value)
     const composerHint = computed(() => {
-      if (myStatus.value === 'DECLINED') return t('chat.dock.hintDeclined')
-      if (otherDeclined.value) return t('chat.dock.hintTheyDeclined')
-      if (pendingOthers.value && iOpened.value) return t('chat.dock.hintWaiting')
-      return t('chat.dock.hint')
+      if (!gateKnown.value) return t('common.word.loading')
+      if (gateCode.value === 40312) return t('chat.dock.hintDeclined')
+      if (gateCode.value === 40313) return t('chat.dock.hintTheyDeclined')
+      if (gateCode.value) return t('chat.dock.hintWaiting')
+      if (editing.value) return t('chat.dock.hintEdit')
+      return windows.isMobile ? t('chat.dock.hintShort') : t('chat.dock.hint')
     })
 
     // ── Agent availability (2026-07-31) ─────────────────────
@@ -527,16 +1127,18 @@ export default defineComponent({
       (members.value || []).some((m) => !m.is_me && m.online))
 
     const consent = async (verb) => {
-      if (!store.activeChatId) return
+      const chatId = store.activeChatId
+      if (!chatId) return
+      const still = here()
       consenting.value = verb
       try {
         const r = verb === 'accept'
-          ? await chatService.accept(store.activeChatId)
-          : await chatService.decline(store.activeChatId)
+          ? await chatService.accept(chatId)
+          : await chatService.decline(chatId)
         if (r.success) {
-          myStatus.value = r.status
+          if (still()) { myStatus.value = r.status; sendGate.value = undefined }
           await loadChats()
-          await loadFeed({ silent: true })
+          if (still()) await loadFeed()
         }
       } catch (_) { /* seat unchanged */ }
       consenting.value = null
@@ -552,7 +1154,7 @@ export default defineComponent({
       // A NEW pick loads through the lifecycle watcher's `activeChatId` arm
       // (the one door for every picker — this list and the footer's chat
       // strip).
-      if (same) loadFeed()
+      if (same) loadFeed({ fresh: true })
     }
 
     // ── New conversation ────────────────────────────────────
@@ -582,67 +1184,129 @@ export default defineComponent({
       } catch (_) { /* stays on the list */ }
     }
 
-    // ── Send (through the share tree when refs are present) ──
+    // ── Send, or save an edit (through the share tree when there are refs) ──
+    // Everything a send needs is taken when it starts: the conversation, the
+    // seat, the text, the message answered or rewritten, the typing stream.
+    // Whatever the reader opens meanwhile, it goes where it was written for.
+    const shareOpen = ref(false)
+    const job = shallowRef(null) // waiting in the share tree
+    const busy = reactive({}) // '<seat>:<chatId>' → a send is on its way
+    const busyKey = (chatId, seat) => `${seat}:${chatId}`
+    const sending = computed(() => !!busy[busyKey(store.activeChatId, auth.entityId)])
+
     const beginSend = () => {
-      const text = draftText.value.trim()
-      if (!text || sending.value || !store.activeChatId) return
-      sending.value = true
-      pendingText.value = text
-      if (REF_RE.test(text)) {
-        shareOpen.value = true // doSend fires on confirm
-      } else {
-        doSend({ publish: [] })
+      const chatId = store.activeChatId
+      const raw = draftText.value
+      const body = raw.trim()
+      if (!body || !chatId || sending.value || job.value || composerLocked.value) return
+      const edit = editing.value?.item || null
+      if (edit && body === (edit.body || '').trim()) { leaveAbout(); return }
+      delete troubles[chatId]
+      busy[busyKey(chatId, auth.entityId)] = true
+      job.value = {
+        chatId,
+        seat: auth.entityId,
+        to: othersOf(activeChat.value),
+        raw,
+        body,
+        edit,
+        parent: replyTo.value?.path || null,
+        stream: typing.streamOf(composerRef.value)
       }
+      if (REF_RE.test(body)) shareOpen.value = true // runJob fires on confirm
+      else runJob({ publish: [] })
+    }
+    const dropJob = () => {
+      if (job.value) delete busy[busyKey(job.value.chatId, job.value.seat)]
+      job.value = null
+      shareOpen.value = false
     }
 
-    const doSend = async (access) => {
-      const chatId = store.activeChatId
+    // The composer after its text was taken: only what was sent leaves it.
+    // It leaves the seat that wrote it, whoever is acting by now.
+    const takeFromComposer = (j, message) => {
+      const w = auth.entityId === j.seat ? work[j.chatId] : null
+      if (j.edit) {
+        if (w?.edit?.item.id !== j.edit.id) return
+        if (w.edit.text === j.raw) w.edit = null
+        else w.edit.item = { ...w.edit.item, ...message }
+        return
+      }
+      const now = store.draftFor(j.chatId, j.seat)
+      if (now === j.raw) store.clearDraft(j.chatId, j.seat)
+      else if (now.startsWith(j.raw)) store.setDraft(j.chatId, now.slice(j.raw.length).trimStart(), j.seat)
+      if (w?.replyTo && w.replyTo.path === j.parent) w.replyTo = null
+    }
+
+    const runJob = async (access) => {
+      const j = job.value
+      if (!j) return
+      job.value = null
+      const still = () => store.activeChatId === j.chatId && auth.entityId === j.seat
       try {
-        const body = pendingText.value
-        const stream = typing.streamOf(composerRef.value)
-        if (stream) await typing.seal(stream, body)
-        const r = await chatService.send(chatId, body, access?.publish || [], typing.typingOf(composerRef.value))
-        if (r.success) {
-          if (stream) typing.retire(stream, null, body)
-          typing.forget(composerRef.value)
-          store.clearDraft(chatId)
-          items.value.push(r.message)
-          myStatus.value = 'ACCEPTED' // a reply is an acceptance
-          gateError.value = null
-          scrollToEnd()
-          loadChats() // refresh the last-message previews
+        if (j.stream) await typing.seal(j.stream, j.body)
+        if (auth.entityId !== j.seat) return // another identity is acting now: it does not speak for this one
+        const shareRefs = access?.publish || []
+        const r = j.edit
+          ? await chatService.edit(j.chatId, j.edit.id, j.body, shareRefs)
+          : await chatService.send(j.chatId, j.body, shareRefs, j.stream ? { stream: j.stream } : null, { parent: j.parent })
+        if (!r.success) throw r
+        if (j.stream) typing.retire(j.stream, null, j.body)
+        if (still()) typing.forget(composerRef.value)
+        takeFromComposer(j, r.message)
+        if (still()) {
+          changedHere()
+          if (j.edit) {
+            await changeItems(() => {
+              items.value = items.value.map((i) => (i.id === j.edit.id ? { ...i, ...r.message, link_id: r.message?.link_id || i.link_id } : i))
+            })
+          } else {
+            if (r.message) items.value = [...items.value.filter((i) => i.id !== r.message.id), r.message]
+            myStatus.value = 'ACCEPTED' // a reply is an acceptance
+            sendGate.value = undefined // what it said was before this message
+            following.value = true
+            newBelow.value = false
+            await nextTick()
+            toEnd()
+          }
+          // the messages that quote an edited one; and whatever a reply to an
+          // invitation opened, or came in between
+          if (still()) loadFeed()
         }
+        loadChats() // refresh the last-message previews
       } catch (e) {
         // Consent-gate rejections (40311/40312/40313) explain themselves.
-        const refusal = e?.response?.data?.error
-        gateError.value = refusal?.message ? refusal : null
-        if (gateError.value) loadFeed({ silent: true })
+        // They belong to the seat that was refused.
+        if (auth.entityId === j.seat) troubles[j.chatId] = e?.response?.data?.error || e?.error || { message: e?.message || '' }
+        if (still()) loadFeed()
+      } finally {
+        delete busy[busyKey(j.chatId, j.seat)]
       }
-      sending.value = false
     }
 
     // ── Live append (Thread A): the event spine is the primary refresh.
     // A pushed chat.message / poll.* / org.invite for the OPEN conversation
-    // reloads its feed inside the same second and acks that event (it was
-    // seen where it lives); anything for another conversation refreshes
-    // the previews so the list's last-line + order stay honest.
+    // reloads its feed inside the same second and acks that event once the
+    // reader is at the end (it was seen where it lives); anything for another
+    // conversation refreshes the previews so the list's last-line + order stay
+    // honest.
     const events = useEventsStore()
     const CHAT_KINDS = ['chat.message', 'poll.minted', 'poll.decided', 'org.invite']
     watch(() => events.lastEvent, (e) => {
       if (!e) return
       if (!store.isOpen || store.isMinimized) return
-      // chat.read is SILENT (arrives pre-read, no ack): the other side's
-      // watermark moved — refresh the open conversation's seen line only.
+      const open = e.meta?.chat_id != null && e.meta.chat_id === store.activeChatId
+      // chat.read and chat.edited are SILENT (they arrive pre-read, no ack):
+      // the other side's watermark moved, or a message says something else now.
       if (e.kind === 'chat.read') {
-        if (e.meta?.chat_id != null && e.meta.chat_id === store.activeChatId) {
-          loadFeed({ silent: true })
-        }
+        if (open) loadFeed()
         return
       }
-      if (!CHAT_KINDS.includes(e.kind)) return
-      if (e.meta?.chat_id != null && e.meta.chat_id === store.activeChatId) {
-        loadFeed({ silent: true })
-        events.ack([e.id])
+      if (e.kind !== 'chat.edited' && !CHAT_KINDS.includes(e.kind)) return
+      if (open) {
+        if (e.kind !== 'chat.edited') owedAcks.push(e.id) // the read that shows it acks it
+        if (e.kind === 'chat.message' && !following.value) store.leaveUnseen(store.activeChatId)
+        refresh(items.value.find((i) => i.path === e.ref))
       }
       loadChats()
     })
@@ -664,21 +1328,34 @@ export default defineComponent({
         if (id !== prev[2]) {
           composeOpen.value = false
           listOverlay.value = false
-          await loadFeed()
-          scrollToEnd()
+          loadFeed()
         }
         return
       }
       clearInterval(pollTimer)
-      if (standing) {
-        await loadChats()
-        await loadFeed()
-        scrollToEnd()
-        pollTimer = setInterval(() => {
-          if (store.activeChatId) loadFeed({ silent: true })
-        }, 60000)
-      }
+      if (!standing) { dropJob(); return } // the share tree went with the window
+      pollTimer = setInterval(() => { if (store.activeChatId) loadFeed() }, 60000)
+      await loadChats()
+      if (store.standing) loadFeed({ fresh: true })
     }, { immediate: true })
+
+    // Another conversation, or another identity: nothing of the last one stays
+    // on screen while the next one is read. Before the watcher above reads it.
+    watch(() => store.activeChatId, () => {
+      typing.forget(composerRef.value)
+      clearFeed()
+    }, { flush: 'sync' })
+    watch(() => auth.entityId, async () => {
+      dropJob()
+      typing.forget(composerRef.value)
+      for (const k of Object.keys(work)) delete work[k]
+      for (const k of Object.keys(troubles)) delete troubles[k]
+      store.chats = []
+      clearFeed()
+      if (!store.standing) return
+      await loadChats()
+      loadFeed({ fresh: true })
+    }, { flush: 'sync' })
 
     onBeforeUnmount(() => clearInterval(pollTimer))
 
@@ -688,15 +1365,28 @@ export default defineComponent({
       chats,
       loadingChats,
       items,
-      members,
-      loadingFeed,
+      shownItems,
+      heads,
+      hasMore,
+      feedRead,
+      loadingEarlier,
+      earlierFailed,
+      loadEarlier,
+      jumpTo,
+      jumpedId,
+      newBelow,
+      scrollToEnd,
+      onScroll,
       sending,
       scrollRef,
+      threadRef,
       composeOpen,
       entityQuery,
       entityResults,
       shareOpen,
-      pendingText,
+      job,
+      runJob,
+      dropJob,
       composerRef,
       activeChat,
       othersOf,
@@ -708,15 +1398,36 @@ export default defineComponent({
       facesOnly,
       isMine,
       myIds,
-      loadFeed,
+      refresh,
       draftText,
+      editing,
+      replyTo,
+      replyName,
+      excerptOf,
+      startReply,
+      startEdit,
+      leaveAbout,
+      onEscape,
+      onFinderEscape,
+      onEnter,
+      onPaste,
+      dropping,
+      onDragOver,
+      onDragLeave,
+      onDrop,
+      FIND_KINDS,
+      kindFor,
+      finderOpen,
+      findKind,
+      finderRef,
+      toggleFinder,
+      pickKind,
+      onFound,
       openChat,
       searchEntities,
       startChat,
       beginSend,
-      doSend,
       myStatus,
-      pendingOthers,
       consenting,
       consent,
       gateMsg,
@@ -985,32 +1696,136 @@ export default defineComponent({
 
 // The thread lies on the window's own coat, inherited from the shell and
 // never painted here; the bubbles carry the tone difference.
+.chat-dock__reading {
+  position: relative; // the floor of the "new messages" key
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
 .chat-dock__msgs {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
   padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 
   scrollbar-width: thin;
   scrollbar-color: var(--chat-side) transparent;
   &::-webkit-scrollbar       { width: 4px; }
   &::-webkit-scrollbar-thumb { background: var(--chat-side); border-radius: 2px; }
 }
+.chat-dock__thread {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 
+// The message a quote led to, pointed out for a moment.
+.is-jumped :deep(.msg-bubble) { outline: 2px solid var(--chat-ink); outline-offset: 2px; }
+
+.chat-dock__earlier { display: flex; justify-content: center; padding-bottom: 6px; }
+.chat-dock__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border: 1px solid var(--chat-tone-3);
+  border-radius: 12px;
+  background: var(--chat-side);
+  color: var(--chat-side-ink);
+  font-family: var(--font-display);
+  font-size: 0.7em;
+  cursor: pointer;
+  &:disabled { cursor: progress; }
+  &:focus-visible { outline: 2px solid var(--chat-ink); outline-offset: 1px; }
+}
+.chat-dock__below {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+// ── The composer: what it is for, the search for a reference, the field ──
 .chat-dock__composer {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--chat-tone-3);
+  &.is-dropping { box-shadow: inset 0 0 0 2px var(--chat-ink); }
+}
+.chat-dock__write {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 10px 14px;
-  border-top: 1px solid var(--chat-tone-3);
 
-  .q-input { flex: 1; }
+  .q-input { flex: 1; min-width: 0; }
   .q-btn { flex-shrink: 0; margin-bottom: 2px; }
   .chat-dock__send { background: var(--chat-side); color: var(--chat-side-ink); }
 }
+.chat-dock__add { margin: 0 -2px 6px; }
+
+.chat-dock__tool {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--chat-ink);
+  cursor: pointer;
+  &:hover { background: color-mix(in srgb, var(--chat-ink) 14%, transparent); }
+  &.is-active { background: var(--chat-side); color: var(--chat-side-ink); }
+  &:disabled { opacity: 0.45; cursor: default; background: transparent; }
+  &:focus-visible { outline: 2px solid var(--chat-ink); outline-offset: -2px; }
+}
+
+.chat-dock__about {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 2px 0 8px;
+  border-inline-start: 2px solid var(--chat-tone-4);
+  background: var(--chat-tone-1);
+  color: var(--chat-ink);
+  font-size: 0.74em;
+  white-space: nowrap;
+  b {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 55%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: var(--font-display);
+    font-weight: 400;
+  }
+}
+.chat-dock__about-text {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--chat-ink-mute);
+}
+
+.chat-dock__finder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  --search-plate: var(--chat-ink);
+  --search-tone: var(--chat-side);
+  --search-h: 28px;
+  .element-search { flex: 1 1 180px; }
+}
+.chat-dock__kinds { display: flex; gap: 1px; }
 
 // What lies on the cyan stands on its own opaque floor: a field is paper, and
 // a poll's or an invite's tint (made for a pale page) gets paper under it.
@@ -1037,6 +1852,16 @@ export default defineComponent({
   color: var(--chat-ink);
   text-align: right;
   padding: 0 14px 8px;
+}
+.chat-dock__gate:empty { padding: 0; }
+// Said, not shown.
+.chat-dock__spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .chat-dock__agent-away {
   display: flex;
@@ -1139,5 +1964,12 @@ export default defineComponent({
 
   // The handle keeps a touch target of its own in both presentations.
   .chat-dock__list-toggle { min-width: 30px; }
+
+  .chat-dock__composer { padding: 6px 8px; gap: 4px; }
+  .chat-dock__tool { width: 32px; height: 32px; }
+  .chat-dock__finder { row-gap: 2px; }
+  .chat-dock__add { margin-bottom: 4px; }
+  // 16px: below it a phone's browser zooms the page into the field it opens
+  .chat-dock__write :deep(textarea) { font-size: 16px; }
 }
 </style>

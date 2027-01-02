@@ -112,7 +112,7 @@ Two draggable dividers set the shares (face / side column, thread / references).
 
 ### `SideDetails`
 
-Props: `el` (the resolved element), `post`. What an element offers beyond its card, each part shown only to a reader it applies to: the proof badges (`ProvenanceBadge`, `FileContractBadge`), edit / fork (`ElementActions`), new instance and export, `SkeletonInstanceEditor` for an instance of one's own, `ClaimBand`, `AccessContractPanel`, `LabelUsages`, versions, a schema's instances, a post's typing trace and its "use latest" act. For an entity: `SideEntityFacts`, then `EntityOrgPanel` or, on a press, `AlterEgoPanel` (one read per identity), `EntityAnchors` (on one's own profile, on a press), one's own organizations and polls, and `EntityContributions`.
+Props: `el` (the resolved element), `post`. What an element offers beyond its card, each part shown only to a reader it applies to: the proof badges (`ProvenanceBadge`, `FileContractBadge`), edit / fork (`ElementActions`), new instance and export, `SkeletonInstanceEditor` for an instance of one's own (not for a chat message: its text is edited in the chat window), `ClaimBand`, `AccessContractPanel`, `LabelUsages`, versions, a schema's instances, a post's typing trace and its "use latest" act. For an entity: `SideEntityFacts`, then `EntityOrgPanel` or, on a press, `AlterEgoPanel` (one read per identity), `EntityAnchors` (on one's own profile, on a press), one's own organizations and polls, and `EntityContributions`.
 
 ### `SideEntityFacts`
 

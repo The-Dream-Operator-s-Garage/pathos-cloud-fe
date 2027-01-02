@@ -11,7 +11,8 @@ export default {
     publicElement: 'elemento pubblico',
     canRead: 'può leggere',
     granted: 'concesso',
-    grantedBy: 'concesso da {name}'
+    grantedBy: 'concesso da {name}',
+    ownerOnly: 'solo il titolare vede chi altro può leggerlo'
   },
   seat: {
     PENDING: 'in attesa',
@@ -60,7 +61,21 @@ export default {
     hintWaiting: 'In attesa che l’altra parte accetti…',
     hint: 'Messaggio: i riferimenti [[pathos:kind/hash]] diventano mini',
     seen: 'visto',
-    seenBy: 'visto da {names}'
+    seenBy: 'visto da {names}',
+    earlier: 'Carica i messaggi precedenti',
+    earlierFailed: 'I messaggi precedenti non sono stati caricati. Riprova',
+    newBelow: 'Nuovi messaggi',
+    jumpMissing: 'Quel messaggio è troppo indietro, o non è più qui.',
+    refAdd: 'Aggiungi un riferimento',
+    refKind: 'Tipo di elemento da cercare',
+    refMissing: 'Quell’indirizzo non indica nulla che tu possa leggere.',
+    editing: 'Modifica il messaggio',
+    replying: 'Risposta',
+    replyingTo: 'Risposta a {name}',
+    replyingSelf: 'Risposta a te',
+    hintEdit: 'Il nuovo testo del tuo messaggio',
+    hintShort: 'Messaggio',
+    editFirst: 'Salva o annulla prima la tua modifica.'
   },
   justYou: 'solo tu',
   errors: {
@@ -106,5 +121,28 @@ export default {
     reverseFailed: 'ribaltamento non riuscito',
     applyFailed: 'applicazione non riuscita',
     modifyFailed: 'modifica non riuscita'
+  },
+  message: {
+    from: 'Messaggio di {name}',
+    menu: 'Che cosa puoi fare con questo messaggio',
+    reply: 'Rispondi',
+    translate: 'Traduci',
+    pin: 'Fissa',
+    unpin: 'Non fissare più',
+    copy: 'Copia l’indirizzo',
+    copyFailed: 'Impossibile copiare l’indirizzo',
+    skeleton: 'Vedi lo scheletro',
+    side: 'Apri nel visore laterale',
+    access: 'Chi può leggerlo',
+    accessReader: 'Tu puoi leggerlo. Solo chi l’ha scritto vede chi altro può.',
+    accessPublic: 'Chiunque può leggerlo.',
+    accessClosed: 'Non puoi più leggerlo.',
+    accessFailed: 'Impossibile verificare chi può leggerlo. Riprova.',
+    edited: 'Modificato: {when}',
+    throw: 'Sposta nel cestino',
+    restore: 'Togli dal cestino',
+    quoteGone: 'Risponde a un messaggio che non puoi vedere',
+    quoteOpen: 'Vai a questo messaggio',
+    quoteEmpty: 'Un messaggio senza testo'
   }
 }

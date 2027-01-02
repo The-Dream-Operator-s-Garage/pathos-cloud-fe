@@ -12,7 +12,9 @@ All three windows are docks: they share the chrome hooks listed in `dashboard/do
 | `dashboard/src/components/chat/ChatStrip.vue` | The footer's chat piece: recent conversations as faces with unread counts |
 | `dashboard/src/components/chat/ChatContractBand.vue` | Who can read what in a conversation, derived from recorded access |
 | `dashboard/src/components/chat/ConversationPicker.vue` | Dialog that shares an element into a chosen conversation |
-| `dashboard/src/components/chat/MessageBubble.vue` | One message, body rendered as markdown |
+| `dashboard/src/components/chat/MessageBubble.vue` | One message: its author, the message it answers, its body, its moment |
+| `dashboard/src/components/chat/MessageMenu.vue` | The three-dot button beside a message and everything it opens |
+| `dashboard/src/utils/messageRuns.js` | Which messages show their author |
 | `dashboard/src/components/chat/PollCard.vue` | A poll inside a conversation: access request, label suggestion or approval |
 | `dashboard/src/components/capture/CaptureDock.vue` | The capture window: one tab per capture, the face of its method, receipts, transcript offers, the menu of methods |
 | `dashboard/src/components/capture/FileFace.vue` | Staged files and their upload |
@@ -32,7 +34,7 @@ All three windows are docks: they share the chrome hooks listed in `dashboard/do
 
 ## Chat
 
-State lives in the chat store (`dashboard/src/stores/chat.js`): the conversation list (`loadChats`), the active conversation (`activeChatId`, `setActive`), per-conversation drafts (`draftFor`, `setDraft`, `clearDraft`), read marks (`markRead`) and the window state.
+State lives in the chat store (`dashboard/src/stores/chat.js`): the conversation list (`loadChats`), the active conversation (`activeChatId`, `setActive`), drafts (`draftFor`, `setDraft`, `clearDraft`; each belongs to one seat in one conversation, key `<seat>:<chatId>`, so an identity never meets another's words), read marks (`markRead`) and the window state.
 
 ### `ChatDock.vue`
 
@@ -42,7 +44,7 @@ Size: it opens at 60% of the screen's height and its left, right and top edges r
 
 No props. The left column lists conversations and a search box that finds entities through `refService.search`; picking one calls `chatService.open` with that entity's id, which finds or creates the conversation.
 
-The feed comes from `chatService.feed(chatId)` as `{ chat, members, items }`, oldest first. Items are drawn by kind:
+The feed comes from `chatService.feed(chatId, limit, before, { mark })` as `{ chat, members, items, has_more, send_gate }`, oldest first. Earlier pages load above without moving the screen; `mergeFeed` in the chat store joins a refreshed page to the earlier ones. The reader is taken to the end only when already there; otherwise a "New messages" key appears. Every feed answer is checked against the conversation and the seat it was asked for (`here()`), so a late one never lands in another conversation. Items are drawn by kind:
 
 | Item `kind` | Drawn as |
 |---|---|
@@ -52,9 +54,17 @@ The feed comes from `chatService.feed(chatId)` as `{ chat, members, items }`, ol
 
 Consent gate: a member who has not yet answered sees Accept and Decline (`chatService.accept`, `chatService.decline`). The opener sees a waiting line while the feed's `pending_others` flag is set.
 
-Sending: the composer's text is first handed to `AccessTreeDialog` (from `dashboard/src/components/maker`) so the sender reviews which referenced elements the message shares. The dialog's confirm carries `publish`, the refs to share, and the message goes out with `chatService.send(chatId, body, shareRefs, typing)`. The fourth argument is the composer's typing stream from the typing recorder.
+Sending: a text that holds a reference is first handed to `AccessTreeDialog` (from `dashboard/src/components/maker`) so the sender reviews which referenced elements the message shares; a text without one goes out at once. The dialog's confirm carries `publish`, the refs to share, and the message goes out with `chatService.send(chatId, body, shareRefs, typing)`. The fourth argument is the composer's typing stream from the typing recorder.
 
-Live updates: the dock listens to the events store. A new message in the active conversation re-reads the feed; a `chat.read` event updates read state.
+References: the button beside the composer opens a row with the kinds and the search family's `ElementSearchBar`. The composer also takes an element dropped on it (`application/x-pathos-ref`) and an address dropped or pasted as text. Each lands at the caret as a reference with no label: a label would tell a private element's title to every member. A post is written as `skeletons/<hash>`, the only form the share tree can open.
+
+Reply and edit: the store's draft stays untouched while a message is edited and comes back afterwards; Escape cancels. An edit with unsaved words is not replaced by another Reply or Edit: it is saved or cancelled first. A reply goes out through the same `send` with a `parent`; an edit through `chatService.edit`. Both pass through `AccessTreeDialog` when the text holds a reference. Test hooks: `chat-composer`, `chat-about`, `chat-finder`, `chat-add-ref`, `chat-earlier`, `chat-new-below`, `chat-gate`, and `data-item` on every feed row.
+
+While the reader is scrolled up (`readingEnd` in the store is false), refreshes ask with `mark: false` and leave the read mark where it is. The store remembers such conversations in `unseen`, and `ackRaised()`, which the bar calls when it raises the window, acknowledges every event except the `chat.message` events of those conversations. They are acknowledged once that seat reaches the end.
+
+The composer stays closed until the server has stated the seat's own status.
+
+Live updates: the dock listens to the events store. A new message in the active conversation re-reads the feed; `chat.read` and `chat.edited` events refresh it silently.
 
 The composer carries the `data-typing-surface` attribute with value `CHAT`; the entity search box carries `SEARCH`.
 
@@ -64,7 +74,7 @@ The composer carries the `data-typing-surface` attribute with value `CHAT`; the 
 |---|---|---|
 | `active` | Boolean | false (the chat window is open) |
 
-Emits `toggle` (open or close the window) and `open-chat` with a conversation id. It shows the most recent conversations as avatars, each with a count chip, and the events store's `unreadCount` as a badge. It is one of the footer's draggable pieces (`dashboard/src/utils/trailSlider.js`).
+Emits `toggle` (open or close the window) and `open-chat` with a conversation id. It shows the most recent conversations as avatars, each with a count chip (the open conversation shows none only while its reader is at the end), and the events store's `unreadCount` as a badge. It is one of the footer's draggable pieces (`dashboard/src/utils/trailSlider.js`).
 
 ### `ChatContractBand.vue`
 
@@ -86,7 +96,30 @@ Emits `update:modelValue`. It lists conversations with `chatService.list`. Picki
 
 ### `MessageBubble.vue`
 
-Props: `body` (String), `author` (Object), `mine` (Boolean), `when` (Object). No emits. The viewer's own messages sit on the right. The body is a full markdown surface, so inline references render as minis and locked references as locked chips.
+Shows the author (face and name, a link to the entity), a one-line quote of the message it answers, the body through `MarkdownBody`, and the moment as an underlined reference that opens the moment's window. Everything else is in `MessageMenu`.
+
+| Prop | Meaning |
+|---|---|
+| `item` | A `message` item of the feed |
+| `mine` | Draws it on the viewer's side |
+| `showAuthor` | null shows everyone but the viewer |
+| `menu` | Shows the three-dot button |
+| `canReply`, `canEdit` | Offer the two acts; `canEdit` null follows `canReply` |
+| `body`, `author`, `when` | Used instead of `item` where there is no feed item |
+
+Emits `reply(item)`, `edit(item)` and `jump(parent)`. The row carries `data-message-id`. `item.parent` draws the quote; `{ locked: true }` draws a line saying the answered message cannot be seen.
+
+`runHeads(items, { pair })` decides who shows a face: the first message of a run (same author, at most five minutes apart, a card ends it); in a conversation of two, once per person per day.
+
+### `MessageMenu.vue`
+
+Acts: reply, translate, pin, share, copy address, view skeleton, open in the side viewer, who can read this; for the author's own seat also edit and throw away. They are the post card's own actions (`useElementCard`, `usePin`, `useTrash`, `useTranslation`). Test hooks: `message-menu`, `message-act-<name>`, `message-access` (its `data-state` says what was found), `message-author`, `message-moment`, `message-quote`.
+
+"Who can read this" gives the grant list to the owner alone; anyone else gets one line about their own reading.
+
+- An act that opens a dialog runs after the menu's `hide`, with the focus back on the button; run earlier, the focus is lost when the dialog closes.
+- The menu is teleported to the page's body, outside the chat window, so it copies the `--chat-tone-*` values from its button when it opens.
+- A throw is learnt from `isThrown` and `trashEpoch`, never from the bubble: the list takes the bubble away before it could emit.
 
 ### `PollCard.vue`
 

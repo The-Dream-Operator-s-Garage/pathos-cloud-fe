@@ -11,7 +11,8 @@ export default {
     publicElement: 'élément public',
     canRead: 'peut lire',
     granted: 'accordé',
-    grantedBy: 'accordé par {name}'
+    grantedBy: 'accordé par {name}',
+    ownerOnly: 'seul son propriétaire voit qui d’autre peut le lire'
   },
   seat: {
     PENDING: 'en attente',
@@ -60,7 +61,21 @@ export default {
     hintWaiting: 'En attente de l’acceptation…',
     hint: 'Message : les références [[pathos:kind/hash]] s’affichent en mini',
     seen: 'vu',
-    seenBy: 'vu par {names}'
+    seenBy: 'vu par {names}',
+    earlier: 'Charger les messages précédents',
+    earlierFailed: 'Les messages précédents n’ont pas été chargés. Réessayez',
+    newBelow: 'Nouveaux messages',
+    jumpMissing: 'Ce message est trop ancien, ou n’est plus ici.',
+    refAdd: 'Ajouter une référence',
+    refKind: 'Type d’élément à chercher',
+    refMissing: 'Cette adresse ne désigne rien que vous puissiez lire.',
+    editing: 'Modifier le message',
+    replying: 'Réponse',
+    replyingTo: 'Réponse à {name}',
+    replyingSelf: 'Réponse à vous-même',
+    hintEdit: 'Le nouveau texte de votre message',
+    hintShort: 'Message',
+    editFirst: 'Enregistrez ou annulez d’abord votre modification.'
   },
   justYou: 'rien que vous',
   errors: {
@@ -106,5 +121,28 @@ export default {
     reverseFailed: 'échec du retour en arrière',
     applyFailed: 'échec de l’application',
     modifyFailed: 'échec de la modification'
+  },
+  message: {
+    from: 'Message de {name}',
+    menu: 'Ce que vous pouvez faire de ce message',
+    reply: 'Répondre',
+    translate: 'Traduire',
+    pin: 'Épingler',
+    unpin: 'Désépingler',
+    copy: 'Copier l’adresse',
+    copyFailed: 'L’adresse n’a pas pu être copiée',
+    skeleton: 'Voir le squelette',
+    side: 'Ouvrir dans la visionneuse latérale',
+    access: 'Qui peut lire ceci',
+    accessReader: 'Vous pouvez le lire. La personne qui l’a écrit est la seule à voir qui d’autre le peut.',
+    accessPublic: 'Tout le monde peut le lire.',
+    accessClosed: 'Vous ne pouvez plus le lire.',
+    accessFailed: 'Impossible de vérifier qui peut le lire. Réessayez.',
+    edited: 'Modifié : {when}',
+    throw: 'Mettre à la corbeille',
+    restore: 'Sortir de la corbeille',
+    quoteGone: 'Répond à un message que vous ne pouvez pas voir',
+    quoteOpen: 'Aller à ce message',
+    quoteEmpty: 'Un message sans texte'
   }
 }
