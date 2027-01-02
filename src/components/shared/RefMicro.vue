@@ -15,7 +15,7 @@
     :pioneer="isPioneer"
     :claim-status="claimStatus"
     :integrity="integrityCard"
-    :full-address="address"
+    :full-address="shown"
   />
 </template>
 
@@ -32,7 +32,10 @@ export default defineComponent({
     // '<kind>/<hash>' reference.
     address: { type: String, default: '' },
     // Optional human display text ([[pathos:…|label]]).
-    label: { type: String, default: '' }
+    label: { type: String, default: '' },
+    // Show the newest version of a node the reader may open, not the one named
+    // (a body keeps the address it was written with).
+    latest: { type: Boolean, default: false }
   },
   setup (props) {
     const resolved = ref(null)
@@ -48,13 +51,15 @@ export default defineComponent({
       resolved.value = null
       if (!props.address) return
       try {
-        const r = await refService.summary(props.address)
+        const r = await refService.summary(props.address, { latest: props.latest })
         if (r?.success) resolved.value = r.summary
       } catch (_) { /* chip stays inert */ }
     }
     onMounted(load)
     watch(() => props.address, load)
 
+    // the newer version the reference now shows, else the address it names
+    const shown = computed(() => (resolved.value?.version_of ? `${parts.value.prefix}/${resolved.value.hash}` : props.address))
     const route = computed(() => resolved.value?.route || null)
     const isPioneer = computed(() => resolved.value?.pioneer === true)
     // Claim refs carry STATUS down to the chip (Thread D reader surface).
@@ -70,7 +75,7 @@ export default defineComponent({
     // instance's route turns its chip; the address itself is untouched.
     const chipKind = computed(() => (resolved.value?.dashboard ? 'dashboards' : parts.value.prefix))
 
-    return { prefix: computed(() => parts.value.prefix), chipKind, hash: computed(() => parts.value.hash), route, isPioneer, claimStatus, integrityCard, isLocked }
+    return { prefix: computed(() => parts.value.prefix), chipKind, hash: computed(() => shown.value.split('/').pop()), shown, route, isPioneer, claimStatus, integrityCard, isLocked }
   }
 })
 </script>

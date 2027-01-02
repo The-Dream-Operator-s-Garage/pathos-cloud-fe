@@ -93,16 +93,38 @@ export default {
   // A pasted address or file the editor offers to add as an element.
   catch: {
     use: 'Usar',
-    useHint: 'Colocar aqui a pílula do nó #{id} — nada novo é criado',
+    useHint: 'Colocar aqui o minivisualizador do nó #{id} — nada novo é criado',
     addLink: 'Adicionar link',
     addFile: 'Adicionar arquivo',
     keepText: 'Manter como texto simples',
     leaveFile: 'Deixar o arquivo de fora',
     existing: 'já está na sua pathchain · nó #{id}',
     existingWhat: '{what} — já está na sua pathchain · nó #{id}',
-    link: 'adicionar como pílula de link?',
-    linkWhat: '{what} — adicionar como pílula de link?',
-    file: '{what} — adicionar à sua pathchain?'
+    link: 'adicionar com o minivisualizador?',
+    linkWhat: '{what} — adicionar com o minivisualizador?',
+    file: '{what} — adicionar à sua pathchain?',
+    // {kind}: the word for the element found (vocab.kind)
+    undo: 'Desfazer',
+    embed: 'Incorporar',
+    found: '{kind} — incorporar com o minivisualizador?',
+    embedded: '{kind} — incorporado'
+  },
+  // The markdown editors (components/editor).
+  editor: {
+    bar: 'Formato do texto',
+    write: 'Escrever',
+    preview: 'Prévia',
+    refControls: 'Como esta referência aparece',
+    asMini: 'Minivisualizador',
+    asPill: 'Pílula',
+    refRemove: 'Remover esta referência',
+    lost: 'Uma referência cujo elemento não existe mais foi removida deste texto | {count} referências cujos elementos não existem mais foram removidas deste texto',
+    saveVersion: 'Salvar nova versão',
+    saving: 'Salvando…',
+    draftKept: 'Rascunho guardado',
+    draftTooLong: 'Longo demais para guardar como rascunho: salve antes de sair',
+    loadFailed: 'Não foi possível abrir o texto',
+    saveFailed: 'Não foi possível salvar a nova versão'
   },
   // The verdict light on a chip.
   integrity: {

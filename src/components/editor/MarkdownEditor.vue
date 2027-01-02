@@ -1,65 +1,71 @@
 <template>
-  <!-- The platform's markdown editor — TWO LAYOUTS since 2026-09-26 (user ask:
-       "render and manage the markdown both in the same place so I can
-       seamlessly look at what my post is going to look like. Create the raw
-       view as a different layout, with only the raw data being displayed as
-       plainly as possible"):
+  <!-- THE PLATFORM'S MARKDOWN EDITOR, in two sizes that share one frame, one
+       palette and one behaviour.
 
-         live  (default) the document RENDERED block by block through
-               MarkdownBody — the post as it will read, chips and minis
-               included — with the ONE block under the caret open as its own
-               markdown source, in place. Click a block to open it where you
-               clicked; click the room under the last block to start a new
-               one; Esc or a click elsewhere closes it and the block renders
-               again. ↑ ↓ ← → at a block's edges walk to its neighbours,
-               Backspace at a block's start / Delete at its end join it with
-               the neighbour.
-         raw   the whole source in one bare mono textarea. Nothing else: no
-               format bar, no counter — the raw data, as plainly as possible.
+         big    Live (the default): the document rendered block by block, the
+                one under the caret open as its own source, in place. Press a
+                block to open it, the room under the last to start a new one;
+                Esc or a press elsewhere closes it. ↑ ↓ ← → at a block's edge
+                walk to its neighbour; Backspace at its start and Delete at
+                its end join it with one.
+                Raw: the whole source in one mono field.
+         small  Write: one field that grows with its text. Preview: the text
+                rendered.
 
-       The layout is the reader's standing preference (localStorage, the
-       skeleton grid's precedent), not the host's. The document is ONE string
-       throughout: `splitBlocks` (utils/markdownBlocks) cuts it at marked's
-       own block boundaries and `joinBlocks` is its exact inverse, so what the
-       host receives on every keystroke is the same markdown the raw layout
-       shows — the live layout never holds state the raw one cannot see.
-       Edit │ Split │ Preview (2026-07 → 09-26) are gone; the old `initialMode`
-       values still read ('edit' → raw, 'split' / 'preview' → live). -->
-  <div ref="root" class="note-editor" :class="'layout--' + layout" :style="{ height: height }">
+       The document is ONE string throughout: `splitBlocks` cuts it at the
+       grammar's own boundaries and `joinBlocks` is its exact inverse, so the
+       host always receives the markdown the Raw layout shows.
 
-    <!-- Top bar: the layout switch left, count + Save right -->
-    <div class="note-bar">
-      <div class="note-bar-left">
-        <q-btn-toggle
-          v-model="layout"
-          class="note-layout"
-          dense unelevated no-caps
-          toggle-color="primary"
-          color="transparent"
-          text-color="blue-grey-8"
-          :options="[
-            { value: 'live', slot: 'live' },
-            { value: 'raw',  slot: 'raw' }
-          ]"
-          style="border: 1px solid rgba(var(--ink-rgb), 0.25); border-radius: 6px;"
+       What is pasted or typed is recognised (useLinkCatch) and every reference
+       carries its selector: on itself where it is rendered, in the strip under
+       the field where the text is source. -->
+  <div
+    ref="root"
+    class="note-editor"
+    :class="['layout--' + layout, 'note-editor--' + size, { 'is-fill': fill }]"
+    :style="{ height: size === 'big' ? height : null, '--ed-tone': kind ? kindFor(kind).ink : null }"
+    @paste="onPaste"
+    @dragover="onDragOver"
+    @drop="onDrop"
+  >
+    <!-- One row: the layout, the format, whatever the host adds, the counts.
+         `mousedown.prevent` keeps the field focused while a button is pressed:
+         a focus move would close the open block under the button's edit. -->
+    <div class="note-bar" @mousedown="holdFocus">
+      <q-btn-toggle
+        v-model="layout"
+        class="note-layout"
+        dense unelevated no-caps
+        toggle-color="transparent" color="transparent" text-color="transparent"
+        :options="LAYOUTS[size]"
+      >
+        <template v-for="o in LAYOUTS[size]" :key="o.value" #[o.slot]>
+          <q-icon :name="o.mark" size="13px" /><span class="note-layout__word">{{ $t(o.say) }}</span>
+        </template>
+      </q-btn-toggle>
+
+      <div v-if="tools.length" class="format-bar" role="toolbar" :aria-label="$t('shared.editor.bar')">
+        <button
+          v-for="x in tools" :key="x.key"
+          type="button" class="ed-tool" :class="{ 'is-first': x.first }"
+          :title="x.title || $t(x.say)" :aria-label="x.title || $t(x.say)"
+          @click="x.run"
         >
-          <template #live>
-            <q-icon name="edit_note" size="14px" /><span class="q-ml-xs" style="font-size:0.8em;">{{ $t('nodes.editor.live') }}</span>
-          </template>
-          <template #raw>
-            <q-icon name="code" size="14px" /><span class="q-ml-xs" style="font-size:0.8em;">{{ $t('nodes.editor.raw') }}</span>
-          </template>
-        </q-btn-toggle>
+          <q-icon v-if="x.icon" :name="x.icon" size="14px" />
+          <span v-else :class="'ed-tool__' + x.key">{{ x.glyph }}</span>
+        </button>
       </div>
 
+      <slot name="bar" />
+
       <div class="note-bar-right">
-        <span v-if="layout === 'live'" class="text-dim" style="font-size:0.72em; margin-right:12px;">
+        <span v-if="layout === 'live'" class="text-dim note-count">
           {{ $t('nodes.editor.words', { count: wordCount }, wordCount) }} · {{ $t('nodes.editor.chars', { count: charCount }, charCount) }}
         </span>
         <q-btn
           v-if="showSave"
           unelevated dense no-caps
-          color="primary"
+          class="ed-save"
           :label="$t('common.action.save')"
           icon="save"
           size="sm"
@@ -70,64 +76,39 @@
       </div>
     </div>
 
-    <!-- Formatting toolbar — the live layout's. `mousedown.prevent` keeps the
-         open block's field focused while a button is pressed: a focus move
-         would close the block before the button's edit could land in it. -->
-    <div v-if="layout === 'live'" class="format-bar" @mousedown.prevent>
-      <q-btn flat dense round size="sm" @click="wrap('**','**')"    :title="$t('nodes.editor.bold')">       <strong>B</strong>   </q-btn>
-      <q-btn flat dense round size="sm" @click="wrap('*','*')"     :title="$t('nodes.editor.italic')">      <em>I</em>           </q-btn>
-      <q-btn flat dense round size="sm" @click="wrap('`','`')"     :title="$t('nodes.editor.inlineCode')"> <span class="mono">`</span> </q-btn>
-      <q-btn flat dense round size="sm" @click="insertBlock('```\n','\n```')" :title="$t('nodes.editor.codeBlock')">
-        <q-icon name="code" size="14px" />
-      </q-btn>
-      <div class="format-sep" />
-      <q-btn flat dense round size="sm" @click="insertLine('# ')"   title="H1"> <span style="font-size:.9em;">H1</span> </q-btn>
-      <q-btn flat dense round size="sm" @click="insertLine('## ')"  title="H2"> <span style="font-size:.9em;">H2</span> </q-btn>
-      <q-btn flat dense round size="sm" @click="insertLine('### ')" title="H3"> <span style="font-size:.9em;">H3</span> </q-btn>
-      <div class="format-sep" />
-      <q-btn flat dense round size="sm" @click="insertLine('- ')"   :title="$t('nodes.editor.bullets')">  <q-icon name="format_list_bulleted" size="14px" /> </q-btn>
-      <q-btn flat dense round size="sm" @click="insertLine('1. ')"  :title="$t('nodes.editor.numbers')"> <q-icon name="format_list_numbered" size="14px" /> </q-btn>
-      <q-btn flat dense round size="sm" @click="insertLine('> ')"   :title="$t('nodes.editor.quote')">   <q-icon name="format_quote" size="14px" />          </q-btn>
-      <div class="format-sep" />
-      <q-btn flat dense round size="sm" @click="insertLink"  :title="$t('nodes.editor.link')">  <q-icon name="link" size="14px" /> </q-btn>
-      <q-btn flat dense round size="sm" @click="insertHR"    :title="$t('nodes.editor.divider')"> <q-icon name="horizontal_rule" size="14px" /> </q-btn>
-      <div class="format-sep" />
-      <!-- Table / skeleton (skeletons plan phase 3, 2026-09-01): the host
-           owns what happens — the post maker drops a draft grid into the
-           draft and a placeholder token at the caret; the editor itself
-           knows nothing about skeletons. -->
-      <q-btn flat dense round size="sm" :title="$t('nodes.editor.table')" @click="$emit('insert-skeleton')">
-        <q-icon name="table_chart" size="14px" />
-      </q-btn>
-    </div>
-
     <div class="note-panes">
+      <!-- RAW and WRITE: the source, bare -->
+      <textarea
+        v-if="layout === 'raw' || size === 'small'"
+        v-show="layout !== 'preview'"
+        ref="textareaRef"
+        class="note-textarea"
+        :class="[{ mono: layout === 'raw' }, fieldClass]"
+        :value="localValue"
+        :rows="size === 'small' ? rows : null"
+        :placeholder="hint"
+        :readonly="readonly"
+        :disabled="disable"
+        :spellcheck="size === 'small'"
+        @keydown="onRawKeydown"
+        @input="onRawInput"
+      />
 
-      <!-- RAW — the source, bare -->
-      <div v-if="layout === 'raw'" class="editor-pane">
-        <textarea
-          ref="textareaRef"
-          class="note-textarea mono"
-          :value="localValue"
-          :placeholder="$t('nodes.editor.placeholder')"
-          spellcheck="false"
-          @keydown="onRawKeydown"
-          @input="onRawInput"
-        />
+      <!-- PREVIEW -->
+      <div v-if="layout === 'preview'" class="note-preview md-preview md-rendered">
+        <MarkdownBody :text="localValue" ref-display="micro" :editable-refs="!readonly" @ref-tier="onDocTier" @ref-remove="onDocRemove" />
       </div>
 
-      <!-- LIVE — rendered blocks, the open one as its source. The pane
-           carries the preview's dense type (`.md-preview`, below) and the
-           platform's markdown palette (`.md-rendered`, global) so every
-           block reads exactly as the split preview used to. -->
-      <div v-else class="live-pane md-preview md-rendered">
+      <!-- LIVE: rendered blocks, the open one as its source -->
+      <div v-else-if="layout === 'live'" class="live-pane md-preview md-rendered">
         <template v-for="(b, i) in blocks" :key="b.id">
           <textarea
             v-if="i === active"
             class="live-field"
+            :class="fieldClass"
             :value="b.text"
             rows="1"
-            :placeholder="$t('nodes.editor.placeholder')"
+            :placeholder="hint"
             spellcheck="false"
             @input="onFieldInput"
             @keydown="onFieldKeydown"
@@ -139,48 +120,103 @@
             :class="'live-block--' + b.type"
             @mousedown="onBlockDown(i, $event)"
           >
-            <MarkdownBody :text="renderText(b)" ref-display="auto" />
+            <MarkdownBody
+              :text="renderText(b)" ref-display="auto" :editable-refs="!readonly"
+              @ref-tier="(n, tier) => onBlockRef(b.id, n, tier)" @ref-remove="(n) => onBlockRef(b.id, n, null)"
+            />
           </div>
         </template>
         <!-- The room after the last block: press it to start a new one. -->
-        <div class="live-tail" @mousedown.prevent="openTail()">
-          <span v-if="active === null && !hasContent" class="live-tail__hint">{{ $t('nodes.editor.placeholder') }}</span>
+        <div class="live-tail" @mousedown.prevent="readonly || openTail()">
+          <span v-if="active === null && !hasContent" class="live-tail__hint">{{ hint }}</span>
         </div>
       </div>
 
+      <slot name="over" />
     </div>
+
+    <RefStrip v-if="!readonly && stripText" :text="stripText" @tier="onStripRef" @remove="(n) => onStripRef(n, null)" />
+
+    <LinkCatchList
+      v-if="!readonly && catching"
+      :catches="catching.catches.value"
+      @add="catching.add" @use="catching.use" @undo="catching.undo" @dismiss="catching.dismiss"
+    />
+
+    <slot name="foot" />
   </div>
 </template>
 
 <script>
 import { defineComponent, ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
+import LinkCatchList from 'src/components/shared/LinkCatchList.vue'
+import RefStrip from './RefStrip.vue'
+import { useLinkCatch } from 'src/composables/useLinkCatch'
+import { locateRefs, setRefTier, removeRef, isOnlyRefs } from 'src/utils/pathosRefs'
+import { kindFor } from 'src/utils/kinds'
+import { t } from 'src/i18n'
 import { registerTypingAdapter } from 'src/composables/useTypingRecorder'
 import { splitBlocks, joinBlocks, isHiddenBlock, defsOf, locateOffset, offsetOf } from 'src/utils/markdownBlocks'
 
-// The reader's standing layout — one key for every NoteEditor on the
-// platform (post maker, comment composers, the node editor): how one writes
-// markdown is a preference of the writer, not of the window.
+// Live or Raw is the writer's standing choice, one for every big editor; a
+// small one always opens on Write.
 const LAYOUT_KEY = 'pathos_note_layout'
 const asLayout = (v) => ((v === 'raw' || v === 'edit') ? 'raw' : 'live')
+
+const LAYOUTS = {
+  big: [
+    { value: 'live', slot: 'live', mark: 'edit_note', say: 'nodes.editor.live' },
+    { value: 'raw', slot: 'raw', mark: 'code', say: 'nodes.editor.raw' }
+  ],
+  small: [
+    { value: 'write', slot: 'write', mark: 'edit', say: 'shared.editor.write' },
+    { value: 'preview', slot: 'preview', mark: 'visibility', say: 'shared.editor.preview' }
+  ]
+}
+
+// What the dashboard's drags carry: an element's address.
+const HOUSE_MIME = 'application/x-pathos-ref'
 
 // A press on one of these inside a rendered block is the thing's own click
 // (a chip's door, a mini's editable key, a link) — never "open this block".
 const INTERACTIVE = 'a, button, input, textarea, select, [contenteditable="true"], .pathos-ref-slot, .pathos-ref-embed'
 
 export default defineComponent({
-  name: 'NoteEditor',
-  components: { MarkdownBody },
-  emits: ['update:modelValue', 'save', 'insert-skeleton'],
+  name: 'MarkdownEditor',
+  components: { MarkdownBody, LinkCatchList, RefStrip },
+  // `ref-changed` ({ address, tier }): a reference was switched, or taken out
+  // (`tier` null, and no other reference to the address is left)
+  emits: ['update:modelValue', 'save', 'insert-skeleton', 'ref-changed'],
 
   props: {
     modelValue: { type: String, default: '' },
-    showSave: { type: Boolean, default: true },
+    size: { type: String, default: 'big', validator: v => ['big', 'small'].includes(v) },
+    // The edited element's kind: its ink colours the editor. Left out, the
+    // window's own dock ink does (or `--ed-tone`, set by a host's styles).
+    kind: { type: String, default: null },
+    showSave: { type: Boolean, default: false },
     saving: { type: Boolean, default: false },
-    // The layout when the writer has no standing preference yet: 'live' |
-    // 'raw'. The pre-2026-09-26 values still read ('edit' → raw, the rest → live).
+    // The layout while the writer has no standing choice: 'live' | 'raw'.
     initialMode: { type: String, default: 'live' },
-    height: { type: String, default: '520px' }
+    // big: a CSS height. small: `fill` takes the host's, else the field grows
+    // from `rows` up to `maxHeight` px.
+    height: { type: String, default: '520px' },
+    fill: { type: Boolean, default: false },
+    rows: { type: Number, default: 3 },
+    maxHeight: { type: Number, default: 240 },
+    placeholder: { type: String, default: null },
+    readonly: { type: Boolean, default: false },
+    disable: { type: Boolean, default: false },
+    fieldClass: { type: String, default: '' },
+    // The Table / skeleton button: the host answers `insert-skeleton`.
+    tables: { type: Boolean, default: false },
+    // A host with several documents behind one editor (drafts, notes,
+    // conversations) owns the catch; otherwise the editor makes its own, and
+    // these say who a caught link is minted as.
+    catcher: { type: Object, default: null },
+    authorEntityId: { type: Number, default: null },
+    labelIds: { type: Array, default: () => [] }
   },
 
   setup (props, { emit }) {
@@ -197,7 +233,10 @@ export default defineComponent({
       } catch (_) { /* preference only */ }
       return asLayout(props.initialMode)
     }
-    const layout = ref(loadLayout())
+    const layout = ref(props.size === 'small' ? 'write' : loadLayout())
+    // one field holds the whole source
+    const plain = () => layout.value !== 'live'
+    const hint = computed(() => props.placeholder ?? t('nodes.editor.placeholder'))
 
     // ── THE BLOCKS ────────────────────────────────────────────────────────
     // [{ id, text, tail, type }] — `joinBlocks(blocks) === localValue`, always.
@@ -254,6 +293,8 @@ export default defineComponent({
       blocks.value = cut(localValue.value)
       active.value = null
       dirty.value = false
+      if (!v && layout.value === 'preview') layout.value = 'write' // it was sent
+      nextTick(autosize)
     })
 
     // ── THE OPEN BLOCK ────────────────────────────────────────────────────
@@ -263,6 +304,14 @@ export default defineComponent({
       if (!el) return
       el.style.height = 'auto'
       el.style.height = el.scrollHeight + 'px'
+    }
+
+    // The small field's height: its text's, up to `maxHeight`.
+    const autosize = () => {
+      const el = textareaRef.value
+      if (!el || props.size !== 'small' || props.fill) return
+      el.style.height = 'auto'
+      if (el.scrollHeight) el.style.height = Math.min(el.scrollHeight, props.maxHeight) + 'px'
     }
 
     const activate = async (i, caret = null, focus = true) => {
@@ -417,7 +466,7 @@ export default defineComponent({
 
     const onBlockDown = (i, e) => {
       if (e.button !== 0) return
-      if (e.target.closest(INTERACTIVE)) return
+      if (props.readonly || e.target.closest(INTERACTIVE)) return
       e.preventDefault()
       switchTo(i, caretFromPoint(e.currentTarget, e.clientX, e.clientY, blocks.value[i].text))
     }
@@ -465,6 +514,7 @@ export default defineComponent({
         nextTick(() => grow(el))
       } else {
         localValue.value = v
+        nextTick(autosize)
       }
       emitUp()
     }
@@ -515,18 +565,20 @@ export default defineComponent({
     }
 
     // ── RAW ───────────────────────────────────────────────────────────────
-    const onRawInput = (e) => { localValue.value = e.target.value; emitUp() }
+    const onRawInput = (e) => { localValue.value = e.target.value; autosize(); emitUp() }
     const onRawKeydown = (e) => {
-      if (e.key === 'Tab') { e.preventDefault(); indentAt(e.target); return }
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); handleSave() }
+      // in a small editor Tab goes on to the next control
+      if (e.key === 'Tab' && props.size === 'big' && !props.readonly) { e.preventDefault(); indentAt(e.target); return }
+      if (props.size === 'big' && (e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); handleSave() }
     }
 
     watch(layout, (v) => {
+      if (props.size === 'small') { if (v === 'write') nextTick(autosize); return }
       try { localStorage.setItem(LAYOUT_KEY, v) } catch (_) { /* preference only */ }
       active.value = null
       if (v === 'live') {
         blocks.value = cut(localValue.value)
-        if (!blocks.value.length) openTail(false)
+        if (!blocks.value.length && !props.readonly) openTail(false)
       }
     })
 
@@ -535,7 +587,8 @@ export default defineComponent({
     // layout's empty state is the same placeholder box the raw one shows.
     onMounted(() => {
       typingAdapter = registerTypingAdapter(root.value, { read: () => localValue.value })
-      if (layout.value === 'live' && !blocks.value.length) openTail(false)
+      autosize()
+      if (layout.value === 'live' && !blocks.value.length && !props.readonly) openTail(false)
     })
     onBeforeUnmount(() => { typingAdapter?.unregister(); typingAdapter = null })
 
@@ -554,7 +607,7 @@ export default defineComponent({
     // Every action works on "the field": the raw textarea, or the open
     // block's field — opened at the end of the document first when none is.
     const field = () => {
-      if (layout.value === 'raw') {
+      if (plain()) {
         const el = textareaRef.value
         return el ? { el, get: () => localValue.value, set: (v) => { localValue.value = v } } : null
       }
@@ -574,6 +627,8 @@ export default defineComponent({
     // `fn(value, selStart, selEnd)` → { value, start, end }: the field's new
     // text and the caret to leave in it.
     const edit = async (fn) => {
+      if (props.readonly) return
+      if (layout.value === 'preview') { layout.value = 'write'; await nextTick() }
       const f = await ensureField()
       if (!f) return
       const { el } = f
@@ -582,6 +637,7 @@ export default defineComponent({
       emitUp()
       await nextTick()
       if (el.classList.contains('live-field')) grow(el)
+      else autosize()
       el.focus()
       el.setSelectionRange(r.start, r.end)
     }
@@ -617,6 +673,160 @@ export default defineComponent({
       return { value: v.slice(0, s) + text + v.slice(e), start: c, end: c }
     })
 
+    // ── THE CARET AND THE SOURCE, for what is recognised while writing ────
+    const caretOffset = () => {
+      if (plain()) return textareaRef.value?.selectionStart ?? localValue.value.length
+      const el = fieldEl()
+      return active.value === null || !el ? localValue.value.length : offsetOf(blocks.value, active.value) + el.selectionStart
+    }
+    // The source between two offsets exchanged for `str`, the caret keeping its
+    // place. A block left holding nothing but references closes, so they show
+    // as what they are; the writing goes on in the next one.
+    const replaceAt = (start, end, str) => {
+      if (props.readonly) return false
+      const v = localValue.value
+      const moved = (c) => (c >= end ? c + str.length - (end - start) : c > start ? start + str.length : c)
+      const next = v.slice(0, start) + str + v.slice(end)
+      if (plain()) {
+        const el = textareaRef.value
+        const held = el && document.activeElement === el ? [moved(el.selectionStart), moved(el.selectionEnd)] : null
+        localValue.value = next
+        emitUp()
+        nextTick(() => { autosize(); if (held) el.setSelectionRange(...held) })
+        return true
+      }
+      const el = fieldEl()
+      const caret = active.value !== null && el && document.activeElement === el ? moved(caretOffset()) : null
+      switching = true
+      localValue.value = next
+      active.value = null
+      blocks.value = cut(next)
+      emitUp()
+      const settleCaret = async () => {
+        const at = caret === null ? null : locateOffset(blocks.value, caret)
+        if (at && isOnlyRefs(blocks.value[at.index].text)) { if (nextVisible(at.index) < 0) await openTail() } else if (at) await activate(at.index, at.caret)
+        else if (caret !== null) await openTail()
+        switching = false
+      }
+      settleCaret()
+      return true
+    }
+
+    // ── THE REFERENCES' SELECTORS ─────────────────────────────────────────
+    // `tier` is 'mini', 'pill', or null for remove.
+    const changedRef = (src, n, tier) => {
+      const r = locateRefs(src)[n]
+      return { address: r?.address, text: tier ? setRefTier(src, n, tier) : removeRef(src, n) }
+    }
+    const tellRef = (address, tier) => {
+      if (!address || (!tier && locateRefs(localValue.value).some(r => r.address === address))) return
+      emit('ref-changed', { address, tier })
+    }
+    const onDocRef = (n, tier) => {
+      const c = changedRef(localValue.value, n, tier)
+      localValue.value = c.text
+      emitUp()
+      nextTick(autosize)
+      tellRef(c.address, tier)
+    }
+    const onBlockRef = (id, n, tier) => {
+      const i = blocks.value.findIndex(b => b.id === id)
+      if (i < 0) return
+      const c = changedRef(blocks.value[i].text, n, tier)
+      const from = offsetOf(blocks.value, i)
+      const v = localValue.value
+      let after = v.slice(from + blocks.value[i].text.length)
+      // the block went with its reference: so does the gap under it
+      if (!c.text.trim()) after = after.replace(/^\s*\n/, '')
+      active.value = null
+      localValue.value = v.slice(0, from) + c.text + after
+      blocks.value = cut(localValue.value)
+      emitUp()
+      tellRef(c.address, tier)
+    }
+    // the strip's references: the whole source, or the open block's
+    const stripText = computed(() => (layout.value === 'live'
+      ? (active.value === null ? '' : blocks.value[active.value]?.text || '')
+      : layout.value === 'preview' ? '' : localValue.value))
+    const onStripRef = (n, tier) => {
+      if (layout.value !== 'live') { onDocRef(n, tier); return }
+      const b = blocks.value[active.value]
+      if (!b) return
+      const c = changedRef(b.text, n, tier)
+      b.text = c.text
+      syncFromBlocks()
+      emitUp()
+      nextTick(() => grow(fieldEl()))
+      tellRef(c.address, tier)
+    }
+
+    // ── THE CATCH ─────────────────────────────────────────────────────────
+    const api = { caretOffset, replaceAt, insertText }
+    const own = props.catcher
+      ? null
+      : useLinkCatch({
+        text: () => localValue.value,
+        setText: (next) => { replaceAt(0, localValue.value.length, next) },
+        author: () => props.authorEntityId,
+        labelIds: () => props.labelIds,
+        editor: () => api
+      })
+    const catching = computed(() => props.catcher || own)
+    const onPaste = (e) => { if (!props.readonly) catching.value.onPaste(e) }
+    const carries = (e, type) => [...(e.dataTransfer?.types || [])].includes(type)
+    const onDragOver = (e) => {
+      if (props.readonly || e.defaultPrevented || !(carries(e, 'Files') || carries(e, HOUSE_MIME))) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'copy'
+    }
+    const onDrop = async (e) => {
+      if (props.readonly || e.defaultPrevented) return
+      if (carries(e, 'Files')) {
+        e.preventDefault()
+        e.stopPropagation()
+        catching.value.catchFiles(e.dataTransfer.files, localValue.value.slice(0, caretOffset()))
+        return
+      }
+      if (!carries(e, HOUSE_MIME) || props.size === 'small') return
+      let load = null
+      try { load = JSON.parse(e.dataTransfer.getData(HOUSE_MIME)) } catch (_) { /* not the house's drag */ }
+      const address = load?.address || load?.path
+      if (!address) return
+      e.preventDefault()
+      const name = String(load.primary || load.label || '').replace(/[[\]|\n]/g, ' ').trim().slice(0, 80)
+      await insertText(`![[pathos:${address}${name ? '|' + name : ''}]]`)
+    }
+
+    // ── THE TOOLS ─────────────────────────────────────────────────────────
+    const TOOLS = [
+      { key: 'bold', glyph: 'B', say: 'nodes.editor.bold', run: () => wrap('**', '**'), small: true },
+      { key: 'italic', glyph: 'I', say: 'nodes.editor.italic', run: () => wrap('*', '*'), small: true },
+      { key: 'code', icon: 'code', say: 'nodes.editor.inlineCode', run: () => wrap('`', '`'), small: true },
+      { key: 'block', icon: 'data_object', say: 'nodes.editor.codeBlock', run: () => insertBlock('```\n', '\n```') },
+      { key: 'h1', glyph: 'H1', title: 'H1', run: () => insertLine('# '), first: true },
+      { key: 'h2', glyph: 'H2', title: 'H2', run: () => insertLine('## ') },
+      { key: 'h3', glyph: 'H3', title: 'H3', run: () => insertLine('### ') },
+      { key: 'bullets', icon: 'format_list_bulleted', say: 'nodes.editor.bullets', run: () => insertLine('- '), first: true, small: true },
+      { key: 'numbers', icon: 'format_list_numbered', say: 'nodes.editor.numbers', run: () => insertLine('1. ') },
+      { key: 'quote', icon: 'format_quote', say: 'nodes.editor.quote', run: () => insertLine('> '), small: true },
+      { key: 'link', icon: 'link', say: 'nodes.editor.link', run: () => insertLink(), first: true, small: true },
+      { key: 'divider', icon: 'horizontal_rule', say: 'nodes.editor.divider', run: () => insertHR() },
+      { key: 'table', icon: 'table_chart', say: 'nodes.editor.table', run: () => emit('insert-skeleton'), host: true }
+    ]
+    const tools = computed(() => (props.readonly || props.disable || layout.value === 'raw' || layout.value === 'preview'
+      ? []
+      : TOOLS.filter(x => (props.size === 'big' || x.small) && (!x.host || props.tables))))
+    const holdFocus = (e) => { if (e.target.closest('.format-bar')) e.preventDefault() }
+
+    const focus = (at = null) => {
+      if (layout.value === 'live') { openTail(); return }
+      const el = textareaRef.value
+      if (!el) return
+      el.focus({ preventScroll: true })
+      const c = at ?? el.value.length
+      el.setSelectionRange(c, c)
+    }
+
     // The element the recorder knows this editor by, for the host's save
     // path: `typing.streamOf(editorRef.value.typingField())`. NOT `$el` —
     // the template opens with a comment, which a dev build keeps, so the
@@ -625,6 +835,23 @@ export default defineComponent({
 
     return {
       root,
+      LAYOUTS,
+      kindFor,
+      hint,
+      tools,
+      holdFocus,
+      stripText,
+      onStripRef,
+      onDocTier: onDocRef,
+      onDocRemove: (n) => onDocRef(n, null),
+      onBlockRef,
+      catching,
+      onPaste,
+      onDragOver,
+      onDrop,
+      caretOffset,
+      replaceAt,
+      focus,
       typingField,
       textareaRef,
       localValue,
@@ -645,11 +872,6 @@ export default defineComponent({
       onBlockDown,
       openTail,
       handleSave,
-      wrap,
-      insertBlock,
-      insertLine,
-      insertLink,
-      insertHR,
       insertText
     }
   }
@@ -657,193 +879,224 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-// Same color story as the subject panels (labels/node/post viewers):
-// chrome-toned bars around a white "paper" writing surface, hairline rules,
-// ink text. Tokens mirror .subject-panel so the editor reads as family.
+// ONE PALETTE: cream paper, and the edited element's ink for every line and
+// control. `--ed-tone` is that ink (the `kind` prop, or a host's own rule);
+// without one, the window's dock ink.
 .note-editor {
-  --panel-chrome: #f4f7fb;
-  --panel-body:   #ffffff;
-  --panel-rule:   #e2e6ed;
+  --ed-ink: var(--ed-tone, var(--dock-ink, var(--ink)));
+  --ed-paper: color-mix(in srgb, var(--light-cream) 62%, var(--paper-card));
+  --ed-chrome: var(--plaque-flat);
+  --ed-rule: color-mix(in srgb, var(--ed-ink) 34%, var(--light-cream));
+  --ed-wash: color-mix(in srgb, var(--ed-ink) 9%, transparent);
 
+  container: md-editor / inline-size;
   display: flex;
   flex-direction: column;
-  background: var(--panel-body);
-  border: 1px solid rgba(var(--ink-rgb), 0.18);
-  border-radius: 10px;
+  min-width: 0;
+  min-height: 0;
   overflow: hidden;
-  /* height is set via :style binding from the height prop */
-}
+  border: 1px solid var(--ed-rule);
+  border-radius: var(--window-inner-r);
+  background: var(--ed-paper);
+  color: var(--ink);
 
+  &:focus-within { border-color: color-mix(in srgb, var(--ed-ink) 70%, var(--light-cream)); }
+}
+.note-editor--small.is-fill { flex: 1 1 auto; }
+
+// ── THE BAR: one row, 22px controls; it wraps only when it has to ──
 .note-bar {
   display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  padding: 5px 10px;
-  background: var(--panel-chrome);
-  border-bottom: 1px solid var(--panel-rule);
-  flex-shrink: 0;
+  gap: 2px 6px;
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--ed-rule);
+  background: var(--ed-chrome);
+  color: var(--ed-ink);
 }
-
-.note-bar-left,
-.note-bar-right { display: flex; align-items: center; gap: 8px; }
-
+.note-layout {
+  flex: 0 0 auto;
+  height: 20px;
+  overflow: hidden;
+  border: 1px solid var(--ed-rule);
+  border-radius: 4px;
+  :deep(.q-btn) {
+    min-height: 0;
+    padding: 0 6px;
+    border-radius: 0;
+    background: transparent !important; // over Quasar's bg-* utilities
+    color: var(--ed-ink) !important;
+    font-family: var(--font-display);
+    font-size: 10.5px;
+    font-weight: 400;
+    line-height: 18px;
+    letter-spacing: 0.02em;
+    &[aria-pressed='true'] { background: var(--ed-ink) !important; color: var(--light-cream) !important; }
+  }
+}
+.note-layout__word { margin-inline-start: 3px; }
 .format-bar {
   display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 10px;
-  background: var(--panel-chrome);
-  border-bottom: 1px solid var(--panel-rule);
-  color: var(--ink);
-  flex-shrink: 0;
+  flex: 0 1 auto;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 1px;
 }
-
-.format-sep {
-  width: 1px;
-  height: 16px;
-  background: rgba(var(--ink-rgb), 0.18);
-  margin: 0 4px;
+.ed-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 21px;
+  height: 20px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ed-ink);
+  font: 400 11px/1 var(--font-body);
+  cursor: pointer;
+  &:hover { background: var(--ed-wash); }
+  &:focus-visible { outline: 2px solid var(--ed-ink); outline-offset: -2px; }
+  &.is-first { margin-inline-start: 5px; }
+}
+.ed-tool__bold { font-weight: 700; }
+.ed-tool__italic { font-style: italic; }
+.note-bar-right { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; }
+.note-bar-right:empty { display: none; }
+.note-count {
+  padding-inline-end: 2px;
+  color: color-mix(in srgb, var(--ed-ink) 70%, var(--light-cream));
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+// A narrow editor keeps its one row: the marks say the layout, the count goes.
+@container md-editor (max-width: 480px) {
+  .note-editor--big .note-layout__word, .note-editor--big .note-count { display: none; }
+}
+.ed-save {
+  min-height: 20px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--ed-ink);
+  color: var(--light-cream);
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 400;
 }
 
 .note-panes {
+  position: relative;
   display: flex;
-  flex: 1;
-  overflow: hidden;
-  min-height: 0; /* allow shrink in a known-height parent */
-}
-
-// ── RAW ──
-.editor-pane {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column; /* textarea must fill HEIGHT, not just width */
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
 }
 
-// THE RAW FACE IS THE HASH FACE — Space Mono, stated here as it always was.
-// ⚠ Deliberately NOT the creation windows' input dial (`--input-font`,
-// `_components.scss` § THE INPUT FACE): "keep raw text with the distinctive
-// font it already has" (2026-09-26). This scoped class rule outranks the
-// windows' element selectors on its own; no exception is written there.
+// ── THE SOURCE ──
 .note-textarea {
   flex: 1;
   width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  outline: 0;
   resize: none;
   background: transparent;
-  border: none;
-  outline: none;
   color: var(--ink);
-  font-family: 'Space Mono', monospace;
-  font-size: 0.85em;
-  line-height: 1.6;
-  padding: 10px 14px;
-  caret-color: var(--ink);
-
+  caret-color: var(--ed-ink);
+  font-size: 13px;
+  line-height: 1.45;
   &::placeholder { color: var(--ink-mute); }
 }
+// The raw face is the hash face, never the windows' input dial
+// (`--input-font`): raw text keeps its own letters.
+.layout--raw .note-textarea {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.82em;
+  line-height: 1.5;
+}
+.note-editor--small .note-textarea { font-family: var(--input-font, inherit); overflow-y: auto; }
+.note-preview {
+  flex: 1;
+  min-width: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 6px 8px;
+}
+.is-fill .note-preview { max-height: none; }
 
-// ── LIVE ──
-// The pane owns the scroll; blocks and the open field stack in it as a
-// column, the tail taking whatever room is left so a press anywhere under
-// the last block starts a new one.
+// ── LIVE: the pane scrolls; the tail takes whatever room is left ──
 .live-pane {
   flex: 1;
   min-width: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  padding: 8px 10px 0;
-
-  scrollbar-width: thin;
-  scrollbar-color: rgba(var(--ink-rgb), 0.3) transparent;
-  &::-webkit-scrollbar       { width: 4px; }
-  &::-webkit-scrollbar-track { background: transparent; }
-  &::-webkit-scrollbar-thumb { background: rgba(var(--ink-rgb), 0.3); border-radius: 2px; }
+  padding: 4px 4px 0;
 }
-
-// A rendered block: the post's own type, and a 2px left rule that lights
-// under the pointer — the one mark that says "press to open".
+.live-pane, .note-preview, .note-textarea {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ed-ink) 40%, transparent) transparent;
+}
 .live-block {
   flex: 0 0 auto;
-  padding: 0 8px;
+  padding: 1px 6px;
   border-left: 2px solid transparent;
   border-radius: 4px;
   cursor: text;
   transition: background 0.12s, border-color 0.12s;
-
-  &:hover {
-    background: rgba(var(--ink-rgb), 0.03);
-    border-left-color: rgba(var(--ink-rgb), 0.22);
-  }
+  &:hover { background: var(--ed-wash); border-left-color: var(--ed-rule); }
 }
-
-// The open block's field: same measure and type as the blocks around it
-// (`font: inherit` takes the pane's), the rule lit in the host's tone —
-// `--q-primary`, which the post maker re-dials to its contrast (see
-// PostMakerSurface) — and the letters in the window's INPUT FACE where the
-// window declares one (`--input-font`, the creation windows), the pane's
-// own face where it does not (the node editor page).
 .live-field {
   flex: 0 0 auto;
   display: block;
   width: 100%;
   box-sizing: border-box;
-  min-height: 1.8em;
-  margin: 0 0 0.6em;
-  padding: 3px 8px;
+  min-height: 1.5em;
+  margin: 1px 0;
+  padding: 1px 6px;
   resize: none;
   overflow: hidden;
   border: none;
-  border-left: 2px solid var(--q-primary, var(--ink));
+  border-left: 2px solid var(--ed-ink);
   border-radius: 4px;
   outline: none;
-  background: rgba(var(--ink-rgb), 0.035);
+  background: var(--ed-wash);
   color: var(--ink);
   font: inherit;
   font-family: var(--input-font, inherit);
   line-height: inherit;
-  caret-color: var(--ink);
-
+  caret-color: var(--ed-ink);
   &::placeholder { color: var(--ink-mute); }
 }
+.live-tail { flex: 1 0 auto; min-height: 28px; cursor: text; }
+.live-tail__hint { display: block; padding: 2px 8px; color: var(--ink-mute); }
 
-.live-tail {
-  flex: 1 0 auto;
-  min-height: 44px;
-  cursor: text;
-}
-.live-tail__hint {
-  display: block;
-  padding: 4px 10px;
-  color: var(--ink-mute);
-}
-
-// --- Markdown type in the live pane ---
-// Colors come from the global .md-rendered class (same pipeline as the
-// viewers), so the blocks match what the saved note will look like.
-// Only sizing is adjusted here — DENSE sizing (maker retouch, 2026-08-02):
-// the pane is a working proof inside a half-dock column, not the reading
-// surface, so headings step down hard (a full-scale h1 ate half the pane)
-// and the vertical rhythm tightens. Per-block rendering makes EVERY heading
-// the first child of its own block, so the first-heading margin reset is
-// scoped to the pane's first block, where it always applied.
+// The rendered type of a working proof: small steps between the headings and
+// no blank space of their own. Quasar gives a heading a 6rem line, so the
+// leading is stated for each.
 .md-preview {
-  font-size: 0.82em;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 1.45;
 
-  :deep(h1) { font-size: 1.45em; margin: 0.5em 0 0.35em; }
-  :deep(h2) { font-size: 1.28em; margin: 0.5em 0 0.3em; }
-  :deep(h3) { font-size: 1.12em; margin: 0.45em 0 0.25em; }
-  :deep(h4), :deep(h5), :deep(h6) { font-size: 1em; margin: 0.4em 0 0.2em; }
-  .live-block:first-child :deep(h1),
-  .live-block:first-child :deep(h2),
-  .live-block:first-child :deep(h3) { margin-top: 0; }
-  :deep(p)  { margin: 0 0 0.6em; }
-  :deep(ul), :deep(ol) { margin: 0 0 0.6em; padding-left: 1.4em; }
-  :deep(hr) { margin: 0.7em 0; }
-  :deep(blockquote) { margin: 0 0 0.6em; }
-  :deep(pre) { margin: 0 0 0.7em; }
+  :deep(h1), :deep(h2), :deep(h3), :deep(h4), :deep(h5), :deep(h6) { margin: 2px 0; line-height: 1.25; letter-spacing: 0; }
+  :deep(h1) { font-size: 1.4em; padding-bottom: 2px; border-bottom-color: var(--ed-rule); }
+  :deep(h2) { font-size: 1.22em; }
+  :deep(h3) { font-size: 1.08em; }
+  :deep(h4), :deep(h5), :deep(h6) { font-size: 1em; }
+  :deep(p), :deep(blockquote), :deep(pre) { margin: 2px 0; }
+  :deep(ul), :deep(ol) { margin: 2px 0; padding-left: 1.4em; }
+  :deep(hr) { margin: 5px 0; }
+}
+.note-preview :deep(p), .note-preview :deep(ul), .note-preview :deep(ol), .note-preview :deep(blockquote) { margin: 0 0 6px; }
+
+// A phone zooms the page into any field set under 16px.
+@media (max-width: 600px) {
+  .note-textarea, .layout--raw .note-textarea, .live-field { font-size: 16px; }
+  .ed-tool { min-width: 28px; height: 26px; }
+  .note-layout { height: 26px; :deep(.q-btn) { line-height: 24px; } }
+  .note-count { display: none; }
 }
 </style>

@@ -93,16 +93,38 @@ export default {
   // A pasted address or file the editor offers to add as an element.
   catch: {
     use: 'Usalo',
-    useHint: 'Metti qui la pillola del nodo #{id}: non si crea nulla di nuovo',
+    useHint: 'Metti qui la mini vista del nodo #{id}: non si crea nulla di nuovo',
     addLink: 'Aggiungi link',
     addFile: 'Aggiungi file',
     keepText: 'Lascialo come testo semplice',
     leaveFile: 'Non aggiungere il file',
     existing: 'già nella tua pathchain · nodo #{id}',
     existingWhat: '{what}: già nella tua pathchain · nodo #{id}',
-    link: 'aggiungerlo come pillola di link?',
-    linkWhat: '{what}: aggiungerlo come pillola di link?',
-    file: '{what}: aggiungerlo alla tua pathchain?'
+    link: 'aggiungerlo con la mini vista?',
+    linkWhat: '{what}: aggiungerlo con la mini vista?',
+    file: '{what}: aggiungerlo alla tua pathchain?',
+    // {kind}: the word for the element found (vocab.kind)
+    undo: 'Annulla',
+    embed: 'Incorpora',
+    found: '{kind}: incorporarlo con la mini vista?',
+    embedded: '{kind}: incorporato'
+  },
+  // The markdown editors (components/editor).
+  editor: {
+    bar: 'Formato del testo',
+    write: 'Scrivi',
+    preview: 'Anteprima',
+    refControls: 'Come appare questo riferimento',
+    asMini: 'Mini vista',
+    asPill: 'Pillola',
+    refRemove: 'Rimuovi questo riferimento',
+    lost: 'Un riferimento il cui elemento non esiste più è stato rimosso da questo testo | {count} riferimenti i cui elementi non esistono più sono stati rimossi da questo testo',
+    saveVersion: 'Salva nuova versione',
+    saving: 'Salvataggio…',
+    draftKept: 'Bozza conservata',
+    draftTooLong: 'Troppo lungo per una bozza: salva prima di uscire',
+    loadFailed: 'Impossibile aprire il testo',
+    saveFailed: 'Impossibile salvare la nuova versione'
   },
   // The verdict light on a chip.
   integrity: {

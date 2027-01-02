@@ -78,6 +78,67 @@ export function extractPathosRefs (markdown) {
   return { text, refs }
 }
 
+// ── EDITING A REFERENCE WHERE IT STANDS ─────────────────────────────────
+// The editors change the i-th reference of a text: the same order
+// `extractPathosRefs` numbers its placeholders in, code skipped alike.
+
+const SIGIL = { mini: '!', pill: '-' }
+
+/** Every reference of `markdown`: { index, start, end, prefix, hash, label, address, display }. */
+export function locateRefs (markdown) {
+  const src = String(markdown || '')
+  if (src.indexOf('[[pathos:') === -1) return []
+  // code is blanked at its own length, so every offset stays the source's
+  const masked = src.replace(CODE_RE, (m) => ' '.repeat(m.length))
+  const out = []
+  for (const m of masked.matchAll(PATHOS_REF_RE)) {
+    const [raw, sigil, prefix, hash, label] = m
+    if (!KINDS[prefix]) continue
+    out.push({
+      index: out.length,
+      start: m.index,
+      end: m.index + raw.length,
+      prefix,
+      hash,
+      label: label ? label.trim() : '',
+      address: `${prefix}/${hash}`,
+      display: sigil === '!' ? 'embed' : sigil === '-' ? 'micro' : 'auto'
+    })
+  }
+  return out
+}
+
+/** The i-th reference drawn as its mini viewer ('mini') or its nano pill ('pill'). */
+export function setRefTier (markdown, i, tier) {
+  const r = locateRefs(markdown)[i]
+  if (!r) return markdown
+  const body = markdown.slice(r.display === 'auto' ? r.start : r.start + 1, r.end)
+  return markdown.slice(0, r.start) + SIGIL[tier] + body + markdown.slice(r.end)
+}
+
+/** The i-th reference taken out; a line it stood alone on goes with it. */
+export function removeRef (markdown, i) {
+  const r = locateRefs(markdown)[i]
+  if (!r) return markdown
+  const from = markdown.lastIndexOf('\n', r.start - 1) + 1
+  const nl = markdown.indexOf('\n', r.end)
+  const to = nl < 0 ? markdown.length : nl
+  const alone = /^\s*(?:[-*+]\s+)?$/.test(markdown.slice(from, r.start)) && !markdown.slice(r.end, to).trim()
+  if (alone) {
+    const head = markdown.slice(0, from)
+    const tail = markdown.slice(nl < 0 ? to : to + 1)
+    // between two blank lines one of them goes too
+    if (/\n[ \t]*\n$/.test(head) && /^[ \t]*\n/.test(tail)) return head + tail.replace(/^[ \t]*\n/, '')
+    return tail ? head + tail : head.replace(/\s+$/, '')
+  }
+  const head = markdown.slice(0, r.start)
+  const tail = markdown.slice(r.end)
+  return head + (/[ \t]$/.test(head) ? tail.replace(/^[ \t]+/, '') : tail)
+}
+
+/** Is there nothing but references in this text? */
+export const isOnlyRefs = (text) => /\S/.test(text || '') && !String(text).replace(PATHOS_REF_RE, '').trim()
+
 /**
  * Plain-text form for titles/excerpts: '[[pathos:posts/ab…|Label]]' → 'Label',
  * unlabeled refs → '<kind>/<short hash>…'.

@@ -33,7 +33,7 @@
           <!-- THE TYPING TRACE (docs/concepts/typing.md § 6.2): this editor
                edits `node.path`; the save seals its stream on the exact
                body it sends and names it. -->
-          <NoteEditor
+          <MarkdownEditor
             ref="editorRef"
             v-model="editContent"
             data-typing-surface="NOTE"
@@ -41,7 +41,7 @@
             :data-typing-editing="node.path"
             :show-save="true"
             :saving="saving"
-            initial-mode="live"
+            kind="nodes"
             height="560px"
             @save="saveNote"
           />
@@ -63,14 +63,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from 'src/stores/auth'
 import { useNavStore } from 'src/stores/navigation'
 import { nodeService } from 'src/services/node.service'
-import NoteEditor from 'src/components/nodes/NoteEditor.vue'
+import MarkdownEditor from 'src/components/editor/MarkdownEditor.vue'
 import { bodyOf } from 'src/utils/nodeContent'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 import { t, errorText } from 'src/i18n'
 
 export default defineComponent({
   name: 'NodeEditPage',
-  components: { NoteEditor },
+  components: { MarkdownEditor },
   setup () {
     const route = useRoute()
     const router = useRouter()

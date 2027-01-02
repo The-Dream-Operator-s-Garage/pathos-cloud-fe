@@ -57,45 +57,25 @@
           </template>
         </MakerHeader>
 
-        <!-- THE EDITOR IS ONE PANE SINCE 2026-09-26 (user ask): the `live`
-             layout renders the draft block by block and opens the block
-             under the caret as its source, the `raw` layout is the bare
-             source — the writer's standing choice (localStorage), so no
-             `initial-mode` is stated here; embeds and phones no longer need
-             the 'edit' fallback a split pane forced on them. -->
         <!-- THE TYPING TRACE (docs/concepts/typing.md § 9.3): ONE editor
              element per draft (`:key`), so each draft's body is its own
              field and its own stream; the stream id is kept beside the
              draft on the device and handed back to the field after a
              reload (`adoptStream`). New text: no data-typing-editing. -->
-        <NoteEditor
+        <MarkdownEditor
           :key="draft.id"
           ref="editorRef"
           class="maker-surface__note"
           :data-typing-surface="draft.parent ? 'COMMENT' : 'POST'"
           :data-typing-field="draft.parent ? 'comment-body' : 'post-body'"
           :model-value="draft.content"
-          :show-save="false"
+          kind="posts"
+          tables
+          :catcher="catcher"
           :height="embed ? '200px' : '100%'"
           @update:model-value="onBody"
           @insert-skeleton="addDraftGrid"
-          @paste.capture="onEditorPaste"
-        />
-
-        <!-- ⭐ THE AUTHORING CATCH (2026-10-31, user asks: the uploader's
-             teal link frame "when they're either writing a note or a post
-             … visible and glowing only when a new link is recognized" +
-             "if i paste a picture or a file on a post, it should recognize
-             it and help me prompt the addition of it into my pathchain (if
-             it is not duplicated)"). `LinkCatchList` + `useLinkCatch`: a
-             NEW link (pasted, or typed and finished) or a pasted file
-             glows with Add; one the draft's AUTHOR already holds shows
-             calm with Use it — asked as the author the header picked. The
-             URL, or the file's `⟪…⟫` mark at the caret, becomes the node's
-             nano pill in the body. -->
-        <LinkCatchList
-          :catches="catcher.catches.value"
-          @add="catcher.add" @use="catcher.use" @dismiss="catcher.dismiss"
+          @ref-changed="onRefChanged"
         />
 
         <!-- Skeletons-to-be (skeletons plan phase 3, D10): the grids the
@@ -199,9 +179,8 @@ import { useRouter } from 'vue-router'
 import MakerHeader from './MakerHeader.vue'
 import RefBrowser from './RefBrowser.vue'
 import AccessTreeDialog from './AccessTreeDialog.vue'
-import NoteEditor from 'src/components/nodes/NoteEditor.vue'
+import MarkdownEditor from 'src/components/editor/MarkdownEditor.vue'
 import DraftSkeletonGrid from './DraftSkeletonGrid.vue'
-import LinkCatchList from 'src/components/shared/LinkCatchList.vue'
 import { useLinkCatch } from 'src/composables/useLinkCatch'
 import { useMakerStore, draftTitle } from 'src/stores/maker'
 import { useNavStore } from 'src/stores/navigation'
@@ -218,7 +197,7 @@ const PARENT_ICONS = { post: 'article', comment: 'chat_bubble_outline', node: 'a
 
 export default defineComponent({
   name: 'PostMakerSurface',
-  components: { MakerHeader, RefBrowser, AccessTreeDialog, NoteEditor, DraftSkeletonGrid, LinkCatchList },
+  components: { MakerHeader, RefBrowser, AccessTreeDialog, MarkdownEditor, DraftSkeletonGrid },
   props: {
     draftId: { type: String, default: null },
     // Embedded density: compact header, fixed-height editor, Close button.
@@ -275,9 +254,8 @@ export default defineComponent({
     // else the post itself (the attach door resolves it).
     const savedRefOf = (r) => r?.contentNode?.path || (r?.post || r?.skeleton)?.path || null
 
-    // THE AUTHORING CATCH (2026-10-31) — per draft; a file's mark goes in
-    // at the editor's caret (NoteEditor.insertText, the ⟪skeleton⟫ token's
-    // door).
+    // THE AUTHORING CATCH, per draft: an add still on its way when the author
+    // turns to another draft lands in the one it was asked in.
     const draftOf = (id) => store.drafts.find(d => String(d.id) === String(id)) || null
     const catcher = useLinkCatch({
       scope: () => draft.value?.id,
@@ -285,20 +263,27 @@ export default defineComponent({
       setText: (next, id) => { if (draftOf(id)) store.patchDraft(draftOf(id).id, { content: next }) },
       author: (id) => draftOf(id)?.authorEntityId || null,
       labelIds: (id) => draftOf(id)?.labelIds || [],
-      insertAtCaret: (t) => editorRef.value?.insertText(t),
-      // 2026-12-02 (user ask): a caught link / picture lands as its MINI
-      // viewer when it has one, and is staged as a reference on the draft
-      // at once — the refs column shows it without a second click.
-      miniWhenShowable: true,
+      editor: () => editorRef.value,
+      // what is written into the body is staged as a reference too
       onRef: (r, c) => {
         const d = draftOf(c.scope)
         if (!d || d.parent) return
-        const refs = d.references || []
-        if (refs.some(x => x.address === r.address)) return
-        store.patchDraft(d.id, { references: [...refs, r.display === 'mini' ? r : { address: r.address, primary: r.primary }] })
+        const refs = (d.references || []).filter(x => x.address !== r.address)
+        store.patchDraft(d.id, { references: [...refs, r] })
       }
     })
-    const onEditorPaste = (e) => catcher.onPaste(e)
+    // A reference switched in the body is switched in the list beside it, and
+    // one taken out leaves the list: a staged reference the body does not hold
+    // is appended when the post is made.
+    const onRefChanged = ({ address, tier }) => {
+      const refs = draft.value?.references || []
+      if (!refs.some(x => x.address === address)) return
+      patch({
+        references: tier
+          ? refs.map(x => (x.address === address ? { ...x, display: tier === 'mini' ? 'mini' : 'micro' } : x))
+          : refs.filter(x => x.address !== address)
+      })
+    }
 
     // The reference's chosen preview tier → its sigil: mini forces the
     // full panel (![[…]]), micro forces the smallest chip (-[[…]]), auto
@@ -570,7 +555,7 @@ export default defineComponent({
       patch,
       onBody,
       catcher,
-      onEditorPaste,
+      onRefChanged,
       invokeRef,
       draftGrids,
       hasUnminted,
@@ -616,10 +601,10 @@ export default defineComponent({
   // BOUNDARIES — scoped styles fence selectors, never inheritance. So this
   // repaints, in one place and in every window this surface is mounted in:
   //   · the editor's Live │ Raw layout switch — Edit │ Split │ Preview until
-  //     2026-09-26 — and the open block's lit left rule (NoteEditor's
+  //     2026-09-26 — and the open block's lit left rule (MarkdownEditor's
   //     `toggle-color="primary"` + `.live-field`'s `--q-primary` border; the component is shared with the node
   //     editor, which keeps the brand, as asked; the uploader stopped
-  //     mounting NoteEditor with 2026-08-26's three-methods rework, and
+  //     mounting MarkdownEditor with 2026-08-26's three-methods rework, and
   //     declares its own `--q-primary`, teal, at `.uploader-dock`);
   //   · every q-field's focus ring and floating label (title, ref search);
   //   · the ref browser's spinner.
@@ -715,7 +700,7 @@ export default defineComponent({
 .maker-surface__editor {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   min-height: 0;
 }

@@ -1,6 +1,6 @@
 <template>
-  <!-- THE NOTEPAD, as a tab of the capture window: a title, a markdown box
-       with its preview, and under them the owner's notes, or the versions of
+  <!-- THE NOTEPAD, as a tab of the capture window: a title, the big
+       markdown editor, and under them the owner's notes, or the versions of
        the open one.
 
        THE LIFECYCLE, on the platform's own version machinery (docs/concepts/
@@ -33,63 +33,42 @@
         @input="onEdit"
       >
       <span class="pad__state mono" :title="stateTitle">{{ stateText }}</span>
-      <div class="pad__mode" role="group" :aria-label="$t('capture.notepad.view')">
-        <button type="button" class="pad__mode-btn" :class="{ 'is-on': !preview }" :title="$t('capture.notepad.markdown')" @click="preview = false">
-          <q-icon name="edit" size="12px" />
-        </button>
-        <button type="button" class="pad__mode-btn" :class="{ 'is-on': preview }" :title="$t('common.action.preview')" @click="preview = true">
-          <q-icon name="visibility" size="12px" />
-        </button>
-      </div>
       <button type="button" class="pad__tool pad__tool--history" :class="{ 'is-on': history }" :disabled="!note.nodeId" :title="history ? $t('capture.notepad.backToNotes') : $t('capture.notepad.versionsTip')" @click="toggleHistory">
         <q-icon name="history" size="16px" />
       </button>
     </div>
 
-    <div class="pad__well">
-      <textarea
-        v-show="!preview"
-        ref="bodyEl"
-        v-model="body"
-        class="pad__body"
-        data-typing-surface="NOTE"
-        data-typing-field="note-body"
-        :data-typing-editing="note.nodePath || null"
-        :placeholder="viewing ? '' : $t('capture.notepad.bodyPlaceholder')"
-        :readonly="!!viewing"
-        spellcheck="true"
-        @input="onEdit"
-        @paste="onPaste"
-        @dragover="onDragOver"
-        @drop="onDrop"
-      />
-      <div v-if="preview" class="pad__body pad__preview">
-        <MarkdownBody v-if="body.trim()" class="md-rendered" :text="body" />
-        <span v-else class="pad__preview-empty">{{ $t('capture.notepad.previewEmpty') }}</span>
-      </div>
-      <div v-if="!viewing" class="pad__plates">
-        <q-btn data-obs="dock.capture.to-post"
-          unelevated dense no-caps size="sm" icon="post_add" class="pad__plate"
-          :label="$t('capture.notepad.toPost')" :title="$t('capture.notepad.toPostTip')"
-          :disable="!body.trim() || catcher.pending.value || posting" @click="toPost"
-        />
-        <q-btn data-obs="dock.capture.save-note"
-          unelevated dense no-caps size="sm" icon="save" class="pad__plate"
-          :label="$t('capture.notepad.saveNote')" :title="$t('capture.notepad.saveVersion')"
-          :disable="!dirty || !hasWork" @click="run(() => version())"
-        />
-      </div>
-    </div>
-
-    <!-- THE AUTHORING CATCH (`useLinkCatch`): a new link or a pasted or
-         dropped file glows with Add; one already in the owner's pathchain
-         shows calm with Use it. Either becomes the node's nano pill in the
-         note. Not while a version is open. -->
-    <LinkCatchList
-      v-if="!viewing"
-      :catches="catcher.catches.value"
-      @add="catcher.add" @use="catcher.use" @dismiss="catcher.dismiss"
-    />
+    <MarkdownEditor
+      ref="editorRef"
+      class="pad__well"
+      :model-value="body"
+      kind="nodes"
+      height="auto"
+      field-class="pad__body"
+      data-typing-surface="NOTE"
+      data-typing-field="note-body"
+      :data-typing-editing="note.nodePath || null"
+      :placeholder="viewing ? '' : $t('capture.notepad.bodyPlaceholder')"
+      :readonly="!!viewing"
+      :catcher="catcher"
+      @update:model-value="onBody"
+      @save="run(() => version())"
+    >
+      <template v-if="!viewing" #foot>
+        <div class="pad__plates">
+          <q-btn data-obs="dock.capture.to-post"
+            unelevated dense no-caps size="sm" icon="post_add" class="pad__plate"
+            :label="$t('capture.notepad.toPost')" :title="$t('capture.notepad.toPostTip')"
+            :disable="!body.trim() || catcher.pending.value || posting" @click="toPost"
+          />
+          <q-btn data-obs="dock.capture.save-note"
+            unelevated dense no-caps size="sm" icon="save" class="pad__plate"
+            :label="$t('capture.notepad.saveNote')" :title="$t('capture.notepad.saveVersion')"
+            :disable="!dirty || !hasWork" @click="run(() => version())"
+          />
+        </div>
+      </template>
+    </MarkdownEditor>
 
     <div v-if="viewing" class="pad__viewing">
       <q-icon name="history" size="13px" />
@@ -149,8 +128,7 @@ import { nodeService } from 'src/services/node.service'
 import { uploadCapture } from './captureMedia'
 import { errorText, t } from 'src/i18n'
 import { useLinkCatch } from 'src/composables/useLinkCatch'
-import LinkCatchList from 'src/components/shared/LinkCatchList.vue'
-import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
+import MarkdownEditor from 'src/components/editor/MarkdownEditor.vue'
 import { extractPathosRefs, stripPathosRefs } from 'src/utils/pathosRefs'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 
@@ -159,7 +137,7 @@ const PAGE = 24
 
 export default defineComponent({
   name: 'NotepadFace',
-  components: { LinkCatchList, MarkdownBody },
+  components: { MarkdownEditor },
   props: {
     tab: { type: Object, required: true },
     active: { type: Boolean, default: false },
@@ -173,10 +151,9 @@ export default defineComponent({
     const note = computed(() => tab.note)
     const dirty = computed(() => noteIsDirty(tab.note))
     const hasWork = computed(() => !!((tab.note.title || '').trim() || (tab.note.body || '').trim()))
-    const preview = ref(false)
     const posting = ref(false)
 
-    const bodyEl = ref(null)
+    const editorRef = ref(null)
     const gridEl = ref(null)
     const title = ref(tab.note.title || '')
     const body = ref(tab.note.body || '')
@@ -208,7 +185,7 @@ export default defineComponent({
     // The version minted on the way OUT of the face runs after the unmount,
     // when the template ref is gone: the element itself is kept.
     let keptBodyEl = null
-    const bodyField = () => bodyEl.value || keptBodyEl
+    const bodyField = () => editorRef.value?.typingField?.() || keptBodyEl
     const liveStream = () => typing.streamOf(bodyField())
     // The field is handed another document (a new note, another note): its
     // stream is dropped — never named by a save — and it starts over.
@@ -333,6 +310,11 @@ export default defineComponent({
       state.value = 'typing'
       schedule()
     }
+    const onBody = (v) => {
+      if (viewing.value) return
+      body.value = v
+      onEdit()
+    }
 
     // THE AUTHORING CATCH (2026-10-31). One scope per SITTING with a note
     // (a new note, an opened one, a restore — each a fresh baseline: the
@@ -341,38 +323,14 @@ export default defineComponent({
     // as the acting entity.
     const sitting = ref(0)
     const padScope = () => (viewing.value ? `v${viewing.value.id}` : `s${sitting.value}`)
-    const insertAtBodyCaret = (t) => {
-      const el = bodyEl.value
-      const v = body.value || ''
-      const s = el ? el.selectionStart : v.length
-      const e = el ? el.selectionEnd : v.length
-      body.value = v.slice(0, s) + t + v.slice(e)
-      onEdit()
-      nextTick(() => { if (el) { const at = s + t.length; el.setSelectionRange(at, at) } })
-    }
     const catcher = useLinkCatch({
       scope: padScope,
       text: () => body.value || '',
-      setText: (next, k, caret) => {
-        if (k !== padScope() || viewing.value) return
-        body.value = next
-        onEdit()
-        nextTick(() => { const el = bodyEl.value; if (el && caret != null) { el.focus(); el.setSelectionRange(caret, caret) } })
-      },
+      setText: (next, k) => { if (k === padScope()) onBody(next) },
       author: () => tab.authorEntityId || auth.entityId || null,
       labelIds: () => tab.labelIds,
-      insertAtCaret: insertAtBodyCaret
+      editor: () => editorRef.value
     })
-    const onPaste = (e) => { if (!viewing.value) catcher.onPaste(e) }
-    const carriesFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files')
-    const onDragOver = (e) => { if (carriesFiles(e)) e.preventDefault() }
-    const onDrop = (e) => {
-      if (!carriesFiles(e)) return
-      e.preventDefault()
-      if (viewing.value) return
-      catcher.catchFiles(e.dataTransfer.files, e.target.value.slice(0, e.target.selectionStart ?? 0))
-    }
-
     const mintOrigin = async () => {
       const n = tab.note
       if (!hasWork.value || n.nodeId) return null
@@ -547,7 +505,6 @@ export default defineComponent({
       // another note: the header starts over, without this one's labels
       store.patchTab(tab, { labels: [], labelIds: [], seed: tab.seed + 1 })
       worn = new Set()
-      preview.value = false
       state.value = 'saved'
       failure.value = null
       history.value = false
@@ -584,7 +541,7 @@ export default defineComponent({
     // ends the sitting: the version mints on the way out. The tab keeps the
     // note, so the face comes back on it.
     onMounted(async () => {
-      keptBodyEl = bodyEl.value
+      keptBodyEl = bodyField()
       loadNotes(true)
       if (!tab.note.nodeId && hasWork.value) schedule()
       // a note kept on this device from before its head's address was kept
@@ -598,7 +555,7 @@ export default defineComponent({
         await nextTick()
       }
       // the device's draft gets its stream back (§ 9.3)
-      if (tab.note.stream && bodyEl.value) typing.adopt(bodyEl.value, tab.note.stream)
+      if (tab.note.stream && bodyField()) typing.adopt(bodyField(), tab.note.stream)
     })
     onBeforeUnmount(() => {
       clearTimeout(timer)
@@ -613,13 +570,10 @@ export default defineComponent({
       note,
       dirty,
       hasWork,
-      preview,
       posting,
       run,
       toPost,
-      onDragOver,
-      onDrop,
-      bodyEl,
+      editorRef,
       gridEl,
       title,
       body,
@@ -633,7 +587,7 @@ export default defineComponent({
       viewing,
       viewingIndex,
       onEdit,
-      onPaste,
+      onBody,
       catcher,
       version,
       toggleHistory,
@@ -703,39 +657,17 @@ export default defineComponent({
   &:disabled { opacity: 0.35; cursor: default; }
   &.is-on { background: var(--dock-ink, var(--teal-7)); color: #fff; }
 }
-.pad__mode {
-  display: inline-flex;
-  height: 30px;
-  border: 1px solid var(--dock-rule, var(--teal-7));
-  border-radius: 4px;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-.pad__mode-btn {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 8px;
-  border: 0;
-  background: var(--dock-well, var(--teal-1));
-  color: var(--dock-ink, var(--teal-7));
-  cursor: pointer;
-  &.is-on { background: var(--dock-ink, var(--teal-7)); color: #fff; }
-}
-// the box (or its preview) fills the well, and its two plates stand in the
-// bottom-right corner
 .pad__well {
-  position: relative;
   flex: 3 1 0;
-  min-height: 120px;
-  display: flex;
+  min-height: 150px;
 }
 .pad__plates {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
   display: flex;
+  justify-content: flex-end;
   gap: 6px;
-  max-width: calc(100% - 16px);
+  padding: 3px 4px;
+  border-top: 1px solid var(--ed-rule);
+  background: var(--ed-chrome);
 }
 .pad__plate {
   padding: 2px 10px;
@@ -751,33 +683,6 @@ export default defineComponent({
   transition: background 0.12s, color 0.12s;
   &:hover { background: #fff; color: var(--dock-ink, var(--teal-7)); }
   :deep(.q-icon) { font-size: 13px; }
-}
-.pad__preview {
-  overflow-y: auto;
-  :deep(h1) { font-size: 1.45em; margin: 0 0 0.35em; }
-  :deep(h2) { font-size: 1.28em; margin: 0.5em 0 0.3em; }
-  :deep(h3) { font-size: 1.12em; margin: 0.45em 0 0.25em; }
-  :deep(h4), :deep(h5), :deep(h6) { font-size: 1em; margin: 0.4em 0 0.2em; }
-  :deep(p) { margin: 0 0 0.6em; }
-  :deep(ul), :deep(ol) { margin: 0 0 0.6em; padding-left: 1.4em; }
-}
-.pad__preview-empty { color: var(--dock-ink-mute, var(--teal-4)); }
-.pad__body {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  width: 100%;
-  resize: none;
-  padding: 10px 12px 40px; // the last line scrolls clear of the plates
-  border: 1px solid var(--dock-rule, var(--teal-7));
-  border-radius: var(--radius-md);
-  background: var(--paper-card);
-  color: var(--ink-1);
-  font-size: 0.8em;
-  line-height: 1.5;
-  outline: none;
-  &:focus { border-color: var(--dock-rule-strong, var(--teal-9)); }
-  &:read-only:not(.pad__preview) { background: var(--dock-well, var(--teal-1)); }
 }
 .pad__viewing {
   display: flex;

@@ -10,11 +10,12 @@
        pipeline, `auto` refs so quoted pictures and players bloom), a file
        or a link as the thing itself (NodeContentViewer's full mode) — and
        the foot its address, the thread doors and its votes.
-       Acts: edit (owner → /nodes/:id/edit) · share · pin (nodes take pins)
+       Acts: edit (owner: the body turns into the editor, in place; a
+       link or a reference → /nodes/:id/edit) · share · pin (nodes take pins)
        · open (the node's own window, the enriched row handed over).
        ⚠ Until 2026-10-08 this file was the pre-feed list card
        (`.pathos-card`); the node explorer mounts this one now. -->
-  <CardPanel kind="nodes" :address="row.path" :open="isOpen" :fill="fill" :pit-fit="isFigure" :translate="hasText">
+  <CardPanel kind="nodes" :address="row.path" :open="isOpen" :fill="fill" :pit-fit="isFigure || editing" :translate="hasText">
     <template #cap>
       <CardCap
         kind="nodes"
@@ -36,6 +37,7 @@
         <q-icon name="report" size="13px" />
         <span>{{ $t('nodes.body.withheld') }}{{ integrityReport ? ' · ' + $t('nodes.body.openReport') : '' }}</span>
       </div>
+      <InPlaceEditor v-else-if="editing" :id="row.id" :key="row.id" kind="nodes" :address="row.path" :owner-id="ownerId" @saved="onEdited" @close="editing = false" />
       <NodeContentViewer v-else-if="isFigure || isLink" :node="row" mode="full" ref-display="auto" class="node-card__figure" />
       <MarkdownBody
         v-else-if="bodyText"
@@ -72,12 +74,14 @@ import CardByline from 'src/components/shared/CardByline.vue'
 import CardFoot from 'src/components/shared/CardFoot.vue'
 import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
 import NodeContentViewer from './NodeContentViewer.vue'
+import InPlaceEditor from 'src/components/editor/InPlaceEditor.vue'
 import CommentMaker from 'src/components/comments/CommentMaker.vue'
 import { nodeService } from 'src/services/node.service'
 import { bodyOf } from 'src/utils/nodeContent'
 import { prefixFor } from 'src/utils/kinds'
 import { entitySummary } from 'src/utils/entityDisplay'
 import { absoluteTime } from 'src/utils/time'
+import { showOriginal } from 'src/composables/useTranslation'
 import { useElementCard, CARD_PROPS, CARD_EMITS } from 'src/composables/useElementCard'
 import { t, kindWord } from 'src/i18n'
 
@@ -85,7 +89,7 @@ import { t, kindWord } from 'src/i18n'
 
 export default defineComponent({
   name: 'NodeCard',
-  components: { CardPanel, CardCap, CardByline, CardFoot, MarkdownBody, NodeContentViewer, CommentMaker },
+  components: { CardPanel, CardCap, CardByline, CardFoot, MarkdownBody, NodeContentViewer, CommentMaker, InPlaceEditor },
   props: {
     // Enriched node: { id, path, content, file, embed, type, labels, author,
     // origin, votes, moment?, owner_id, createdAt }
@@ -105,6 +109,13 @@ export default defineComponent({
     // (`thread: false`, the explorer's fifty rows) or the row already came
     // whole. The props' row is read underneath, so nothing is lost.
     const full = ref(null)
+    const readFull = async (id) => {
+      const shown = props.node?.id
+      try {
+        const r = await nodeService.get(id)
+        if (r?.success && r.node && props.node?.id === shown) full.value = { node: r.node, header: r.header || null }
+      } catch (_) { /* the by-path row still draws the card */ }
+    }
     const row = computed(() => (full.value
       ? { ...props.node, ...full.value.node, header: full.value.header || props.node.header || null }
       : props.node))
@@ -112,10 +123,7 @@ export default defineComponent({
       full.value = null
       if (id == null || props.thread === false) return
       if (Array.isArray(props.node.labels) && props.node.header) return
-      try {
-        const r = await nodeService.get(id)
-        if (r?.success && r.node && props.node?.id === id) full.value = { node: r.node, header: r.header || null }
-      } catch (_) { /* the by-path row still draws the card */ }
+      await readFull(id)
     }, { immediate: true })
 
     const typeName = computed(() => row.value.type?.name || row.value.type_name || (row.value.file ? 'FILE' : 'NOTE'))
@@ -194,15 +202,31 @@ export default defineComponent({
       target: { kind: 'node', node: row.value },
       text: hasText.value
     }))
+    // EDIT IN PLACE: a note, or a file of text. Saving mints the next version,
+    // and the card goes on with that one.
+    const ownerId = computed(() => row.value.owner_id ?? row.value.author_id ?? row.value.author?.id ?? null)
+    const editing = ref(false)
+    watch(() => props.node?.id, () => { editing.value = false })
+    const inPlace = computed(() => !isFigure.value && !isLink.value && !isWithheld.value && ['NOTE', 'FILE'].includes(typeName.value))
+    const onEdited = async ({ node }) => {
+      editing.value = false
+      if (node) await readFull(node.id)
+    }
+    const startEdit = () => {
+      if (!inPlace.value) { router.push(`/nodes/${row.value.id}/edit`); return }
+      if (!editing.value) showOriginal(row.value.path)
+      editing.value = !editing.value
+    }
     const editAct = computed(() => ({
       key: 'edit',
       icon: 'edit',
       title: t('nodes.card.edit'),
-      hidden: !card.isOwner.value || !!row.value.file,
-      onClick: () => router.push(`/nodes/${row.value.id}/edit`)
+      on: editing.value,
+      hidden: !card.isOwner.value || (!!row.value.file && !inPlace.value),
+      onClick: startEdit
     }))
 
-    return { row, typeName, icons, nodeTitle, origins, author, when, isFigure, isLink, bodyText, hasText, integrityReport, isWithheld, openIntegrityReport, editAct, ...card }
+    return { row, typeName, icons, nodeTitle, origins, author, when, isFigure, isLink, bodyText, hasText, integrityReport, isWithheld, openIntegrityReport, editAct, editing, ownerId, onEdited, ...card }
   }
 })
 </script>

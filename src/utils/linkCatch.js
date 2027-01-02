@@ -25,6 +25,9 @@
 // one inside (Wikipedia's `Foo_(bar)` keeps its paren, `(see https://x.y)`
 // does not).
 
+import { parseAddressText } from './addressText'
+import { PATHOS_REF_RE } from './pathosRefs'
+
 const URL_RE = /\bhttps?:\/\/[^\s<>"'`]+/gi
 const URL_CHAR = /[^\s<>"'`]/
 
@@ -95,4 +98,28 @@ export function isLinkFinished (text, url) {
   if (at < 0) return false
   const rest = s.slice(at + url.length)
   return rest.length > rest.match(/^\S*/)[0].length
+}
+
+// THE ELEMENTS A TEXT NAMES (`nodes/3fa9…`, `pathos:labels/…`, `posts/3016`,
+// a page link of this platform): a kind and its hash or row id, standing as a
+// word of its own. Not one inside a reference, a markdown target or code, and
+// never a bare run of hex: that may be a key.
+const WORD_RE = /[^\s<>"'`()[\]|]+/g
+
+export function findAddresses (text) {
+  const s = String(text || '')
+  if (s.indexOf('/') === -1) return []
+  const blank = (m) => ' '.repeat(m.length)
+  const open = s
+    .replace(/```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]*`/g, blank)
+    .replace(PATHOS_REF_RE, blank)
+  const out = []
+  for (const m of open.matchAll(WORD_RE)) {
+    const word = m[0].replace(/[.,;:!?*_~]+$/, '')
+    if (!word.includes('/') || out.includes(word)) continue
+    if (/\]\($/.test(open.slice(Math.max(0, m.index - 2), m.index)) || open[m.index - 1] === '<') continue
+    const a = parseAddressText(word)
+    if (a && a.kind && (!a.hash || a.hash.length >= 6)) out.push(word)
+  }
+  return out
 }

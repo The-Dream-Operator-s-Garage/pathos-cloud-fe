@@ -325,21 +325,22 @@
                      name is stated (`chat-message`) because its hint can
                      say "invite", which the recorder's label rule refuses
                      (docs/concepts/typing.md § 7, § 13). -->
-                <q-input
+                <MarkdownEditor
                   ref="composerRef"
                   v-model="draftText"
+                  size="small"
+                  :rows="1"
+                  :max-height="110"
                   data-typing-surface="CHAT"
                   data-typing-field="chat-message"
-                  type="textarea" outlined dense autogrow :dark="false"
-                  :input-style="{ maxHeight: '110px' }"
                   :disable="composerLocked"
                   :placeholder="composerHint"
+                  :catcher="catcher"
                   @keydown.enter.exact="onEnter"
-                  @paste="onPaste"
                 />
                 <q-btn
                   unelevated dense no-caps :icon="editing ? 'check' : 'send'" class="chat-dock__send"
-                  :loading="sending" :disable="composerLocked || !draftText.trim()"
+                  :loading="sending" :disable="composerLocked || !draftText.trim() || catcher.unplaced.value"
                   :title="editing ? $t('common.action.saveEnter') : $t('common.action.sendEnter')"
                   :aria-label="editing ? $t('common.action.saveEnter') : $t('common.action.sendEnter')"
                   @click="beginSend"
@@ -385,6 +386,7 @@ import { useAuthStore } from 'src/stores/auth'
 import { useEventsStore } from 'src/stores/events'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 import { SEARCH_KINDS } from 'src/composables/useElementSearch'
+import { useLinkCatch } from 'src/composables/useLinkCatch'
 import { resolveAddressText } from 'src/composables/useClipboardAddress'
 import { isThrown, trashEpoch } from 'src/composables/useTrash'
 import { chatService } from 'src/services/chat.service'
@@ -398,6 +400,7 @@ import PollCard from './PollCard.vue'
 import ChatContractBand from './ChatContractBand.vue'
 import OrgInviteCard from 'src/components/organizations/OrgInviteCard.vue'
 import AccessTreeDialog from 'src/components/maker/AccessTreeDialog.vue'
+import MarkdownEditor from 'src/components/editor/MarkdownEditor.vue'
 import ElementSearchBar from 'src/components/search/ElementSearchBar.vue'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
 import OrgLogoChip from 'src/components/organizations/OrgLogoChip.vue'
@@ -416,6 +419,7 @@ export default defineComponent({
   name: 'ChatDock',
   components: {
     MessageBubble,
+    MarkdownEditor,
     PollCard,
     ChatContractBand,
     OrgInviteCard,
@@ -551,7 +555,8 @@ export default defineComponent({
       }
     })
 
-    const fieldEl = () => composerRef.value?.nativeEl || null
+    const typingEl = () => composerRef.value?.typingField?.() || null
+    const fieldEl = () => typingEl()?.querySelector('textarea') || null
     const focusField = async (at = null) => {
       await nextTick()
       const el = fieldEl()
@@ -570,7 +575,7 @@ export default defineComponent({
     })
     const endEdit = (chatId) => {
       if (!work[chatId]?.edit) return
-      if (chatId === store.activeChatId) typing.forget(composerRef.value)
+      if (chatId === store.activeChatId) typing.forget(typingEl())
       work[chatId].edit = null
     }
     // An edit with unsaved words is not replaced by the next thing picked:
@@ -592,7 +597,7 @@ export default defineComponent({
     const startEdit = (item) => {
       const chatId = store.activeChatId
       if (!chatId || !item || !isMine(item) || keepsEdit(chatId)) return
-      typing.forget(composerRef.value)
+      typing.forget(typingEl())
       workOf(chatId).edit = { item, text: item.body || '' }
       delete troubles[chatId]
       focusField()
@@ -620,7 +625,7 @@ export default defineComponent({
       focusField()
     }
     const onEnter = (e) => {
-      if (e.isComposing) return // this Enter picks a word in the input method
+      if (e.isComposing || e.target !== fieldEl()) return // this Enter picks a word in the input method
       e.preventDefault()
       beginSend()
     }
@@ -645,7 +650,7 @@ export default defineComponent({
     const pickKind = (k) => { findKind.value = k; focusFinder() }
 
     // A post is a skeleton, and the share tree knows it by that address only.
-    const refText = (kind, hash) => `[[pathos:${kind === 'posts' ? 'skeletons' : kind}/${hash}]]`
+    const refText = (kind, hash) => `![[pathos:${kind === 'posts' ? 'skeletons' : kind}/${hash}]]`
     // The reference a piece of text names outright; 'ask' when it names one by
     // a row id or a shortened hash, which has to be looked up; null otherwise.
     const refIn = (text) => {
@@ -685,32 +690,26 @@ export default defineComponent({
       return () => store.activeChatId === chatId && auth.entityId === seat && (work[chatId]?.edit || null) === edit
     }
 
-    const onPaste = async (e) => {
-      const pasted = e.clipboardData?.getData('text/plain') || ''
-      // One whole reference, as the makers write them: it keeps the sign that
-      // says how it is drawn, and its label goes. In a longer text the
-      // references are the author's own words.
-      const whole = /^\s*([!-]?)(\[\[[^[\]]+\]\])\s*$/.exec(pasted)
-      if (!whole && /^\s*[!-]?\[\[/.test(pasted)) return
-      const sign = whole ? whole[1] : ''
-      const ref = refIn(whole ? whole[2] : pasted)
-      if (!ref) return
-      if (ref !== 'ask') { e.preventDefault(); putAtCaret(sign + ref); return }
-      // It lands as it is, and becomes the reference when the answer names one
-      // and the text is still there.
-      const named = whole ? whole[2].replace(/\|.*(?=\]\]$)/s, '') : pasted.trim()
-      const raw = sign + named
-      const here = placeOf()
-      let at = (fieldEl()?.selectionStart ?? 0) + pasted.indexOf(raw)
-      if (whole) { e.preventDefault(); at = putAtCaret(raw) }
-      const row = await lookUp(named)
-      const found = row && sign + row
-      const v = draftText.value
-      if (!found || at < 0 || !here() || v.slice(at, at + raw.length) !== raw) return
-      const caret = fieldEl()?.selectionStart ?? v.length
-      draftText.value = v.slice(0, at) + found + v.slice(at + raw.length)
-      focusField(caret >= at + raw.length ? caret + found.length - raw.length : Math.min(caret, at))
-    }
+    // What is pasted or typed is recognised here as in every editor, each text
+    // a scope of its own. A link or file added is minted private to the
+    // writer, and the share tree asks about it at the send.
+    const scopeOf = () => `${auth.entityId}:${store.activeChatId}:${editing.value?.item.id || ''}`
+    const catcher = useLinkCatch({
+      scope: scopeOf,
+      text: (k) => (k === scopeOf() ? draftText.value : ''),
+      setText: (next, k) => {
+        if (k === scopeOf()) { draftText.value = next; return }
+        // an add that ended after the writer went elsewhere: the reference is
+        // put at the end of the draft it was asked in
+        const [seat, chatId, edit] = k.split(':')
+        if (edit || String(auth.entityId) !== seat) return
+        const was = store.draftFor(Number(chatId))
+        store.setDraft(Number(chatId), (was ? was + ' ' : '') + next.trim())
+      },
+      author: () => auth.entityId || null,
+      editor: () => composerRef.value,
+      unlabeled: true
+    })
 
     // What the dashboard's drags carry: the house MIME (search results, staged
     // references, board tabs), or an address, a reference or a page link as text.
@@ -1198,7 +1197,7 @@ export default defineComponent({
       const chatId = store.activeChatId
       const raw = draftText.value
       const body = raw.trim()
-      if (!body || !chatId || sending.value || job.value || composerLocked.value) return
+      if (!body || !chatId || sending.value || job.value || composerLocked.value || catcher.unplaced.value) return
       const edit = editing.value?.item || null
       if (edit && body === (edit.body || '').trim()) { leaveAbout(); return }
       delete troubles[chatId]
@@ -1211,7 +1210,7 @@ export default defineComponent({
         body,
         edit,
         parent: replyTo.value?.path || null,
-        stream: typing.streamOf(composerRef.value)
+        stream: typing.streamOf(typingEl())
       }
       if (REF_RE.test(body)) shareOpen.value = true // runJob fires on confirm
       else runJob({ publish: [] })
@@ -1252,7 +1251,7 @@ export default defineComponent({
           : await chatService.send(j.chatId, j.body, shareRefs, j.stream ? { stream: j.stream } : null, { parent: j.parent })
         if (!r.success) throw r
         if (j.stream) typing.retire(j.stream, null, j.body)
-        if (still()) typing.forget(composerRef.value)
+        if (still()) typing.forget(typingEl())
         takeFromComposer(j, r.message)
         if (still()) {
           changedHere()
@@ -1342,12 +1341,12 @@ export default defineComponent({
     // Another conversation, or another identity: nothing of the last one stays
     // on screen while the next one is read. Before the watcher above reads it.
     watch(() => store.activeChatId, () => {
-      typing.forget(composerRef.value)
+      typing.forget(typingEl())
       clearFeed()
     }, { flush: 'sync' })
     watch(() => auth.entityId, async () => {
       dropJob()
-      typing.forget(composerRef.value)
+      typing.forget(typingEl())
       for (const k of Object.keys(work)) delete work[k]
       for (const k of Object.keys(troubles)) delete troubles[k]
       store.chats = []
@@ -1388,6 +1387,7 @@ export default defineComponent({
       runJob,
       dropJob,
       composerRef,
+      catcher,
       activeChat,
       othersOf,
       peerOf,
@@ -1410,7 +1410,6 @@ export default defineComponent({
       onEscape,
       onFinderEscape,
       onEnter,
-      onPaste,
       dropping,
       onDragOver,
       onDragLeave,
@@ -1761,7 +1760,7 @@ export default defineComponent({
   align-items: flex-end;
   gap: 8px;
 
-  .q-input { flex: 1; min-width: 0; }
+  .note-editor { flex: 1; }
   .q-btn { flex-shrink: 0; margin-bottom: 2px; }
   .chat-dock__send { background: var(--chat-side); color: var(--chat-side-ink); }
 }
@@ -1971,5 +1970,10 @@ export default defineComponent({
   .chat-dock__add { margin-bottom: 4px; }
   // 16px: below it a phone's browser zooms the page into the field it opens
   .chat-dock__write :deep(textarea) { font-size: 16px; }
+}
+// A phone with its keyboard open: the conversation keeps the room the editor's
+// bar would take.
+@media (max-width: 599px) and (max-height: 480px) {
+  .chat-dock__write :deep(.note-bar) { display: none; }
 }
 </style>

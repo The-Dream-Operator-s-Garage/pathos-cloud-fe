@@ -18,7 +18,6 @@ A node is one piece of content: a text note, an uploaded file, or a link. A file
 | `nodes/NodeCard.vue` | The node card: full content in the pit, with edit, share, pin, trash, skeleton and open acts. |
 | `nodes/NodeContentViewer.vue` | Renders a node's content in one of three modes (`full`, `excerpt`, `thumb`). |
 | `nodes/NodeRefAuto.vue` | A node reference that decides its own size: chip for text, mini for media and embeds. |
-| `nodes/NoteEditor.vue` | The platform's markdown editor (live and raw layouts). |
 | `nodes/ForkConfirmPanel.vue` | The "fork this?" confirmation panel, shared by node, post and side-viewer fork flows. |
 | `nodes/ForkCard.vue` | A small card for one fork (hash link and facts). Imported by no other file. |
 | `nodes/OriginPanel.vue` | A panel showing what a node was forked from or is a comment on. Imported by no other file. |
@@ -50,11 +49,7 @@ The open corner spawns a window with `spawnNode`. A mini whose excerpt contains 
 
 **`NodeRefAuto`** — props `address`, `label`; emits `upgrade` when it switches from chip to mini (the host then widens the slot). The test is `isShowableNode` in `dashboard/src/utils/showable.js`: an `embed`, or a file whose kind is in `MEDIA_FILE_KINDS`.
 
-**`NoteEditor`** — props `modelValue`, `showSave` (default true), `saving`, `initialMode` (default `live`), `height` (default `520px`). Emits `update:modelValue`, `save`, `insert-skeleton`. Parents call its `insertText(text)` method through a template ref to drop a reference token at the caret.
-
-- Two layouts. `live` renders the document block by block through `MarkdownBody` and opens one block at a time as an editable source; `raw` is a plain textarea over the whole source. The choice is stored under `pathos_note_layout`.
-- The document is cut into blocks and re-joined by `splitBlocks` / `joinBlocks` in `dashboard/src/utils/markdownBlocks.js`; the value emitted is always the full markdown string.
-- It registers itself with the typing recorder (`registerTypingAdapter`), so keystrokes in either layout are attributed to one stream.
+The markdown editor these surfaces write with is `components/editor/MarkdownEditor.vue` (`dashboard/doc/ui/makers.md` § The markdown editor). A note or a text file is edited where it stands: the card's edit act swaps the body for `editor/InPlaceEditor.vue`, and after Save the card goes on with the new version.
 
 **`ForkConfirmPanel`** — props `kind` (default `'post'`, used in the wording), `loading`. Emits `cancel`, `confirm`.
 

@@ -42,17 +42,20 @@
         v-if="tierOf(slot.ref) === 'mini'"
         :address="slot.ref.address"
         :label="slot.ref.label"
+        latest
       />
       <NodeRefAuto
         v-else-if="tierOf(slot.ref) === 'auto' && slot.ref.prefix === 'nodes'"
         :address="slot.ref.address"
         :label="slot.ref.label"
+        latest
         @upgrade="upgradeSlot(slot)"
       />
       <RefMicro
         v-else-if="tierOf(slot.ref) === 'micro' || tierOf(slot.ref) === 'auto'"
         :address="slot.ref.address"
         :label="slot.ref.label"
+        latest
       />
       <InfoChip
         v-else
@@ -60,6 +63,12 @@
         :kind="slot.ref.prefix"
         :address="slot.ref.address"
         :label="slot.ref.label"
+      />
+      <RefControls
+        v-if="editableRefs"
+        :tier="shownTier(slot)"
+        @tier="$emit('ref-tier', slot.index, $event)"
+        @remove="$emit('ref-remove', slot.index)"
       />
     </teleport>
   </div>
@@ -71,6 +80,8 @@ import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import InfoChip from './InfoChip.vue'
 import RefMicro from './RefMicro.vue'
+import RefControls from 'src/components/editor/RefControls.vue'
+import { kindFor } from 'src/utils/kinds'
 import { extractPathosRefs, plainExcerptWithRefs } from 'src/utils/pathosRefs'
 import { extractMath, renderMath } from 'src/utils/mathBlocks'
 import { useRenderBudget, budgetExhausted } from 'src/composables/useRenderDepth'
@@ -88,6 +99,7 @@ export default defineComponent({
   components: {
     InfoChip,
     RefMicro,
+    RefControls,
     // Async: ElementMini renders Minis which may render MarkdownBody-free
     // excerpts, but PostMini/NodeMini live in component trees that import
     // shared pieces — lazy load breaks any accidental cycle. NodeRefAuto
@@ -122,8 +134,14 @@ export default defineComponent({
     // elements all the same. `maxChars` cuts the run (0 = whole), never
     // inside a reference.
     plain: { type: Boolean, default: false },
-    maxChars: { type: Number, default: 0 }
+    maxChars: { type: Number, default: 0 },
+    // While the text is being edited: every reference stands in a container
+    // with its selector (mini viewer, pill, remove). The body only says which
+    // reference was pressed: `ref-tier` (index, 'mini' | 'pill') and
+    // `ref-remove` (index), the index being the reference's place in the text.
+    editableRefs: { type: Boolean, default: false }
   },
+  emits: ['ref-tier', 'ref-remove'],
   setup (props, { attrs }) {
     const root = ref(null)
     const chipSlots = ref([])
@@ -184,7 +202,12 @@ export default defineComponent({
         // a quoted element keeps its own language inside a translated body
         if (attrs.lang) el.setAttribute('lang', '')
         const refInfo = parsed.value.refs[idx]
-        if (refInfo) slots.push({ el, ref: refInfo, key: `${tick}:${idx}` })
+        if (!refInfo) return
+        if (props.editableRefs) {
+          el.classList.add('is-editable')
+          el.style.setProperty('--ref-tone', kindFor(refInfo.prefix).ink)
+        }
+        slots.push({ el, ref: refInfo, index: idx, key: `${tick}:${idx}` })
       })
       chipSlots.value = slots
     }
@@ -211,9 +234,12 @@ export default defineComponent({
     // figure treatment — same class a ![[…]] embed slot is born with.
     const upgradeSlot = (slot) => {
       slot.el?.classList?.add('pathos-ref-embed')
+      bloomed.value = { ...bloomed.value, [slot.key]: true }
     }
+    const bloomed = ref({}) // slot key → an auto reference that became a mini
+    const shownTier = (slot) => (tierOf(slot.ref) === 'mini' || bloomed.value[slot.key] ? 'mini' : 'pill')
 
-    return { root, html, chipSlots, tierOf, upgradeSlot }
+    return { root, html, chipSlots, tierOf, shownTier, upgradeSlot }
   }
 })
 </script>
@@ -294,6 +320,23 @@ export default defineComponent({
     hyphens: manual;
     -webkit-hyphens: manual;
     color: var(--ink);
+  }
+
+  // A reference in a text being edited: a dashed container in the kind's ink,
+  // its selector beside a pill and over the corner of a mini.
+  :deep(.pathos-ref-slot.is-editable) {
+    position: relative;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 2px;
+    border: 1px dashed color-mix(in srgb, var(--ref-tone) 45%, transparent);
+    border-radius: 4px;
+    cursor: default;
+  }
+  :deep(.pathos-ref-embed.is-editable) {
+    margin: 4px 0;
+    padding: 23px 3px 3px;
+    > .ref-controls { position: absolute; top: 2px; right: 3px; }
   }
 }
 </style>

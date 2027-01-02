@@ -2,7 +2,7 @@ import { marked } from 'marked'
 
 // ── MARKDOWN BLOCKS — the live editor's seam (2026-09-26) ──────────────────
 //
-// NoteEditor's `live` layout renders a document block by block and opens ONE
+// MarkdownEditor's `live` layout renders a document block by block and opens ONE
 // block as its own source while the rest stay rendered. This module is the
 // cut: `splitBlocks(src)` → `[{ text, tail, type }]` and `joinBlocks` is the
 // exact inverse — `joinBlocks(splitBlocks(src)) === src`, byte for byte, for
@@ -22,7 +22,7 @@ import { marked } from 'marked'
 // 1; an indented code block or a fence with an empty line inside is one token;
 // so the boundaries have to be the grammar's own. Each block re-renders
 // through MarkdownBody exactly as the whole document would, with two known
-// exceptions noted at `renderText` in NoteEditor (link definitions, and a
+// exceptions noted at `renderText` in MarkdownEditor (link definitions, and a
 // paragraph a def got folded into).
 //
 // WHY THE MAPPING IS BY LINE AND NOT BY `token.raw`: the lexer's raws do NOT

@@ -70,6 +70,7 @@ import SkeletonMini from 'src/components/skeletons/SkeletonMini.vue'
 import DashboardMini from 'src/components/dashboard/DashboardMini.vue'
 import InfoChip from './InfoChip.vue'
 import LockedChip from './LockedChip.vue'
+import { useMakerStore } from 'src/stores/maker'
 import { resolveElementShape } from 'src/utils/elementShape'
 import { consumeRenderLayer } from 'src/composables/useRenderDepth'
 
@@ -93,7 +94,10 @@ export default defineComponent({
     // viewer's SideElementView): a kind with a full-height viewer takes the
     // host's whole height — today the LABEL, whose Mini becomes the unravel
     // viewer. Every other kind ignores it and keeps its own height.
-    fill: { type: Boolean, default: false }
+    fill: { type: Boolean, default: false },
+    // Show the newest version of a node the reader may open, not the one named
+    // (a body keeps the address it was written with).
+    latest: { type: Boolean, default: false }
   },
   setup (props) {
     const loading = ref(false)
@@ -120,12 +124,19 @@ export default defineComponent({
     // very same shapes — a kind learnt by one family is learnt by both.
     const load = async () => {
       loading.value = true
-      shape.value = await resolveElementShape({ address: props.address, element: props.element })
+      shape.value = await resolveElementShape({ address: props.address, element: props.element, latest: props.latest })
       loading.value = false
     }
 
     onMounted(load)
     watch(() => [props.address, props.element], load)
+    // edited in place somewhere on the page: read it again
+    const maker = useMakerStore()
+    watch(() => maker.lastEdited?.at, () => {
+      const hash = (a) => String(a || '').split('/').pop()
+      const shown = shape.value.node?.path || chipAddress.value
+      if (props.address && [hash(shown), hash(props.address)].includes(hash(maker.lastEdited?.address))) load()
+    })
 
     // A node whose preview IS a picture, a player or an embedded frame.
     // The 480px cap below is a MEASURE — the width prose is comfortable to

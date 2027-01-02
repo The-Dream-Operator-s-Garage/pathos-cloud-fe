@@ -187,7 +187,7 @@ With translations off on the server, the first press hides every key for the ses
 
 ### `LinkCatchList`
 
-Props: `catches` (rows from `useLinkCatch`). Emits `add`, `use`, `dismiss` with the row. A new link or file shows a highlighted row offering to add it; one that already exists in the author's pathchain shows a calm row offering to use the existing node.
+Props: `catches` (rows from `useLinkCatch`). Emits `add`, `use`, `dismiss` with the row. A new link or file glows in neon teal and offers to add it; one the author already has glows too and offers to use the existing node; an element recognised by its address glows in the neon of its kind (`neonFor` in `dashboard/src/utils/kinds.js`).
 
 ### `HeldElsewhere`
 

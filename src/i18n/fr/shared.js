@@ -93,16 +93,38 @@ export default {
   // A pasted address or file the editor offers to add as an element.
   catch: {
     use: 'L’utiliser',
-    useHint: 'Mettre ici la pastille du nœud #{id} : rien de nouveau n’est créé',
+    useHint: 'Mettre ici la mini-vue du nœud #{id} : rien de nouveau n’est créé',
     addLink: 'Ajouter le lien',
     addFile: 'Ajouter le fichier',
     keepText: 'Le garder en texte simple',
     leaveFile: 'Laisser le fichier de côté',
     existing: 'déjà dans votre pathchain · nœud #{id}',
     existingWhat: '{what} : déjà dans votre pathchain · nœud #{id}',
-    link: 'l’ajouter comme pastille de lien ?',
-    linkWhat: '{what} : l’ajouter comme pastille de lien ?',
-    file: '{what} : l’ajouter à votre pathchain ?'
+    link: 'l’ajouter avec sa mini-vue ?',
+    linkWhat: '{what} : l’ajouter avec sa mini-vue ?',
+    file: '{what} : l’ajouter à votre pathchain ?',
+    // {kind}: the word for the element found (vocab.kind)
+    undo: 'Annuler',
+    embed: 'Intégrer',
+    found: '{kind} : l’intégrer avec sa mini-vue ?',
+    embedded: '{kind} : intégré'
+  },
+  // The markdown editors (components/editor).
+  editor: {
+    bar: 'Mise en forme',
+    write: 'Écrire',
+    preview: 'Aperçu',
+    refControls: 'Affichage de cette référence',
+    asMini: 'Mini-vue',
+    asPill: 'Pastille',
+    refRemove: 'Retirer cette référence',
+    lost: 'Une référence dont l’élément n’existe plus a été retirée de ce texte | {count} références dont les éléments n’existent plus ont été retirées de ce texte',
+    saveVersion: 'Enregistrer la nouvelle version',
+    saving: 'Enregistrement…',
+    draftKept: 'Brouillon conservé',
+    draftTooLong: 'Trop long pour être gardé en brouillon : enregistrez avant de quitter',
+    loadFailed: 'Impossible d’ouvrir le texte',
+    saveFailed: 'Impossible d’enregistrer la nouvelle version'
   },
   // The verdict light on a chip.
   integrity: {

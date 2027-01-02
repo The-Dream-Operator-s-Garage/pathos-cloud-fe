@@ -16,6 +16,11 @@ export const postService = {
     const { data } = await api.get(`/posts/${id}`)
     return data
   },
+  // A new version of the body in one call, whatever its length → { newContentNode }
+  async saveContent (id, payload) {
+    const { data } = await api.put(`/posts/${id}/content`, payload)
+    return data
+  },
   async edit (id, payload) {
     const { data } = await api.put(`/posts/${id}`, payload)
     return data

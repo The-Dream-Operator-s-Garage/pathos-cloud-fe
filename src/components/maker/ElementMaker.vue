@@ -61,9 +61,9 @@
           <!-- THE TYPING TRACE (docs/concepts/typing.md § 6.2): the body is
                the field of an edit of `editingRef`; it stays read-only until
                that ref is known, so no keystroke is typed against nothing. -->
-          <NoteEditor v-if="form.typeId === 1"
+          <MarkdownEditor v-if="form.typeId === 1"
             ref="bodyRef"
-            v-model="form.content" :show-save="false" initial-mode="live" height="280px"
+            v-model="form.content" kind="nodes" height="280px"
             data-typing-surface="NOTE" data-typing-field="note-body"
             :data-typing-editing="editingRef || null"
             :readonly="mode === 'fork' || !typingReady" />
@@ -82,9 +82,9 @@
           <q-select v-if="mode === 'make'"
             v-model="form.typeId" :options="nodeTypeOptions" :label="$t('maker.element.type')"
             :dark="false" outlined dense emit-value map-options />
-          <NoteEditor v-if="form.typeId === 1"
+          <MarkdownEditor v-if="form.typeId === 1"
             ref="bodyRef"
-            v-model="form.content" :show-save="false" initial-mode="live" height="320px"
+            v-model="form.content" kind="posts" height="320px"
             data-typing-surface="POST" data-typing-field="post-body"
             :data-typing-editing="editingRef || null"
             :readonly="mode === 'fork' || !typingReady" />
@@ -152,7 +152,7 @@
 <script>
 import { defineComponent, ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import MakerHeader from './MakerHeader.vue'
-import NoteEditor from 'src/components/nodes/NoteEditor.vue'
+import MarkdownEditor from 'src/components/editor/MarkdownEditor.vue'
 import { labelService } from 'src/services/label.service'
 import { nodeService } from 'src/services/node.service'
 import { postService } from 'src/services/post.service'
@@ -192,7 +192,7 @@ const debounce = (fn, ms) => {
 
 export default defineComponent({
   name: 'ElementMaker',
-  components: { MakerHeader, NoteEditor },
+  components: { MakerHeader, MarkdownEditor },
   emits: ['close', 'created', 'updated', 'forked'],
 
   props: {
@@ -314,7 +314,7 @@ export default defineComponent({
     const editingRef = ref(null)
     const typingReady = ref(!isContentEdit)
     let keptBodyEl = null
-    // the editor's own root (a NoteEditor's `$el` is not it in a dev build)
+    // the editor's own root (the editor's `$el` is not it in a dev build)
     const bodyEl = () => {
       const c = bodyRef.value
       keptBodyEl = c?.typingField?.() || c?.nativeEl || c?.$el || keptBodyEl

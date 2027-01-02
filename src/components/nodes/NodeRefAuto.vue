@@ -11,7 +11,7 @@
        slot figure treatment (block + margin). Locked/unresolvable nodes
        keep the chip — RefMicro already knows how to be quiet about them. -->
   <ElementMini v-if="media" :element="{ kind: 'node', node }" />
-  <RefMicro v-else :address="address" :label="label" />
+  <RefMicro v-else :address="address" :label="label" :latest="latest" />
 </template>
 
 <script>
@@ -36,7 +36,10 @@ export default defineComponent({
     // 'nodes/<hash>' reference.
     address: { type: String, default: '' },
     // Optional human display text ([[pathos:…|label]]).
-    label: { type: String, default: '' }
+    label: { type: String, default: '' },
+    // Show the newest version of a node the reader may open, not the one named
+    // (a body keeps the address it was written with).
+    latest: { type: Boolean, default: false }
   },
   // Fired once when the probe decides the ref blooms — the host widens the
   // slot from inline chip to block figure (MarkdownBody adds its
@@ -56,7 +59,7 @@ export default defineComponent({
       node.value = null
       if (!hash.value) return
       try {
-        const r = await nodeService.getByPath(hash.value)
+        const r = await nodeService.getByPath(hash.value, { latest: props.latest })
         if (r?.success && r.node) node.value = r.node
       } catch (_) { /* locked / gone — the chip stands */ }
     }

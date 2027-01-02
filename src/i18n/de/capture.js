@@ -60,9 +60,6 @@ export default {
   notepad: {
     titlePlaceholder: 'Titel',
     bodyPlaceholder: 'Schreiben…',
-    view: 'Notizansicht',
-    markdown: 'Markdown',
-    previewEmpty: 'Noch nichts in der Vorschau…',
     toPost: 'Beitrag',
     toPostTip: 'Aus dieser Notiz einen Beitragsentwurf machen und im Beitragsfenster öffnen',
     saveNote: 'Sichern',

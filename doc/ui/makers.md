@@ -99,6 +99,23 @@ Typing trace: the body editor carries `data-typing-surface` (`POST` or `COMMENT`
 
 Emits `update:modelValue`, `confirm`, `cancel`. It calls `accessService.tree` with the body and draws every referenced element, recursing through referenced posts. The first row is the post itself; making it public turns on every branch the author owns. Elements owned by someone else show their status and take no toggle. The chat dock mounts the same dialog for shared references.
 
+### The markdown editor
+
+`components/editor/MarkdownEditor.vue` is the one editor of markdown, in two sizes that share a frame, a palette and their behaviour.
+
+| Prop `size` | Layouts | Where |
+|---|---|---|
+| `small` | Write, Preview | `chat/ChatDock.vue`, `comments/CommentMaker.vue` |
+| big (the default) | Live (the default), Raw; the choice is stored under `pathos_note_layout` | `PostMakerSurface`, `ElementMaker`, `capture/NotepadFace.vue`, `pages/NodeEditPage.vue`, `InPlaceEditor` |
+
+- Live draws the document block by block through `MarkdownBody` and opens one block at a time as its source. Blocks are cut and joined by `splitBlocks` / `joinBlocks` (`utils/markdownBlocks.js`); the value emitted is always the whole markdown.
+- `editor/RefControls.vue` sits on every reference in Live and Preview: mini, pill, remove. `editor/RefStrip.vue` lists the references of a plain field with the same controls. Both edit the i-th reference of the text, by `utils/pathosRefs.js`.
+- `catcher` takes what `useLinkCatch` returned; the editor then draws `LinkCatchList` and hands it pastes. Parents call `insertText(text)` through a template ref.
+- The coat is cream; rule, ink and the pressed control take the edited element's ink, or the window's `--dock-*` dials.
+- It registers with the typing recorder (`registerTypingAdapter`), so every layout is one stream.
+
+`components/editor/InPlaceEditor.vue` edits a post's or a note's body where it stands. Props `kind` (`posts` or `nodes`), `id`, `address`, `ownerId`; emits `saved({ content, node })` and `close`. It keeps a server draft while typing, Save publishes a version (`postService.saveContent`, or `nodeService.update` with `audience: 'same'`), Cancel discards after a confirm. On opening, `utils/lostRefs.js` takes out references whose element is gone; a failed request removes nothing.
+
 **`RefBrowser.vue`** takes `references` (Array) and emits `update:references` and `invoke`. It searches through `refService.search` and resolves through `refService.summary` and `nodeService.getByPath`. Picking a row emits `invoke` with it; `PostMakerSurface` then adds the reference to the draft.
 
 **`DraftSkeletonGrid.vue`**

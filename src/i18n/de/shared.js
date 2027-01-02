@@ -93,16 +93,38 @@ export default {
   // A pasted address or file the editor offers to add as an element.
   catch: {
     use: 'Verwenden',
-    useHint: 'Die Pille von Knoten #{id} hier einsetzen: Es entsteht nichts Neues',
+    useHint: 'Die Mini-Ansicht von Knoten #{id} hier einsetzen: Es entsteht nichts Neues',
     addLink: 'Link hinzufügen',
     addFile: 'Datei hinzufügen',
     keepText: 'Als einfachen Text behalten',
     leaveFile: 'Datei weglassen',
     existing: 'schon in deiner Pathchain · Knoten #{id}',
     existingWhat: '{what}: schon in deiner Pathchain · Knoten #{id}',
-    link: 'als Link-Pille hinzufügen?',
-    linkWhat: '{what}: als Link-Pille hinzufügen?',
-    file: '{what}: zu deiner Pathchain hinzufügen?'
+    link: 'mit Mini-Ansicht hinzufügen?',
+    linkWhat: '{what}: mit Mini-Ansicht hinzufügen?',
+    file: '{what}: zu deiner Pathchain hinzufügen?',
+    // {kind}: the word for the element found (vocab.kind)
+    undo: 'Rückgängig',
+    embed: 'Einbetten',
+    found: '{kind}: mit Mini-Ansicht einbetten?',
+    embedded: '{kind}: eingebettet'
+  },
+  // The markdown editors (components/editor).
+  editor: {
+    bar: 'Textformat',
+    write: 'Schreiben',
+    preview: 'Vorschau',
+    refControls: 'Darstellung dieser Referenz',
+    asMini: 'Mini-Ansicht',
+    asPill: 'Pille',
+    refRemove: 'Diese Referenz entfernen',
+    lost: 'Eine Referenz, deren Element nicht mehr existiert, wurde aus diesem Text entfernt | {count} Referenzen, deren Elemente nicht mehr existieren, wurden aus diesem Text entfernt',
+    saveVersion: 'Neue Version speichern',
+    saving: 'Wird gespeichert…',
+    draftKept: 'Entwurf gesichert',
+    draftTooLong: 'Zu lang für einen Entwurf: vor dem Verlassen speichern',
+    loadFailed: 'Der Text konnte nicht geöffnet werden',
+    saveFailed: 'Die neue Version konnte nicht gespeichert werden'
   },
   // The verdict light on a chip.
   integrity: {

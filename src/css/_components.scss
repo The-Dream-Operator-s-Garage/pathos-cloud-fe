@@ -1231,9 +1231,9 @@ html.is-dock-edge * { cursor: var(--dock-edge-cursor) !important; }
 // (Quasar's `.q-field__native` is the <input> itself in a q-input and the
 // value <div> in a q-select; `.q-field__input` is a select's filter input);
 // a field that DOES state a face reads the dial where it states it —
-// NoteEditor's `.live-field`
+// MarkdownEditor's `.live-field`
 // (`var(--input-font, inherit)`, so the node editor page keeps the prose
-// face). The one deliberate exception is RAW TEXT: NoteEditor's raw layout
+// face). The one deliberate exception is RAW TEXT: MarkdownEditor's raw layout
 // `.note-textarea` keeps Space Mono, the hash face, and needs no exception
 // rule — its own scoped class rule (0,2,0) outranks these element selectors
 // (0,1,1). ⚠ Never raise these to `!important` or add `.mono` to the list:

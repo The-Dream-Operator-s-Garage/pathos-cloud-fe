@@ -129,7 +129,7 @@ The asked lens: the ask line sends the text as a chat message to the feed's seat
 
 - The title is a door. In the feed it focuses the stream on that one post (a hash lens) and again to release it; under a `threadHost` it emits `thread(item, 'comments')`; in embed mode it does nothing.
 - The comment door toggles the inline `comments/CommentMaker.vue`; the fork door and the references door emit `select(item)`. Under a `threadHost` both thread doors emit `thread`.
-- Edit is offered to the owner (`owner_id` equals the acting entity) and opens the post's window on its skeleton face.
+- Edit is offered to the owner (`owner_id` equals the acting entity) and turns the body into the big editor where it stands (`components/editor/InPlaceEditor.vue`). The skeleton door still opens the post's window on its skeleton face.
 - The body is `item.body` when the row carries it, else the excerpt.
 - Card height is capped by `--post-ceiling` (scaled by `--post-ceiling-scale`); media inside it by `--media-max-h`, derived from the ceiling. Corner and spacing tokens on the card: `--pit-r`, `--pit-embrace`, `--card-gutter`, `--row-h`.
 
@@ -167,7 +167,7 @@ Props: `parent` (required: `{ kind, id, hash, address, label }`), `variant` (`in
 - Submission goes through `submitComment` in `dashboard/src/utils/commentSubmit.js`, which routes by the parent's kind: a node to `nodeService.commentOnNode`, the skeleton family (post, comment, skeleton) to `skeletonService.commentOn`, any other kind to `refService.commentOn` by address (`POST /api/refs/comment`). On success it tells the maker store (`notePosted`) and records a `COMMENT` navigation action.
 - The draft is kept per parent in local storage under `pathos.commentDraft.` + the parent's address, and its typing stream under `pathos.commentStream.` + the same key, so a half-written comment survives closing the composer.
 - `inline` auto-sizes the field up to 240px; `fill` takes the host's height.
-- It has a write / preview toggle; the preview renders through `MarkdownBody` with micro references. An author picker (`maker/AuthorPicker.vue`) chooses which of the viewer's identities signs it. Cmd/Ctrl + Enter sends.
+- The field is `MarkdownEditor` in its small size (Write and Preview, `dashboard/doc/ui/makers.md` § The markdown editor). An author picker (`maker/AuthorPicker.vue`) chooses which of the viewer's identities signs it. Cmd/Ctrl + Enter sends.
 
 ## Claims
 

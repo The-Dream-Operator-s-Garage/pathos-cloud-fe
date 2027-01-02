@@ -1,58 +1,39 @@
-// useLinkCatch — THE AUTHORING CATCH (2026-10-31), one law for every place
-// a person writes: the uploader's note, the capture window's notepad and the
-// post composer.
+// useLinkCatch — THE AUTHORING CATCH: what a person pastes or types into an
+// editor is recognised, and offered as a reference.
 //
-// User asks, the same day: "link recognition for the upload section already
-// recognizes a link and lets you upload it through a glowing teal button.
-// Help me adding this same functionality (in teal coloring) … when they're
-// either writing a note or a post … visible and glowing only when a new
-// link is recognized. Also, we must now run a test to see if the same link
-// has been already uploaded before triggering this … a not-duplicated check
-// on the authoring entitie's nodes" — and, before it, "if i paste a picture
-// or a file on a post, it should recognize it and help me prompt the
-// addition of it into my pathchain (if it is not duplicated)".
+//   a LINK or a pasted FILE the author does not have yet
+//              → the neon-teal row with Add; adding mints the node and puts
+//                its mini viewer where the URL, or the file's mark, stood
+//   one the author already has (seat-strict: only their own nodes)
+//              → the same row with Use it; nothing is minted
+//   an ELEMENT of the platform, in any shape its address is copied in
+//   (utils/addressText.js)
+//              → pasted alone it becomes its mini viewer at once, and a row in
+//                the kind's neon says what it is (switch to a pill, undo);
+//                typed, or inside a longer text, the row offers to embed it
 //
-// THE LIFE OF A CATCH
-//   · a NEW link appears — pasted, or typed and finished (whitespace after
-//     it; `isLinkFinished`) — or a file is pasted (a `⟪name #n⟫` mark lands
-//     at the caret where its pill will stand);
-//   · it is asked TWO questions in parallel before anything shows: what is
-//     it (`POST /embeds/resolve` — the provider's word and glyph) and is it
-//     already the AUTHOR's (`POST /nodes/links/lookup` / `files/lookup`,
-//     seat-strict: only the authoring entity's own nodes, a link keyed by
-//     the object it names, a file by its sha256);
-//   · then it shows: NEW → the neon-teal glowing row with Add link / Add
-//     file; ALREADY THERE → a calm row naming the node, with Use it (its
-//     pill, nothing minted);
-//   · Add mints (a LINK node / one upload) as the authoring entity and
-//     rewrites the URL — or the mark — into the node's nano pill
-//     `-[[pathos:nodes/<hash>|label]]`; × keeps a link as text and takes a
-//     file's mark out; deleting the URL / mark from the text drops the catch.
-//
-// Links already in a document when it is first seen (a restored draft, an
-// opened note) are not new; `reset()` re-reads that baseline when a host
-// swaps its document in place. Catches are per SCOPE (an uploader tab, a
-// draft, a note sitting) and transient: a reload keeps the text, drops the
-// question.
+// A bare run of hex is never looked up: it may be a key. Links and addresses
+// already in a document when it is first seen are not new; `reset()` reads that
+// baseline again. Catches are per SCOPE (a draft, a note sitting, a
+// conversation) and transient: a reload keeps the text and drops the question.
 //
 // The host hands in its document as functions of the scope key:
-//   text(scope) → string · setText(next, scope) · author(scope) → entity id
-//   labelIds(scope) → [] · scope() → the current key
-//   insertAtCaret(text) — where a pasted file's mark goes
-//   onLinkMinted(node, catch) / onFileMinted(node, catch) — the host's
-//   after-mint duties (labels ask, nav action, refresh)
-//   miniWhenShowable — write a SHOWABLE catch as its mini `![[…]]` instead
-//     of the nano pill (2026-12-02, the post composer): every link (an
-//     EMBED_RULE player or, since the HTML page displayer, its page) and a
-//     media file (image / video / audio); a binary file keeps the pill
-//   onRef({ address, primary, display }, catch) — called for every pill
-//     or mini written (Add or Use it), so a host can stage the reference
+//   text(scope) → string · setText(next, scope) · scope() → the current key
+//   author(scope) → entity id · labelIds(scope) → []
+//   editor() → the MarkdownEditor on that text, when one stands: a change
+//     then goes through it and the caret keeps its place
+//   unlabeled — references are written without a label (chat: a name would
+//     reach members who may not read the element)
+//   onLinkMinted(node, catch) / onFileMinted(node, catch) — after-mint duties
+//   onRef({ address, primary, display }, catch) — called for every reference
+//     written, so a host can stage it
 
 import { reactive, computed, watch, onBeforeUnmount } from 'vue'
 import { embedService } from 'src/services/embed.service'
 import { nodeService } from 'src/services/node.service'
-import { findBareLinks, indexOfLink, isLinkFinished } from 'src/utils/linkCatch'
-import { MEDIA_FILE_KINDS } from 'src/utils/showable'
+import { resolveAddressText } from 'src/composables/useClipboardAddress'
+import { findAddresses, findBareLinks, indexOfLink, isLinkFinished } from 'src/utils/linkCatch'
+import { parseAddressText } from 'src/utils/addressText'
 import { errorText, t } from 'src/i18n'
 
 const SCAN_MS = 450
@@ -61,8 +42,8 @@ export const CATCH_FILE_CAP = 25 * 1024 * 1024
 
 export const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, '') } catch (_) { return 'link' } }
 // A pill label: no `|`, `]` or newline (they would end the ref), ≤ 80 chars.
-export const refLabelOf = (name) =>
-  String(name || '').replace(/[|\]\n]/g, ' ').trim().slice(0, 80) || 'file'
+export const refLabelOf = (name, none = 'file') =>
+  String(name || '').replace(/[|[\]\n]/g, ' ').trim().slice(0, 80) || none
 
 let pasteSeq = 0
 // Every clipboard image arrives named "image.png" — stamp it so two pastes
@@ -87,8 +68,7 @@ const errText = (e, fallback) => errorText(e, { fallback: e?.message || fallback
 
 export function useLinkCatch ({
   text, setText, author = () => null, labelIds = () => [], scope = () => 'one',
-  insertAtCaret = null, onLinkMinted = null, onFileMinted = null,
-  miniWhenShowable = false, onRef = null
+  editor = () => null, unlabeled = false, onLinkMinted = null, onFileMinted = null, onRef = null
 }) {
   const state = reactive({ list: [] })
   const seen = new Map() // scope → Set of the links that are not new there
@@ -96,8 +76,10 @@ export function useLinkCatch ({
   let timer = null
 
   const key = () => String(scope() ?? 'one')
+  const isElement = (word) => !!parseAddressText(word)?.kind
+  const present = (t) => [...new Set([...findAddresses(t), ...findBareLinks(t)])]
   const seenOf = (k) => {
-    if (!seen.has(k)) seen.set(k, new Set(findBareLinks(text(k))))
+    if (!seen.has(k)) seen.set(k, new Set(present(text(k))))
     return seen.get(k)
   }
   const drop = (c) => { state.list = state.list.filter(x => x.key !== c.key) }
@@ -145,7 +127,8 @@ export function useLinkCatch ({
     })
     if (!jobs.length) return
     const lead = before && !/\s$/.test(before) ? ' ' : ''
-    if (insertAtCaret) insertAtCaret(lead + jobs.map(j => j.mark).join(' '))
+    const ed = editor()
+    if (ed) await ed.insertText(lead + jobs.map(j => j.mark).join(' '))
     else setText((text(k) || '') + jobs.map(j => j.mark).join(' '), k)
     for (const j of jobs) {
       state.list.push(j)
@@ -155,6 +138,75 @@ export function useLinkCatch ({
     }
   }
 
+  // ── THE ELEMENTS ──────────────────────────────────────────────────────
+  // A piece of the document exchanged for another, by the editor on it when it
+  // shows that document, else in the host's copy.
+  const swap = (k, start, end, str) => {
+    const ed = k === key() ? editor() : null
+    const t = text(k) || ''
+    if (ed && ed.replaceAt(start, end, str)) return
+    setText(t.slice(0, start) + str + t.slice(end), k)
+  }
+  const nearest = (t, piece, at) => {
+    let best = -1
+    for (let i = t.indexOf(piece); i >= 0; i = t.indexOf(piece, i + 1)) {
+      if (best < 0 || Math.abs(i - at) < Math.abs(best - at)) best = i
+    }
+    return best
+  }
+  const SIGN = { mini: '!', micro: '-' }
+  const refText = (address, label, display) => {
+    const name = unlabeled ? '' : refLabelOf(label, '')
+    return `${SIGN[display]}[[pathos:${address}${name ? '|' + name : ''}]]`
+  }
+  const tell = (c, address, primary, display) => {
+    if (onRef) { try { onRef({ address, primary: refLabelOf(primary), display }, c) } catch (_) { /* the reference stands */ } }
+  }
+  // `c.token` is always what stands in the text for this catch now; `c.raw`
+  // what the author put there.
+  const embed = (c, display = 'mini') => {
+    const t = text(c.scope) || ''
+    const at = nearest(t, c.token, c.at)
+    if (at < 0) { drop(c); return false }
+    const next = refText(c.address, c.label || c.row.primary, display)
+    swap(c.scope, at, at + c.token.length, next)
+    Object.assign(c, { at, token: next, display, embedded: true })
+    tell(c, c.address, c.label || c.row.primary, display)
+    return true
+  }
+  const undo = (c) => {
+    const t = text(c.scope) || ''
+    const at = nearest(t, c.token, c.at)
+    seenOf(c.scope).add(c.raw)
+    if (at >= 0) swap(c.scope, at, at + c.token.length, c.raw)
+    drop(c)
+  }
+  const addressOfRow = (row) => `${row.kind === 'posts' || row.kind === 'dashboards' ? 'skeletons' : row.kind}/${row.hash}`
+
+  const catchElement = async (raw, { at = 0, pasted = false, display = 'mini' } = {}) => {
+    const k = key()
+    seenOf(k).add(raw)
+    const named = raw.replace(/^[!-](?=\[\[)/, '')
+    state.list.push({ key: ++seq, scope: k, kind: 'element', raw, token: raw, at, label: (/\|([^\]]*)\]\]$/.exec(named) || [])[1] || '', row: null, address: '', display, embedded: false, ready: false, busy: false, error: '' })
+    const c = state.list[state.list.length - 1]
+    const row = await resolveAddressText(named.replace(/\|[^\]]*(?=\]\]$)/, '')).catch(() => null)
+    if (!state.list.some(x => x.key === c.key)) return // it left the text meanwhile
+    if (!row?.hash) {
+      drop(c)
+      // a page of ours that names nothing is a link like any other
+      if (/^https?:/i.test(raw) && k === key()) catchUrls([raw])
+      return
+    }
+    c.row = row
+    c.address = addressOfRow(row)
+    if (pasted) {
+      // one row says what just landed: the one before it has been read
+      state.list = state.list.filter(x => !(x.scope === k && x.kind === 'element' && x.embedded))
+      if (!embed(c, display)) return
+    }
+    c.ready = true
+  }
+
   // Typing: every pause, the links that appeared — finished — are caught;
   // links that left the text are forgotten (retyping one asks again), and
   // a catch whose URL or mark left the text goes with it.
@@ -162,12 +214,16 @@ export function useLinkCatch ({
     const k = key()
     const t = text(k) || ''
     const s = seenOf(k)
-    const present = findBareLinks(t)
-    for (const url of [...s]) if (!present.includes(url)) s.delete(url)
+    const now = present(t)
+    for (const w of [...s]) if (!now.includes(w) && !t.includes(w)) s.delete(w)
     state.list = state.list.filter(c => c.busy || c.scope !== k || (c.kind === 'link'
       ? indexOfLink(t, c.url) >= 0
-      : t.includes(c.mark)))
-    catchUrls(present.filter(url => !s.has(url) && isLinkFinished(t, url)))
+      : t.includes(c.kind === 'file' ? c.mark : c.token)))
+    for (const w of now) {
+      if (s.has(w)) continue
+      const at = t.indexOf(w)
+      if (isElement(w)) { if (/^[.,;:!?)]*\s/.test(t.slice(at + w.length))) catchElement(w, { at }) } else if (isLinkFinished(t, w)) catchUrls([w])
+    }
   }
   watch(() => [key(), text(key())], ([k], [prevK] = []) => {
     clearTimeout(timer)
@@ -177,7 +233,7 @@ export function useLinkCatch ({
   // The author changed under a standing catch (the maker's author picker):
   // ask the duplicate question again, as the new author.
   watch(() => author(key()), () => {
-    for (const c of state.list) if (c.scope === key() && c.ready && !c.busy && c.checkedAs !== (author(c.scope) || null)) lookup(c)
+    for (const c of state.list) if (c.kind !== 'element' && c.scope === key() && c.ready && !c.busy && c.checkedAs !== (author(c.scope) || null)) lookup(c)
   })
   onBeforeUnmount(() => clearTimeout(timer))
 
@@ -192,46 +248,51 @@ export function useLinkCatch ({
       catchFiles(files, typeof el?.value === 'string' ? el.value.slice(0, el.selectionStart ?? el.value.length) : '')
       return true
     }
-    const urls = findBareLinks(e.clipboardData?.getData('text/plain') || '')
+    const pasted = e.clipboardData?.getData('text/plain') || ''
+    const ed = editor()
+    const at = ed ? ed.caretOffset() : (text(key()) || '').length
+    const before = (text(key()) || '').slice(0, at)
+    const inMarkup = /\]\($/.test(before) || (before.match(/```/g) || []).length % 2 === 1
+    if (inMarkup) return false
+    // One element and nothing else: it lands as it is, and becomes its mini
+    // viewer when the look-up names it. A sign already on it is the author's.
+    const whole = /^([!-]?)(\[\[[^[\]]+\]\]|\S+)$/.exec(pasted.trim())
+    if (whole && isElement(whole[2]) && !(whole[1] && !whole[2].startsWith('[['))) {
+      let raw = whole[0]
+      const bare = unlabeled ? raw.replace(/\|[^\]]*(?=\]\]$)/, '') : raw
+      if (bare !== raw && ed) { e.preventDefault(); ed.insertText(bare); raw = bare }
+      catchElement(raw, { at: at + Math.max(0, pasted.indexOf(raw)), pasted: true, display: whole[1] === '-' ? 'micro' : 'mini' })
+      return e.defaultPrevented
+    }
+    for (const w of findAddresses(pasted)) if (!seenOf(key()).has(w)) catchElement(w, { at })
+    const urls = findBareLinks(pasted).filter(u => !isElement(u))
     if (urls.length) catchUrls(urls)
     return false
   }
 
   const reset = () => {
     const k = key()
-    seen.set(k, new Set(findBareLinks(text(k))))
+    seen.set(k, new Set(present(text(k))))
     state.list = state.list.filter(c => c.scope !== k)
   }
 
-  // The pill takes the URL's place (or the mark's) where it stands; if the
-  // text moved under the request it is appended rather than lost. The
-  // third argument is where the caret belongs — right after the pill — for
-  // a host whose field can hold one.
-  // A catch's tier: mini where the host asks for it and the thing has a
-  // face to show (showable.js's law, read off what the catch already
-  // knows — no extra by-path read), else the nano pill.
-  const displayOf = (c, node) => {
-    if (!miniWhenShowable) return 'micro'
-    if (c.kind === 'link') return 'mini'
-    const kind = node?.file?.kind || String(c.file?.type || '').split('/')[0]
-    return MEDIA_FILE_KINDS.has(kind) ? 'mini' : 'micro'
-  }
+  // The reference takes the URL's place (or the mark's) where it stands; if the
+  // text moved under the request it is appended rather than lost.
   const writePill = (c, node, label) => {
-    const display = displayOf(c, node)
-    const pill = `${display === 'mini' ? '!' : '-'}[[pathos:${node.path}|${refLabelOf(label)}]]`
+    const pill = refText(node.path, label, 'mini')
     const t = text(c.scope) || ''
     const at = c.kind === 'link' ? indexOfLink(t, c.url) : t.indexOf(c.mark)
     const gone = c.kind === 'link' ? c.url.length : c.mark.length
-    const lead = !t || /\s$/.test(t) ? '' : ' '
-    const next = at >= 0 ? t.slice(0, at) + pill + t.slice(at + gone) : t + lead + pill
-    setText(next, c.scope, at >= 0 ? at + pill.length : next.length)
-    if (onRef) { try { onRef({ address: node.path, primary: refLabelOf(label), display }, c) } catch (_) { /* the pill stands */ } }
+    if (at >= 0) swap(c.scope, at, at + gone, pill)
+    else swap(c.scope, t.length, t.length, (!t || /\s$/.test(t) ? '' : ' ') + pill)
+    tell(c, node.path, label, 'mini')
   }
   const labelOf = (c, node) => c.kind === 'link'
     ? (c.embed?.provider || node?.provider || node?.embed?.provider || hostOf(c.url))
     : (node?.name || c.name)
 
   const add = async (c) => {
+    if (c.kind === 'element') { embed(c); return }
     if (c.busy || c.error) return
     c.busy = true
     try {
@@ -270,6 +331,7 @@ export function useLinkCatch ({
 
   // ALREADY THERE: the existing node's pill, nothing minted.
   const use = (c) => {
+    if (c.kind === 'element') { embed(c, c.display === 'mini' ? 'micro' : 'mini'); return }
     if (!c.existing?.path) return
     writePill(c, c.existing, labelOf(c, c.existing))
     drop(c)
@@ -280,13 +342,19 @@ export function useLinkCatch ({
   const dismiss = (c) => {
     if (c.kind === 'file') {
       const t = text(c.scope) || ''
-      if (t.includes(c.mark)) setText(t.split(c.mark).join('').replace(/ {2,}/g, ' '), c.scope)
+      const at = t.indexOf(c.mark)
+      if (at >= 0) {
+        const spaced = / $/.test(t.slice(0, at)) && /^( |$)/.test(t.slice(at + c.mark.length))
+        swap(c.scope, spaced ? at - 1 : at, at + c.mark.length, '')
+      }
     }
     drop(c)
   }
 
   const catches = computed(() => state.list.filter(c => c.scope === key() && c.ready))
+  // a pasted file's mark is still in the text: what holds it is not finished
+  const unplaced = computed(() => state.list.some(c => c.scope === key() && c.kind === 'file'))
   const pending = computed(() => state.list.some(c => c.scope === key() && (!c.ready || c.busy)))
 
-  return { catches, pending, catchUrls, catchFiles, onPaste, scan, reset, add, use, dismiss }
+  return { catches, pending, catchUrls, catchFiles, onPaste, scan, reset, add, use, undo, dismiss, unplaced }
 }

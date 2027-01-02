@@ -178,7 +178,7 @@ All share `isOpen`, `isMinimized`, `isMaximized` and `open`, `close`, `minimize`
 
 | Store | Extra state | Extra actions and exports |
 |---|---|---|
-| `stores/maker.js` (`useMakerStore`) | `drafts`, `activeId`, `lastPosted` | `addDraft`, `setActive`, `removeDraft`, `patchDraft`, `parkDraft`, `openCommentDraft(parent)` (finds or creates the draft replying to that parent), `notePosted(parent, created)`; getters `activeDraft`, `draftCount`; export `draftLabel`. |
+| `stores/maker.js` (`useMakerStore`) | `drafts`, `activeId`, `lastPosted`, `lastEdited` | `addDraft`, `setActive`, `removeDraft`, `patchDraft`, `parkDraft`, `openCommentDraft(parent)` (finds or creates the draft replying to that parent), `notePosted(parent, created)`, `noteEdited` (an edit made in place was saved: the feed and the minis that show the element read it again); getters `activeDraft`, `draftCount`; export `draftLabel`. |
 | `stores/capture.js` (`useCaptureStore`) | `tabs`, `activeId`, `receipts` | `open(method)` (a new tab; without a method, the tabs it has), `addTab`, `setActive`, `removeTab`, `discardTab`, `patchTab(tab, …)`, `patchNote(tab, …)`, `resetNote(tab)`, `pushReceipt`; getters `activeTab`, `tabCount`, `isBusy`; exports `CAPTURE_METHODS`, `METHOD_ICONS`, `blankNote`, `noteIsDirty`, `tabHasWork`, `captureLabel`. |
 | `stores/schemaBuilder.js` (`useSchemaBuilderStore`) | `drafts`, `activeId`, `populate` | `addDraft`, `setActive`, `removeDraft`, `patchDraft`, `openFromWalk(walk, viewerEntityId)`, `openForkDraft(walk)`, `beginPopulate(skeletonId)`, `endPopulate()`, `deliverFresh(kind, address, primary)`; export `builderLabel`. |
 | `stores/labelMaker.js` (`useLabelMakerStore`) | `selected` | `openAt(label)`, `select(label)`. |
@@ -263,7 +263,7 @@ Reads a list as blocks of `FEED_BLOCK_SIZE` (10) items and keeps at most `FEED_L
 
 ### `useLinkCatch(options)`
 
-Watches authored text for finished bare links and pasted files. For each catch it asks what the link is (`embedService.resolve`) and whether the author already has it (`nodeService.lookupLink`, `nodeService.lookupFile` by hash and size). Returns `{ catches, pending, catchUrls, catchFiles, onPaste, scan, reset, add, use, dismiss }`. A file above `CATCH_FILE_CAP` (25 MB) is listed with an error instead of an add action. Rendered by `LinkCatchList`.
+Watches authored text for finished bare links and pasted files. For each catch it asks what the link is (`embedService.resolve`) and whether the author already has it (`nodeService.lookupLink`, `nodeService.lookupFile` by hash and size). Returns `{ catches, pending, catchUrls, catchFiles, onPaste, scan, reset, add, use, dismiss }`. It also recognises an address of an existing element in any written form, looks it up and writes its reference as a mini viewer; a bare run of hex is never looked up, as it may be a key. A new link or file, and one the author already has, each wait for an accept and are then written as a mini. A file above `CATCH_FILE_CAP` (25 MB) is listed with an error instead of an add action. Rendered by `LinkCatchList`.
 
 ### `useMadeByLens({ onChange })`
 

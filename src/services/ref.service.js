@@ -3,8 +3,9 @@ import api from './api'
 // Resolves any pathchain reference into the 1–2 human lines an InfoChip
 // renders: { kind, id, hash, primary, secondary, route }.
 export const refService = {
-  async summary (address) {
-    const { data } = await api.get('/refs/summary', { params: { address } })
+  // `latest`: a node's newest readable version answers (`version_of` = the one named)
+  async summary (address, { latest = false } = {}) {
+    const { data } = await api.get('/refs/summary', { params: { address, ...(latest ? { latest: 1 } : {}) } })
     return data
   },
 

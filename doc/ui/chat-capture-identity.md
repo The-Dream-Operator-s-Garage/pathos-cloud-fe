@@ -56,7 +56,7 @@ Consent gate: a member who has not yet answered sees Accept and Decline (`chatSe
 
 Sending: a text that holds a reference is first handed to `AccessTreeDialog` (from `dashboard/src/components/maker`) so the sender reviews which referenced elements the message shares; a text without one goes out at once. The dialog's confirm carries `publish`, the refs to share, and the message goes out with `chatService.send(chatId, body, shareRefs, typing)`. The fourth argument is the composer's typing stream from the typing recorder.
 
-References: the button beside the composer opens a row with the kinds and the search family's `ElementSearchBar`. The composer also takes an element dropped on it (`application/x-pathos-ref`) and an address dropped or pasted as text. Each lands at the caret as a reference with no label: a label would tell a private element's title to every member. A post is written as `skeletons/<hash>`, the only form the share tree can open.
+References: the button beside the composer opens a row with the kinds and the search family's `ElementSearchBar`. The composer also takes an element dropped on it (`application/x-pathos-ref`) and an address dropped or pasted as text. Each lands at the caret as a reference drawn as a mini viewer, with no label: a label would tell a private element's title to every member. A post is written as `skeletons/<hash>`, the only form the share tree can open.
 
 An edited message says so beside its moment (`item.edited_at`, `chat.message.editedMark`); the time of the edit is its tooltip and stands in the menu. Reply and edit: the store's draft stays untouched while a message is edited and comes back afterwards; Escape cancels. An edit with unsaved words is not replaced by another Reply or Edit: it is saved or cancelled first. A reply goes out through the same `send` with a `parent`; an edit through `chatService.edit`. Both pass through `AccessTreeDialog` when the text holds a reference. Test hooks: `chat-composer`, `chat-about`, `chat-finder`, `chat-add-ref`, `chat-earlier`, `chat-new-below`, `chat-gate`, and `data-item` on every feed row.
 
@@ -191,7 +191,7 @@ On a phone the menu shows icons only. In a window narrower than 560px its words 
 - Later saves of the same note call `nodeService.update` with the new content and file name, which adds a version.
 - While typing, the body is kept as a server draft with `nodeService.saveDraft`; reopening a note reads `nodeService.getDraft`.
 - The labels chosen later than the first save are put on the node then, and on each new version.
-- Post hands the text, its references, author and labels to a fresh draft of the post maker. A pen and eye pair switches between writing and the rendered text.
+- Post hands the text, its references, author and labels to a fresh draft of the post maker. The body is written in the big `MarkdownEditor` (`dashboard/doc/ui/makers.md` § The markdown editor).
 - Opening a note that another tab holds brings that tab forward.
 - The grid of earlier notes comes from `nodeService.listUploads`; a note's history from `nodeService.getVersions`.
 - The body carries `data-typing-surface`, `data-typing-field` and, for an existing note, `data-typing-editing`; the stream is sealed on the exact text before each save.

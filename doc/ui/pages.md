@@ -56,7 +56,7 @@ Structure: `.feed-track` holds `.feed-container` (left rail `FriezeBarVertical`,
 
 ### `pages/NodeEditPage.vue`
 
-`nodeService.get`, then `NoteEditor` (`components/nodes/NoteEditor.vue`), saved with `nodeService.update`. Reads the body through `bodyOf` (`utils/nodeContent.js`).
+`nodeService.get`, then `MarkdownEditor` (`components/editor/MarkdownEditor.vue`), saved with `nodeService.update`. Reads the body through `bodyOf` (`utils/nodeContent.js`).
 
 ### `pages/LabelExplorerPage.vue`
 

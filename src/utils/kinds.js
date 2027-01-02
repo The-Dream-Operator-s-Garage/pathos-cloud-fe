@@ -187,6 +187,14 @@ export function windowInk (prefixOrKind) {
   return k.kind === 'unknown' ? null : `color-mix(in srgb, ${k.ink} 67%, #000)` // i18n-ok
 }
 
+// The kind's neon (`--neon-*`, _tokens.scss): what an element recognised while
+// writing is announced in.
+export function neonFor (prefixOrKind) {
+  const prefix = prefixFor(prefixOrKind)
+  const name = { dashboards: 'skeletons', files: 'entities', pioneer: 'entities' }[prefix] || prefix
+  return `var(--neon-${name}, var(--neon-nodes))`
+}
+
 // The on-disk plural prefix for a slug or prefix ('entity' → 'entities',
 // 'nodes' → 'nodes'). Never naive-pluralize — 'entitys' 400s on the API.
 // 'files' is an alias for the entity registry, not an API kind — skip it.

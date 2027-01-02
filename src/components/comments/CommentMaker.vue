@@ -22,9 +22,9 @@
          · `attach` — `inline` worn as a LIP of the element above it: no top
                       rim, square top corners, so it reads as part of that
                       card (a feed card's foot).
-       Anatomy, top to bottom: the TARGET line (`↳ on «label»`, omitted with
-       `hide-target` where the host already says it), the FIELD (markdown;
-       Write │ Preview through MarkdownBody, the only renderer), the STRIP
+       Anatomy: the small MarkdownEditor, whose bar holds the TARGET
+       (`↳ on «label»`, omitted with `hide-target` where the host already says
+       it) and whose foot is the STRIP
        (publish-as pill · hint · Cancel · Comment). ⌘/Ctrl+Enter sends, Esc
        cancels. Unsent text survives a close, per parent, in this browser
        (localStorage — a convenience, never the record). -->
@@ -33,60 +33,48 @@
     :class="['comment-maker--' + variant, { 'is-busy': posting }]"
     @keydown="onKey"
   >
-    <div v-if="!hideTarget && parent" class="comment-maker__target">
-      <q-icon name="subdirectory_arrow_right" size="13px" />
-      <span class="comment-maker__target-word">{{ $t('comments.maker.on') }}</span>
-      <span class="comment-maker__target-label" :title="parent.label">{{ parent.label || targetWord }}</span>
-      <span class="comment-maker__fill" />
-      <div class="comment-maker__modes" role="tablist">
-        <button
-          type="button" role="tab" :aria-selected="!preview"
-          :class="{ 'is-on': !preview }" @click="preview = false"
-        >{{ $t('comments.maker.write') }}</button>
-        <button
-          type="button" role="tab" :aria-selected="preview"
-          :class="{ 'is-on': preview }" :disabled="!text.trim()" @click="preview = true"
-        >{{ $t('comments.maker.preview') }}</button>
-      </div>
-    </div>
-
-    <div class="comment-maker__field">
-      <textarea
-        v-show="!preview"
-        ref="fieldEl"
-        v-model="text"
-        class="comment-maker__input" data-typing-surface="COMMENT" data-typing-field="comment-body"
-        rows="3"
-        :placeholder="placeholder"
-        :disabled="posting"
-        @input="autosize"
-      />
-      <div v-if="preview" class="comment-maker__preview">
-        <MarkdownBody :text="text" ref-display="micro" />
-      </div>
-    </div>
-
-    <div class="comment-maker__strip">
-      <AuthorPicker v-model="authorEntityId" class="comment-maker__author" />
-      <span class="comment-maker__hint">{{ error || $t('comments.maker.hint') }}</span>
-      <span class="comment-maker__fill" />
-      <button type="button" class="comment-maker__btn" :disabled="posting" @click="cancel">{{ $t('common.action.cancel') }}</button>
-      <button
-        type="button" class="comment-maker__btn comment-maker__btn--send"
-        :disabled="posting || !text.trim()" @click="send"
-      >
-        <q-spinner v-if="posting" size="11px" />
-        <q-icon v-else name="send" size="12px" />
-        <span>{{ $t('comments.maker.send') }}</span>
-      </button>
-    </div>
+    <MarkdownEditor
+      ref="editorRef"
+      v-model="text"
+      size="small"
+      :fill="variant === 'fill'"
+      :placeholder="placeholder"
+      :disable="posting"
+      :author-entity-id="authorEntityId"
+      field-class="comment-maker__input"
+      data-typing-surface="COMMENT" data-typing-field="comment-body"
+    >
+      <template v-if="!hideTarget && parent" #bar>
+        <div class="comment-maker__target">
+          <q-icon name="subdirectory_arrow_right" size="13px" />
+          <span class="comment-maker__target-word">{{ $t('comments.maker.on') }}</span>
+          <span class="comment-maker__target-label" :title="parent.label">{{ parent.label || targetWord }}</span>
+        </div>
+      </template>
+      <template #foot>
+        <div class="comment-maker__strip">
+          <AuthorPicker v-model="authorEntityId" class="comment-maker__author" />
+          <span class="comment-maker__hint">{{ error || $t('comments.maker.hint') }}</span>
+          <span class="comment-maker__fill" />
+          <button type="button" class="comment-maker__btn" :disabled="posting" @click="cancel">{{ $t('common.action.cancel') }}</button>
+          <button
+            type="button" class="comment-maker__btn comment-maker__btn--send"
+            :disabled="posting || !text.trim() || waiting" @click="send"
+          >
+            <q-spinner v-if="posting" size="11px" />
+            <q-icon v-else name="send" size="12px" />
+            <span>{{ $t('comments.maker.send') }}</span>
+          </button>
+        </div>
+      </template>
+    </MarkdownEditor>
   </div>
 </template>
 
 <script>
 import { defineComponent, ref, computed, watch, nextTick, onMounted } from 'vue'
 import AuthorPicker from 'src/components/maker/AuthorPicker.vue'
-import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
+import MarkdownEditor from 'src/components/editor/MarkdownEditor.vue'
 import { submitComment, parentAddress } from 'src/utils/commentSubmit'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 import { t, kindText, kindWord, errorText } from 'src/i18n'
@@ -108,7 +96,7 @@ const NAMED = ['node', 'post', 'comment', 'skeleton', 'path', 'label', 'link']
 
 export default defineComponent({
   name: 'CommentMaker',
-  components: { AuthorPicker, MarkdownBody },
+  components: { AuthorPicker, MarkdownEditor },
   props: {
     // The element commented on: { kind, id, hash, address?, label? } —
     // kind ∈ post | comment | skeleton | node | path | label | link.
@@ -129,8 +117,9 @@ export default defineComponent({
       if (!e) return ''
       return errorText(e, { area: 'comments', fallback: e.message || t(e.refused ? 'comments.maker.refused' : 'common.error.unknown') })
     })
-    const preview = ref(false)
-    const fieldEl = ref(null)
+    const editorRef = ref(null)
+    // a pasted file that was neither added nor left out yet
+    const waiting = computed(() => !!editorRef.value?.catching?.unplaced.value)
 
     const targetWord = computed(() => kindWord(NAMED.includes(props.parent?.kind) ? props.parent.kind : 'element'))
     const placeholder = computed(() => kindText('comments.maker.placeholder', props.parent?.kind))
@@ -151,15 +140,6 @@ export default defineComponent({
       adoptKept()
     })
 
-    // `inline` / `attach` grow with the text up to ~12 lines; `fill` is
-    // sized by its host (CSS) and scrolls inside.
-    const autosize = () => {
-      const el = fieldEl.value
-      if (!el || props.variant === 'fill') return
-      el.style.height = 'auto'
-      el.style.height = Math.min(el.scrollHeight + 2, 240) + 'px'
-    }
-
     // THE TYPING TRACE (docs/concepts/typing.md § 9.3): the send seals the
     // field's stream on the exact string it sends, names it, and after a
     // success the composer goes back to new text. Closing the composer
@@ -167,7 +147,7 @@ export default defineComponent({
     // it back (`adopt`), and the comment is still one stream.
     const typing = useTypingRecorder()
     let keptEl = null
-    const typingEl = () => { keptEl = fieldEl.value || keptEl; return keptEl }
+    const typingEl = () => { keptEl = editorRef.value?.typingField?.() || keptEl; return keptEl }
     const adoptKept = () => {
       const kept = readStream(draftKey.value)
       if (!kept) return
@@ -178,7 +158,7 @@ export default defineComponent({
 
     const send = async () => {
       const body = text.value.trim()
-      if (!body || posting.value) return
+      if (!body || posting.value || waiting.value) return
       posting.value = true
       failure.value = null
       try {
@@ -198,7 +178,6 @@ export default defineComponent({
         }
         text.value = ''
         write(draftKey.value, '')
-        preview.value = false
         emit('posted', r.skeleton || r.post || null)
       } catch (e) {
         failure.value = e
@@ -213,111 +192,58 @@ export default defineComponent({
 
     onMounted(async () => {
       await nextTick()
-      autosize()
       adoptKept()
-      if (props.autofocus && fieldEl.value) fieldEl.value.focus({ preventScroll: true })
+      if (props.autofocus) editorRef.value?.focus()
     })
 
-    return { text, authorEntityId, posting, error, preview, fieldEl, targetWord, placeholder, autosize, send, cancel, onKey }
+    return { text, authorEntityId, posting, error, waiting, editorRef, targetWord, placeholder, send, cancel, onKey }
   }
 })
 </script>
 
 <style scoped lang="scss">
-// One anatomy, every host. The coat is the card's PIT (`--grey-1` floor,
-// grey-5 rim) so the field reads as a place to write, on whatever ground.
+// The frame, the paper and the field are the editor's; a comment's own ink is
+// the red of its card.
 .comment-maker {
+  --ed-tone: var(--red-10);
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--grey-1, #fafafa);
-  border: 1px solid var(--grey-5, #bdbdbd);
-  border-radius: 6px;
   font-size: 13px;
   &.is-busy { opacity: 0.85; }
 }
 
-// FILL: the host's whole height; the field takes what the target line and
-// the strip leave.
+// FILL: the host's whole height.
 .comment-maker--fill {
   flex: 1 1 auto;
   height: 100%;
-  .comment-maker__field { flex: 1 1 auto; }
-  .comment-maker__input { height: 100%; resize: none; }
 }
 
 // ATTACH: the lip of the element above — no top rim, square top corners.
 .comment-maker--attach {
-  border-top: 0;
-  border-radius: 0 0 6px 6px;
+  .note-editor {
+    border-top: 0;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
 }
 
 .comment-maker__target {
-  flex: 0 0 auto;
+  flex: 1 1 60px;
   display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
-  padding: 3px 6px 3px 8px;
-  border-bottom: 1px solid var(--grey-4, #e0e0e0);
   font-family: var(--font-display);
-  font-size: 0.78em;
+  font-size: 10.5px;
   letter-spacing: 0.02em;
-  color: rgba(var(--ink-rgb), 0.6);
 }
 .comment-maker__target-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: rgba(var(--ink-rgb), 0.9);
-}
-
-.comment-maker__modes {
-  display: inline-flex;
-  flex-shrink: 0;
-  border: 1px solid var(--grey-5, #bdbdbd);
-  border-radius: 4px;
-  overflow: hidden;
-  button {
-    border: 0;
-    background: transparent;
-    padding: 1px 7px;
-    font: inherit;
-    color: rgba(var(--ink-rgb), 0.6);
-    cursor: pointer;
-    &.is-on { background: var(--light-cream, #fcf3e0); color: var(--red-10, #b71c1c); }
-    &:disabled { cursor: default; opacity: 0.45; }
-  }
-}
-
-.comment-maker__field {
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.comment-maker__input {
-  flex: 1 1 auto;
-  width: 100%;
-  min-height: 3.6em;
-  border: 0;
-  outline: 0;
-  resize: vertical;
-  background: transparent;
-  padding: 7px 9px;
-  font: inherit;
-  line-height: 1.45;
-  color: rgba(var(--ink-rgb), 0.92);
-  &::placeholder { color: rgba(var(--ink-rgb), 0.4); }
-}
-
-.comment-maker__preview {
-  flex: 1 1 auto;
-  min-height: 3.6em;
-  overflow: auto;
-  padding: 7px 9px;
 }
 
 .comment-maker__strip {
@@ -326,10 +252,9 @@ export default defineComponent({
   align-items: center;
   gap: 6px;
   min-width: 0;
-  padding: 4px 5px 4px 6px;
-  border-top: 1px solid var(--grey-4, #e0e0e0);
-  background: var(--grey-2, #eeeeee);
-  border-radius: 0 0 5px 5px;
+  padding: 3px 4px;
+  border-top: 1px solid var(--ed-rule);
+  background: var(--ed-chrome);
 }
 
 .comment-maker__author {
@@ -353,22 +278,23 @@ export default defineComponent({
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-  padding: 3px 9px;
-  border: 1px solid var(--grey-5, #bdbdbd);
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid var(--ed-rule);
   border-radius: 4px;
-  background: var(--grey-1, #fafafa);
+  background: transparent;
   font-family: var(--font-display);
-  font-size: 0.74em;
+  font-size: 10.5px;
   letter-spacing: 0.02em;
-  color: rgba(var(--ink-rgb), 0.75);
+  color: var(--ed-ink);
   cursor: pointer;
-  &:hover:not(:disabled) { color: rgba(var(--ink-rgb), 0.95); background: #fff; }
+  &:hover:not(:disabled) { background: var(--ed-wash); }
   &:disabled { opacity: 0.5; cursor: default; }
 }
 .comment-maker__btn--send {
-  border-color: var(--red-9, #c62828);
-  background: var(--red-9, #c62828);
-  color: #fff;
-  &:hover:not(:disabled) { background: var(--red-10, #b71c1c); color: #fff; }
+  border-color: var(--ed-ink);
+  background: var(--ed-ink);
+  color: var(--light-cream);
+  &:hover:not(:disabled) { background: var(--red-9); }
 }
 </style>

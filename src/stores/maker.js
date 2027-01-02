@@ -74,7 +74,11 @@ export const useMakerStore = defineStore('maker', {
     // The last comment posted from ANY composer (dock or embedded) —
     // `{ parent: draft.parent, created, at }`. Not persisted: a signal
     // thread views watch to re-read their page (SideElementView).
-    lastPosted: null
+    lastPosted: null,
+    // The last element edited in place: `{ kind, id, address, content, node, at }`,
+    // `node` its new version. The same kind of signal: what shows the element
+    // elsewhere reads it again.
+    lastEdited: null
   }),
 
   getters: {
@@ -160,6 +164,10 @@ export const useMakerStore = defineStore('maker', {
     // surfaced when the embed closes with work left (see parkDraft).
     notePosted (parent, created) {
       this.lastPosted = { parent: parent ? { ...parent } : null, created: created || null, at: Date.now() }
+    },
+
+    noteEdited (edit) {
+      this.lastEdited = { ...edit, at: Date.now() }
     },
 
     openCommentDraft (parent) {

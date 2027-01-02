@@ -93,16 +93,38 @@ export default {
   // A pasted address or file the editor offers to add as an element.
   catch: {
     use: 'Usarlo',
-    useHint: 'Poner aquí la ficha del nodo #{id}: no se crea nada nuevo',
+    useHint: 'Poner aquí el minivisor del nodo #{id}: no se crea nada nuevo',
     addLink: 'Agregar enlace',
     addFile: 'Agregar archivo',
     keepText: 'Dejarlo como texto simple',
     leaveFile: 'No incluir el archivo',
     existing: 'ya está en tu pathchain · nodo #{id}',
     existingWhat: '{what}: ya está en tu pathchain · nodo #{id}',
-    link: '¿agregarlo como ficha de enlace?',
-    linkWhat: '{what}: ¿agregarlo como ficha de enlace?',
-    file: '{what}: ¿agregarlo a tu pathchain?'
+    link: '¿agregarlo con su minivisor?',
+    linkWhat: '{what}: ¿agregarlo con su minivisor?',
+    file: '{what}: ¿agregarlo a tu pathchain?',
+    // {kind}: the word for the element found (vocab.kind)
+    undo: 'Deshacer',
+    embed: 'Insertar',
+    found: '{kind}: ¿insertarlo con su minivisor?',
+    embedded: '{kind}: insertado'
+  },
+  // The markdown editors (components/editor).
+  editor: {
+    bar: 'Formato del texto',
+    write: 'Escribir',
+    preview: 'Vista previa',
+    refControls: 'Cómo se muestra esta referencia',
+    asMini: 'Minivisor',
+    asPill: 'Ficha',
+    refRemove: 'Quitar esta referencia',
+    lost: 'Se quitó de este texto una referencia cuyo elemento ya no existe | Se quitaron de este texto {count} referencias cuyos elementos ya no existen',
+    saveVersion: 'Guardar nueva versión',
+    saving: 'Guardando…',
+    draftKept: 'Borrador guardado',
+    draftTooLong: 'Demasiado largo para guardarse como borrador: guárdalo antes de salir',
+    loadFailed: 'No se pudo abrir el texto',
+    saveFailed: 'No se pudo guardar la nueva versión'
   },
   // The verdict light on a chip.
   integrity: {

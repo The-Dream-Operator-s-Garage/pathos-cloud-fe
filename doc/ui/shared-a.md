@@ -43,6 +43,7 @@ The project rule is that markdown renders only through this component.
 | `breaks` | Boolean, true | Single newlines become line breaks. |
 | `plainRefs` | Boolean, false | Leave reference syntax as literal text (no chips). |
 | `plain` | Boolean, false | Render a plain-text excerpt instead of markdown, keeping references as chips. |
+| `editableRefs` | Boolean, false | Each reference carries the editor's controls (mini, pill, remove). |
 | `maxChars` | Number, 0 | With `plain`: the excerpt length. |
 
 No events, no slots.

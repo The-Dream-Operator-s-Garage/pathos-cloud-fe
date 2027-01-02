@@ -2,8 +2,6 @@ export default {
   maker: {
     // The word before the thing commented on, in the maker's head.
     on: 'on',
-    write: 'Write',
-    preview: 'Preview',
     placeholder: {
       node: 'Write a comment on this node…',
       post: 'Write a comment on this post…',

@@ -60,9 +60,6 @@ export default {
   notepad: {
     titlePlaceholder: 'Titre',
     bodyPlaceholder: 'Écrivez…',
-    view: 'Vue de la note',
-    markdown: 'Markdown',
-    previewEmpty: 'Rien à prévisualiser…',
     toPost: 'Publi.',
     toPostTip: 'Faire de cette note un brouillon de publication et l’ouvrir dans l’éditeur',
     saveNote: 'Garder',

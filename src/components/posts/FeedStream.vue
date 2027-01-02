@@ -984,33 +984,17 @@
               </div>
               <span class="post-square__cap-rule" aria-hidden="true" />
 
-              <!-- ⭐ THE EDIT DOOR (2026-09-23, user ask: "adding first a
-                   button of edition on the headers, at the right of the title
-                   container. Then, when clicking on that button, open the
-                   post flyout viewer of the post but on the skeleton
-                   configuration"). The first control after the name, in the
-                   strip's one cell dial and ruled on both sides like every
-                   other: it spawns the post's flyout window ONTO ITS
-                   SKELETON FACE (`spawnPost(item, { view: 'skeleton' })`) —
-                   the post read as its slots. A window already up on this
-                   post turns to that face and comes forward; inside that
-                   window's own postcard the press turns the window it sits
-                   in. OWNER-ONLY: drawn when the post's `owner_id` is the
-                   ACTING entity — the grid's own write rule (`canWrite`) — so
-                   a stranger's card keeps the three cells. ⚠ The door is the
-                   ask's FIRST step: POST is on SkeletonTable's PLUMBING list
-                   (its cells are written by the posting seam, never by hand
-                   in a grid), so the face it opens still reads its cells
-                   read-only; the write path is the owner's
-                   `PUT /skeletons/:id/content` seam, not yet wired here. Lit
-                   while the post's window stands on the skeleton — the flyout
-                   button's `openIds`, one face deeper. -->
+              <!-- EDIT, the owner's alone: the first control after the name.
+                   The post's body turns into the editor, in place
+                   (InPlaceEditor). The skeleton door further on opens the post
+                   read as its slots. -->
               <template v-if="canEdit(item)">
                 <div class="post-square__cap-cell">
                   <button data-obs="feed.card.edit"
                     type="button"
                     class="post-square__cap-act post-square__cap-edit"
-                    :class="{ 'is-on': isEditing(item) }"
+                    :class="{ 'is-on': inPlaceId === item.skeleton_id }"
+                    :aria-pressed="inPlaceId === item.skeleton_id ? 'true' : 'false'"
                     :title="$t('posts.card.edit')"
                     @click.stop="editPost(item)"
                   >
@@ -1630,7 +1614,10 @@
                  file blooms into its teal NodeMini panel right on the card;
                  every other ref stays the micro chip. Authors overrule per
                  ref: ![[…]] forces the panel, -[[…]] forces the chip. -->
-            <div data-obs="feed.card.pit" v-if="postBody(item)" class="post-square__pit" @click.stop>
+            <div v-if="inPlaceId === item.skeleton_id" class="post-square__pit is-editing" @click.stop>
+              <InPlaceEditor :id="item.skeleton_id" kind="posts" :address="item.skeleton_path" :owner-id="item.owner_id" @saved="onEdited" @close="inPlaceId = null" />
+            </div>
+            <div data-obs="feed.card.pit" v-else-if="postBody(item)" class="post-square__pit" @click.stop>
               <MarkdownBody
                 class="post-square__md"
                 :lang="translatedOf(item.skeleton_path)?.lang || null"
@@ -1948,6 +1935,8 @@ import { useFlyoutViewersStore, openAuthInSideViewer } from 'src/stores/flyoutVi
 // The cap's EDIT door (2026-09-23) asks who is acting — the grid's own gate.
 import { useAuthStore } from 'src/stores/auth'
 import CommentMaker from 'src/components/comments/CommentMaker.vue'
+import InPlaceEditor from 'src/components/editor/InPlaceEditor.vue'
+import { useMakerStore } from 'src/stores/maker'
 import SuggestionStrip from 'src/components/labels/SuggestionStrip.vue'
 import RelatedEntitiesStrip from 'src/components/entities/RelatedEntitiesStrip.vue'
 import { PLATONIC_ICON, platonicLine } from 'src/utils/platonic'
@@ -2063,7 +2052,7 @@ const kindText = (k) => (has(`posts.lens.content.${k}`) ? t(`posts.lens.content.
 
 export default defineComponent({
   name: 'FeedStream',
-  components: { EntityAvatar, OrgLogoChip, PostMicro, MicroChip, MarkdownBody, FeedHeadBox, ConversationPicker, CommentMaker, FeedElement, SuggestionStrip, RelatedEntitiesStrip, MadeByChip, TranslateKey, TranslateLine },
+  components: { EntityAvatar, OrgLogoChip, PostMicro, MicroChip, MarkdownBody, FeedHeadBox, ConversationPicker, CommentMaker, InPlaceEditor, FeedElement, SuggestionStrip, RelatedEntitiesStrip, MadeByChip, TranslateKey, TranslateLine },
   props: {
     // The posts whose flyout VIEWERS are open right now (2026-08-17, the
     // fusion — it was a single `selectedId` while the feed owned one box).
@@ -3420,7 +3409,24 @@ export default defineComponent({
     // the same call for every reader.
     const openGrid = (item) => { flyouts.spawnPost(item, { view: 'skeleton', flyout: true }) }
     // An edit is of the original: a shown translation steps aside first.
-    const editPost = (item) => { showOriginal(item.skeleton_path); openGrid(item) }
+    // The body turns into the editor where it stands, one card at a time.
+    const inPlaceId = ref(null)
+    const editPost = (item) => {
+      showOriginal(item.skeleton_path)
+      inPlaceId.value = inPlaceId.value === item.skeleton_id ? null : item.skeleton_id
+    }
+    const onEdited = () => { inPlaceId.value = null }
+    // A post edited here or anywhere else: every card of it shows the new body.
+    const makerStore = useMakerStore()
+    watch(() => makerStore.lastEdited?.at, () => {
+      const e = makerStore.lastEdited
+      if (e?.kind !== 'posts') return
+      for (const it of items.value) {
+        if (it.skeleton_id !== e.id) continue
+        it.body = e.content
+        if (e.node) it.content_node = { id: e.node.id, path: e.node.path, type_id: e.node.type_id }
+      }
+    })
     // ⭐ SAME DAY — IN THE SIDE VIEWER THE DOOR FLIPS THE FACE (user ask:
     // "displayed inside the side viewer content viewer section … change the
     // icon on the header like the button the flyout does"): the host's
@@ -3802,6 +3808,8 @@ export default defineComponent({
       translatedOf,
       isEditing,
       editPost,
+      inPlaceId,
+      onEdited,
       showSkeleton,
       skeletonDoorOn,
       skeletonDoorIcon,
@@ -5776,6 +5784,7 @@ export default defineComponent({
 // with the resting one again.
 // ⭐ **275 THE SAME DAY** (243 + 32) — the foot's density pass, −8, moved with
 // the resting one a third time.
+.post-square__pit.is-editing { display: flex; flex-direction: column; padding: 4px; }
 .post-square.is-expanded .post-square__pit {
   // ⭐ 252 since 2026-09-23 PM (253 that afternoon, 257 since 2026-09-22 PM, 265 that morning, 275 before): resting 220 + the well's 32 — see the resting note.
   // ⭐ 281 since 2026-10-18 (263 before): resting 249 + the well's 32 — the minis' label strip, +18.

@@ -32,8 +32,9 @@ export const nodeService = {
     const { data } = await api.put(`/nodes/${id}`, payload)
     return data
   },
-  async getByPath (path) {
-    const { data } = await api.get(`/nodes/by-path/${encodeURIComponent(path)}`)
+  // `latest`: the newest version this reader may open answers (`version_of` = the one named)
+  async getByPath (path, { latest = false } = {}) {
+    const { data } = await api.get(`/nodes/by-path/${encodeURIComponent(path)}`, latest ? { params: { latest: 1 } } : undefined)
     return data
   },
   // The in-built HTML page displayer (2026-11-23): the LINK node's own page,

@@ -93,16 +93,38 @@ export default {
   // A pasted address or file the editor offers to add as an element.
   catch: {
     use: 'Use it',
-    useHint: "Put node #{id}'s pill here — nothing new is minted",
+    useHint: "Put node #{id}'s mini viewer here — nothing new is minted",
     addLink: 'Add link',
     addFile: 'Add file',
     keepText: 'Keep it as plain text',
     leaveFile: 'Leave the file out',
     existing: 'already in your pathchain · node #{id}',
     existingWhat: '{what} — already in your pathchain · node #{id}',
-    link: 'add it as a link pill?',
-    linkWhat: '{what} — add it as a link pill?',
-    file: '{what} — add it to your pathchain?'
+    link: 'add it with its mini viewer?',
+    linkWhat: '{what} — add it with its mini viewer?',
+    file: '{what} — add it to your pathchain?',
+    // {kind}: the word for the element found (vocab.kind)
+    undo: 'Undo',
+    embed: 'Embed',
+    found: '{kind} — embed it with its mini viewer?',
+    embedded: '{kind} — embedded'
+  },
+  // The markdown editors (components/editor).
+  editor: {
+    bar: 'Text format',
+    write: 'Write',
+    preview: 'Preview',
+    refControls: 'How this reference is shown',
+    asMini: 'Mini viewer',
+    asPill: 'Pill',
+    refRemove: 'Remove this reference',
+    lost: 'A reference whose element no longer exists was removed from this text | {count} references whose elements no longer exist were removed from this text',
+    saveVersion: 'Save new version',
+    saving: 'Saving…',
+    draftKept: 'Draft kept',
+    draftTooLong: 'Too long to keep as a draft: save it before leaving',
+    loadFailed: 'The text could not be opened',
+    saveFailed: 'The new version could not be saved'
   },
   // The verdict light on a chip.
   integrity: {

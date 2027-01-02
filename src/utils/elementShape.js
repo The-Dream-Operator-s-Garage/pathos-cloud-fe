@@ -126,14 +126,14 @@ export async function shapeFromElement (el) {
 
 // An ADDRESS → its shape, one read per kind (+ the `posts/` and `files/`
 // aliases, 2026-09-30).
-export async function shapeFromAddress (addr) {
+export async function shapeFromAddress (addr, { latest = false } = {}) {
   const ref_ = normAddress(addr)
   if (!ref_) return NONE()
   const address = `${ref_.prefix}/${ref_.hash}`
   try {
     switch (ref_.prefix) {
       case 'nodes': {
-        const r = await nodeService.getByPath(ref_.hash)
+        const r = await nodeService.getByPath(ref_.hash, { latest })
         return r.success ? { kind: 'node', node: r.node } : NONE()
       }
       case 'paths': {
@@ -206,8 +206,8 @@ export async function shapeFromAddress (addr) {
 // that resolves to nothing is asked once more whether it is LOCKED (the
 // access doctrine's 403 reads — the summary endpoint says so with its
 // locked stub), so the viewer draws the lock-bubbled chip, not a blank.
-export async function resolveElementShape ({ address = '', element = null } = {}) {
-  let shape = element ? await shapeFromElement(element) : await shapeFromAddress(address)
+export async function resolveElementShape ({ address = '', element = null, latest = false } = {}) {
+  let shape = element ? await shapeFromElement(element) : await shapeFromAddress(address, { latest })
   if (shape.kind === null && address) {
     try {
       const s = await refService.summary(String(address).replace(/^pathos:/, ''))

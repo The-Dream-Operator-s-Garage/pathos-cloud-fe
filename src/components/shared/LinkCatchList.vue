@@ -1,28 +1,49 @@
 <template>
-  <!-- THE AUTHORING CATCH (2026-10-31) — the uploader's neon-teal link
-       frame (2026-10-12), lifted out so the notepad and the post composer
-       wear the very same one (`composables/useLinkCatch` holds the logic).
-       One row per caught link or pasted file, shown only once both
-       questions are answered (what is it, is it already the author's):
-         NEW      the glowing teal row — glyph │ url / name + what it is │
-                  Add link · Add file │ ×
-         ALREADY  a calm row, no glow — "already in your pathchain · node
-                  #id" │ Use it (the existing node's pill) │ ×
-       Nothing at all while there is nothing new to say. -->
+  <!-- What the editor recognised (`composables/useLinkCatch` holds the logic),
+       one glowing row each, in the neon of what it is:
+         a LINK or FILE   teal: Add (mints its node), or Use it when the
+                          author already has it
+         an ELEMENT       its kind's neon: Embed; once embedded, switch
+                          between mini viewer and pill, or undo
+       × keeps the text as it stands. Nothing shows while there is nothing to
+       say. -->
   <div v-if="catches.length" class="link-catches">
     <div
       v-for="c in catches" :key="c.key"
       class="link-catch"
-      :class="{ 'is-dup': !!c.existing, 'is-busy': c.busy, 'is-error': !!c.error, 'is-file': c.kind === 'file' }"
+      :class="{ 'is-dup': !!c.existing, 'is-busy': c.busy, 'is-error': !!c.error, 'is-file': c.kind === 'file', 'is-embedded': c.embedded }"
+      :style="{ '--catch-neon': neonFor(kindOf(c)), '--catch-ink': kindFor(kindOf(c)).ink }"
       :data-kind="c.kind"
+      :data-element="c.kind === 'element' ? kindOf(c) : null"
+      role="status"
     >
       <q-icon :name="glyphOf(c)" size="15px" class="link-catch__icon" />
       <span class="link-catch__text">
-        <span class="link-catch__url" :title="c.url || c.name">{{ c.kind === 'link' ? c.url : c.name }}</span>
+        <span class="link-catch__url" :title="nameOf(c)">{{ nameOf(c) }}</span>
         <span class="link-catch__meta">{{ metaOf(c) }}</span>
       </span>
+      <template v-if="c.kind === 'element'">
+        <q-btn
+          v-if="c.embedded"
+          unelevated dense no-caps size="sm" :icon="c.display === 'mini' ? 'sym_o_pill' : 'web_asset'"
+          class="link-catch__use" :label="c.display === 'mini' ? $t('shared.editor.asPill') : $t('shared.editor.asMini')"
+          @click="$emit('use', c)"
+        />
+        <q-btn
+          v-if="c.embedded"
+          unelevated dense no-caps size="sm" icon="undo"
+          class="link-catch__use link-catch__undo" :label="$t('shared.catch.undo')" :title="$t('shared.catch.keepText')"
+          @click="$emit('undo', c)"
+        />
+        <q-btn
+          v-else
+          unelevated dense no-caps size="sm" icon="web_asset"
+          class="link-catch__add" :label="$t('shared.catch.embed')"
+          @click="$emit('add', c)"
+        />
+      </template>
       <q-btn
-        v-if="c.existing"
+        v-else-if="c.existing"
         unelevated dense no-caps size="sm" icon="link"
         class="link-catch__use" :label="$t('shared.catch.use')"
         :title="$t('shared.catch.useHint', { id: c.existing.id })"
@@ -36,7 +57,7 @@
       />
       <button
         type="button" class="link-catch__x"
-        :title="c.kind === 'link' ? $t('shared.catch.keepText') : $t('shared.catch.leaveFile')"
+        :title="c.embedded ? $t('common.action.close') : c.kind === 'file' ? $t('shared.catch.leaveFile') : $t('shared.catch.keepText')"
         :disabled="c.busy" @click="$emit('dismiss', c)"
       >
         <q-icon name="close" size="12px" />
@@ -47,7 +68,8 @@
 
 <script>
 import { defineComponent } from 'vue'
-import { t, sizeText } from 'src/i18n'
+import { t, kindWord, sizeText } from 'src/i18n'
+import { kindFor, neonFor } from 'src/utils/kinds'
 
 const FILE_GLYPH = [
   [/^image\//, 'image'], [/^video\//, 'movie'], [/^audio\//, 'music_note'], [/pdf$/, 'picture_as_pdf'], [/^text\//, 'description']
@@ -61,65 +83,62 @@ export default defineComponent({
     // useLinkCatch's `catches` — the READY ones of the host's scope.
     catches: { type: Array, default: () => [] }
   },
-  emits: ['add', 'use', 'dismiss'],
+  emits: ['add', 'use', 'undo', 'dismiss'],
   setup () {
+    const kindOf = (c) => (c.kind === 'element' ? c.row?.kind || 'nodes' : 'nodes')
+    const nameOf = (c) => (c.kind === 'element' ? c.label || c.row?.primary || c.raw : c.kind === 'link' ? c.url : c.name)
     const glyphOf = (c) => {
+      if (c.kind === 'element') return kindFor(kindOf(c)).icon
       if (c.kind === 'link') return c.embed?.icon || c.existing?.icon || 'link'
       const t = c.file?.type || ''
       return (FILE_GLYPH.find(([re]) => re.test(t)) || [null, 'attach_file'])[1]
     }
     const metaOf = (c) => {
       if (c.error) return c.error
+      if (c.kind === 'element') {
+        const word = kindWord(kindFor(kindOf(c)).kind)
+        return t(c.embedded ? 'shared.catch.embedded' : 'shared.catch.found', { kind: word.charAt(0).toUpperCase() + word.slice(1) })
+      }
       const what = c.kind === 'link' ? (c.embed?.provider || '') : sizeOf(c.size || 0)
       if (c.existing) return what ? t('shared.catch.existingWhat', { what, id: c.existing.id }) : t('shared.catch.existing', { id: c.existing.id })
       return c.kind === 'link'
         ? (what ? t('shared.catch.linkWhat', { what }) : t('shared.catch.link'))
         : t('shared.catch.file', { what })
     }
-    return { glyphOf, metaOf }
+    return { glyphOf, kindFor, kindOf, metaOf, nameOf, neonFor }
   }
 })
 </script>
 
 <style lang="scss" scoped>
-// ── THE NEON teal frame (2026-10-12, moved here 2026-10-31): `--teal-13`
-// (A400, the node family's loud accent) as a 1.5px rim with a `--teal-12`
-// glow, on the field's pale. The rows never grow the host past its share —
-// the list scrolls after three. ──
+// `--catch-neon` is the kind's A400 (`--neon-*`), `--catch-ink` its own ink.
+// The list never grows the host past its share: it scrolls after three rows.
 .link-catches {
   display: flex;
   flex-direction: column;
   gap: 4px;
   flex-shrink: 0;
-  max-height: 120px;
+  max-height: 108px;
   overflow-y: auto;
   // Room for the glow — an overflow box clips its children's shadows.
-  padding: 4px;
-  margin: -4px;
+  padding: 4px 5px;
 }
 
 .link-catch {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 6px 4px 8px;
-  border: 1.5px solid var(--teal-13);
-  border-radius: var(--radius-md);
-  background: var(--teal-1);
-  box-shadow: 0 0 0 2px rgba(29, 233, 182, 0.18), 0 0 10px rgba(100, 255, 218, 0.45);
+  padding: 2px 4px 2px 7px;
+  border: 1.5px solid var(--catch-neon);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--catch-neon) 9%, var(--light-cream));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--catch-neon) 20%, transparent), 0 0 9px color-mix(in srgb, var(--catch-neon) 45%, transparent);
   min-width: 0;
 
   &.is-error { border-color: var(--q-negative, #c10015); box-shadow: none; }
-  // ALREADY IN YOUR PATHCHAIN — nothing new to light up: the frame's
-  // calm cousin, a 1px rim in the family's mid teal, no glow.
-  &.is-dup {
-    border: 1px solid var(--teal-6);
-    background: transparent;
-    box-shadow: none;
-  }
 }
 
-.link-catch__icon { color: var(--teal-10); flex-shrink: 0; }
+.link-catch__icon { color: var(--catch-ink); flex-shrink: 0; }
 
 .link-catch__text {
   display: flex;
@@ -132,7 +151,7 @@ export default defineComponent({
 .link-catch__url {
   font-family: var(--font-mono);
   font-size: 0.72em;
-  color: var(--teal-10);
+  color: var(--catch-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -150,16 +169,21 @@ export default defineComponent({
 
 .link-catch__add {
   flex-shrink: 0;
-  background: var(--teal-13);
-  color: var(--teal-10);
+  background: var(--catch-neon);
+  color: var(--catch-ink);
   font-weight: 600;
+}
+
+// indigo, blue and red are deep enough to carry white
+[data-element='posts'], [data-element='links'], [data-element='labels'] {
+  .link-catch__add { color: #fff; }
 }
 
 .link-catch__use {
   flex-shrink: 0;
   background: transparent;
-  color: var(--teal-10);
-  border: 1px solid var(--teal-6);
+  color: var(--catch-ink);
+  border: 1px solid color-mix(in srgb, var(--catch-ink) 50%, transparent);
   font-weight: 600;
 }
 
@@ -173,10 +197,10 @@ export default defineComponent({
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--teal-10);
+  color: var(--catch-ink);
   cursor: pointer;
 
-  &:hover:not(:disabled) { background: rgba(0, 77, 64, 0.08); }
+  &:hover:not(:disabled) { background: color-mix(in srgb, var(--catch-ink) 10%, transparent); }
   &:disabled { opacity: 0.35; cursor: default; }
 }
 </style>
