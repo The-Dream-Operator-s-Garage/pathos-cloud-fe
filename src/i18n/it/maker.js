@@ -28,7 +28,8 @@ export default {
     entity: 'entità #{id}',
     acting: 'in uso',
     search: 'Cerca per nome, handle o organizzazione…',
-    noMatch: 'Nessuna identità corrispondente'
+    noMatch: 'Nessuna identità corrispondente',
+    locked: 'Già salvato con questa identità. Apri una nuova scheda per firmare con un’altra'
   },
   grid: {
     toTop: 'chiavi nella prima colonna: passa a una riga in alto',

@@ -28,7 +28,8 @@ export default {
     entity: 'entidade #{id}',
     acting: 'em uso',
     search: 'Buscar por nome, usuário ou organização…',
-    noMatch: 'Nenhuma identidade encontrada'
+    noMatch: 'Nenhuma identidade encontrada',
+    locked: 'Já salvo com esta identidade. Abra uma nova aba para assinar com outra'
   },
   grid: {
     toTop: 'chaves na primeira coluna — mudar para a linha de cima',

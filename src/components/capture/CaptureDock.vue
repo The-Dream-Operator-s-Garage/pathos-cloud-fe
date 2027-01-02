@@ -54,6 +54,7 @@
           dense
           :canonic-labels="canonicLabels"
           :initial-author-id="tab.authorEntityId"
+          :author-locked="!!tab.note.nodeId"
           :initial-labels="tab.labels"
           @update:author-entity-id="store.patchTab(tab, { authorEntityId: $event })"
           @update:label-ids="store.patchTab(tab, { labelIds: $event })"

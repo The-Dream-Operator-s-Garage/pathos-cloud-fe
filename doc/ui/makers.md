@@ -178,13 +178,14 @@ Instantiating from the start list calls `skeletonService.instantiateById` with n
 | `canonicLabels` | Array | `[]` |
 | `compact`, `dense` | Boolean | false |
 | `initialAuthorId` | Number | null |
+| `authorLocked` | Boolean | false; the chip shows the author and opens no menu |
 | `initialLabels` | Array | `[]` |
 
 Emits `update:authorEntityId`, `update:labelIds`, `update:userLabels`. It lays out `AuthorPicker`, `LabelPicker` and `LabelBox`. Its dials `--maker-field-h` (24px, 22px when `compact`) and `--maker-field-r` size every control in it, and the host window's `--maker-*` dials colour them.
 
 | Component | Props | Emits | Data source |
 |---|---|---|---|
-| `AuthorPicker` | `modelValue` (Number) | `update:modelValue`, `options-loaded` (twice: names, then cards) | `authService.getAuthorables`, then again with `cards` for the faces and seats |
+| `AuthorPicker` | `modelValue` (Number), `locked` (Boolean) | `update:modelValue`, `options-loaded` (twice: names, then cards) | `authService.getAuthorables`, then again with `cards` for the faces and seats |
 | `LabelPicker` | `excludeIds` (Array) | `picked` | `labelService.listLeaves` |
 | `LabelBox` | `author`, `canonicLabels`, `userLabels` | `remove-label` | props, and `recoverAncestry` for each label's full chain |
 | `SlotRefPicker` | `lockedKind` (String), `hint` | `pick` | `refService.search` |

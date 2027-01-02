@@ -28,7 +28,8 @@ export default {
     entity: 'entity #{id}',
     acting: 'acting',
     search: 'Search by name, handle or organization…',
-    noMatch: 'No identity matches'
+    noMatch: 'No identity matches',
+    locked: 'Already saved under this identity. Open a new tab to sign as another'
   },
   grid: {
     toTop: 'keys down the first column — flip to a top row',

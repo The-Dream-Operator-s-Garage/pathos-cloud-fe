@@ -11,7 +11,7 @@
     class="author-chip"
     :class="{ 'is-fixed': single }"
     :aria-label="$t('maker.header.publishingAs') + ': ' + selectedName"
-    :title="$t('maker.header.publishingAs') + ': ' + selectedName"
+    :title="$t('maker.header.publishingAs') + ': ' + selectedName + (locked ? '. ' + $t('maker.author.locked') : '')"
     :aria-haspopup="single ? undefined : 'listbox'"
     :aria-expanded="single ? undefined : String(open)"
   >
@@ -104,7 +104,9 @@ export default defineComponent({
   components: { EntityAvatar, OrgLogoChip },
   props: {
     // v-model: the selected entity id
-    modelValue: { type: Number, default: null }
+    modelValue: { type: Number, default: null },
+    // Shown, not chosen: what it signs is already saved.
+    locked: { type: Boolean, default: false }
   },
   emits: ['update:modelValue', 'options-loaded'],
 
@@ -122,7 +124,7 @@ export default defineComponent({
     // An id with no row (the read failed, a stale draft) still says which one.
     const selectedName = computed(() => selected.value?.display_name ||
       (props.modelValue != null ? t('maker.author.entity', { id: props.modelValue }) : '…'))
-    const single = computed(() => options.value.length <= 1)
+    const single = computed(() => props.locked || options.value.length <= 1)
 
     // An organization's face is its logo; everyone else's is their photo. The
     // photo stays undefined until the cards land, and the avatar finds its own.
@@ -190,7 +192,7 @@ export default defineComponent({
         const acting = result.authorables.find(o => o.acting) ||
           result.authorables.find(o => o.kind === 'USER')
         const known = result.authorables.some(o => o.id === props.modelValue)
-        if (acting && !known) emit('update:modelValue', acting.id)
+        if (acting && !known && !props.locked) emit('update:modelValue', acting.id)
         // The faces and seats come second: reading every profile is slower
         // than the names, and the chip must not wait for it.
         const full = await authService.getAuthorables({ cards: true })

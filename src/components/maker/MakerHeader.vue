@@ -7,7 +7,7 @@
     <div v-if="hasTitle" class="header-field"><slot name="title" /></div>
 
     <div class="header-row">
-      <AuthorPicker v-model="localAuthorId" class="header-author" @options-loaded="onAuthorablesLoaded" />
+      <AuthorPicker v-model="localAuthorId" :locked="authorLocked" class="header-author" @options-loaded="onAuthorablesLoaded" />
       <div class="header-field">
         <LabelPicker :exclude-ids="userLabelIds" @picked="onLabelPicked" />
       </div>
@@ -45,6 +45,8 @@ export default defineComponent({
     // Restore-state seeds for reopened drafts (MakerDock keys this component
     // by draft id, so a tab switch remounts with the draft's saved values).
     initialAuthorId: { type: Number, default: null },
+    // The element exists: who signed it no longer changes.
+    authorLocked: { type: Boolean, default: false },
     initialLabels: { type: Array, default: () => [] }
   },
 

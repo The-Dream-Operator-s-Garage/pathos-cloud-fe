@@ -43,6 +43,9 @@ export const blankNote = () => ({
   // that head's address (`nodes/<hash>`): the version the body field edits
   // (the typing trace's `editing` ref)
   nodePath: null,
+  // who signed it: every later save names the same identity, which is not
+  // always the acting one
+  ownerId: null,
   // the body field's typing stream id, kept beside the device's draft so a
   // note written across two page loads is one stream (typing.md § 9.3)
   stream: null,

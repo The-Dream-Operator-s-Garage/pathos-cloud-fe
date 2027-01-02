@@ -28,7 +28,8 @@ export default {
     entity: 'Entität #{id}',
     acting: 'aktiv',
     search: 'Nach Name, Handle oder Organisation suchen…',
-    noMatch: 'Keine passende Identität'
+    noMatch: 'Keine passende Identität',
+    locked: 'Schon unter dieser Identität gespeichert. Öffne einen neuen Tab, um mit einer anderen zu unterschreiben'
   },
   grid: {
     toTop: 'Schlüssel in der ersten Spalte: in die oberste Zeile umklappen',

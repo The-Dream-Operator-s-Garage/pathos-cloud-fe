@@ -188,12 +188,13 @@ On a phone the menu shows icons only. In a window narrower than 560px its words 
 `NotepadFace` holds a title and a markdown body.
 
 - The first save uploads the text as a file with `uploadCapture(…, 'notepad', …)`, which creates the note's node.
+- The note keeps the author of its first save (`note.ownerId`): every later call names it in `authorEntityId`, and the header's author chip is locked and shows it.
 - Later saves of the same note call `nodeService.update` with the new content and file name, which adds a version.
 - While typing, the body is kept as a server draft with `nodeService.saveDraft`; reopening a note reads `nodeService.getDraft`.
 - The labels chosen later than the first save are put on the node then, and on each new version.
 - Post hands the text, its references, author and labels to a fresh draft of the post maker. The body is written in the big `MarkdownEditor` (`dashboard/doc/ui/makers.md` § The markdown editor).
 - Opening a note that another tab holds brings that tab forward.
-- The grid of earlier notes comes from `nodeService.listUploads`; a note's history from `nodeService.getVersions`.
+- The grid of earlier notes comes from `nodeService.listUploads` with `mine`, so it holds the notes of every identity this seat may read; a note's history from `nodeService.getVersions`.
 - The body carries `data-typing-surface`, `data-typing-field` and, for an existing note, `data-typing-editing`; the stream is sealed on the exact text before each save.
 
 ### `TranscriptTray.vue`

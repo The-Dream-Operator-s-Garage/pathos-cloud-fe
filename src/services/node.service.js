@@ -22,7 +22,7 @@ export const nodeService = {
     return data
   },
   // Uploader dock's file explorer — paginated upload-backed FILE nodes.
-  // params: { q?, page?, limit? } → { success, nodes, total, page, limit, hasMore }
+  // params: { q?, page?, limit?, ownerId?, mine?, capture?, heads? } → { success, nodes, total, page, limit, hasMore }
   // (each node: file descriptor + name (original filename) + user labels).
   async listUploads (params = {}) {
     const { data } = await api.get('/nodes/uploads', { params })
@@ -51,8 +51,8 @@ export const nodeService = {
     const { data } = await api.post(`/nodes/by-path/${encodeURIComponent(path)}/visit`, { url, title })
     return data
   },
-  async addLabel (nodeId, labelId) {
-    const { data } = await api.post(`/nodes/${nodeId}/labels`, { labelId })
+  async addLabel (nodeId, labelId, authorEntityId = null) {
+    const { data } = await api.post(`/nodes/${nodeId}/labels`, { labelId, ...(authorEntityId ? { authorEntityId } : {}) })
     return data
   },
 
@@ -134,12 +134,13 @@ export const nodeService = {
   },
 
   // ── Owner-only draft + promote (auto-save + explicit publish) ─
-  async getDraft (id) {
-    const { data } = await api.get(`/nodes/${id}/draft`)
+  // `authorEntityId` names the signer when it is not the acting identity.
+  async getDraft (id, authorEntityId = null) {
+    const { data } = await api.get(`/nodes/${id}/draft`, authorEntityId ? { params: { authorEntityId } } : undefined)
     return data
   },
   async saveDraft (id, payload) {
-    // payload: { content?, typeId? }
+    // payload: { content?, typeId?, authorEntityId? }
     const { data } = await api.put(`/nodes/${id}/draft`, payload)
     return data
   },

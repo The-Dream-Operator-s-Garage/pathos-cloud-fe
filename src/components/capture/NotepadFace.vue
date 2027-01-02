@@ -16,8 +16,10 @@
            filename }: a FRESH node chained to the prior. One version per
            sitting, never per keystroke: each is an immutable file on disk.
        Switching to another tab is not leaving: the face stays mounted.
+       A note belongs to the identity that signed it, and every later save
+       names that identity (`note.ownerId`), whoever is acting.
        The grid lists the notes as chain HEADS (GET /nodes/uploads
-       ?capture=notepad&heads=1&ownerId=me); history lists the open note's
+       ?capture=notepad&heads=1&mine=1, every identity's this seat may read); history lists the open note's
        chain, oldest first. A version opens READ-ONLY; "Restore" writes it
        back as a new version. Post hands the text to the post window. -->
   <div class="pad" :class="{ 'is-history': history, 'is-viewing': !!viewing }">
@@ -244,7 +246,7 @@ export default defineComponent({
       for (const id of tab.labelIds) {
         if (worn.has(id)) continue
         worn.add(id)
-        try { await nodeService.addLabel(nodeId, id) } catch (_) { worn.delete(id) }
+        try { await nodeService.addLabel(nodeId, id, tab.note.ownerId) } catch (_) { worn.delete(id) }
       }
     }
     watch(() => tab.labelIds, () => run(async () => { if (tab.note.nodeId) await wear(tab.note.nodeId) }))
@@ -256,7 +258,7 @@ export default defineComponent({
       loading.value = true
       try {
         const r = await nodeService.listUploads({
-          capture: 'notepad', heads: 1, ownerId: auth.entityId, page: page.value, limit: PAGE
+          capture: 'notepad', heads: 1, mine: 1, page: page.value, limit: PAGE
         })
         if (r.success) {
           notes.value = reset || page.value === 1 ? r.nodes : [...notes.value, ...r.nodes]
@@ -331,6 +333,13 @@ export default defineComponent({
       labelIds: () => tab.labelIds,
       editor: () => editorRef.value
     })
+    // The header's chip names who signed the note on screen. Redrawn when it
+    // says another: a note opened from the grid, an author picked while the
+    // origin was on its way.
+    const showSigner = () => {
+      const id = tab.note.ownerId
+      if (id && id !== tab.authorEntityId) store.patchTab(tab, { authorEntityId: id, seed: tab.seed + 1 })
+    }
     const mintOrigin = async () => {
       const n = tab.note
       if (!hasWork.value || n.nodeId) return null
@@ -354,7 +363,8 @@ export default defineComponent({
       if (stream) typing.retire(stream, node.path, sent)
       // the body sent is what the version holds — text typed while the
       // upload was in flight is still unsaved
-      store.patchNote(tab, { nodeId: node.id, nodePath: node.path || null, savedTitle: n.title, savedBody: sent, stream: null })
+      store.patchNote(tab, { nodeId: node.id, nodePath: node.path || null, ownerId: node.owner_id || null, savedTitle: n.title, savedBody: sent, stream: null })
+      showSigner()
       lastDraftBody = sent
       worn = new Set(sentLabels)
       await wear(node.id)
@@ -373,7 +383,7 @@ export default defineComponent({
       if (n.body === lastDraftBody) { state.value = 'saved'; return }
       state.value = 'saving'
       try {
-        const r = await nodeService.saveDraft(n.nodeId, { content: n.body })
+        const r = await nodeService.saveDraft(n.nodeId, { content: n.body, authorEntityId: n.ownerId || undefined })
         if (r.success) { lastDraftBody = n.body; state.value = 'draft'; failure.value = null } else { state.value = 'error'; failWith(r, 'capture.notepad.draftFailed') }
       } catch (e) {
         state.value = 'error'
@@ -396,7 +406,7 @@ export default defineComponent({
         const sentName = fileNameOf(n)
         const stream = liveStream()
         if (stream) await typing.seal(stream, sent)
-        const r = await nodeService.update(n.nodeId, { content: sent, filename: sentName, ...typing.saveFields(stream) })
+        const r = await nodeService.update(n.nodeId, { content: sent, filename: sentName, authorEntityId: n.ownerId || undefined, ...typing.saveFields(stream) })
         if (r.success && r.node) {
           if (stream) typing.retire(stream, r.node.path, sent)
           store.patchNote(tab, { nodeId: r.node.id, nodePath: r.node.path || null, savedTitle: sentTitle, savedBody: sent, stream: null })
@@ -489,7 +499,7 @@ export default defineComponent({
       // body the owner last typed, not yet versioned.
       let draftBody = null
       try {
-        const d = await nodeService.getDraft(node.id)
+        const d = await nodeService.getDraft(node.id, node.owner_id)
         if (d.success && d.draft && typeof d.draft.content === 'string') draftBody = d.draft.content
       } catch (_) { /* no draft */ }
       // typed while the other note was on its way: that text is kept first
@@ -497,13 +507,13 @@ export default defineComponent({
       if (dirty.value) return
       forgetTyping()
       store.resetNote(tab)
-      store.patchNote(tab, { nodeId: node.id, nodePath: node.path || null, title: t, body: draftBody ?? b, savedTitle: t, savedBody: b })
+      store.patchNote(tab, { nodeId: node.id, nodePath: node.path || null, ownerId: node.owner_id || null, title: t, body: draftBody ?? b, savedTitle: t, savedBody: b })
       title.value = t
       body.value = draftBody ?? b
       sitting.value++
       lastDraftBody = draftBody ?? b
       // another note: the header starts over, without this one's labels
-      store.patchTab(tab, { labels: [], labelIds: [], seed: tab.seed + 1 })
+      store.patchTab(tab, { authorEntityId: node.owner_id || tab.authorEntityId, labels: [], labelIds: [], seed: tab.seed + 1 })
       worn = new Set()
       state.value = 'saved'
       failure.value = null
@@ -544,13 +554,16 @@ export default defineComponent({
       keptBodyEl = bodyField()
       loadNotes(true)
       if (!tab.note.nodeId && hasWork.value) schedule()
-      // a note kept on this device from before its head's address was kept
-      // beside it: the edit needs the version it edits
-      if (tab.note.nodeId && !tab.note.nodePath) {
+      // a note kept on this device from before its head's address and signer
+      // were kept beside it: the edit needs both
+      if (tab.note.nodeId && !(tab.note.nodePath && tab.note.ownerId)) {
         try {
           const id = tab.note.nodeId
           const r = await nodeService.get(id)
-          if (r.success && r.node?.path && tab.note.nodeId === id) store.patchNote(tab, { nodePath: r.node.path })
+          if (r.success && r.node?.path && tab.note.nodeId === id) {
+            store.patchNote(tab, { nodePath: r.node.path, ownerId: r.node.owner_id || null })
+            showSigner()
+          }
         } catch (_) { /* the edit goes untraced rather than misnamed */ }
         await nextTick()
       }
