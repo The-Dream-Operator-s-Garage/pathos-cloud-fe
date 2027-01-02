@@ -138,6 +138,7 @@ export default {
     accessPublic: 'Alle können sie lesen.',
     accessClosed: 'Du kannst sie nicht mehr lesen.',
     accessFailed: 'Wer sie lesen kann, ließ sich nicht prüfen. Versuch es noch einmal.',
+    editedMark: 'bearbeitet',
     edited: 'Bearbeitet: {when}',
     throw: 'In den Papierkorb werfen',
     restore: 'Aus dem Papierkorb holen',

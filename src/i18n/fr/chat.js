@@ -138,6 +138,7 @@ export default {
     accessPublic: 'Tout le monde peut le lire.',
     accessClosed: 'Vous ne pouvez plus le lire.',
     accessFailed: 'Impossible de vérifier qui peut le lire. Réessayez.',
+    editedMark: 'modifié',
     edited: 'Modifié : {when}',
     throw: 'Mettre à la corbeille',
     restore: 'Sortir de la corbeille',

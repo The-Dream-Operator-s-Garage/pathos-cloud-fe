@@ -138,6 +138,7 @@ export default {
     accessPublic: 'Chiunque può leggerlo.',
     accessClosed: 'Non puoi più leggerlo.',
     accessFailed: 'Impossibile verificare chi può leggerlo. Riprova.',
+    editedMark: 'modificato',
     edited: 'Modificato: {when}',
     throw: 'Sposta nel cestino',
     restore: 'Togli dal cestino',

@@ -138,6 +138,7 @@ export default {
     accessPublic: 'Anyone can read it.',
     accessClosed: 'You cannot read it any more.',
     accessFailed: 'Who can read it could not be checked. Try again.',
+    editedMark: 'edited',
     edited: 'Edited: {when}',
     throw: 'Throw away',
     restore: 'Take out of the bin',

@@ -48,6 +48,7 @@
       <TranslateLine v-if="hasMenu" class="msg-bubble__translated" :address="item.path" kind="skeletons" />
       <MarkdownBody class="msg-bubble__body" :lang="translated ? translated.lang : null" :text="text" ref-display="mini" />
       <div v-if="moment" class="msg-bubble__meta">
+        <span v-if="item && item.edited_at" :title="$t('chat.message.edited', { when: utcTime(item.edited_at) })" data-testid="message-was-edited">{{ $t('chat.message.editedMark') }}</span>
         <router-link
           v-if="momentTo"
           :to="momentTo"
@@ -74,7 +75,7 @@
 
 <script>
 import { defineComponent, computed, nextTick, provide, ref, watch } from 'vue'
-import { momentText } from 'src/utils/time'
+import { momentText, utcTime } from 'src/utils/time'
 import { stripPathosRefs } from 'src/utils/pathosRefs'
 import { translatedOf, forgetTranslation } from 'src/composables/useTranslation'
 import EntityAvatar from 'src/components/entities/EntityAvatar.vue'
@@ -152,7 +153,7 @@ export default defineComponent({
       shareOpen.value = !!shareRef.value
     })
 
-    return { who, name, authorShown, hasMenu, moment, momentWords, momentTo, translated, text, quoteName, quoteText, shareOpen, shareRef }
+    return { who, name, authorShown, hasMenu, moment, momentWords, momentTo, translated, text, quoteName, quoteText, shareOpen, shareRef, utcTime }
   }
 })
 </script>

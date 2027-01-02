@@ -138,6 +138,7 @@ export default {
     accessPublic: 'Cualquiera puede leerlo.',
     accessClosed: 'Ya no puedes leerlo.',
     accessFailed: 'No se pudo comprobar quién puede leerlo. Inténtalo de nuevo.',
+    editedMark: 'editado',
     edited: 'Editado: {when}',
     throw: 'Tirar a la papelera',
     restore: 'Sacar de la papelera',
