@@ -1,22 +1,18 @@
 <template>
-  <!-- ── THE CAMERA FACE (2026-10-11): "the camera permission pops and if
-       accepted, a new window appears with basic photo and video taking
-       features … Then, if accepted, this is directly uploaded to the private
-       node collection of the user".
-
-       Three states on one stage: LIVE (the preview, shutter + record),
-       REVIEW (the take just made — Keep or Retake; nothing uploads until
-       Keep), and the notices (asking, refused, no device). A photo is a
-       JPEG drawn off the live frame; a clip is what MediaRecorder hands
-       back, capped at two minutes and ~1.5 Mbps so a full take stays under
-       the 25 MB upload cap. Keep → POST /nodes/upload with `capture=camera`;
-       the face goes back to LIVE for the next take and the dock draws the
-       node's chip in its receipts row. ── -->
+  <!-- THE CAMERA, as a tab of the capture window. Three states on one stage:
+       LIVE (the preview, shutter + record), REVIEW (the take just made: Keep
+       or Retake; nothing uploads until Keep) and the notices (asking,
+       refused, no device). A photo is a JPEG drawn off the live frame; a clip
+       is what MediaRecorder hands back, capped at two minutes and ~1.5 Mbps so
+       a full take stays under the upload cap.
+       The TAKE lives in the tab, so it waits there while another tab is up.
+       The camera itself is held only while this tab is the one in front, or
+       while it is recording. -->
   <div class="cam" :class="{ 'is-review': !!shot, 'is-recording': recording }">
     <div class="cam__stage">
       <video v-show="!shot" ref="videoEl" class="cam__video" autoplay muted playsinline />
-      <img v-if="shot && shot.kind === 'photo'" :src="shot.url" class="cam__still" :alt="$t('capture.camera.photoAlt')" />
-      <video v-if="shot && shot.kind === 'video'" :src="shot.url" class="cam__still" controls playsinline />
+      <img v-if="shot && shot.kind === 'photo'" :src="url" class="cam__still" :alt="$t('capture.camera.photoAlt')" />
+      <video v-if="shot && shot.kind === 'video'" :src="url" class="cam__still" controls playsinline />
 
       <div v-if="error" class="cam__notice">
         <q-icon name="videocam_off" size="22px" />
@@ -56,12 +52,14 @@
 </template>
 
 <script>
-import { defineComponent, ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { defineComponent, ref, computed, watch, onBeforeUnmount } from 'vue'
+import { useCaptureStore } from 'src/stores/capture'
 import { useNavStore } from 'src/stores/navigation'
 import {
   VIDEO_TYPES, pickMimeType, extForMime, stamp, fmtClock, fmtBytes,
   stopStream, mediaErrorText, uploadCapture
 } from './captureMedia'
+import { useTakeUrl } from './useTakeUrl'
 import { errorText, t } from 'src/i18n'
 
 const VIDEO_CAP_MS = 2 * 60 * 1000
@@ -69,8 +67,15 @@ const VIDEO_BPS = 1500000
 
 export default defineComponent({
   name: 'CameraFace',
-  emits: ['created'],
-  setup (props, { emit }) {
+  props: {
+    tab: { type: Object, required: true },
+    active: { type: Boolean, default: false },
+    // called, not emitted: a save can land after this face is gone
+    report: { type: Function, required: true }
+  },
+  setup (props) {
+    const store = useCaptureStore()
+    const tab = props.tab // one face per tab, for the tab's whole life
     const videoEl = ref(null)
     const ready = ref(false)
     // What went wrong, as functions that say it: the lines follow a change of
@@ -80,14 +85,17 @@ export default defineComponent({
     const cameras = ref(0)
     const facing = ref('user')
     const silent = ref(false)
-    const recording = ref(false)
+    const recording = computed(() => tab.recording)
     const clock = ref('00:00')
-    const shot = ref(null)
-    const busy = ref(false)
+    const shot = computed(() => tab.take)
+    const busy = computed(() => tab.busy)
     const failure = ref(null) // the take did not record or save
     const saveError = computed(() => (failure.value ? failure.value() : ''))
 
+    const { url } = useTakeUrl(tab)
+
     let stream = null
+    let turn = 0 // the last ask for the device: an earlier answer is let go
     let recorder = null
     let chunks = []
     let recStart = 0
@@ -113,34 +121,47 @@ export default defineComponent({
       } catch (_) { cameras.value = 1 }
     }
 
-    const start = async () => {
-      problem.value = null
+    const release = () => {
+      turn++
       ready.value = false
       stopStream(stream)
       stream = null
+    }
+
+    const start = async () => {
+      problem.value = null
+      release()
+      const mine = turn
       if (!navigator.mediaDevices?.getUserMedia) {
         problem.value = () => mediaErrorText(null, 'camera')
         return
       }
       const video = { facingMode: facing.value, width: { ideal: 1280 }, height: { ideal: 720 } }
+      let got = null
+      let mute = false
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video, audio: true })
-        silent.value = false
+        got = await navigator.mediaDevices.getUserMedia({ video, audio: true })
       } catch (e) {
+        if (mine !== turn) return
         // A refused or missing microphone must not cost the camera: retry
         // video-only and say the clips will be silent.
         try {
-          stream = await navigator.mediaDevices.getUserMedia({ video, audio: false })
-          silent.value = true
+          got = await navigator.mediaDevices.getUserMedia({ video, audio: false })
+          mute = true
         } catch (e2) {
+          if (mine !== turn) return
           problem.value = () => mediaErrorText(e2, 'camera')
           return
         }
       }
+      if (mine !== turn) { stopStream(got); return }
+      stream = got
+      silent.value = mute
       if (videoEl.value) {
         videoEl.value.srcObject = stream
         try { await videoEl.value.play() } catch (_) { /* autoplay policies — muted + playsinline covers it */ }
       }
+      if (mine !== turn) return
       ready.value = true
       countCameras()
     }
@@ -150,10 +171,7 @@ export default defineComponent({
       await start()
     }
 
-    const clearShot = () => {
-      if (shot.value?.url) URL.revokeObjectURL(shot.value.url)
-      shot.value = null
-    }
+    const setTake = (take) => store.patchTab(tab, { take })
 
     const snap = () => {
       const v = videoEl.value
@@ -169,9 +187,8 @@ export default defineComponent({
       ctx.drawImage(v, 0, 0, w, h)
       c.toBlob((blob) => {
         if (!blob) return
-        clearShot()
         failure.value = null
-        shot.value = { kind: 'photo', blob, url: URL.createObjectURL(blob), ms: 0, mime: 'image/jpeg' }
+        setTake({ kind: 'photo', blob, ms: 0, mime: 'image/jpeg' })
       }, 'image/jpeg', 0.92)
     }
 
@@ -194,36 +211,36 @@ export default defineComponent({
       }
       recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data) }
       recorder.onstop = () => {
-        recording.value = false
+        store.patchTab(tab, { recording: false })
         clearInterval(clockTimer)
         clearTimeout(capTimer)
         const ms = Date.now() - recStart
         const blob = new Blob(chunks, { type: videoType.split(';')[0] })
         chunks = []
+        if (!props.active) release()
         if (!blob.size) return
-        clearShot()
         failure.value = null
-        shot.value = { kind: 'video', blob, url: URL.createObjectURL(blob), ms, mime: blob.type }
+        setTake({ kind: 'video', blob, ms, mime: blob.type })
       }
       recStart = Date.now()
       tick()
       recorder.start(1000)
-      recording.value = true
+      store.patchTab(tab, { recording: true })
       clockTimer = setInterval(tick, 250)
       capTimer = setTimeout(stopRecord, VIDEO_CAP_MS)
     }
 
-    const discard = () => { clearShot(); failure.value = null }
+    const discard = () => { setTake(null); failure.value = null }
 
     const keep = async () => {
       const s = shot.value
       if (!s || busy.value) return
-      busy.value = true
+      store.patchTab(tab, { busy: true })
       failure.value = null
       const ext = extForMime(s.mime)
       const name = `${s.kind === 'photo' ? 'photo' : 'clip'}-${stamp()}.${ext}`
-      const r = await uploadCapture(s.blob, name, 'camera')
-      busy.value = false
+      const r = await uploadCapture(s.blob, name, 'camera', { tab })
+      store.patchTab(tab, { busy: false })
       if (!r.success || !r.nodes?.length) {
         failure.value = () => errorText(r.error || r.errors?.[0], { fallback: t('capture.take.uploadFailed') })
         return
@@ -234,18 +251,18 @@ export default defineComponent({
           targetType: 'node', targetId: node.id, targetLabel: name, targetPath: node.path
         })
       } catch (_) { /* a capture must never fail because its log did */ }
-      emit('created', r.nodes, s.kind === 'photo' ? 'photo_camera' : 'videocam', !!r.labeling)
-      clearShot()
+      props.report(r.nodes, s.kind === 'photo' ? 'photo_camera' : 'videocam', !!r.labeling)
+      setTake(null)
     }
 
-    onMounted(start)
+    watch(() => props.active, (on) => {
+      if (on) { if (!stream) start() } else if (!recording.value) release()
+    }, { immediate: true, flush: 'post' })
     onBeforeUnmount(() => {
-      stopRecord()
+      stopRecord() // what it recorded so far becomes the tab's take
       clearInterval(clockTimer)
       clearTimeout(capTimer)
-      stopStream(stream)
-      stream = null
-      clearShot()
+      release()
     })
 
     return {
@@ -256,6 +273,7 @@ export default defineComponent({
       recording,
       clock,
       shot,
+      url,
       busy,
       canRecord,
       hint,

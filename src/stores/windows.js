@@ -47,8 +47,7 @@ import { defineStore } from 'pinia'
 //   · a FLYOUT always takes `Z_TOP + 1 + i` — over the nav bar (3110), the
 //     drawer + pins strip (3120), the rail (3125) and the stack strip (3130);
 //   · a DOCK keeps `Z_BASE + 1 + i` under the bars — it stands ON the
-//     footer's top edge, and the bar's hub rises ~21px into that floor (its
-//     arch must stay whole) — UNLESS a flyout stands earlier in the focus
+//     footer's top edge — UNLESS a flyout stands earlier in the focus
 //     order: then it is LIFTED into the top band, so a dock opened over a
 //     flyout still comes to the front (on a phone both stand on one
 //     footprint). `i` is the shared order either way, so focus never lies.
@@ -96,18 +95,13 @@ const TRAIL_KEY = 'pathos_nav_trail'
 // reconciling) lives in `utils/trailSlider.js`, which every one of the
 // three components that carries a grip calls; only the OFFSETS live here.
 // Exported so that module and NavigationBar read ONE list.
-// ⭐ 2026-10-11 — `uploader` LEFT the slider: the UPLOADS chip is gone from
-// the bar (the nav hub's fourth petal opens that window now, see
-// NavHub.vue), so its dock rides no offset (`trailShiftOf('uploader')` is
-// 0) and stands at the footprint's default seat. A saved offset under the
-// old key is simply never read.
+// `capture` is the chip at the bar's centre: its offset rides off that seat,
+// and the capture window rides with it.
 // ⭐ 2026-10-11 eve: `chat` LEFT the slider — its chip stood in the
 // identity section (NavigationBar `.nav-left`), fused beside the face.
 // ⭐ 2026-10-12 (user ask: "decouple the chat window and add to it a drag
 // button on the left so i can drag it around the footer nav bar") — chat is
-// a slider chip again, and the NAV HUB joins it (`hub`, user ask: "make the
-// node button draggable by its base"): the hub rides an offset off its
-// centre seat on desktop, the capture + uploader windows riding with it.
+// a slider chip again.
 // ⭐ 2026-11-02 — `bugs` joins (user ask: "a big debug bug button of the
 // caliber and style of the creation ones"): the roach chip after LABELS,
 // a slider body with a grip like its three neighbours, its window riding it.
@@ -115,7 +109,7 @@ const TRAIL_KEY = 'pathos_nav_trail'
 // own button, with only its icon and no title, but with the puzzle piece
 // properties"): the labeling queue left the chat strip for its own piece,
 // seated by default against the chat bubble's right side.
-export const TRAIL_CHIPS = ['maker', 'schemaBuilder', 'labelMaker', 'bugs', 'settings', 'chat', 'hub', 'queue']
+export const TRAIL_CHIPS = ['maker', 'schemaBuilder', 'labelMaker', 'bugs', 'settings', 'chat', 'capture', 'queue']
 // ⭐ PINS ALONE SINCE 2026-09-30 — the stack strip moved up into the header
 // rail beside Back (StackPanel) and left the slider with the footer.
 export const TRAIL_STRIPS = ['pins']

@@ -2112,7 +2112,7 @@ $warning:   #F2C037;
   // directly. A shared component may read only DIALS, or the second window
   // re-declares LEVEL tokens to another family's values, which is the exact
   // drift the level comments above forbid. So the header's two remaining
-  // levels became these, defaulting to the maker's tones; `.uploader-dock`
+  // levels became these, defaulting to the maker's tones; `.capture-dock`
   // turns all three (`--maker-contrast` included) to the teal map in one
   // block, and the header follows whichever window it is mounted in.
   --maker-pale: var(--indigo-1);
@@ -2126,7 +2126,7 @@ $warning:   #F2C037;
   // (`--dock-rule`) and titles (`--dock-ink`), the bar plate, the upload
   // tabs' lit lip, the mode pills' pressed face, the drop zone's live edge,
   // the explorer card's rim and its section label, the header fields' rims
-  // and icons (via `--maker-contrast`, re-pointed under `.uploader-dock`).
+  // and icons (via `--maker-contrast`, re-pointed under `.capture-dock`).
   // ⚠ IT MOVED ON 2026-09-05 (user ask: "for uploads, we want to go lime
   // instead of teal") — `--teal-6` → `--lime-10`. Read the `$lime-*` family
   // note before touching it: this family cannot state a contrast at its
@@ -2192,7 +2192,7 @@ $warning:   #F2C037;
   // the maker's takes, pulled yellow-green where that one pulls cyan.
   //
   // ⚠ THE SECOND SANCTIONED BREAK IN THE ONE-PLAQUE LAW. The `dock-coat`
-  // witness (`api/scripts/fsck.js`) names it — `UploaderDock.vue` →
+  // witness (`api/scripts/fsck.js`) names it — `CaptureDock.vue` →
   // `--uploader-coat` — exactly as the law's exception clause requires: a
   // window may own its sheet only by being written into that map on purpose.
   //

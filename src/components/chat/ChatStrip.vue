@@ -20,7 +20,7 @@
          ⚠ THE ROOT IS THIS DIV AND NOTHING COMES BEFORE IT. NavigationBar
          registers it as the slider's `chat` body through `inst.$el`, and a
          template opening with a comment hands back a fragment anchor in a
-         dev build (NavHub's trap) — keep every note inside.
+         dev build — keep every note inside.
 
          · The handle walks the strip along the bar (NavigationBar's
            `startChipDrag('chat')`, the trail slider); it swallows its clicks.

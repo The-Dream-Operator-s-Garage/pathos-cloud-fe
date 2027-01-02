@@ -283,9 +283,11 @@ export default {
   },
   capture: {
     tab: 'capture',
-    camera: { label: 'Caméra', title: 'Prendre une photo ou une vidéo', tab: 'caméra' },
-    recorder: { label: 'Audio', title: 'Enregistrer une note vocale', tab: 'audio' },
-    notepad: { label: 'Note', title: 'Écrire une note', tab: 'note' }
+    recorder: { act: 'Enregistrer', title: 'Enregistrer une note vocale', tab: 'audio' },
+    camera: { act: 'Prendre une photo', title: 'Prendre une photo ou une vidéo', tab: 'caméra' },
+    notepad: { act: 'Prendre une note', title: 'Écrire une note', tab: 'note' },
+    file: { act: 'Importer un fichier', title: 'Importer des fichiers', tab: 'fichiers' },
+    link: { act: 'Ajouter un lien', title: 'Ajouter un lien', tab: 'lien' }
   },
   geo: {
     title: 'Ancrer vos moments ?',
@@ -317,9 +319,6 @@ export default {
     COMMUNITY: 'communauté',
     ENTITY: 'entité',
     other: 'type {number}'
-  },
-  uploader: {
-    empty: 'vide'
   },
   schemaBuilder: {
     blank: 'nouveau'

@@ -2,7 +2,7 @@
 // and where a caught one still stands in the note.
 //
 // The uploader lost its link section that day: a link enters through the
-// note, caught on paste (UploaderDock's teal frame) and, once confirmed,
+// note, caught on paste (the teal frame) and, once confirmed,
 // rewritten in place into the LINK node's nano pill. Two questions, both
 // here so the dock and its witness agree on them:
 //

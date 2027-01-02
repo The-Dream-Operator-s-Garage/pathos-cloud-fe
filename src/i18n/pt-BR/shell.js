@@ -1,11 +1,7 @@
 export default {
-  hub: {
-    grip: 'Arraste ao longo da barra',
-    open: 'Captura — câmera · gravação · nota · upload',
-    camera: 'Câmera — tirar uma foto ou gravar um vídeo',
-    recorder: 'Gravar — uma nota de voz',
-    notepad: 'Nota — escrever uma nota privada',
-    upload: 'Enviar arquivos, links ou notas'
+  capture: {
+    word: 'CAPTURAR',
+    open: 'Abrir a janela de captura'
   },
   menu: {
     show: 'Mostrar o menu',
@@ -57,7 +53,6 @@ export default {
     schemaBuilder: 'Restaurar o editor de esquemas',
     labelMaker: 'Restaurar o editor de etiquetas',
     bugs: 'Restaurar a janela de bugs',
-    uploader: 'Restaurar a janela de uploads',
     capture: 'Restaurar a janela de captura',
     chat: 'Restaurar a janela de conversas',
     dashboard: 'Restaurar o painel',

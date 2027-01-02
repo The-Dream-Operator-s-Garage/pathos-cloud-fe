@@ -30,7 +30,7 @@ A label is one name in a tree of categories. Its ancestry (root › … › leaf
 | `labels/LabelMiniMaker.vue` | The small "create a label here" form: create under a parent, fork a foreign tree, or suggest to its owner. |
 | `labels/LabelFieldPicker.vue` | A `v-model` field that picks a label through `LabelTreeMini` or creates one through `LabelMiniMaker`. Used by the schema builder. |
 | `labels/SuggestionStrip.vue` | The viewer's private row on an element: their private labels and the pending label suggestions, each with accept / discard. |
-| `labels/LabelSuggestionTray.vue` | The tray under the uploader and capture docks: one row per fresh upload with the labeling seat's suggestions. |
+| `labels/LabelSuggestionTray.vue` | The tray in the capture window: one row per fresh upload with the labeling seat's suggestions. |
 | `labels/LabelQueueButton.vue` | The navigation bar's labeling-queue button and its popup: jobs, private-tree status, tree-change proposals. |
 | `labels/LabelRefactorList.vue` | The list of proposed tree changes inside that popup, each with approve / decline. |
 

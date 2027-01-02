@@ -66,7 +66,7 @@ export const refLabelOf = (name) =>
 
 let pasteSeq = 0
 // Every clipboard image arrives named "image.png" — stamp it so two pastes
-// don't read as one file in the explorer (UploaderDock's rule).
+// don't read as one file in the explorer (the FILES tab's rule).
 const dePasteName = (f) => {
   if (!/^image\.[a-z0-9]+$/i.test(f.name || '')) return f
   const ext = f.name.split('.').pop()

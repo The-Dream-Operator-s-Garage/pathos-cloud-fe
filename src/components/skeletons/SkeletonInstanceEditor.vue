@@ -216,7 +216,7 @@ import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 import { momentService } from 'src/services/moment.service'
 import { useSchemaBuilderStore } from 'src/stores/schemaBuilder'
 import { useMakerStore } from 'src/stores/maker'
-import { useUploaderStore } from 'src/stores/uploader'
+import { useCaptureStore } from 'src/stores/capture'
 import { kindFor, kindsWord } from 'src/utils/kinds'
 import { t, kindText, slotWord, errorText } from 'src/i18n'
 
@@ -415,7 +415,7 @@ export default defineComponent({
 
     // ── create tools + fresh tray (populate session) ──
     const fresh = computed(() => store.populate?.fresh || [])
-    const openUploader = () => { useUploaderStore().open() }
+    const openUploader = () => { useCaptureStore().open('file') }
     const openMaker = () => { useMakerStore().open() }
     const onFreshDragStart = (f, e) => {
       e.dataTransfer.effectAllowed = 'copy'

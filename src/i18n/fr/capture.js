@@ -1,7 +1,11 @@
 export default {
   dock: {
-    title: 'Capture',
-    closeTip: 'Fermer (une note en cours est versionnée et conservée)',
+    title: 'Capturer',
+    closeTip: 'Fermer (les notes sont enregistrées et les onglets en cours vous attendent ici)',
+    closeTab: 'Fermer cet onglet',
+    menu: 'Nouvelle capture',
+    discardTitle: 'Abandonner cette capture ?',
+    discardText: '« {name} » n’a pas été enregistré : fermer son onglet le jette.',
     receipts: 'enregistrés',
     savedCount: '{count} enregistrés cette fois-ci',
     private: 'privé · à vous'
@@ -56,7 +60,12 @@ export default {
   notepad: {
     titlePlaceholder: 'Titre',
     bodyPlaceholder: 'Écrivez…',
-    newNote: 'Nouvelle note',
+    view: 'Vue de la note',
+    markdown: 'Markdown',
+    previewEmpty: 'Rien à prévisualiser…',
+    toPost: 'Publi.',
+    toPostTip: 'Faire de cette note un brouillon de publication et l’ouvrir dans l’éditeur',
+    saveNote: 'Garder',
     saveVersion: 'Enregistrer une version maintenant',
     backToNotes: 'Retour à vos notes',
     versionsTip: 'Versions de cette note',
@@ -80,6 +89,24 @@ export default {
     saveFailed: 'Impossible d’enregistrer la note',
     draftFailed: 'Brouillon non enregistré',
     versionFailed: 'Version non enregistrée'
+  },
+  file: {
+    drop: 'Faites glisser des fichiers ici, ou cliquez pour parcourir',
+    unstage: 'Retirer de la sélection',
+    done: 'Importation terminée !',
+    overCap: 'dépasse la limite d’importation de {size}',
+    upload: 'Importer',
+    uploadCount: 'Importer {count} fichier | Importer {count} fichiers'
+  },
+  link: {
+    placeholder: 'Collez ou saisissez une adresse',
+    add: 'Ajouter le lien',
+    known: 'Déjà parmi vos nœuds :',
+    as: 'Reconnu comme {name}',
+    plain: 'Un lien vers {name}',
+    done: 'Lien ajouté',
+    notYet: 'Ceci ne ressemble pas encore à une adresse',
+    hint: 'Une page, une vidéo, une chanson : elle est enregistrée comme un de vos nœuds'
   },
   transcript: {
     title: 'transcription',

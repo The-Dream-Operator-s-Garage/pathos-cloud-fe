@@ -488,7 +488,7 @@ export default defineComponent({
 // window gets "overtones all over" the way the uploader wears teal, "but
 // in quasar purple") ──
 //
-// UploaderDock's block verbatim, one family over at the SAME four indices —
+// CaptureDock's block verbatim, one family over at the SAME four indices —
 // 50/300/500/700 (`_tokens.scss` § THE LABELS WINDOW'S THREE). Same five
 // `--dock-*` dials, same one-contrast-everywhere rule.
 //

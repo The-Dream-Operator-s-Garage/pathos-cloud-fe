@@ -100,20 +100,25 @@ export const mediaErrorText = (e, device) => {
 // so an oversize take fails with a sentence instead of a 500.
 export const UPLOAD_CAP = 25 * 1024 * 1024
 
-// THE ONE UPLOAD SEAM: the same POST /nodes/upload the uploader's files
-// section uses, plus the `capture` door (CAMERA | RECORDER | NOTEPAD →
-// a PATHCHAIN > CAPTURE leaf on the node). No labels, no author picker —
-// a quick capture is minted by the acting identity as it stands, private
-// by default (no ACCESS path = owner-only), onto the owner's UPLOADS_PATH.
+// Who signs and what it wears, as the upload door reads them.
+export const appendOwner = (fd, tab) => {
+  if (tab?.authorEntityId) fd.append('authorEntityId', tab.authorEntityId)
+  fd.append('labelIds', JSON.stringify(tab?.labelIds || []))
+}
+
+// THE ONE UPLOAD SEAM for what this window makes itself: POST /nodes/upload
+// with the `capture` door (CAMERA | RECORDER | NOTEPAD → a PATHCHAIN > CAPTURE
+// leaf on the node). `tab` brings the author and the labels chosen in the
+// window's header. Private by default (no ACCESS path = owner-only).
 // `typing` ({ stream }) names the typing stream the ONE text file was typed
-// in (docs/concepts/typing.md § 6.1 — the multipart save's form field).
-export const uploadCapture = async (blob, name, capture, { typing = null } = {}) => {
+// in (docs/concepts/typing.md § 6.1, the multipart save's form field).
+export const uploadCapture = async (blob, name, capture, { tab = null, typing = null } = {}) => {
   if (blob.size > UPLOAD_CAP) {
     return { success: false, error: { message: t('capture.take.overCap', { size: fmtBytes(blob.size), cap: fmtBytes(UPLOAD_CAP) }) } }
   }
   const fd = new FormData()
   fd.append('files', blob, name)
-  fd.append('labelIds', '[]')
+  appendOwner(fd, tab)
   fd.append('capture', capture)
   if (typing?.stream) fd.append('typing', JSON.stringify({ stream: typing.stream }))
   try {

@@ -23,7 +23,7 @@
 // · ⭐ THE BUTTON COMES ALONG (2026-10-12, user ask: "if i drag a window
 //   across the footer nav bar, its button should be moving along with it!
 //   Why are we leaving it behind?"). A window opened by a SLIDER body (the
-//   three makers, chat, and the hub's two windows → the hub) spends its
+//   three makers, chat, and the capture window) spends its
 //   HORIZONTAL travel on that body first, through the slider's own session
 //   (`beginTrailMove` — the walls, the pass-through re-seating): the button
 //   walks the bar and the window, centred on it, rides along. Only what the
@@ -40,7 +40,7 @@ import { beginTrailMove, footerGrid } from 'src/utils/trailSlider'
 // Which slider body each window belongs to.
 // (`chat` was out 2026-12-08 → 12-21, while its bubble was glued to the
 // identity section; it is a slider body again and rides with its window.)
-const BODY_OF = { chat: 'chat', maker: 'maker', schemaBuilder: 'schemaBuilder', labelMaker: 'labelMaker', capture: 'hub', uploader: 'hub' }
+const BODY_OF = { chat: 'chat', maker: 'maker', schemaBuilder: 'schemaBuilder', labelMaker: 'labelMaker', capture: 'capture' }
 
 const CONTROLS = 'button, a, input, textarea, select, [role="button"], [contenteditable="true"], .q-btn, .q-field, .traffic, .dock-tab'
 const PINNED = ['is-max', 'is-split-left', 'is-split-right']

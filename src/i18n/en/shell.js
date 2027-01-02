@@ -1,11 +1,7 @@
 export default {
-  hub: {
-    grip: 'Drag along the bar',
-    open: 'Capture — camera · record · note · upload',
-    camera: 'Camera — take a photo or a video',
-    recorder: 'Record — a voice note',
-    notepad: 'Note — write a private note',
-    upload: 'Upload files, links or notes'
+  capture: {
+    word: 'CAPTURE',
+    open: 'Open the capture window'
   },
   menu: {
     show: 'Show the menu',
@@ -57,7 +53,6 @@ export default {
     schemaBuilder: 'Restore the schema builder',
     labelMaker: 'Restore the label maker',
     bugs: 'Restore the bug dock',
-    uploader: 'Restore the uploader',
     capture: 'Restore the capture window',
     chat: 'Restore the chat window',
     dashboard: 'Restore the dashboard panel',

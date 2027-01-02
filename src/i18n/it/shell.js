@@ -1,11 +1,7 @@
 export default {
-  hub: {
-    grip: 'Trascina lungo la barra',
-    open: 'Cattura: fotocamera · registra · nota · carica',
-    camera: 'Fotocamera: scatta una foto o gira un video',
-    recorder: 'Registra: una nota vocale',
-    notepad: 'Nota: scrivi una nota privata',
-    upload: 'Carica file, link o note'
+  capture: {
+    word: 'CATTURA',
+    open: 'Apri la finestra di cattura'
   },
   menu: {
     show: 'Mostra il menu',
@@ -57,7 +53,6 @@ export default {
     schemaBuilder: 'Ripristina l’editor di schemi',
     labelMaker: 'Ripristina l’editor di etichette',
     bugs: 'Ripristina la finestra dei bug',
-    uploader: 'Ripristina i caricamenti',
     capture: 'Ripristina la finestra di cattura',
     chat: 'Ripristina la finestra della chat',
     dashboard: 'Ripristina il pannello della dashboard',

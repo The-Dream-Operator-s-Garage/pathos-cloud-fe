@@ -1,23 +1,21 @@
 <template>
-  <!-- ── THE RECORDER FACE (2026-10-11): "Lets the user enable the
-       microphone, record a note. Discard it in the moment to start over,
-       and, if accepted, the voice note is saved straight back into the
-       private node collection of the user".
-
-       States: asking → ARMED (the meter breathes with the room) → RECORDING
-       (clock, the meter scrolls) → REVIEW (a player; Discard starts over,
-       Keep uploads). The meter is 28 bars of recent level off an
-       AnalyserNode — a scrolling trace, not a VU needle, so a silent mic
-       reads as a flat line rather than as "working". Ten-minute cap; the
+  <!-- THE RECORDER, as a tab of the capture window. States: asking → ARMED
+       (the meter breathes with the room) → RECORDING (clock, the meter
+       scrolls) → REVIEW (a player; Discard starts over, Keep uploads). The
+       meter is 28 bars of recent level off an AnalyserNode: a scrolling
+       trace, so a silent microphone reads as a flat line. Ten-minute cap; the
        container is whatever the engine records (Chrome WebM/opus lands as
-       `.weba`, Safari MP4 as `.m4a`), uploaded with `capture=recorder`. ── -->
+       `.weba`, Safari MP4 as `.m4a`).
+       A recording runs on while another tab is in front, and the take waits
+       in the tab. Otherwise the microphone is held only by the tab in
+       front. -->
   <div class="rec" :class="{ 'is-recording': recording, 'is-review': !!take }">
     <div class="rec__stage">
       <div class="rec__meter" aria-hidden="true">
         <i v-for="(lv, i) in levels" :key="i" class="rec__bar" :style="{ '--lv': lv }" />
       </div>
       <span class="rec__clock mono">{{ clock }}</span>
-      <audio v-if="take" :src="take.url" class="rec__player" controls />
+      <audio v-if="take" :src="url" class="rec__player" controls />
 
       <div v-if="error" class="rec__notice">
         <q-icon name="mic_off" size="22px" />
@@ -46,12 +44,14 @@
 </template>
 
 <script>
-import { defineComponent, ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { defineComponent, ref, computed, watch, onBeforeUnmount } from 'vue'
+import { useCaptureStore } from 'src/stores/capture'
 import { useNavStore } from 'src/stores/navigation'
 import {
   AUDIO_TYPES, pickMimeType, extForMime, stamp, fmtClock, fmtBytes,
   stopStream, mediaErrorText, uploadCapture
 } from './captureMedia'
+import { useTakeUrl } from './useTakeUrl'
 import { errorText, t } from 'src/i18n'
 
 const AUDIO_CAP_MS = 10 * 60 * 1000
@@ -59,22 +59,31 @@ const BARS = 28
 
 export default defineComponent({
   name: 'RecorderFace',
-  emits: ['created'],
-  setup (props, { emit }) {
+  props: {
+    tab: { type: Object, required: true },
+    active: { type: Boolean, default: false },
+    // called, not emitted: a save can land after this face is gone
+    report: { type: Function, required: true }
+  },
+  setup (props) {
+    const store = useCaptureStore()
+    const tab = props.tab // one face per tab, for the tab's whole life
     const ready = ref(false)
     // What went wrong, as functions that say it: the lines follow a change of
     // language while they stand.
     const problem = ref(null) // the device did not open
     const error = computed(() => (problem.value ? problem.value() : ''))
-    const recording = ref(false)
-    const clock = ref('00:00')
-    const take = ref(null)
-    const busy = ref(false)
+    const recording = computed(() => tab.recording)
+    const take = computed(() => tab.take)
+    const clock = ref(fmtClock(tab.take?.ms))
+    const busy = computed(() => tab.busy)
+    const { url } = useTakeUrl(tab)
     const failure = ref(null) // the take did not record or save
     const saveError = computed(() => (failure.value ? failure.value() : ''))
     const levels = ref(new Array(BARS).fill(0))
 
     let stream = null
+    let turn = 0 // the last ask for the device: an earlier answer is let go
     let recorder = null
     let chunks = []
     let recStart = 0
@@ -111,21 +120,34 @@ export default defineComponent({
       levels.value = [...levels.value.slice(1), Number(lv.toFixed(3))]
     }
 
-    const start = async () => {
-      problem.value = null
+    const release = () => {
+      turn++
       ready.value = false
+      cancelAnimationFrame(raf)
+      analyser = null
+      levels.value = new Array(BARS).fill(0)
       stopStream(stream)
       stream = null
+    }
+
+    const start = async () => {
+      problem.value = null
+      release()
+      const mine = turn
       if (!navigator.mediaDevices?.getUserMedia) {
         problem.value = () => mediaErrorText(null, 'microphone')
         return
       }
+      let got = null
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        got = await navigator.mediaDevices.getUserMedia({ audio: true })
       } catch (e) {
+        if (mine !== turn) return
         problem.value = () => mediaErrorText(e, 'microphone')
         return
       }
+      if (mine !== turn) { stopStream(got); return }
+      stream = got
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext
         if (Ctx) {
@@ -147,10 +169,7 @@ export default defineComponent({
       try { recorder.stop() } catch (_) { /* already stopping */ }
     }
 
-    const clearTake = () => {
-      if (take.value?.url) URL.revokeObjectURL(take.value.url)
-      take.value = null
-    }
+    const setTake = (v) => store.patchTab(tab, { take: v })
 
     const toggle = () => {
       if (recording.value) { stopRecord(); return }
@@ -164,28 +183,28 @@ export default defineComponent({
       }
       recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data) }
       recorder.onstop = () => {
-        recording.value = false
+        store.patchTab(tab, { recording: false })
         clearInterval(clockTimer)
         clearTimeout(capTimer)
         const ms = Date.now() - recStart
         const blob = new Blob(chunks, { type: audioType.split(';')[0] })
         chunks = []
+        if (!props.active) release()
         if (!blob.size) return
-        clearTake()
         failure.value = null
-        take.value = { blob, url: URL.createObjectURL(blob), ms, mime: blob.type }
+        setTake({ kind: 'audio', blob, ms, mime: blob.type })
       }
       recStart = Date.now()
       tick()
       failure.value = null
       recorder.start(1000)
-      recording.value = true
+      store.patchTab(tab, { recording: true })
       clockTimer = setInterval(tick, 250)
       capTimer = setTimeout(stopRecord, AUDIO_CAP_MS)
     }
 
     const discard = () => {
-      clearTake()
+      setTake(null)
       clock.value = '00:00'
       failure.value = null
     }
@@ -193,11 +212,11 @@ export default defineComponent({
     const keep = async () => {
       const kept = take.value
       if (!kept || busy.value) return
-      busy.value = true
+      store.patchTab(tab, { busy: true })
       failure.value = null
       const name = `voice-${stamp()}.${extForMime(kept.mime)}`
-      const r = await uploadCapture(kept.blob, name, 'recorder')
-      busy.value = false
+      const r = await uploadCapture(kept.blob, name, 'recorder', { tab })
+      store.patchTab(tab, { busy: false })
       if (!r.success || !r.nodes?.length) {
         failure.value = () => errorText(r.error || r.errors?.[0], { fallback: t('capture.take.uploadFailed') })
         return
@@ -208,24 +227,23 @@ export default defineComponent({
           targetType: 'node', targetId: node.id, targetLabel: name, targetPath: node.path
         })
       } catch (_) { /* a capture must never fail because its log did */ }
-      emit('created', r.nodes, 'mic', !!r.labeling)
+      props.report(r.nodes, 'mic', !!r.labeling)
       discard()
     }
 
-    onMounted(start)
+    watch(() => props.active, (on) => {
+      if (on) { if (!stream) start() } else if (!recording.value) release()
+    }, { immediate: true })
     onBeforeUnmount(() => {
-      stopRecord()
+      stopRecord() // what it recorded so far becomes the tab's take
       clearInterval(clockTimer)
       clearTimeout(capTimer)
-      cancelAnimationFrame(raf)
-      stopStream(stream)
-      stream = null
+      release()
       try { audioCtx?.close() } catch (_) { /* already closed */ }
       audioCtx = null
-      clearTake()
     })
 
-    return { ready, error, recording, clock, take, busy, levels, canRecord, hint, start, toggle, discard, keep }
+    return { ready, error, recording, clock, take, url, busy, levels, canRecord, hint, start, toggle, discard, keep }
   }
 })
 </script>

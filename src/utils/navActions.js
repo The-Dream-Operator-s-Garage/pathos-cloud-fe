@@ -91,8 +91,9 @@ export const ACTIONS = {
   CLOSE_BUILDER: { icon: 'schema', group: 'window' },
   OPEN_LABELS: { icon: 'label', group: 'window' },
   CLOSE_LABELS: { icon: 'label', group: 'window' },
-  // The capture window (2026-10-11) — the nav hub's camera / record / note
-  // petals open ONE dock with three faces; its NAV_WINDOW leaf is CAPTURE.
+  // The capture window: every method in one dock; its NAV_WINDOW leaf is
+  // CAPTURE. (OPEN_UPLOADER / CLOSE_UPLOADER name the uploads window it took
+  // in: acts already on the record.)
   OPEN_CAPTURE: { icon: 'adjust', group: 'window' },
   CLOSE_CAPTURE: { icon: 'adjust', group: 'window' },
   // The bug dock (2026-11-02) — the footer's roach chip; leaf BUGS.

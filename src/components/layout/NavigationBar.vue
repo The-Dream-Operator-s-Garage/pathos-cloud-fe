@@ -159,7 +159,7 @@
              standing on it — seated HERE, at the start of the bar's empty left
              run beside the identity section, not after LABELS: a fourth
              114px chip in the right cluster reached the bar's centre at
-             1440px and the slider shoved the hub 74px off its seat (the
+             1440px and the slider shoved the centre piece off its seat (the
              cluster is ~620px with three). Here it balances the bar instead —
              the one tool about the platform itself on the identity's side,
              the makers on theirs. The glyph is not a font glyph (Material's
@@ -184,29 +184,18 @@
         </div>
       </div>
 
-      <!-- ── ⭐ THE HUB (2026-10-11, user ask: "a big round button sticking
-           to the center of the bottom nav bar … bigger than the nav bar so
-           it claims attention. Use the node icon on it") — NavHub.vue, a
-           52px disc on this 32px bar, ABSOLUTE at the bar's horizontal
-           centre with its foot on the bar's floor, so it rises 20px over
-           the chrome and over the parked tabs' strip (this bar is 3110,
-           the strip 3045). Hover (desktop) / tap (phone) unravels four
-           petals on an arc above it: camera · record · note open the
-           CAPTURE window (components/capture/), upload opens the uploader
-           whose chip it replaced. Not a slider chip: it has no grip and
-           rides no offset — the centre is the point. On a PHONE this seat
-           is empty and the hub stands in the chip row instead (see the
-           `.create-row` note). ── -->
-      <NavHub
+      <!-- CAPTURE: a creation chip at the bar's centre, with a small button
+           per method inside it (CaptureChip.vue). Absolute, so the two runs
+           beside it keep their own flow; a slider body like its neighbours.
+           On a PHONE it stands in the chip row instead. -->
+      <CaptureChip
         v-if="!windows.isMobile"
-        :ref="setChip('hub')"
-        class="nav-hub--bar"
-        :style="hubStyle"
-        draggable-base
+        :ref="setChip('capture')"
+        class="create-btn--capture-bar"
+        :style="captureStyle"
         :lit="creationExpanded.capture"
-        @grip-down="startChipDrag('hub', $event)"
-        @open-capture="$emit('open-capture', $event)"
-        @open-uploader="$emit('open-uploader')"
+        @grip-down="startChipDrag('capture', $event)"
+        @open="$emit('open-capture', $event)"
       />
 
       <!-- ── RIGHT: the five trail chips (four makers · chat) — and, on
@@ -277,7 +266,7 @@
              Desktop-only: mobile hides the grips (the mobile block below) and
              `trailShiftOf` reads 0 there. ── -->
         <div class="create-row">
-        <!-- ⭐ TWO HALVES ROUND THE HUB ON A PHONE (2026-11-03, user ask: "the
+        <!-- ⭐ TWO HALVES ROUND CAPTURE ON A PHONE (2026-11-03, user ask: "the
              buttons on the bottom nav bar … make sure they're properly
              arranged, distributed evenly and with the big round upload one
              being centered"). The phone row is BUGS · POST | ◉ | SCHEMAS ·
@@ -311,17 +300,14 @@
           <q-tooltip>{{ $t('shell.footer.postTitle') }}</q-tooltip>
         </q-btn>
         </div>
-        <!-- On a PHONE the hub stands IN this row (see `.nav-hub--row`
-             below), between the two halves — the screen's centre since
-             2026-11-03 (between SCHEMAS and LABELS before). -->
-        <NavHub
+        <!-- CAPTURE's phone seat, between the two halves: the screen's centre.
+             No ref, as the BUGS chip's. -->
+        <CaptureChip
           v-if="windows.isMobile"
-          class="nav-hub--row"
-          :style="chipStyle('hub')"
-          seat="row"
+          phone
+          :style="chipStyle('capture')"
           :lit="creationExpanded.capture"
-          @open-capture="$emit('open-capture', $event)"
-          @open-uploader="$emit('open-uploader')"
+          @open="$emit('open-capture', $event)"
         />
         <div class="create-half create-half--r">
         <!-- ⭐ 2026-09-21 PM6 — SCHEMAS (user ask: "the section on the footer nav
@@ -354,18 +340,6 @@
           <span class="nav-btn__label">{{ $t('shell.footer.labels') }}</span>
           <q-tooltip>{{ $t('shell.footer.labelsTitle') }}</q-tooltip>
         </q-btn>
-        <!-- ⭐ THE UPLOADS CHIP IS GONE (2026-10-11, user ask: "for the
-             classic upload, we just want to embed it into this new control
-             and take the other button out of the footer nav bar"). The
-             fourth creation chip since 2026-08-23 — `create-btn--uploader`,
-             teal word + rim, a slider chip with a grip — stood here; the
-             NAV HUB's fourth petal opens the same window now, and the
-             window itself is unchanged (it still parks as `minitab--uploader`
-             below). Its chip rules are deleted from the style block; the
-             slider's key list lost `uploader` (stores/windows.js). -->
-        <!-- (On a PHONE the hub stood here between SCHEMAS and LABELS —
-             POST · SCHEMAS · ◉ · LABELS — until 2026-11-03; it is the halves'
-             centre now, above.) -->
         </div>
         </div>
 
@@ -556,7 +530,7 @@
         :key="t.key"
         type="button"
         class="minitab"
-        :class="['minitab--' + t.key, { 'minitab--hub': t.key === 'capture' || t.key === 'uploader' }]"
+        :class="'minitab--' + t.key"
         :style="minitabStyle(t.key)"
         :title="t.title"
         @click="t.restore"
@@ -578,19 +552,18 @@ import { useWindowsStore, TRAIL_CHIPS } from 'src/stores/windows'
 import { trailGrabbed, trailEl, setTrailChip, startTrailDrag, startTrailDragLazy, initWallStretch, reconcileTrail as reconcileSlider, footerGrid, FOOTER_ROWS } from 'src/utils/trailSlider'
 import { packRow, snapWidth } from 'src/utils/puzzleMagnets'
 import { useMakerStore, draftLabel } from 'src/stores/maker'
-import { useUploaderStore, uploadLabel } from 'src/stores/uploader'
 import { useSchemaBuilderStore, builderLabel } from 'src/stores/schemaBuilder'
 import { useLabelMakerStore } from 'src/stores/labelMaker'
 import { useChatStore } from 'src/stores/chat'
 import { useDashboardStore } from 'src/stores/dashboard'
 import { useEventsStore } from 'src/stores/events'
-import { useCaptureStore, captureLabel, MODE_META } from 'src/stores/capture'
+import { useCaptureStore, captureLabel, METHOD_ICONS } from 'src/stores/capture'
 import { useBugsStore, bugLabel } from 'src/stores/bugs'
 import { useIdentityStore } from 'src/stores/identity'
 import { ROACH } from 'src/utils/glyphs'
 import { pinService } from 'src/services/pin.service'
 import IdentityChip from 'src/components/identity/IdentityChip.vue'
-import NavHub from './NavHub.vue'
+import CaptureChip from './CaptureChip.vue'
 import ChatStrip from 'src/components/chat/ChatStrip.vue'
 import LabelQueueButton from 'src/components/labels/LabelQueueButton.vue'
 import SettingsButton from 'src/components/settings/SettingsButton.vue'
@@ -601,8 +574,8 @@ import { t, currentLocale } from 'src/i18n'
 
 export default defineComponent({
   name: 'NavigationBar',
-  components: { IdentityChip, NavHub, ChatStrip, SettingsButton, LabelQueueButton },
-  emits: ['toggle-drawer', 'open-maker', 'open-uploader', 'open-capture', 'open-schema-builder', 'open-label-maker', 'open-bugs', 'pins-changed'],
+  components: { IdentityChip, CaptureChip, ChatStrip, SettingsButton, LabelQueueButton },
+  emits: ['toggle-drawer', 'open-maker', 'open-capture', 'open-schema-builder', 'open-label-maker', 'open-bugs', 'pins-changed'],
   props: {
     // Increment to force a pin-state refresh from the parent (e.g. after the
     // PinsDrawer unpins something so the tack indicator updates).
@@ -617,7 +590,6 @@ export default defineComponent({
     const route = useRoute()
     const windows = useWindowsStore()
     const makerStore = useMakerStore()
-    const uploaderStore = useUploaderStore()
     const captureStore = useCaptureStore()
     const bugsStore = useBugsStore()
     const identityStore = useIdentityStore()
@@ -696,9 +668,7 @@ export default defineComponent({
       schemaBuilder: schemaBuilderStore.isOpen && !schemaBuilderStore.isMinimized,
       labelMaker: labelMakerStore.isOpen && !labelMakerStore.isMinimized,
       bugs: bugsStore.isOpen && !bugsStore.isMinimized,
-      uploader: uploaderStore.isOpen && !uploaderStore.isMinimized,
       chat: chatExpanded.value, // the paint's pivot reads it (2026-12-21)
-      // the hub's glyph lights while the capture window stands (its chip)
       capture: captureStore.isOpen && !captureStore.isMinimized
     }))
     const toggleDashboard = () => {
@@ -725,12 +695,7 @@ export default defineComponent({
     // template note.
     const chipEls = {}
     const setChip = (key) => (inst) => {
-      let el = inst ? (inst.$el || inst) : null
-      // The hub's BODY on the slider is its mount (the arch + base, 3px wider
-      // than the disc each side) — what a neighbour must not overlap.
-      // (NavHub's template opens with a comment, so its `$el` is a fragment
-      // anchor, not the div — read the component's own `rootEl`.)
-      if (key === 'hub') el = inst && inst.rootEl ? inst.rootEl.querySelector('.nav-hub__mount') : null
+      const el = inst ? (inst.$el || inst) : null
       chipEls[key] = el
       setTrailChip(key, el)
     }
@@ -738,20 +703,18 @@ export default defineComponent({
     // and it does not disturb the flex/grid layout the chips are seated in.
     // ⭐ ON A PHONE THE STYLE IS THE PIECE'S WIDTH (2026-12-08, T4): the
     // creation row is packed to the checker cell (`phoneFit`, below) and every
-    // piece takes the width the packer gave it; the hub takes it as
-    // `--hub-piece-w`, which its row seat turns into margins and a mount.
+    // piece takes the width the packer gave it.
     const chipStyle = (key) => {
       if (windows.isMobile) {
         const w = phoneFit.value && phoneFit.value.widths[key]
         if (!w) return {}
-        if (key === 'hub') return { '--hub-piece-w': `${w}px` }
         return { width: `${w}px`, minWidth: `${w}px`, flex: `0 0 ${w}px` }
       }
       return { translate: windows.trailShiftOf(key) + 'px 0' }
     }
-    // The hub's bar seat centres itself with `translate: -50% 0`, so its
-    // slider offset composes onto that instead of replacing it.
-    const hubStyle = computed(() => ({ translate: `calc(-50% + ${windows.trailShiftOf('hub')}px) 0` }))
+    // CAPTURE's bar seat centres itself with `translate: -50% 0`, so its slider
+    // offset composes onto that instead of replacing it.
+    const captureStyle = computed(() => ({ translate: `calc(-50% + ${windows.trailShiftOf('capture')}px) 0` }))
 
     // The grip's pointerdown → the shared slider (`utils/trailSlider.js`):
     // it captures the pointer on the grip, clamps the whole gesture once
@@ -813,7 +776,7 @@ export default defineComponent({
       // section, a font, a resize): the pieces settle on the new grid
       // (the chips' shared width too: a font landing re-equalises them, and
       // the right-aligned row's flow seats move under the offsets)
-      const sig = `${grid.origin}|${grid.cell}|${cells}|${bar.style.getPropertyValue('--nav-chip-w')}`
+      const sig = `${grid.origin}|${grid.cell}|${cells}|${bar.style.getPropertyValue('--nav-chip-w')}|${bar.style.getPropertyValue('--nav-capture-w')}`
       if (sig !== lastGridSig) {
         if (lastGridSig && !windows.isMobile) queueReconcile()
         lastGridSig = sig
@@ -823,18 +786,18 @@ export default defineComponent({
     }
     // ── THE PHONE ROW, PACKED (2026-12-08, T4 — "on the phone there's only
     // room for all the pieces together, so fit them across the bar"). Chat ·
-    // BUGS · POST · ◉ · SCHEMAS · LABELS · pins, every joint interlocked by
-    // one cell, wall to wall: the two bubbles and the hub are fixed (nine
-    // cells each — `--strip-phone-w`, the hub's row seat), the four chips
-    // share the rest evenly, the odd cells going to POST and SCHEMAS first
-    // so the hub stays on the centre line. `utils/puzzleMagnets.js`
+    // BUGS · POST · CAPTURE · SCHEMAS · LABELS · pins, every joint interlocked by
+    // one cell, wall to wall: the two bubbles are fixed (`--strip-phone-w`),
+    // the chips share the rest evenly, the odd cells going to CAPTURE, POST
+    // and SCHEMAS first so the middle stays on the centre line.
+    // `utils/puzzleMagnets.js`
     // `packRow` does the arithmetic; `chipStyle` paints it.
     const phoneFit = ref(null)
     // The labeling queue's piece, in cells (2026-12-10): a puzzle column
     // each side + its 20px seat. `--nav-queue-cells` in CSS says the same.
     // On a phone the queue has no piece; the gear's is as wide as its was.
     const GEAR_CELLS = 6 // the phone piece: glyph seat only
-    const PHONE_ROW = ['bugs', 'settings', 'maker', 'hub', 'schemaBuilder', 'labelMaker']
+    const PHONE_ROW = ['bugs', 'settings', 'maker', 'capture', 'schemaBuilder', 'labelMaker']
     const fitPhone = (grid, cells) => {
       if (!windows.isMobile) { phoneFit.value = null; return }
       const c = grid.cell
@@ -843,9 +806,9 @@ export default defineComponent({
       const J = { l: 'jig', r: 'jig' }
       const fit = packRow({
         keys: PHONE_ROW,
-        widths: { hub: 9 * c, settings: GEAR_CELLS * c }, // nine 6px cells (2026-12-10)
-        flex: ['bugs', 'maker', 'schemaBuilder', 'labelMaker'],
-        order: ['maker', 'schemaBuilder', 'bugs', 'labelMaker'],
+        widths: { settings: GEAR_CELLS * c },
+        flex: ['bugs', 'maker', 'capture', 'schemaBuilder', 'labelMaker'],
+        order: ['capture', 'maker', 'schemaBuilder', 'bugs', 'labelMaker'],
         // the bubbles stand one cell INTO the end sections (2026-12-10)
         from: side - c,
         to: cells * c - side + c,
@@ -920,6 +883,23 @@ export default defineComponent({
     // ⭐ FOUR since 2026-11-02: the BUGS chip takes the makers' width.
     // (BUGS left on 2026-12-10: word-less, it has its own dense 8-cell width)
     const EQUAL_CHIPS = ['maker', 'schemaBuilder', 'labelMaker']
+    // CAPTURE keeps its own width, in whole cells, and shows what the room
+    // between the two runs holds: its word and the method buttons, the
+    // buttons alone, or the glyph alone (names and words differ per person
+    // and per language, so the room is measured, never a screen width).
+    const fitCapture = (bar, cell) => {
+      const el = chipEls.capture
+      if (!el) return
+      const seat = (k, side) => chipEls[k] ? chipEls[k].getBoundingClientRect()[side] - windows.trailShiftOf(k) : NaN
+      const room = seat('maker', 'left') - seat('settings', 'right') + 2 * cell // a joint each side
+      for (const fit of ['full', 'methods', 'glyph']) {
+        el.dataset.fit = fit
+        bar.style.removeProperty('--nav-capture-w')
+        const w = snapWidth(el.offsetWidth, cell)
+        bar.style.setProperty('--nav-capture-w', `${w}px`)
+        if (!(w > room)) break
+      }
+    }
     const equaliseChips = () => {
       const bar = document.querySelector('.nav-bar')
       if (!bar) return
@@ -930,15 +910,17 @@ export default defineComponent({
         if (el && el.offsetWidth) widest = Math.max(widest, el.offsetWidth)
       }
       // whole checker cells (2026-12-08, T4): every piece's edges on the grid
-      if (widest) bar.style.setProperty('--nav-chip-w', `${snapWidth(Math.ceil(widest), footerGrid().cell)}px`)
+      const { cell } = footerGrid()
+      if (widest) bar.style.setProperty('--nav-chip-w', `${snapWidth(Math.ceil(widest), cell)}px`)
+      fitCapture(bar, cell)
     }
     const measureChips = () => {
       equaliseChips()
       const fitted = fitGrid()
       const next = {}
       for (const k of TRAIL_CHIPS) {
-        // the BUGS chip's phone seat carries no ref (see its template note)
-        const el = chipEls[k] || (k === 'bugs' ? document.querySelector('.nav-bar .create-btn--bugs') : null)
+        // the phone seats of BUGS and CAPTURE carry no ref
+        const el = chipEls[k] || (k === 'bugs' || k === 'capture' ? document.querySelector(`.nav-bar .create-btn--${k}`) : null)
         if (!el) continue
         const r = el.getBoundingClientRect()
         if (r.width > 0) next[k] = { left: r.left - windows.trailShiftOf(k), width: r.width }
@@ -951,7 +933,7 @@ export default defineComponent({
       const root = document.documentElement.style
       for (const k of TRAIL_CHIPS) {
         const b = next[k]
-        if (b && k !== 'hub') root.setProperty(`--seat-${k}`, `${b.left + b.width / 2}px`)
+        if (b) root.setProperty(`--seat-${k}`, `${b.left + b.width / 2}px`)
       }
       // The pins bubble (2026-12-21, its tiles are pink): mounted by
       // MainLayout, so read off the page, and only while parked — under a
@@ -975,35 +957,7 @@ export default defineComponent({
         const r = seat.getBoundingClientRect()
         if (r.width > 0) next.identity = { left: r.left, width: r.width }
       }
-      // ⭐ THE HUB'S FLANKS (2026-10-11): two windows park with NO chip of
-      // their own now — the capture window never had one, the uploader's
-      // left the bar — so their tabs seat on the hub's two sides, the way a
-      // chip's tab seats on its chip: CAPTURE on the left flank, UPLOADER on
-      // the right (the petals' own order, camera-side and upload-side). The
-      // seats are virtual boxes derived from the hub's measured rect, so
-      // they follow it between its desktop and phone seats.
-      //
-      // ⭐ ON TOP OF THE MOUNT (2026-10-11 eve, user ask: "for the tab when
-      // minimized, make the tab be on top of the button container, with a
-      // rounded appearance too"). The flanks are gone: the two tabs stand on
-      // the hub's cream arch (NavHub.vue `.nav-hub__mount`) as PILLS, the
-      // box carrying `hub` + `rise` (how far the arch's top stands over the
-      // bar's top edge, where the strip's floor is). `minitabStyle` centres
-      // whichever of the two are parked on the arch's axis.
-      const mount = document.querySelector('.nav-bar .nav-hub__mount')
       const bar = document.querySelector('.nav-bar')
-      if (mount && bar) {
-        const r = mount.getBoundingClientRect()
-        if (r.width > 0) {
-          const w = windows.isMobile ? 30 : 72
-          // The seat, not the painted box: the hub's slider offset is
-          // subtracted here and re-applied by `minitabStyle` (the chips' law).
-          const box = { hub: true, centre: r.left + r.width / 2 - windows.trailShiftOf('hub'), rise: bar.getBoundingClientRect().top - r.top, width: w }
-          next.capture = box
-          next.uploader = box
-          root.setProperty('--seat-hub', `${box.centre}px`)
-        }
-      }
       chipBoxes.value = next
       // The band's own box (its padding box — `.nav-bar::before` lays out
       // against it), the frame `bandPaint` draws in.
@@ -1022,7 +976,7 @@ export default defineComponent({
     // `.nav-band-paint` has the ask. The creation buttons and the tone each
     // one lends the open squares: its window's CONTRAST, the very ink its
     // rim and grip are drawn in (`--chip-rim`), so the paint and the chip
-    // are one colour. The hub stands for the uploader + capture pair.
+    // are one colour.
     // ⭐ A DARKER TONE (2026-11-16 eve, user ask: "use a darker tone for
     // all the tile coloring"): each contrast is mixed toward black by ONE
     // dial, `--nav-band-paint-shade` (retired 11-26, see below), so
@@ -1037,14 +991,13 @@ export default defineComponent({
     // ⭐ THE BUTTONS' OWN INK (2026-12-10, user ask: "paint the colored
     // tiles the same tone as the font and icon of their respective button
     // colors"): the pastel dial is retired — each square wears its button's
-    // WORD + GLYPH colour, the chip's `--chip-word` (Material 900: indigo /
-    // yellow / red / brown -10) and the hub's `--hub-ink` (teal-10).
+    // WORD + GLYPH colour, the chip's `--chip-word` (Material 900).
     const PAINT_INK = {
       maker: 'var(--indigo-10)',
       schemaBuilder: 'var(--yellow-10)',
       labelMaker: 'var(--red-10)',
       bugs: 'var(--brown-10)',
-      hub: 'var(--teal-10)',
+      capture: 'var(--teal-10)',
       // ⭐ 2026-12-21 (user ask: "make them render purple and pink tiles too"):
       // the two bubbles' own inks, `--chip-word` on each strip
       chat: 'var(--deep-purple-9)',
@@ -1056,9 +1009,7 @@ export default defineComponent({
     // is taken; POST until the first selection.
     const paintPivot = ref('maker')
     watch(creationExpanded, (now, before) => {
-      const lit = (k) => (k === 'hub' ? now.capture || now.uploader : now[k])
-      const was = (k) => (k === 'hub' ? before && (before.capture || before.uploader) : before && before[k])
-      for (const k of Object.keys(PAINT_INK)) if (lit(k) && !was(k)) paintPivot.value = k
+      for (const k of Object.keys(PAINT_INK)) if (now[k] && !(before && before[k])) paintPivot.value = k
     })
     // …and whichever piece is taken in the hand (the bubbles too, 2026-12-21)
     watch(trailGrabbed, (k) => { if (k && PAINT_INK[k]) paintPivot.value = k })
@@ -1196,21 +1147,6 @@ export default defineComponent({
       // the tab keeps its place in the strip's flow fallback instead of
       // jumping to x=0. `visibility`, not `display`, so it still measures.
       if (!b) return { position: 'relative', visibility: 'hidden' }
-      if (b.hub) {
-        // The pills sit side by side on the arch's axis, capture left and
-        // uploader right (the petals' order), 3px apart and 2px over the
-        // arch's crown; one alone stands centred on it.
-        const seated = parkedTabs.value.filter((t) => t.key === 'capture' || t.key === 'uploader')
-        const i = seated.findIndex((t) => t.key === key)
-        const gap = 3
-        const span = seated.length * b.width + (seated.length - 1) * gap
-        return {
-          left: `${b.centre - span / 2 + Math.max(i, 0) * (b.width + gap)}px`,
-          width: `${b.width}px`,
-          bottom: `${Math.round(b.rise) + 2}px`,
-          translate: `${windows.trailShiftOf('hub')}px 0`
-        }
-      }
       const width = Math.max(b.width - MINITAB_FLARE * 2, MINITAB_MIN_BODY)
       return {
         // `(chip − body) / 2` IS the flare whenever the floor doesn't bite.
@@ -1393,24 +1329,13 @@ export default defineComponent({
           restore: () => bugsStore.restore()
         })
       }
-      if (uploaderStore.isOpen && uploaderStore.isMinimized) {
-        tabs.push({
-          key: 'uploader',
-          icon: 'upload',
-          label: uploadLabel(uploaderStore.activeUpload),
-          meta: uploaderStore.uploadCount > 1 ? `+${uploaderStore.uploadCount - 1}` : '',
-          busy: uploaderStore.busyCount > 0,
-          title: t('shell.restore.uploader'),
-          restore: () => uploaderStore.restore()
-        })
-      }
       if (captureStore.isOpen && captureStore.isMinimized) {
         tabs.push({
           key: 'capture',
-          icon: MODE_META[captureStore.mode]?.icon || 'adjust',
-          label: captureLabel(captureStore),
-          meta: '',
-          busy: false,
+          icon: METHOD_ICONS[captureStore.activeTab?.method] || 'adjust',
+          label: captureLabel(captureStore.activeTab),
+          meta: captureStore.tabCount > 1 ? `+${captureStore.tabCount - 1}` : '',
+          busy: captureStore.isBusy,
           title: t('shell.restore.capture'),
           restore: () => captureStore.restore()
         })
@@ -1490,14 +1415,13 @@ export default defineComponent({
       parkedTabs,
       setChip,
       chipStyle,
-      hubStyle,
+      captureStyle,
       bandPaint,
       startChipDrag,
       startBubbleDrag,
       startQueueDrag,
       startSettingsDrag,
       startBugsDrag,
-      // the hub's two seats pick by the store's 600px gate (NavHub.vue)
       windows,
       ROACH
     }
@@ -1622,8 +1546,8 @@ export default defineComponent({
   height: 0;
   // (2026-11-03: KEPT at 3045 when the flyouts rose over the bars to 3140+ —
   // windows.js `Z_TOP`. A parked tab is bar chrome, and a flyout dragged
-  // onto the bar covers bar chrome by ask; the desktop hub's disc still
-  // paints over this strip, and the docks' own band is still under it.)
+  // onto the bar covers bar chrome by ask; the docks' own band is still
+  // under it.)
   z-index: 3045;
   display: flex;
   align-items: flex-end;
@@ -1818,33 +1742,11 @@ export default defineComponent({
   --mtab-rim-ink: var(--bugs-contrast);
   --mtab-ink: var(--brown-10);
 }
-// The capture window parks in the uploader's family (2026-10-11): same
-// face, same rim ink — one teal colorway, two windows.
-.minitab--capture,
-.minitab--uploader {
+// The capture window, in its own teal.
+.minitab--capture {
   --mtab-face: var(--uploader-flat);
   --mtab-rim-ink: var(--uploader-contrast);
   --mtab-ink: var(--teal-10);
-}
-// ⭐ THE HUB'S TABS ARE PILLS ON THE MOUNT (2026-10-11 eve): the two
-// windows the hub opens park ON TOP of its cream arch (`minitabStyle`
-// seats them), not on the bar's edge — so they do not flow into anything
-// and wear no flares: a full rim, all four corners round, the lip all the
-// way round. Hover lifts a pixel instead of growing the top padding (a
-// pill that grows from its floor would sink into the arch).
-.minitab.minitab--hub {
-  border-bottom: var(--minitab-rim) solid var(--mtab-edge);
-  border-radius: 999px;
-  padding: 2px 8px;
-  height: 20px;
-  box-shadow:
-    inset 0 0 0 1px var(--mtab-edge-lip),
-    0 0 0 1px var(--mtab-edge-rim),
-    0 2px 6px -3px color-mix(in srgb, var(--grey-9) 55%, transparent);
-  &::before,
-  &::after { display: none; }
-  &:hover { padding-top: 2px; transform: translateY(-1px); }
-  &:active { transform: translateY(0); }
 }
 
 // ⚠ THE DASHBOARD IS THE ONE WINDOW WITH NO SHEET OF ITS OWN, so its tab keeps
@@ -1982,6 +1884,7 @@ export default defineComponent({
 .nav-bar .create-btn--schemaBuilder { --chip-word: var(--yellow-10); }
 .nav-bar .create-btn--labelMaker      { --chip-word: var(--red-10); }
 .nav-bar .create-btn--bugs            { --chip-word: var(--brown-10); }
+.nav-bar .create-btn--capture         { --chip-word: var(--teal-10); }
 .nav-bar .create-btn .nav-btn__label { color: var(--chip-word); }
 .nav-bar .create-btn :deep(.q-btn__content) > .q-icon { color: var(--chip-word); }
 
@@ -2015,8 +1918,7 @@ export default defineComponent({
 .nav-bar .create-btn--schemaBuilder { --chip-rim: var(--schemas-contrast); --chip-grip: var(--schemas-contrast); --chip-glow: var(--yellow-3); }
 .nav-bar .create-btn--labelMaker      { --chip-rim: var(--labels-contrast);    --chip-grip: var(--labels-contrast);    --chip-glow: var(--red-3); }
 .nav-bar .create-btn--bugs            { --chip-rim: var(--bugs-contrast);      --chip-grip: var(--bugs-contrast);      --chip-glow: var(--brown-3); }
-// (the uploader's chip line stood here until 2026-10-11 — the chip is gone,
-// the NAV HUB wears its teal; see the hub's own dials in NavHub.vue)
+.nav-bar .create-btn--capture         { --chip-rim: var(--uploader-contrast);  --chip-grip: var(--uploader-contrast);  --chip-glow: var(--teal-3); }
 
 // ── THE CHIP WEARS ITS WINDOW'S GLASS EDGE (2026-09-07 PM, user ask, after
 // the windows' borders became "thin glass sheets": "transfer this effect
@@ -2602,29 +2504,12 @@ export default defineComponent({
   padding-left: 6px;
 }
 
-// ── THE HUB'S TWO SEATS (2026-10-11) ──────────────────────────────────
-// Desktop: absolute at the bar's horizontal centre with the disc's CENTRE
-// on the bar's top edge (⭐ eve: THE MOUNT — the 40px disc's cream arch,
-// NavHub.vue, drops its rectangular base from there to this bar's floor),
-// so the mount rises 23px above the 32px bar — over the chrome AND over
-// the parked tabs' strip (this bar is 3110, the strip 3045). `z-index: 5`
-// lifts it over the chips and the lane paint (`.nav-bar::before` is -1
-// inside the bar's own isolated context).
-.nav-hub--bar {
+// ── CAPTURE'S BAR SEAT: the bar's centre, in the band like every chip. ──
+.nav-bar .create-btn--capture-bar {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--nav-bar-h) - var(--hub-d) / 2);
-  translate: -50% 0;
-  z-index: 5;
-}
-// Phone: in the chip row (see the template) as a CHIP-TALL flow box the
-// disc hangs off (`seat="row"`, NavHub.vue) — a 46px item in a 25px row
-// would stretch the row and push every chip 7px through the bar's floor.
-// ⭐ eve: 46 → 36px, the mount's arch around it (NavHub.vue).
-.nav-hub--row {
-  --hub-d: 36px;
-  z-index: 5;
-  margin: 0 5px; // the mount reaches 3px past the disc each side
+  top: calc((100% - var(--nav-chip-h, 19px)) / 2);
+  z-index: 1;
 }
 
 // ⚠ ONE WEARER LEFT (2026-08-24): the hairline before the TACK SLOT, and it is
@@ -2692,7 +2577,7 @@ export default defineComponent({
   gap: 6px;
   align-items: center;
 }
-// The phone's two halves round the hub (2026-11-03) — no box above 600px,
+// The phone's two halves round CAPTURE — no box above 600px,
 // so every chip stays one of the row's own grid items there.
 .create-half { display: contents; }
 
@@ -3210,11 +3095,11 @@ export default defineComponent({
 @media (min-width: 601px) and (max-width: 1023px) {
   .nav-bar .nav-btn.create-btn { width: calc(var(--nav-cell) * 8); } // 8 × 6px since the five-row band (8 × 6.25px before)
 }
-// The hub's base is a piece too: eight cells of mount (the arch over the
-// disc) + one puzzle ear each side (NavHub.vue `.nav-hub__mount::before /
-// ::after`), ten cells in all — the slider reads its body that wide
-// (`OUTSET_CELLS`, utils/trailSlider.js).
-.nav-hub--bar { --hub-mount-pad: calc((var(--nav-cell) * 9 - var(--hub-d)) / 2); } // nine 6px cells since 2026-12-10
+// CAPTURE holds more than a word: as wide as its content, whole cells
+// (`--nav-capture-w`, `equaliseChips`).
+@media (min-width: 601px) {
+  .nav-bar .nav-btn.create-btn.create-btn--capture { width: var(--nav-capture-w, auto); }
+}
 
 // ── ⭐ THE LABELING QUEUE'S PIECE (2026-12-10 — the template note has the
 // ask). Eight cells (`--nav-queue-cells`: one puzzle column each side, the
@@ -3351,27 +3236,6 @@ export default defineComponent({
   // the halves are ~70px, chat's 32 and the pins' 45 each fit inside one.
   // Both cells name `grid-row: 1` — a definite column BEFORE the previous
   // item's would otherwise be auto-placed on a second row.
-  // ⭐⭐ 2026-11-03 — THE HUB ON THE SCREEN'S CENTRE, TWO CHIPS EACH SIDE
-  // (user ask: "make sure they're properly arranged, distributed evenly and
-  // with the big round upload one being centered"). The row was a 3-track
-  // grid with chat (+ the roach, butted) in track 1, the four makers' row
-  // centred in track 2 with the hub THIRD of four — 18px right of the
-  // screen's centre — and the pins seat in track 3. Now `.create-row` IS the
-  // whole run between the two end cells and the grid lives in it:
-  //
-  //   45 · minmax(0, 1fr) · hub · minmax(0, 1fr) · 45
-  //        BUGS · POST            SCHEMAS · LABELS
-  //
-  // The two 45s are the run's equal side paddings — the PINS STRIP's fixed
-  // seat at the right (`--strip-phone-w`) and, mirrored, the CHAT head's at
-  // the left (absolutely seated against the identity section's hairline,
-  // where the 2026-10-31 ask stuck it, and as wide as the pins strip since
-  // this ask — ChatStrip's phone block). Equal pads + equal fr halves +
-  // identity ≡ dashboard (42 = 42) = the hub on the screen's centre line,
-  // and each half spreads its two chips with `space-evenly` over runs of
-  // the same length. The hub's side margin is its mount's own reach past
-  // the 36px disc (3px), so the gap to the painted arch is the chips' gap:
-  // six equal gaps from chat to pins (10.3px at 390).
   .nav-right {
     position: relative;
     display: flex;
@@ -3382,7 +3246,7 @@ export default defineComponent({
   // ⭐ THE ROW IS A PACKED CHAIN (2026-12-08, T4 — "there's only room for
   // all the pieces together, so fit them across the bar … with puzzle knobs
   // and holes landing on the checker squares"). The three-track grid that
-  // centred the halves round the hub is gone: the row is a plain flex run
+  // centred the halves is gone: the row is a plain flex run
   // starting at the chat bubble's right side, every piece one cell into the
   // one before it (`margin-left: −cell`, the first into the chat bubble's
   // teeth), each as wide as `phoneFit` packed it (inline `width`), the last
@@ -3406,12 +3270,6 @@ export default defineComponent({
     // desktop's ask
     &::before { clip-path: var(--foot-jig-piece-rim-1); background: var(--chip-word); }
     &::after { content: none; }
-  }
-  // The hub's row seat: its box is `--hub-piece-w` (nine cells, packed) — the
-  // disc centred, a mount of seven cells, an ear each side.
-  .nav-hub--row {
-    --hub-mount-pad: calc((var(--hub-piece-w, 54px) - 2 * var(--nav-cell) - var(--hub-d)) / 2);
-    margin: 0 calc((var(--hub-piece-w, 54px) - var(--hub-d)) / 2) 0 calc((var(--hub-piece-w, 54px) - var(--hub-d)) / 2 - var(--nav-cell));
   }
   // The lookers' group holds the tack alone now (chat lives in `.nav-left`).
   .nav-looks { display: contents; }

@@ -98,7 +98,7 @@ A drag session has `moveTo(x)`, `moveBy(dx)` and `last()`. Each move returns a l
 
 Each adapter measures DOM pieces, builds bodies, runs the model and writes the result to reactive state that the components paint from.
 
-**`trailSlider.js` (footer).** `TRAIL_MOVABLES` lists the footer bodies in flow order: `queue`, `bugs`, `maker`, `schemaBuilder`, `labelMaker`, `hub`, `chat`, `pins`. `FOOTER_ROWS` is 5.
+**`trailSlider.js` (footer).** `TRAIL_MOVABLES` lists the footer bodies in flow order: `queue`, `bugs`, `settings`, `maker`, `schemaBuilder`, `labelMaker`, `capture`, `chat`, `pins`. `FOOTER_ROWS` is 5.
 
 | Export | Contract |
 |---|---|

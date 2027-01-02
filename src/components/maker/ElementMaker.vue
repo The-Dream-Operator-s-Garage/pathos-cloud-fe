@@ -500,7 +500,7 @@ export default defineComponent({
           r = await labelService.create({ name: form.name, ancestorId: form.ancestorId })
           if (r.success) emit('created', r.label)
         } else if (props.targetType === 'node' || props.targetType === 'post') {
-          // Creation moved to the dedicated maker family: UploaderDock
+          // Creation moved to the dedicated maker family: CaptureDock
           // (files/links/notes) and MakerDock. ElementMaker keeps only the
           // edit/fork lifecycle for these kinds.
           failure.value = () => t('maker.element.useButtons')

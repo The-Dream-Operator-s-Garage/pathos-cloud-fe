@@ -54,7 +54,7 @@ Text that counts: `posts/<hash>` and `post/<hash>` (any kind but secrets, whole 
 | Post maker | posts | Opens it |
 | Schema builder | skeletons | Opens it |
 | Label maker | labels | Selects it in the workshop |
-| Uploader, capture | nodes | Opens it |
+| Capture | nodes | Opens it |
 | Bugs | posts, in the window's own brown | Opens it |
 
 All six pass `clipboard="open"`. They sit in `maker/DockHeader.vue`, the head these windows share (`dashboard/doc/ui/makers.md`).

@@ -18,8 +18,7 @@ Paths are relative to `dashboard/src/`.
 | `stores/identity.js` | The identity window: organizations, badges, API keys, storage link, delegations. |
 | `stores/chat.js` | The chat dock: active conversation, per-conversation drafts, the conversation list. |
 | `stores/maker.js` | The post maker dock and its drafts. |
-| `stores/uploader.js` | The uploader dock and its upload drafts. |
-| `stores/capture.js` | The capture dock (camera, recorder, notepad) and the notepad draft. |
+| `stores/capture.js` | The capture window: one tab per capture, each with its method and its work in course. |
 | `stores/schemaBuilder.js` | The schema builder dock, its drafts, and the populate hand-off. |
 | `stores/labelMaker.js` | The label maker dock and its selected label. |
 | `stores/bugs.js` | The bug dock, its draft and receipts. |
@@ -72,8 +71,7 @@ Session keys are owned by `utils/session.js` and must be read through it.
 | `pathos_skeleton_layout` | `components/shared/ElementFlyout.vue` | `vertical` or `horizontal`. |
 | `pathos_chat` | `stores/chat.js` | Active chat id and drafts. |
 | `pathos_maker_drafts` | `stores/maker.js` | Post drafts and the active one. |
-| `pathos_uploader_drafts` | `stores/uploader.js` | Upload drafts and the active one. |
-| `pathos_capture` | `stores/capture.js` | Capture mode, notepad draft, receipts. |
+| `pathos_capture` | `stores/capture.js` | The tabs holding a note or an address, and the active one. A `pathos_uploader_drafts` row is folded into it once and removed. |
 | `pathos_skeleton_builder` | `stores/schemaBuilder.js` | Schema drafts and the active one. |
 | `pathos_bugs` | `stores/bugs.js` | Bug draft and receipts. |
 | `pathos_dashboard_tabs` | `stores/dashboard.js` | Open dashboard tabs and the active one. |
@@ -181,8 +179,7 @@ All share `isOpen`, `isMinimized`, `isMaximized` and `open`, `close`, `minimize`
 | Store | Extra state | Extra actions and exports |
 |---|---|---|
 | `stores/maker.js` (`useMakerStore`) | `drafts`, `activeId`, `lastPosted` | `addDraft`, `setActive`, `removeDraft`, `patchDraft`, `parkDraft`, `openCommentDraft(parent)` (finds or creates the draft replying to that parent), `notePosted(parent, created)`; getters `activeDraft`, `draftCount`; export `draftLabel`. |
-| `stores/uploader.js` (`useUploaderStore`) | `uploads`, `activeId` | `addUpload`, `setActive`, `removeUpload`, `patchUpload`; getters `activeUpload`, `uploadCount`, `busyCount`; export `uploadLabel`. |
-| `stores/capture.js` (`useCaptureStore`) | `mode`, `note`, `receipts` | `open(mode)`, `setMode`, `patchNote`, `resetNote`, `pushReceipt`; getters `noteDirty`, `noteHasWork`; exports `CAPTURE_MODES`, `MODE_META`, `captureLabel`. |
+| `stores/capture.js` (`useCaptureStore`) | `tabs`, `activeId`, `receipts` | `open(method)` (a new tab; without a method, the tabs it has), `addTab`, `setActive`, `removeTab`, `discardTab`, `patchTab(tab, …)`, `patchNote(tab, …)`, `resetNote(tab)`, `pushReceipt`; getters `activeTab`, `tabCount`, `isBusy`; exports `CAPTURE_METHODS`, `METHOD_ICONS`, `blankNote`, `noteIsDirty`, `tabHasWork`, `captureLabel`. |
 | `stores/schemaBuilder.js` (`useSchemaBuilderStore`) | `drafts`, `activeId`, `populate` | `addDraft`, `setActive`, `removeDraft`, `patchDraft`, `openFromWalk(walk, viewerEntityId)`, `openForkDraft(walk)`, `beginPopulate(skeletonId)`, `endPopulate()`, `deliverFresh(kind, address, primary)`; export `builderLabel`. |
 | `stores/labelMaker.js` (`useLabelMakerStore`) | `selected` | `openAt(label)`, `select(label)`. |
 | `stores/bugs.js` (`useBugsStore`) | `kind`, `draft`, `meta`, `receipts` | `open(kind)`, `toggle`, `setKind`, `patch`, `addRef`, `removeRef`, `pushShot`, `settleShot`, `removeShot`, `resetDraft`, `pushReceipt`; getter `hasWork`; exports `BUG_KINDS`, `KIND_META`, `bugLabel`. |

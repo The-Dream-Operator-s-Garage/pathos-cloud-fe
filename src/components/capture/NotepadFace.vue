@@ -1,31 +1,25 @@
 <template>
-  <!-- ── THE NOTEPAD FACE (2026-10-11): "a private notepad that supports
-       only writing markdown text by now. It should only hold a title and
-       plain text (no reference recognition here yet). Notes … are saved as
-       versioned nodes … a big input space with a grid below that lets me
-       scroll through old notes. The history button … When clicked, the grid
-       changes background color and now showcases the note versions in order
-       of succession. Notes are directly saved automatically".
+  <!-- THE NOTEPAD, as a tab of the capture window: a title, a markdown box
+       with its preview, and under them the owner's notes, or the versions of
+       the open one.
 
        THE LIFECYCLE, on the platform's own version machinery (docs/concepts/
-       versioning.md — the node-level chain):
-         · first keystroke → 1.2s later the ORIGIN mints: POST /nodes/upload
-           of `<title>.md` with `capture=notepad` (a private FILE node on the
-           owner's UPLOADS_PATH; the title is the file's human name, line 2);
-         · every later pause → PUT /nodes/:id/draft — the node's private
-           in-place draft, the same row the post editor autosaves into;
-         · ABANDONED or SAVED (leaving the note, opening another, a new note,
-           the face unmounting, the save tool) → PUT /nodes/:id { content,
-           filename } = draft + promote in one shot: a FRESH node chained to
-           the prior (ancestor_id), renamed if the title moved, the prior
-           joining its VERSIONS path. One version per sitting, never per
-           keystroke — each version is an immutable file on disk and the
-           prod account is inode-capped (gotchas § Prod inode quota).
-       The grid lists the owner's notepad notes as chain HEADS (GET
-       /nodes/uploads?capture=notepad&heads=1&ownerId=me); history lists the
-       open note's chain (GET /nodes/:id/versions), oldest first, the head
-       last and marked current. A version opens READ-ONLY in the editor;
-       "Restore" writes it back as a new version. ── -->
+       versioning.md, the node-level chain):
+         · a pause after the first keystroke mints the ORIGIN: POST
+           /nodes/upload of `<title>.md` with `capture=notepad` (a private
+           FILE node wearing the tab's labels; with no title the file is named
+           by the note's first line);
+         · every later pause → PUT /nodes/:id/draft, the node's private
+           in-place draft;
+         · LEFT or SAVED (another note opened, the tab closed, the window
+           minimized or closed, Save note) → PUT /nodes/:id { content,
+           filename }: a FRESH node chained to the prior. One version per
+           sitting, never per keystroke: each is an immutable file on disk.
+       Switching to another tab is not leaving: the face stays mounted.
+       The grid lists the notes as chain HEADS (GET /nodes/uploads
+       ?capture=notepad&heads=1&ownerId=me); history lists the open note's
+       chain, oldest first. A version opens READ-ONLY; "Restore" writes it
+       back as a new version. Post hands the text to the post window. -->
   <div class="pad" :class="{ 'is-history': history, 'is-viewing': !!viewing }">
     <div class="pad__head">
       <input
@@ -39,39 +33,58 @@
         @input="onEdit"
       >
       <span class="pad__state mono" :title="stateTitle">{{ stateText }}</span>
-      <button type="button" class="pad__tool" :title="$t('capture.notepad.newNote')" @click="newNote">
-        <q-icon name="note_add" size="16px" />
-      </button>
-      <button type="button" class="pad__tool" :disabled="!!viewing || !store.noteDirty || !store.noteHasWork" :title="$t('capture.notepad.saveVersion')" @click="version('save')">
-        <q-icon name="save" size="16px" />
-      </button>
-      <button type="button" class="pad__tool pad__tool--history" :class="{ 'is-on': history }" :disabled="!store.note.nodeId" :title="history ? $t('capture.notepad.backToNotes') : $t('capture.notepad.versionsTip')" @click="toggleHistory">
+      <div class="pad__mode" role="group" :aria-label="$t('capture.notepad.view')">
+        <button type="button" class="pad__mode-btn" :class="{ 'is-on': !preview }" :title="$t('capture.notepad.markdown')" @click="preview = false">
+          <q-icon name="edit" size="12px" />
+        </button>
+        <button type="button" class="pad__mode-btn" :class="{ 'is-on': preview }" :title="$t('common.action.preview')" @click="preview = true">
+          <q-icon name="visibility" size="12px" />
+        </button>
+      </div>
+      <button type="button" class="pad__tool pad__tool--history" :class="{ 'is-on': history }" :disabled="!note.nodeId" :title="history ? $t('capture.notepad.backToNotes') : $t('capture.notepad.versionsTip')" @click="toggleHistory">
         <q-icon name="history" size="16px" />
       </button>
     </div>
 
-    <textarea
-      ref="bodyEl"
-      v-model="body"
-      class="pad__body mono"
-      data-typing-surface="NOTE"
-      data-typing-field="note-body"
-      :data-typing-editing="store.note.nodePath || null"
-      :placeholder="viewing ? '' : $t('capture.notepad.bodyPlaceholder')"
-      :readonly="!!viewing"
-      spellcheck="true"
-      @input="onEdit"
-      @paste="onPaste"
-    />
+    <div class="pad__well">
+      <textarea
+        v-show="!preview"
+        ref="bodyEl"
+        v-model="body"
+        class="pad__body"
+        data-typing-surface="NOTE"
+        data-typing-field="note-body"
+        :data-typing-editing="note.nodePath || null"
+        :placeholder="viewing ? '' : $t('capture.notepad.bodyPlaceholder')"
+        :readonly="!!viewing"
+        spellcheck="true"
+        @input="onEdit"
+        @paste="onPaste"
+        @dragover="onDragOver"
+        @drop="onDrop"
+      />
+      <div v-if="preview" class="pad__body pad__preview">
+        <MarkdownBody v-if="body.trim()" class="md-rendered" :text="body" />
+        <span v-else class="pad__preview-empty">{{ $t('capture.notepad.previewEmpty') }}</span>
+      </div>
+      <div v-if="!viewing" class="pad__plates">
+        <q-btn data-obs="dock.capture.to-post"
+          unelevated dense no-caps size="sm" icon="post_add" class="pad__plate"
+          :label="$t('capture.notepad.toPost')" :title="$t('capture.notepad.toPostTip')"
+          :disable="!body.trim() || catcher.pending.value || posting" @click="toPost"
+        />
+        <q-btn data-obs="dock.capture.save-note"
+          unelevated dense no-caps size="sm" icon="save" class="pad__plate"
+          :label="$t('capture.notepad.saveNote')" :title="$t('capture.notepad.saveVersion')"
+          :disable="!dirty || !hasWork" @click="run(() => version())"
+        />
+      </div>
+    </div>
 
-    <!-- ⭐ THE AUTHORING CATCH (2026-10-31, user ask: link recognition "in
-         teal coloring … when they're either writing a note or a post",
-         plus pasted pictures and files, "if it is not duplicated") — the
-         uploader's teal frame (`LinkCatchList` + `useLinkCatch`): a NEW
-         link (pasted, or typed and finished) or a pasted file glows with
-         Add; one already in the owner's pathchain shows calm with Use it.
-         Either way the URL / the file's `⟪…⟫` mark becomes the node's nano
-         pill in the note. Not while a version is open (read-only). -->
+    <!-- THE AUTHORING CATCH (`useLinkCatch`): a new link or a pasted or
+         dropped file glows with Add; one already in the owner's pathchain
+         shows calm with Use it. Either becomes the node's nano pill in the
+         note. Not while a version is open. -->
     <LinkCatchList
       v-if="!viewing"
       :catches="catcher.catches.value"
@@ -96,10 +109,10 @@
           :key="v.id"
           type="button"
           class="pad__cell pad__cell--version"
-          :class="{ 'is-current': v.id === store.note.nodeId, 'is-viewing': viewing?.id === v.id }"
+          :class="{ 'is-current': v.id === note.nodeId, 'is-viewing': viewing?.id === v.id }"
           @click="viewVersion(v, i)"
         >
-          <span class="pad__cell-n mono">v{{ i + 1 }}{{ v.id === store.note.nodeId ? ' · ' + $t('capture.notepad.current') : '' }}</span>
+          <span class="pad__cell-n mono">v{{ i + 1 }}{{ v.id === note.nodeId ? ' · ' + $t('capture.notepad.current') : '' }}</span>
           <span class="pad__cell-title">{{ titleOf(v) }}</span>
           <span class="pad__cell-excerpt">{{ excerptOf(v) }}</span>
           <span class="pad__cell-when mono">{{ whenOf(v) }}</span>
@@ -112,7 +125,7 @@
           :key="n.id"
           type="button"
           class="pad__cell"
-          :class="{ 'is-current': n.id === store.note.nodeId }"
+          :class="{ 'is-current': n.id === note.nodeId }"
           @click="openNote(n)"
         >
           <span class="pad__cell-title">{{ titleOf(n) }}</span>
@@ -128,7 +141,8 @@
 
 <script>
 import { defineComponent, ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import { useCaptureStore } from 'src/stores/capture'
+import { useCaptureStore, noteIsDirty } from 'src/stores/capture'
+import { useMakerStore } from 'src/stores/maker'
 import { useAuthStore } from 'src/stores/auth'
 import { useNavStore } from 'src/stores/navigation'
 import { nodeService } from 'src/services/node.service'
@@ -136,6 +150,8 @@ import { uploadCapture } from './captureMedia'
 import { errorText, t } from 'src/i18n'
 import { useLinkCatch } from 'src/composables/useLinkCatch'
 import LinkCatchList from 'src/components/shared/LinkCatchList.vue'
+import MarkdownBody from 'src/components/shared/MarkdownBody.vue'
+import { extractPathosRefs, stripPathosRefs } from 'src/utils/pathosRefs'
 import { useTypingRecorder } from 'src/composables/useTypingRecorder'
 
 const AUTOSAVE_MS = 1200
@@ -143,18 +159,28 @@ const PAGE = 24
 
 export default defineComponent({
   name: 'NotepadFace',
-  components: { LinkCatchList },
-  emits: ['created'],
-  setup (props, { emit }) {
+  components: { LinkCatchList, MarkdownBody },
+  props: {
+    tab: { type: Object, required: true },
+    active: { type: Boolean, default: false },
+    // called, not emitted: the last version lands after this face is gone
+    report: { type: Function, required: true }
+  },
+  setup (props) {
     const store = useCaptureStore()
     const auth = useAuthStore()
-    store.load()
+    const tab = props.tab // one face per tab, for the tab's whole life
+    const note = computed(() => tab.note)
+    const dirty = computed(() => noteIsDirty(tab.note))
+    const hasWork = computed(() => !!((tab.note.title || '').trim() || (tab.note.body || '').trim()))
+    const preview = ref(false)
+    const posting = ref(false)
 
     const bodyEl = ref(null)
     const gridEl = ref(null)
-    const title = ref(store.note.title || '')
-    const body = ref(store.note.body || '')
-    const state = ref(store.note.nodeId ? 'saved' : 'new') // new | typing | saving | draft | saved | error
+    const title = ref(tab.note.title || '')
+    const body = ref(tab.note.body || '')
+    const state = ref(tab.note.nodeId ? 'saved' : 'new') // new | typing | saving | draft | saved | error
     // Why the state reads "error", as a function that says it: the tooltip
     // follows a change of language while it stands.
     const failure = ref(null)
@@ -173,7 +199,7 @@ export default defineComponent({
 
     // THE TYPING TRACE (docs/concepts/typing.md § 6.2, § 9.3). The body is
     // one field: new text until the origin mints, then an edit of the head
-    // version (`store.note.nodePath`, bound as data-typing-editing). The
+    // version (`tab.note.nodePath`, bound as data-typing-editing). The
     // origin upload and every version seal the stream on the exact body
     // they send and name it; the autosaved draft mints nothing and binds
     // nothing. The stream id is kept beside the device's copy of the note,
@@ -190,14 +216,15 @@ export default defineComponent({
 
     let timer = null
     let chain = Promise.resolve()
-    let lastDraftBody = store.note.savedBody || ''
+    let lastDraftBody = tab.note.savedBody || ''
 
     // Every write to the server goes through one lane, in order: an
     // autosave in flight never races the version that follows it.
     const run = (fn) => { chain = chain.then(fn, fn); return chain }
 
-    const fileNameOf = (t) => {
-      const clean = String(t || '').replace(/[\\/:*?"<>|\n\r]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120)
+    const fileNameOf = (n) => {
+      const line = (n.title || '').trim() || stripPathosRefs(n.body || '').split('\n').map(s => s.replace(/^#+\s*/, '').trim()).find(Boolean)
+      const clean = String(line || '').replace(/[\\/:*?"<>|\n\r]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120)
       return (clean || 'Untitled note') + '.md' // a file's name, saved: i18n-ok
     }
     const titleOf = (n) => (n?.name || n?.file?.name || '').replace(/\.md$/i, '') || 'Untitled note' // becomes the saved title: i18n-ok
@@ -215,11 +242,11 @@ export default defineComponent({
     const stateText = computed(() => {
       if (viewing.value) return t('capture.notepad.readOnly')
       switch (state.value) {
-        case 'new': return store.noteHasWork ? t('capture.notepad.unsaved') : t('capture.notepad.blank')
+        case 'new': return hasWork.value ? t('capture.notepad.unsaved') : t('capture.notepad.blank')
         case 'typing': return '…'
         case 'saving': return t('capture.notepad.saving')
         case 'draft': return t('capture.notepad.draftSaved')
-        case 'saved': return store.noteDirty ? t('capture.notepad.edited') : t('capture.notepad.saved')
+        case 'saved': return dirty.value ? t('capture.notepad.edited') : t('capture.notepad.saved')
         case 'error': return t('capture.notepad.error')
         default: return ''
       }
@@ -231,6 +258,19 @@ export default defineComponent({
         useNavStore().recordAction(code, { targetType: 'node', targetId: node?.id ?? null, targetLabel: label, targetPath: node?.path || null })
       } catch (_) { /* a note must never fail because its log did */ }
     }
+
+    // THE LABELS. The origin is minted wearing the tab's; one chosen later is
+    // put on the node then, and a new version (a fresh node) is given them
+    // again. Taking a chip off the header only keeps it off the next version.
+    let worn = new Set(tab.note.nodeId ? tab.labelIds : [])
+    const wear = async (nodeId) => {
+      for (const id of tab.labelIds) {
+        if (worn.has(id)) continue
+        worn.add(id)
+        try { await nodeService.addLabel(nodeId, id) } catch (_) { worn.delete(id) }
+      }
+    }
+    watch(() => tab.labelIds, () => run(async () => { if (tab.note.nodeId) await wear(tab.note.nodeId) }))
 
     // ── the grid ─────────────────────────────────────────────
     const loadNotes = async (reset = false) => {
@@ -255,7 +295,7 @@ export default defineComponent({
     }
 
     const loadVersions = async () => {
-      const id = store.note.nodeId
+      const id = tab.note.nodeId
       if (!id) { versions.value = []; return }
       loading.value = true
       try {
@@ -272,7 +312,7 @@ export default defineComponent({
       if (!history.value) {
         // Entering history closes the sitting: the chain shows what is
         // actually on it.
-        await run(() => version('history'))
+        await run(version)
         history.value = true
         await loadVersions()
       } else {
@@ -289,7 +329,7 @@ export default defineComponent({
     }
     const onEdit = () => {
       if (viewing.value) return
-      store.patchNote({ title: title.value, body: body.value, stream: liveStream() })
+      store.patchNote(tab, { title: title.value, body: body.value, stream: liveStream() })
       state.value = 'typing'
       schedule()
     }
@@ -319,14 +359,23 @@ export default defineComponent({
         onEdit()
         nextTick(() => { const el = bodyEl.value; if (el && caret != null) { el.focus(); el.setSelectionRange(caret, caret) } })
       },
-      author: () => auth.entityId || null,
+      author: () => tab.authorEntityId || auth.entityId || null,
+      labelIds: () => tab.labelIds,
       insertAtCaret: insertAtBodyCaret
     })
     const onPaste = (e) => { if (!viewing.value) catcher.onPaste(e) }
+    const carriesFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files')
+    const onDragOver = (e) => { if (carriesFiles(e)) e.preventDefault() }
+    const onDrop = (e) => {
+      if (!carriesFiles(e)) return
+      e.preventDefault()
+      if (viewing.value) return
+      catcher.catchFiles(e.dataTransfer.files, e.target.value.slice(0, e.target.selectionStart ?? 0))
+    }
 
     const mintOrigin = async () => {
-      const n = store.note
-      if (!store.noteHasWork || n.nodeId) return null
+      const n = tab.note
+      if (!hasWork.value || n.nodeId) return null
       state.value = 'saving'
       const sent = n.body || ''
       const stream = liveStream()
@@ -334,9 +383,10 @@ export default defineComponent({
         await typing.seal(stream, sent)
         // typed on while the blocks went out: this pause was not the end,
         // and the autosave its keystrokes re-armed takes the mint
-        if (store.note !== n || (n.body || '') !== sent) { state.value = 'typing'; return null }
+        if (tab.note !== n || (n.body || '') !== sent) { state.value = 'typing'; return null }
       }
-      const r = await uploadCapture(new Blob([sent], { type: 'text/markdown' }), fileNameOf(n.title), 'notepad', typing.saveFields(stream))
+      const sentLabels = [...tab.labelIds]
+      const r = await uploadCapture(new Blob([sent], { type: 'text/markdown' }), fileNameOf(n), 'notepad', { tab, ...typing.saveFields(stream) })
       const node = r.nodes?.[0]
       if (!r.success || !node) {
         state.value = 'error'
@@ -346,21 +396,23 @@ export default defineComponent({
       if (stream) typing.retire(stream, node.path, sent)
       // the body sent is what the version holds — text typed while the
       // upload was in flight is still unsaved
-      store.patchNote({ nodeId: node.id, nodePath: node.path || null, savedTitle: n.title, savedBody: sent, stream: null })
+      store.patchNote(tab, { nodeId: node.id, nodePath: node.path || null, savedTitle: n.title, savedBody: sent, stream: null })
       lastDraftBody = sent
+      worn = new Set(sentLabels)
+      await wear(node.id)
       state.value = 'saved'
       failure.value = null
-      recordAct('CREATE_NOTE', node, fileNameOf(n.title))
-      emit('created', [node], 'edit_note', !!r.labeling)
+      recordAct('CREATE_NOTE', node, fileNameOf(n))
+      props.report([node], 'edit_note', !!r.labeling)
       loadNotes(true)
       return node
     }
 
     const autosave = async () => {
       if (viewing.value) return
-      const n = store.note
+      const n = tab.note
       if (!n.nodeId) { await mintOrigin(); return }
-      if (n.body === lastDraftBody) { state.value = store.noteDirty ? 'saved' : 'saved'; return }
+      if (n.body === lastDraftBody) { state.value = 'saved'; return }
       state.value = 'saving'
       try {
         const r = await nodeService.saveDraft(n.nodeId, { content: n.body })
@@ -374,26 +426,29 @@ export default defineComponent({
     // A VERSION: the sitting's result, minted once. No-op unless the note
     // moved since the last version (the server would happily mint an
     // identical file otherwise).
-    const version = async (reason) => {
+    const version = async () => {
       clearTimeout(timer)
-      const n = store.note
+      const n = tab.note
       if (!n.nodeId) { await mintOrigin(); return }
-      if (!store.noteDirty) return
+      if (!dirty.value) return
       state.value = 'saving'
       try {
         const sent = n.body
         const sentTitle = n.title
+        const sentName = fileNameOf(n)
         const stream = liveStream()
         if (stream) await typing.seal(stream, sent)
-        const r = await nodeService.update(n.nodeId, { content: sent, filename: fileNameOf(sentTitle), ...typing.saveFields(stream) })
+        const r = await nodeService.update(n.nodeId, { content: sent, filename: sentName, ...typing.saveFields(stream) })
         if (r.success && r.node) {
           if (stream) typing.retire(stream, r.node.path, sent)
-          store.patchNote({ nodeId: r.node.id, nodePath: r.node.path || null, savedTitle: sentTitle, savedBody: sent, stream: null })
+          store.patchNote(tab, { nodeId: r.node.id, nodePath: r.node.path || null, savedTitle: sentTitle, savedBody: sent, stream: null })
           lastDraftBody = sent
+          worn = new Set()
+          await wear(r.node.id)
           state.value = 'saved'
           failure.value = null
-          recordAct('VERSION_NOTE', r.node, fileNameOf(n.title))
-          emit('created', [r.node], 'history')
+          recordAct('VERSION_NOTE', r.node, sentName)
+          props.report([r.node], 'history')
           if (history.value) loadVersions()
           else loadNotes(true)
         } else {
@@ -406,26 +461,64 @@ export default defineComponent({
       }
     }
 
-    const newNote = async () => {
-      await run(() => version('new'))
-      leaveVersion()
-      history.value = false
-      forgetTyping()
-      store.resetNote()
-      title.value = ''
-      body.value = ''
-      sitting.value++
-      lastDraftBody = ''
-      state.value = 'new'
-      failure.value = null
-      await nextTick()
-      bodyEl.value?.focus()
-      loadNotes(true)
+    // POST: the text moves into a fresh draft of the post window, with its
+    // references and the author and labels chosen here. A note already saved
+    // stays among the notes; one never saved leaves with its typing stream.
+    const toPost = async () => {
+      if (!body.value.trim() || posting.value) return
+      posting.value = true
+      clearTimeout(timer)
+      await chain // a save in flight finishes first
+      if (tab.note.nodeId) await run(version)
+      if (tab.note.nodeId && dirty.value) { posting.value = false; return } // it did not save
+      const text = tab.note.body
+      const title = tab.note.title.trim()
+      const seen = new Set()
+      const references = []
+      for (const r of extractPathosRefs(text).refs) {
+        if (seen.has(r.address)) continue
+        seen.add(r.address)
+        references.push({
+          address: r.address,
+          primary: r.label || `${r.prefix}/${r.hash.slice(0, 8)}…`,
+          // the draft's display stamps are auto|micro|mini; the parser calls
+          // the '!' sigil 'embed'
+          display: r.display === 'embed' ? 'mini' : r.display
+        })
+      }
+      const field = bodyField()
+      const stream = tab.note.nodeId ? null : (liveStream() || tab.note.stream || null)
+      const maker = useMakerStore()
+      maker.load()
+      const d = maker.addDraft()
+      maker.patchDraft(d.id, {
+        typingStream: stream,
+        content: title ? `# ${title}\n\n${text}` : text,
+        authorEntityId: tab.authorEntityId,
+        labelIds: [...tab.labelIds],
+        labels: tab.labels.map(l => ({ ...l })),
+        references
+      })
+      // the emptied box lets go of the stream once the draft's editor has
+      // had its chance to take it
+      if (stream) setTimeout(() => { if (typing.streamOf(field) === stream) typing.forget(field) }, 1500)
+      try {
+        useNavStore().recordAction('NOTE_TO_POST', {
+          targetType: 'window', targetId: null, targetLabel: (title || stripPathosRefs(text).trim().split('\n')[0] || 'note').slice(0, 60)
+        })
+      } catch (_) { /* cosmetic */ }
+      store.resetNote(tab)
+      store.removeTab(tab.id)
+      if (store.isOpen) store.minimize()
+      maker.open()
     }
 
     const openNote = async (n) => {
-      if (!n?.id || n.id === store.note.nodeId) return
-      await run(() => version('switch'))
+      if (!n?.id || n.id === tab.note.nodeId) return
+      const there = store.tabs.find(x => x.note.nodeId === n.id)
+      if (there) { store.setActive(there.id); return }
+      await run(version)
+      if (dirty.value) return // it did not save: the note on screen stays
       leaveVersion()
       let node = n
       try {
@@ -441,13 +534,20 @@ export default defineComponent({
         const d = await nodeService.getDraft(node.id)
         if (d.success && d.draft && typeof d.draft.content === 'string') draftBody = d.draft.content
       } catch (_) { /* no draft */ }
+      // typed while the other note was on its way: that text is kept first
+      if (dirty.value) await run(version)
+      if (dirty.value) return
       forgetTyping()
-      store.resetNote()
-      store.patchNote({ nodeId: node.id, nodePath: node.path || null, title: t, body: draftBody ?? b, savedTitle: t, savedBody: b })
+      store.resetNote(tab)
+      store.patchNote(tab, { nodeId: node.id, nodePath: node.path || null, title: t, body: draftBody ?? b, savedTitle: t, savedBody: b })
       title.value = t
       body.value = draftBody ?? b
       sitting.value++
       lastDraftBody = draftBody ?? b
+      // another note: the header starts over, without this one's labels
+      store.patchTab(tab, { labels: [], labelIds: [], seed: tab.seed + 1 })
+      worn = new Set()
+      preview.value = false
       state.value = 'saved'
       failure.value = null
       history.value = false
@@ -455,7 +555,7 @@ export default defineComponent({
 
     const viewVersion = (v, i) => {
       if (!v) return
-      if (v.id === store.note.nodeId) { leaveVersion(); return }
+      if (v.id === tab.note.nodeId) { leaveVersion(); return }
       viewing.value = v
       viewingIndex.value = i + 1
       title.value = titleOf(v)
@@ -464,8 +564,8 @@ export default defineComponent({
     const leaveVersion = () => {
       if (!viewing.value) return
       viewing.value = null
-      title.value = store.note.title
-      body.value = store.note.body
+      title.value = tab.note.title
+      body.value = tab.note.body
     }
     const restoreVersion = async () => {
       const v = viewing.value
@@ -473,42 +573,52 @@ export default defineComponent({
       const t = titleOf(v)
       const b = v.file?.text || ''
       viewing.value = null
-      store.patchNote({ title: t, body: b })
+      store.patchNote(tab, { title: t, body: b })
       title.value = t
       body.value = b
       sitting.value++
-      await run(() => version('restore'))
+      await run(version)
     }
 
-    // Leaving the face (mode switch, minimize, close) ends the sitting —
-    // the version mints on the way out. The store keeps the note, so the
-    // face comes back on it.
+    // Leaving the face (the tab or the window closed, the window minimized)
+    // ends the sitting: the version mints on the way out. The tab keeps the
+    // note, so the face comes back on it.
     onMounted(async () => {
       keptBodyEl = bodyEl.value
       loadNotes(true)
-      if (!store.note.nodeId && store.noteHasWork) schedule()
+      if (!tab.note.nodeId && hasWork.value) schedule()
       // a note kept on this device from before its head's address was kept
       // beside it: the edit needs the version it edits
-      if (store.note.nodeId && !store.note.nodePath) {
+      if (tab.note.nodeId && !tab.note.nodePath) {
         try {
-          const id = store.note.nodeId
+          const id = tab.note.nodeId
           const r = await nodeService.get(id)
-          if (r.success && r.node?.path && store.note.nodeId === id) store.patchNote({ nodePath: r.node.path })
+          if (r.success && r.node?.path && tab.note.nodeId === id) store.patchNote(tab, { nodePath: r.node.path })
         } catch (_) { /* the edit goes untraced rather than misnamed */ }
         await nextTick()
       }
       // the device's draft gets its stream back (§ 9.3)
-      if (store.note.stream && bodyEl.value) typing.adopt(bodyEl.value, store.note.stream)
+      if (tab.note.stream && bodyEl.value) typing.adopt(bodyEl.value, tab.note.stream)
     })
     onBeforeUnmount(() => {
       clearTimeout(timer)
-      run(() => version('leave'))
+      run(version)
     })
 
-    watch(() => store.note.nodeId, (id) => { if (!id) history.value = false })
+    watch(() => tab.note.nodeId, (id) => { if (!id) history.value = false })
+    // another tab may have saved a note meanwhile
+    watch(() => props.active, (on) => { if (on && !history.value) loadNotes(true) })
 
     return {
-      store,
+      note,
+      dirty,
+      hasWork,
+      preview,
+      posting,
+      run,
+      toPost,
+      onDragOver,
+      onDrop,
       bodyEl,
       gridEl,
       title,
@@ -525,7 +635,6 @@ export default defineComponent({
       onEdit,
       onPaste,
       catcher,
-      newNote,
       version,
       toggleHistory,
       openNote,
@@ -594,12 +703,72 @@ export default defineComponent({
   &:disabled { opacity: 0.35; cursor: default; }
   &.is-on { background: var(--dock-ink, var(--teal-7)); color: #fff; }
 }
-.pad__body {
+.pad__mode {
+  display: inline-flex;
+  height: 30px;
+  border: 1px solid var(--dock-rule, var(--teal-7));
+  border-radius: 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.pad__mode-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  border: 0;
+  background: var(--dock-well, var(--teal-1));
+  color: var(--dock-ink, var(--teal-7));
+  cursor: pointer;
+  &.is-on { background: var(--dock-ink, var(--teal-7)); color: #fff; }
+}
+// the box (or its preview) fills the well, and its two plates stand in the
+// bottom-right corner
+.pad__well {
+  position: relative;
   flex: 3 1 0;
   min-height: 120px;
+  display: flex;
+}
+.pad__plates {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+}
+.pad__plate {
+  padding: 2px 10px;
+  min-height: 0;
+  border: 1px solid var(--dock-ink, var(--teal-7));
+  border-radius: 4px;
+  background: var(--dock-ink, var(--teal-7));
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 0.66em;
+  font-weight: 400;
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s;
+  &:hover { background: #fff; color: var(--dock-ink, var(--teal-7)); }
+  :deep(.q-icon) { font-size: 13px; }
+}
+.pad__preview {
+  overflow-y: auto;
+  :deep(h1) { font-size: 1.45em; margin: 0 0 0.35em; }
+  :deep(h2) { font-size: 1.28em; margin: 0.5em 0 0.3em; }
+  :deep(h3) { font-size: 1.12em; margin: 0.45em 0 0.25em; }
+  :deep(h4), :deep(h5), :deep(h6) { font-size: 1em; margin: 0.4em 0 0.2em; }
+  :deep(p) { margin: 0 0 0.6em; }
+  :deep(ul), :deep(ol) { margin: 0 0 0.6em; padding-left: 1.4em; }
+}
+.pad__preview-empty { color: var(--dock-ink-mute, var(--teal-4)); }
+.pad__body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
   width: 100%;
   resize: none;
-  padding: 10px 12px;
+  padding: 10px 12px 40px; // the last line scrolls clear of the plates
   border: 1px solid var(--dock-rule, var(--teal-7));
   border-radius: var(--radius-md);
   background: var(--paper-card);
@@ -608,7 +777,7 @@ export default defineComponent({
   line-height: 1.5;
   outline: none;
   &:focus { border-color: var(--dock-rule-strong, var(--teal-9)); }
-  &:read-only { background: var(--dock-well, var(--teal-1)); }
+  &:read-only:not(.pad__preview) { background: var(--dock-well, var(--teal-1)); }
 }
 .pad__viewing {
   display: flex;

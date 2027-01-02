@@ -1,11 +1,7 @@
 export default {
-  hub: {
-    grip: 'Entlang der Leiste ziehen',
-    open: 'Aufnahme: Kamera · Audio · Notiz · Upload',
-    camera: 'Kamera: ein Foto oder Video aufnehmen',
-    recorder: 'Audio: eine Sprachnotiz aufnehmen',
-    notepad: 'Notiz: eine private Notiz schreiben',
-    upload: 'Dateien, Links oder Notizen hochladen'
+  capture: {
+    word: 'ERFASSEN',
+    open: 'Das Aufnahmefenster öffnen'
   },
   menu: {
     show: 'Menü einblenden',
@@ -57,7 +53,6 @@ export default {
     schemaBuilder: 'Schema-Editor wiederherstellen',
     labelMaker: 'Label-Editor wiederherstellen',
     bugs: 'Bug-Fenster wiederherstellen',
-    uploader: 'Uploader wiederherstellen',
     capture: 'Aufnahmefenster wiederherstellen',
     chat: 'Chatfenster wiederherstellen',
     dashboard: 'Dashboard-Panel wiederherstellen',

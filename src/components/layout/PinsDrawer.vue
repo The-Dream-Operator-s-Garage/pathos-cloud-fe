@@ -558,9 +558,8 @@ export default defineComponent({
     // Expanded, over every window (2026-11-03 — StackPanel's EDGE_Z_OPEN note)…
     const EDGE_Z_OPEN = 3650
     // …except on a phone with no flyout up: there the open panel stands on
-    // the footer across the feed's span, over the hub's column, and the docks'
-    // rule holds (windows.js Z_TOP) — under the bar, so the hub's arch stays
-    // whole; lifted only when a flyout would otherwise cover it.
+    // the footer across the feed's span, over the middle chip, and the docks'
+    // rule holds (windows.js Z_TOP) — under the bar, and lifted only when a flyout would otherwise cover it.
     const EDGE_Z_UNDER = 3105
     const zIndex = computed(() => {
       if (win.value.minimized) return EDGE_Z

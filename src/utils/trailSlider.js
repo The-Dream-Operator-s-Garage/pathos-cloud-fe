@@ -45,7 +45,7 @@
 // measures the bodies, hands them to the module in viewport px, and writes
 // the answer back as offsets. What moved:
 //   · the movables are the five INNER pieces (BUGS · POST · SCHEMAS · LABELS
-//     · the hub) — chat and pins LEFT the slider: they are glued to the
+//     · CAPTURE) — chat and pins LEFT the slider: they are glued to the
 //     identity and dashboard sections now and are the row's two WALLS, each
 //     with one jig side facing in;
 //   · the GRID is the footer band's checker: one cell = the band's interior
@@ -69,17 +69,13 @@ const chipEls = {}
 // Every body the slider moves, in the bar's flow order (desktop).
 // `queue` (2026-12-10) = the labeling queue's piece, first: its flow seat is
 // against the chat bubble.
-export const TRAIL_MOVABLES = ['queue', 'bugs', 'settings', 'maker', 'schemaBuilder', 'labelMaker', 'hub', 'chat', 'pins']
+export const TRAIL_MOVABLES = ['queue', 'bugs', 'settings', 'maker', 'schemaBuilder', 'labelMaker', 'capture', 'chat', 'pins']
 
 // The piece in the hand (null between drags) — the band's paint leans from it.
 export const trailGrabbed = ref(null)
 
 // The two bubbles, read off the DOM (pins only while parked).
 const BUBBLE_SELECTORS = { chat: '.nav-bar .chat-strip', pins: '.pins-window.is-parked' }
-
-// A body's box beyond its element: the hub's slider element is its mount,
-// and its two puzzle ears hang one cell outside it on each side.
-const OUTSET_CELLS = { hub: 1 }
 
 export function setTrailChip (key, el) { chipEls[key] = el || null }
 
@@ -113,14 +109,13 @@ function bodyOf (key, cell) {
   if (!el) return null
   const r = el.getBoundingClientRect()
   if (!(r.width > 0)) return null
-  const out = (OUTSET_CELLS[key] || 0) * cell
   // every body is a puzzle piece both sides since 2026-12-10 (chat and pins
   // interlock with the identity / dashboard sections' inner sides)
   const edges = { l: 'jig', r: 'jig' }
   // `off` = the offset this box was painted at: a layout's new left minus
   // the snapshot's left is added to IT (never to the live offset, which the
   // drag itself keeps moving).
-  return { key, left: r.left - out, width: r.width + 2 * out, top: r.top, bottom: r.bottom, edges, off: useWindowsStore().trailShiftOf(key) }
+  return { key, left: r.left, width: r.width, top: r.top, bottom: r.bottom, edges, off: useWindowsStore().trailShiftOf(key) }
 }
 
 // The row as the module sees it: the pieces between two walls — the identity

@@ -1,7 +1,11 @@
 export default {
   dock: {
-    title: 'Captura',
-    closeTip: 'Cerrar (la nota en curso se guarda como versión)',
+    title: 'Capturar',
+    closeTip: 'Cerrar (las notas se guardan y las pestañas con contenido te esperan aquí)',
+    closeTab: 'Cerrar esta pestaña',
+    menu: 'Nueva captura',
+    discardTitle: '¿Descartar esta captura?',
+    discardText: '“{name}” no se ha guardado: si cierras su pestaña, se pierde.',
     receipts: 'guardado',
     savedCount: '{count} en esta sesión',
     private: 'privado · tuyo'
@@ -56,7 +60,12 @@ export default {
   notepad: {
     titlePlaceholder: 'Título',
     bodyPlaceholder: 'Escribe…',
-    newNote: 'Nueva nota',
+    view: 'Vista de la nota',
+    markdown: 'Markdown',
+    previewEmpty: 'Aún no hay nada que mostrar…',
+    toPost: 'Borrador',
+    toPostTip: 'Convertir esta nota en un borrador de publicación y abrirlo en su ventana',
+    saveNote: 'Guardar',
     saveVersion: 'Guardar una versión ahora',
     backToNotes: 'Volver a tus notas',
     versionsTip: 'Versiones de esta nota',
@@ -80,6 +89,24 @@ export default {
     saveFailed: 'No se pudo guardar la nota',
     draftFailed: 'El borrador no se guardó',
     versionFailed: 'La versión no se guardó'
+  },
+  file: {
+    drop: 'Arrastra archivos aquí o haz clic para buscarlos',
+    unstage: 'Quitar de la lista',
+    done: '¡Subido!',
+    overCap: 'supera el límite de subida de {size}',
+    upload: 'Subir',
+    uploadCount: 'Subir {count} archivo | Subir {count} archivos'
+  },
+  link: {
+    placeholder: 'Pega o escribe una dirección',
+    add: 'Agregar enlace',
+    known: 'Ya está entre tus nodos:',
+    as: 'Reconocido como {name}',
+    plain: 'Un enlace a {name}',
+    done: 'Enlace agregado',
+    notYet: 'Esto aún no parece una dirección',
+    hint: 'Una página, un video, una canción: se guarda como un nodo tuyo'
   },
   transcript: {
     title: 'transcripción',

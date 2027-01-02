@@ -1,7 +1,11 @@
 export default {
   dock: {
     title: 'Capture',
-    closeTip: 'Close (a note in course is versioned and kept)',
+    closeTip: 'Close (notes are saved, and tabs with work in them wait here)',
+    closeTab: 'Close this tab',
+    menu: 'New capture',
+    discardTitle: 'Discard this capture?',
+    discardText: '“{name}” hasn\'t been saved: closing its tab throws it away.',
     receipts: 'saved',
     savedCount: '{count} saved this sitting',
     private: 'private · yours'
@@ -56,7 +60,12 @@ export default {
   notepad: {
     titlePlaceholder: 'Title',
     bodyPlaceholder: 'Write…',
-    newNote: 'New note',
+    view: 'Note view',
+    markdown: 'Markdown',
+    previewEmpty: 'Nothing to preview yet…',
+    toPost: 'Post',
+    toPostTip: 'Turn this note into a post draft and open it in the post window',
+    saveNote: 'Save note',
     saveVersion: 'Save a version now',
     backToNotes: 'Back to your notes',
     versionsTip: 'Versions of this note',
@@ -80,6 +89,24 @@ export default {
     saveFailed: 'Could not save the note',
     draftFailed: 'Draft not saved',
     versionFailed: 'Version not saved'
+  },
+  file: {
+    drop: 'Drag files here, or click to browse',
+    unstage: 'Remove from staging',
+    done: 'Uploaded!',
+    overCap: 'over the {size} upload cap',
+    upload: 'Upload',
+    uploadCount: 'Upload {count} file | Upload {count} files'
+  },
+  link: {
+    placeholder: 'Paste or type an address',
+    add: 'Add link',
+    known: 'Already among your nodes:',
+    as: 'Recognized as {name}',
+    plain: 'A link to {name}',
+    done: 'Link added',
+    notYet: 'This does not read as an address yet',
+    hint: 'A page, a video, a song: it is saved as a node of yours'
   },
   transcript: {
     title: 'transcript',

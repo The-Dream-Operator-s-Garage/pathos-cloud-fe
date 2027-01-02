@@ -493,7 +493,7 @@
 .pins-window .strip-grip { padding: 0 5px 0 2px; }
 
 // ── DOCK WINDOW CHROME — shared by the bottom-docked windows rising from
-// the navigation bar (MakerDock, UploaderDock, StackPanel, PinsDrawer):
+// the navigation bar (MakerDock, CaptureDock, StackPanel, PinsDrawer):
 // glass shell, thin header bar, Mac-style traffic lights, folder-tab strip
 // and the slide-in transition. Each component keeps only its own layout.
 // The FIVE docks that rise from the bar all add `.dock-window--creation`
@@ -1231,7 +1231,7 @@ html.is-dock-edge * { cursor: var(--dock-edge-cursor) !important; }
 // (Quasar's `.q-field__native` is the <input> itself in a q-input and the
 // value <div> in a q-select; `.q-field__input` is a select's filter input);
 // a field that DOES state a face reads the dial where it states it —
-// UploaderDock's `.note-box`, NoteEditor's `.live-field`
+// NoteEditor's `.live-field`
 // (`var(--input-font, inherit)`, so the node editor page keeps the prose
 // face). The one deliberate exception is RAW TEXT: NoteEditor's raw layout
 // `.note-textarea` keeps Space Mono, the hash face, and needs no exception
@@ -1239,7 +1239,7 @@ html.is-dock-edge * { cursor: var(--dock-edge-cursor) !important; }
 // (0,1,1). ⚠ Never raise these to `!important` or add `.mono` to the list:
 // either would take the raw face too.
 .maker-dock,
-.uploader-dock,
+.capture-dock,
 .schema-dock,
 .label-dock,
 .chat-dock {
@@ -1469,8 +1469,7 @@ html.is-dock-edge * { cursor: var(--dock-edge-cursor) !important; }
 // publishes its seat's centre (`--seat-<key>`, NavigationBar `measureChips`)
 // and its dock binds that as `--dock-seat`; the box keeps the creation
 // width (50vw less the right reserve) and centres on seat + `--trail-shift`,
-// clamped so it never leaves the screen. The hub's two windows read
-// `--seat-hub`. `translate` carries only the head-bar drag now (`--win-dx`,
+// clamped so it never leaves the screen. `translate` carries only the head-bar drag now (`--win-dx`,
 // utils/dockDrag.js — sideways only since 2026-10-31). Not the DASHBOARD: it is anchored to the
 // screen's right edge by its own ask (below), which is where its end-cell
 // button stands anyway. Max/split keep their own geometry; ≤900px the
@@ -1570,18 +1569,6 @@ html.is-dock-edge * { cursor: var(--dock-edge-cursor) !important; }
 .dock-window--creation.is-split-right {
   translate: none;
 }
-
-// ── THE HUB'S WINDOWS STAND ON THE HUB (2026-10-11 eve, user ask: "for
-// desktop mode specially, when the given window for the upload type is
-// expanded, make sure it appears aligned to the center of the node
-// button"). The capture window and the uploader open from the NAV HUB at
-// the bar's centre (NavHub.vue), not from a chip in the right cluster, so
-// they keep the creation box's WIDTH (50vw less the right reserve) but
-// centre it on the hub: equal left and right insets. `.dock-window--hub`
-// is bound by those two docks only; maximized and split tiling keep
-// their own geometry, and ≤900px the rule below runs them edge to edge.
-// (⭐ 2026-10-12: the hub's insets rule that stood here folded into THE
-// WINDOW CENTRES ON ITS BUTTON above — the hub's docks read `--seat-hub`.)
 
 // Narrow screens: the right half is too little window — take the full width
 // and give up the left daylight, exactly as the old per-dock media rules did.
@@ -2229,7 +2216,7 @@ $prose: ':where(:not(.pathos-ref-slot *))';
   //     `--nav-footer-h`), a header window hangs FROM the rail — the 10%
   //     left over is daylight at the far end.
   // Nothing a bar draws can cover one either: a dock stands BETWEEN the bars
-  // (the hub's arch over its floor is the bar's own chrome), and a flyout —
+  // and a flyout —
   // or a dock focused after one — rides above both since the same day
   // (windows.js `Z_TOP`).
   // `dvh`, not `vh`: on a phone the URL bar comes and goes and the fixed
@@ -2390,7 +2377,6 @@ html.is-puzzle-seam,
 html.is-puzzle-seam * { cursor: col-resize !important; }
 html.is-puzzle-gliding {
   .nav-bar .create-btn,
-  .nav-bar .nav-hub--bar,
   .nav-bar .nav-queue,
   .nav-bar .nav-settings,
   .nav-bar .chat-strip,

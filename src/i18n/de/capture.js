@@ -1,7 +1,11 @@
 export default {
   dock: {
-    title: 'Aufnahme',
-    closeTip: 'Schließen (eine angefangene Notiz wird als Version gespeichert)',
+    title: 'Erfassen',
+    closeTip: 'Schließen (Notizen werden gespeichert, Tabs mit Inhalt warten hier)',
+    closeTab: 'Diesen Tab schließen',
+    menu: 'Neue Aufnahme',
+    discardTitle: 'Diese Aufnahme verwerfen?',
+    discardText: '„{name}“ wurde noch nicht gespeichert: Schließt du den Tab, ist es weg.',
     receipts: 'gespeichert',
     savedCount: '{count} in dieser Sitzung gespeichert',
     private: 'privat · deins'
@@ -56,7 +60,12 @@ export default {
   notepad: {
     titlePlaceholder: 'Titel',
     bodyPlaceholder: 'Schreiben…',
-    newNote: 'Neue Notiz',
+    view: 'Notizansicht',
+    markdown: 'Markdown',
+    previewEmpty: 'Noch nichts in der Vorschau…',
+    toPost: 'Beitrag',
+    toPostTip: 'Aus dieser Notiz einen Beitragsentwurf machen und im Beitragsfenster öffnen',
+    saveNote: 'Sichern',
     saveVersion: 'Jetzt eine Version speichern',
     backToNotes: 'Zurück zu deinen Notizen',
     versionsTip: 'Versionen dieser Notiz',
@@ -80,6 +89,24 @@ export default {
     saveFailed: 'Die Notiz konnte nicht gespeichert werden',
     draftFailed: 'Entwurf nicht gespeichert',
     versionFailed: 'Version nicht gespeichert'
+  },
+  file: {
+    drop: 'Dateien hierher ziehen oder klicken zum Auswählen',
+    unstage: 'Aus der Auswahl entfernen',
+    done: 'Hochgeladen!',
+    overCap: 'über dem Upload-Limit von {size}',
+    upload: 'Hochladen',
+    uploadCount: '{count} Datei hochladen | {count} Dateien hochladen'
+  },
+  link: {
+    placeholder: 'Adresse einfügen oder eingeben',
+    add: 'Link hinzufügen',
+    known: 'Schon unter deinen Knoten:',
+    as: 'Erkannt als {name}',
+    plain: 'Ein Link zu {name}',
+    done: 'Link hinzugefügt',
+    notYet: 'Das sieht noch nicht nach einer Adresse aus',
+    hint: 'Eine Seite, ein Video, ein Lied: gespeichert als dein Knoten'
   },
   transcript: {
     title: 'Transkript',

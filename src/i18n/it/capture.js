@@ -1,7 +1,11 @@
 export default {
   dock: {
     title: 'Cattura',
-    closeTip: 'Chiudi (una nota in corso viene salvata come versione e conservata)',
+    closeTip: 'Chiudi (le note vengono salvate e le schede con contenuto ti aspettano qui)',
+    closeTab: 'Chiudi questa scheda',
+    menu: 'Nuova cattura',
+    discardTitle: 'Scartare questa cattura?',
+    discardText: '“{name}” non è ancora salvato: se chiudi la scheda, va perso.',
     receipts: 'salvati',
     savedCount: '{count} salvati in questa sessione',
     private: 'privato · tuo'
@@ -56,7 +60,12 @@ export default {
   notepad: {
     titlePlaceholder: 'Titolo',
     bodyPlaceholder: 'Scrivi…',
-    newNote: 'Nuova nota',
+    view: 'Vista della nota',
+    markdown: 'Markdown',
+    previewEmpty: 'Ancora niente da vedere in anteprima…',
+    toPost: 'Post',
+    toPostTip: 'Trasforma questa nota in una bozza di post e aprila nella finestra dei post',
+    saveNote: 'Salva',
     saveVersion: 'Salva una versione adesso',
     backToNotes: 'Torna alle tue note',
     versionsTip: 'Versioni di questa nota',
@@ -80,6 +89,24 @@ export default {
     saveFailed: 'Impossibile salvare la nota',
     draftFailed: 'Bozza non salvata',
     versionFailed: 'Versione non salvata'
+  },
+  file: {
+    drop: 'Trascina qui i file, o clicca per sceglierli',
+    unstage: 'Togli da quelli da caricare',
+    done: 'Caricato!',
+    overCap: 'oltre il limite di caricamento di {size}',
+    upload: 'Carica',
+    uploadCount: 'Carica {count} file | Carica {count} file'
+  },
+  link: {
+    placeholder: 'Incolla o scrivi un indirizzo',
+    add: 'Aggiungi link',
+    known: 'È già tra i tuoi nodi:',
+    as: 'Riconosciuto come {name}',
+    plain: 'Un link a {name}',
+    done: 'Link aggiunto',
+    notYet: 'Questo non sembra ancora un indirizzo',
+    hint: 'Una pagina, un video, una canzone: viene salvata come un tuo nodo'
   },
   transcript: {
     title: 'trascrizione',

@@ -249,7 +249,7 @@ export default defineComponent({
 // wears the post window's construction in teal) the accents read the
 // window's dial, `--uploader-contrast`, instead of the shared chrome's
 // `#00829c`. Washes restate the dial's channels through `--lime-10-rgb` —
-// see the drop zone's note in UploaderDock. (⚠ Until 2026-09-05 both the
+// see the drop zone's note in FileFace. (⚠ Until 2026-09-05 both the
 // dial and the washes were TEAL, and the washes spelled `$teal-6`'s channels
 // as a literal `rgba(0, 150, 136, …)` in four places here; the lime repaint
 // had to find them by grep, which is why they read a token now.) The per-kind ICON palette (`KIND_COLOR`)

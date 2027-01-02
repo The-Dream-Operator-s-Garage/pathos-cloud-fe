@@ -1,6 +1,6 @@
 # Chat, capture and identity windows
 
-This pack covers `dashboard/src/components/chat`, `dashboard/src/components/capture` and `dashboard/src/components/identity`: the chat window and its footer strip, the capture window (camera, voice recorder, notepad), and the identity window with its footer chip. Read it before changing a conversation surface, a quick capture, or anything the identity window hosts.
+This pack covers `dashboard/src/components/chat`, `dashboard/src/components/capture` and `dashboard/src/components/identity`: the chat window and its footer strip, the capture window (voice recorder, camera, notepad, files, links), and the identity window with its footer chip. Read it before changing a conversation surface, a quick capture, or anything the identity window hosts.
 
 All three windows are docks: they share the chrome hooks listed in `dashboard/doc/ui/makers.md` (the `data-dock-key` attribute, `windows.winDragStyle`, `windows.zOf`, the three traffic-light actions on the dock's store).
 
@@ -14,7 +14,10 @@ All three windows are docks: they share the chrome hooks listed in `dashboard/do
 | `dashboard/src/components/chat/ConversationPicker.vue` | Dialog that shares an element into a chosen conversation |
 | `dashboard/src/components/chat/MessageBubble.vue` | One message, body rendered as markdown |
 | `dashboard/src/components/chat/PollCard.vue` | A poll inside a conversation: access request, label suggestion or approval |
-| `dashboard/src/components/capture/CaptureDock.vue` | The capture window: mode tabs, the active face, receipts, transcript offers |
+| `dashboard/src/components/capture/CaptureDock.vue` | The capture window: one tab per capture, the face of its method, receipts, transcript offers, the menu of methods |
+| `dashboard/src/components/capture/FileFace.vue` | Staged files and their upload |
+| `dashboard/src/components/capture/LinkFace.vue` | One web address, looked up and added as a link node |
+| `dashboard/src/components/capture/useTakeUrl.js` | The object URL of a tab's take, revoked when the take goes |
 | `dashboard/src/components/capture/CameraFace.vue` | Take a photo or a video and upload it |
 | `dashboard/src/components/capture/RecorderFace.vue` | Record a voice note and upload it |
 | `dashboard/src/components/capture/NotepadFace.vue` | A private markdown notepad saved as versioned nodes |
@@ -99,18 +102,24 @@ The card serves three kinds: an access poll, a label suggestion and an approval.
 
 ## Capture
 
-State lives in the capture store (`dashboard/src/stores/capture.js`): the mode (`CAPTURE_MODES`: `camera`, `recorder`, `notepad`; `setMode`), the notepad's note (`patchNote`, `resetNote`), the receipts of this sitting (`pushReceipt`) and the window state.
+One window holds every way of capturing. Each tab has one method, and every door opens a tab: the inner buttons of the footer's `CaptureChip`, the menu along the window's floor, the "+" of the tab row (the method in front).
+
+State lives in the capture store (`dashboard/src/stores/capture.js`). `CAPTURE_METHODS` lists `recorder`, `camera`, `notepad`, `file` and `link`; `METHOD_ICONS` gives each its icon. A tab carries `id`, `method`, `authorEntityId`, `labelIds`, `labels`, `seed`, `note`, `url`, `staged`, `take`, `recording` and `busy`. Work in course lives in the tab, never in the face, so it survives a change of tab and a minimized window. A reload keeps notes with text and typed addresses; files and takes are bytes in memory and end with the page.
 
 ### `CaptureDock.vue`
 
-No props. Emits `created` with the new nodes. It draws the mode tabs, the active face, a row of receipts (one node chip per capture kept) and `TranscriptTray`.
+No props. Emits `created` with the new nodes. From top to bottom it draws the head with its node search, the tab row (each tab wears its method's icon and the name of what it holds), the label-suggestion and transcript trays, `MakerHeader` (author and labels of the tab), the face, a row of receipts and the menu of the five methods.
 
-Each face emits `created(nodes, icon, labeling)`. The dock then:
+A face is mounted the first time its tab is shown and stays mounted, hidden, until the window closes or parks. Props of every face: `tab` (the store's own object), `active` (its tab is in front and the window is up) and `report(nodes, icon, labeling)`. `report` is a function rather than an event because a note's last version arrives after its face is gone. The dock then:
 
 1. pushes a receipt per node;
 2. when `labeling` is true, hands the nodes to the label-suggestions store to track suggestions;
 3. for a voice take (icon `mic`), calls the transcripts store's `offer`;
-4. re-emits `created`.
+4. emits `created` with the nodes that had no receipt yet.
+
+Closing a tab asks first when something would be lost: a take, staged files, a typed address, or an unsaved note whose face was never mounted. A mounted note saves itself on the way out. Closing the last tab closes the window; closing the window drops the empty tabs and keeps the rest.
+
+On a phone the menu shows icons only. In a window narrower than 560px its words are hidden too.
 
 ### `captureMedia.js`
 
@@ -124,27 +133,33 @@ Each face emits `created(nodes, icon, labeling)`. The dock then:
 | `stopStream(stream)` | Stop every track of a media stream |
 | `mediaErrorText(e, device)` | A sentence for a permission or device error |
 | `UPLOAD_CAP` | 25 MB, the size limit checked before upload |
-| `uploadCapture(blob, name, capture, { typing })` | Upload one captured blob; resolves the API's answer or `{ success: false, error: { code, message } }`. Never throws |
+| `appendOwner(fd, tab)` | Put the tab's author and labels on an upload form |
+| `uploadCapture(blob, name, capture, { tab, typing })` | Upload one captured blob; resolves the API's answer or `{ success: false, error: { code, message } }`. Never throws |
 
-`uploadCapture` builds a multipart form with `files`, an empty `labelIds` array, `capture` (`camera`, `recorder` or `notepad`) and, when given, `typing`, and sends it through `nodeService.upload`. A capture has no author picker and no labels: it is created by the acting identity and is private until shared. The bug dock uses the same function for its screenshots.
+`uploadCapture` builds a multipart form with `files`, `labelIds` and `authorEntityId` from the tab, `capture` (`camera`, `recorder` or `notepad`) and, when given, `typing`, and sends it through `nodeService.upload`. What it creates is private until shared. The bug dock uses the same function, without a tab, for its screenshots.
 
-### The three faces
+### The five faces
 
-All three have no props and emit `created`.
-
-| Face | Device access | Upload | Trail code |
+| Face | Device access | What it sends | Trail code |
 |---|---|---|---|
 | `CameraFace` | Camera with microphone, falling back to camera only | `uploadCapture(blob, name, 'camera')` | `CAPTURE_PHOTO` or `CAPTURE_VIDEO` |
 | `RecorderFace` | Microphone | `uploadCapture(blob, name, 'recorder')` | `CAPTURE_AUDIO` |
-| `NotepadFace` | None | See below | Recorded per save |
+| `NotepadFace` | None | See below | `CREATE_NOTE`, `VERSION_NOTE`, `NOTE_TO_POST` |
+| `FileFace` | None | `nodeService.upload` with every staged file | By the kind of file (`uploadCodeFor`) |
+| `LinkFace` | None | `nodeService.create` with the address | `CREATE_LINK` |
 
-`CameraFace` and `RecorderFace` move through live, review and saving states: a take is reviewed before it is kept, and discarding it uploads nothing. A photo is a frame drawn from the live preview; a clip and a voice note come from the browser's media recorder.
+`CameraFace` and `RecorderFace` move through live, review and saving states: a take is reviewed before it is kept, and discarding it uploads nothing. A photo is a frame drawn from the live preview; a clip and a voice note come from the browser's media recorder. The device is open only while its tab is in front, except that a running recording goes on behind another tab.
+
+`FileFace` stages files by drop or browse, refuses one over `UPLOAD_CAP`, and keeps the ones the server refused staged with their reason. `LinkFace` reads one address (`example.com/x` is taken as https), asks `embedService.resolve` what it is and `nodeService.lookupLink` whether the author already holds it, and then offers that node instead of a second one.
 
 `NotepadFace` holds a title and a markdown body.
 
 - The first save uploads the text as a file with `uploadCapture(…, 'notepad', …)`, which creates the note's node.
 - Later saves of the same note call `nodeService.update` with the new content and file name, which adds a version.
 - While typing, the body is kept as a server draft with `nodeService.saveDraft`; reopening a note reads `nodeService.getDraft`.
+- The labels chosen later than the first save are put on the node then, and on each new version.
+- Post hands the text, its references, author and labels to a fresh draft of the post maker. A pen and eye pair switches between writing and the rendered text.
+- Opening a note that another tab holds brings that tab forward.
 - The grid of earlier notes comes from `nodeService.listUploads`; a note's history from `nodeService.getVersions`.
 - The body carries `data-typing-surface`, `data-typing-field` and, for an existing note, `data-typing-editing`; the stream is sealed on the exact text before each save.
 

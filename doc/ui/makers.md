@@ -10,25 +10,24 @@ A dock is a window opened by a footer button. Each dock has a Pinia store that h
 |---|---|
 | `dashboard/src/components/maker/MakerDock.vue` | The post maker window: tab strip of drafts around one `PostMakerSurface` |
 | `dashboard/src/components/maker/PostMakerSurface.vue` | The post and comment editor: title, author, labels, body, references, draft grids, submit |
-| `dashboard/src/components/maker/UploaderDock.vue` | The uploader window: note and files sections per upload tab, plus the uploads gallery |
 | `dashboard/src/components/maker/LabelMakerDock.vue` | The label maker window: browse the label tree and add, rename, move, suggest, fork or delete |
 | `dashboard/src/components/maker/SchemaBuilderDock.vue` | The schema builder window: define a schema's keys, fork or extend one, or instantiate one |
 | `dashboard/src/components/maker/DockHeader.vue` | The head of every creation window: lights, name, count and the search bar of what the window makes |
-| `dashboard/src/components/maker/DockTabs.vue` | The tab row of the post maker and the uploader, with its fixed "+" |
+| `dashboard/src/components/maker/DockTabs.vue` | The tab row of the post maker and the capture window, with its fixed "+" |
 | `dashboard/src/components/maker/MakerHeader.vue` | The title, then the author chip beside the label search, then the label box, with no captions; shared by the makers |
 | `dashboard/src/components/maker/AuthorPicker.vue` | The chip naming who signs the new element, and its menu of identities with faces and organization seats |
 | `dashboard/src/components/maker/LabelPicker.vue` | Pick one label from the user's leaf labels |
 | `dashboard/src/components/maker/LabelBox.vue` | The moment line and the labels an element will carry, drawn by `labels/LabelBundleRail.vue`; the chosen ones can be removed |
 | `dashboard/src/components/maker/RefBrowser.vue` | Search and browse elements to reference from a post body |
 | `dashboard/src/components/maker/SlotRefPicker.vue` | Search one element to bind into a slot, optionally locked to a kind |
-| `dashboard/src/components/maker/FileExplorer.vue` | Gallery or list of the user's uploads |
+| `dashboard/src/components/maker/FileExplorer.vue` | Gallery or list of the user's uploads. No window mounts it |
 | `dashboard/src/components/maker/DraftSkeletonGrid.vue` | A table drafted inside a post, minted as a skeleton once every key is set |
 | `dashboard/src/components/maker/AccessTreeDialog.vue` | The review of what a new post makes public, shown before publishing |
 | `dashboard/src/components/maker/ElementActions.vue` | The Edit and Fork buttons on a viewer page |
 | `dashboard/src/components/maker/ElementMaker.vue` | The modal behind those buttons: make, edit or fork a label, node, post or skeleton |
 | `dashboard/src/components/maker/ElementTabs.vue` | A tab row for content, versions, forks and comments with counts |
 
-`MakerDock`, `UploaderDock`, `LabelMakerDock` and `SchemaBuilderDock` are mounted once by `dashboard/src/layouts/MainLayout.vue`.
+`MakerDock`, `LabelMakerDock` and `SchemaBuilderDock` are mounted once by `dashboard/src/layouts/MainLayout.vue`.
 
 ## Shared dock chrome
 
@@ -58,7 +57,7 @@ Each dock's store exposes `close`, `minimize` and `toggleMaximize`, which the th
 
 The default slot takes the search bar (`dashboard/doc/ui/search.md`). The colours are two dials set on the window's root: `--dock-plate`, the ink, and `--dock-tone`, the kind's colour. The ink is the one the side viewer wears around the same kind (`ink` in `dashboard/src/utils/kinds.js`): indigo for posts, teal for uploads and capture, red for labels, the skeletons' brown for schemas. Bugs wears its own brown.
 
-**`DockTabs.vue`** is the tab row of the post maker and the uploader. The tabs go in its default slot, one `.dock-tab` each, and scroll (the wheel runs them). The "+" stays on the window's right edge, cream on the window's ink, square, with a fine cream line 2px inside its edge, and the tabs pass behind it. The tabs are 21px tall (26px on a phone), in the display face, with a 2px ring on the selected one. Props: `active` (the selected tab's id; a change brings that tab into view), `newTip`, `obs`. Emits `new`. Its tones are `--dock-ink` and `--dock-rule-strong`. The other docks draw `.dock-tabs` themselves. Browser test: `dashboard/test/dock-tabs.mjs`.
+**`DockTabs.vue`** is the tab row of the post maker and the capture window. The tabs go in its default slot, one `.dock-tab` each, and scroll (the wheel runs them). The "+" stays on the window's right edge, cream on the window's ink, square, with a fine cream line 2px inside its edge, and the tabs pass behind it. The tabs are 21px tall (26px on a phone), in the display face, with a 2px ring on the selected one. Props: `active` (the selected tab's id; a change brings that tab into view), `newTip`, `obs`. Emits `new`. Its tones are `--dock-ink` and `--dock-rule-strong`. The other docks draw `.dock-tabs` themselves. Browser test: `dashboard/test/dock-tabs.mjs`.
 
 Opening and closing a dock is recorded on the navigation trail with the codes in `DOCK_WINDOWS` (`dashboard/src/utils/navActions.js`).
 
@@ -111,22 +110,9 @@ Emits `update:modelValue`, `confirm`, `cancel`. It calls `accessService.tree` wi
 
 Emits `update:grid`, `minted`, `discard`. A key cell is empty until a label is picked for it. Nothing is created on the server until every key is set; then the grid calls `skeletonService.createTemplate`, `skeletonService.instantiateById` and, for a row-oriented table, `skeletonService.setAxis`, and emits `minted`.
 
-## Uploader
+## Uploads
 
-**`UploaderDock.vue`** emits `created` with the new nodes. It reads the uploader store (`dashboard/src/stores/uploader.js`): `load`, `addUpload`, `patchUpload`, `removeUpload`, `setActive`. Each upload in progress is a tab. A tab shows two sections at once:
-
-| Section | What it submits |
-|---|---|
-| Note | The note text as one markdown file. Its typing stream is named in the form's `typing` field |
-| Files | The staged files, shown as preview tiles |
-
-Both sections submit through `nodeService.upload` with a multipart form: `files` (repeated), `labelIds` (a JSON array as text), `authorEntityId` when chosen, and `typing` for a note. The answer's `nodes` are emitted; per-file `errors` keep the tab open with the failures listed. When the answer carries `labeling`, the label-suggestions store starts tracking the new nodes, and `nodeService.requestLabelSuggestions` can ask for suggestions on one node.
-
-Links enter through the note: a pasted URL is caught by the `useLinkCatch` composable and, once confirmed, stays in the note text. Pasted embed markup is reduced to its address with `srcFromEmbedMarkup`.
-
-A note can be handed to the post maker instead of uploaded: the dock creates a draft in the maker store with the note as its content (`addDraft`, `patchDraft`) and opens the maker.
-
-`FileExplorer` sits below the tabs and is shared by all of them.
+Files, links and notes are made in the capture window ([chat-capture-identity.md](chat-capture-identity.md)).
 
 **`FileExplorer.vue`** takes `refreshKey` (Number; bump it to reload) and emits `open` with the file row. It lists through `nodeService.listUploads` and offers a list and a gallery layout.
 

@@ -195,7 +195,6 @@
       :show-burger="showBurger"
       @toggle-drawer="drawer = !drawer"
       @open-maker="makerStore.open()"
-      @open-uploader="uploaderStore.open()"
       @open-capture="captureStore.open($event)"
       @open-schema-builder="joinDoor('skeleton.write') || schemaBuilderStore.open()"
       @open-label-maker="joinDoor('label.write') || labelMakerStore.open()"
@@ -203,16 +202,16 @@
       @pins-changed="pinsRefreshKey++"
     />
 
-    <!-- The eight docked windows (maker, uploader, schema builder, label
+    <!-- The docked windows (maker, capture, schema builder, label
          maker, chat, DASHBOARD since 2026-08-10, stack, pins) — always
          mounted; their stores decide whether each renders open, minimized
-         (maker/uploader/chat → minitab on the nav bar, pins → icon rail on
+         (maker/capture/chat → minitab on the nav bar, pins → icon rail on
          the right edge, stack → chip strip inside the footer bar's left
          run since 2026-08-30) or not at all, and stores/windows.js
          z-orders them so a newly opened window covers the previous one and
          closing/minimizing it brings that one back. In-progress maker/
-         uploader/chat work survives close/reload via localStorage (staged
-         file bytes are session-only); the stack/pins window flags persist
+         capture/chat work survives close/reload via localStorage (staged
+         files and takes are session-only); the stack/pins window flags persist
          there too. -->
     <PinsDrawer :refresh-key="pinsRefreshKey" @changed="pinsRefreshKey++" />
     <StackPanel />
@@ -220,11 +219,9 @@
          header rail, beside the stack strip; its section unravels under it. -->
     <TypingPiece />
     <MakerDock @created="onPostCreated" />
-    <UploaderDock @created="onUploaded" />
-    <!-- The capture window (2026-10-11) — camera · record · note, opened by
-         the nav hub's petals; the same teal family as the uploader. A
-         capture never navigates away (quick entry stays in the window);
-         during a skeleton populate session its fresh nodes join the tray. -->
+    <!-- The capture window: notes, photos and clips, voice, files and links,
+         a tab each. It stays where it is after a save and never navigates;
+         while an instance is being filled, its fresh nodes join that tray. -->
     <CaptureDock @created="onCaptured" />
     <SchemaBuilderDock />
     <LabelMakerDock />
@@ -257,7 +254,6 @@ import { useRouter } from 'vue-router'
 import { useNavStore } from 'src/stores/navigation'
 import { useWindowsStore } from 'src/stores/windows'
 import MakerDock from 'src/components/maker/MakerDock.vue'
-import UploaderDock from 'src/components/maker/UploaderDock.vue'
 import CaptureDock from 'src/components/capture/CaptureDock.vue'
 import BugDock from 'src/components/bugs/BugDock.vue'
 import SchemaBuilderDock from 'src/components/maker/SchemaBuilderDock.vue'
@@ -276,7 +272,6 @@ import PinsDrawer from 'src/components/layout/PinsDrawer.vue'
 import StackPanel from 'src/components/layout/StackPanel.vue'
 import TypingPiece from 'src/components/typing/stack/TypingPiece.vue'
 import { useMakerStore } from 'src/stores/maker'
-import { useUploaderStore } from 'src/stores/uploader'
 import { useCaptureStore } from 'src/stores/capture'
 import { useBugsStore } from 'src/stores/bugs'
 import { useSchemaBuilderStore } from 'src/stores/schemaBuilder'
@@ -294,13 +289,12 @@ import { errorText, t } from 'src/i18n'
 
 export default defineComponent({
   name: 'MainLayout',
-  components: { GuestNotice, MakerDock, UploaderDock, CaptureDock, BugDock, SchemaBuilderDock, LabelMakerDock, ChatDock, DashboardDock, IdentityDock, FarewellBanner, ElementFlyoutHost, FriezeBar, NavigationBar, PinsDrawer, StackPanel, TypingPiece },
+  components: { GuestNotice, MakerDock, CaptureDock, BugDock, SchemaBuilderDock, LabelMakerDock, ChatDock, DashboardDock, IdentityDock, FarewellBanner, ElementFlyoutHost, FriezeBar, NavigationBar, PinsDrawer, StackPanel, TypingPiece },
   setup () {
     const router = useRouter()
     const $q = useQuasar()
     const navStore = useNavStore()
     const makerStore = useMakerStore()
-    const uploaderStore = useUploaderStore()
     const captureStore = useCaptureStore()
     const bugsStore = useBugsStore()
     const schemaBuilderStore = useSchemaBuilderStore()
@@ -360,30 +354,14 @@ export default defineComponent({
       if (created?.path) openInSideViewer({ kind: 'ref', ref: created.path })
     }
 
-    // Uploader emits an ARRAY of created nodes. Single upload → jump to
-    // the node (the dock minimizes itself); batches stay put — the dock's
-    // file explorer already shows them at the top. During an instance
-    // populate session every fresh node joins the page's tray instead.
-    // The capture window's mints stay put — quick entry keeps the window
-    // and shows the node as a receipt chip; only a populate session claims
-    // them, exactly as it claims uploads.
+    // The capture window emits an ARRAY of created nodes. They stay put, as
+    // receipts in the window; only an instance being filled claims them.
     const onCaptured = (nodes) => {
       if (schemaBuilderStore.populate && nodes?.length) {
         for (const n of nodes) {
           if (n?.path) schemaBuilderStore.deliverFresh('nodes', n.path, n.name || n.file?.name)
         }
       }
-    }
-
-    const onUploaded = (nodes) => {
-      if (schemaBuilderStore.populate && nodes?.length) {
-        let consumed = false
-        for (const n of nodes) {
-          if (n?.path && schemaBuilderStore.deliverFresh('nodes', n.path, n.name)) consumed = true
-        }
-        if (consumed) return
-      }
-      if (nodes?.length === 1 && nodes[0]?.id) router.push('/nodes/' + nodes[0].id)
     }
 
     // ── The identity block LEFT this layout (2026-08-31, user ask) ──
@@ -510,7 +488,7 @@ export default defineComponent({
       }
     })
 
-    return { joinDoor, drawerEnabled, drawer, mini, drawerRailW, hideDrawer, showBurger, makerStore, uploaderStore, captureStore, bugsStore, schemaBuilderStore, labelMakerStore, windows, pinsRefreshKey, onPostCreated, onUploaded, onCaptured }
+    return { joinDoor, drawerEnabled, drawer, mini, drawerRailW, hideDrawer, showBurger, makerStore, captureStore, bugsStore, schemaBuilderStore, labelMakerStore, windows, pinsRefreshKey, onPostCreated, onCaptured }
   }
 })
 </script>

@@ -18,8 +18,8 @@ All paths are relative to `dashboard/src/` unless they start with `dashboard/`.
 | `router/routes.js` | The route table. |
 | `layouts/MainLayout.vue` | The signed-in shell: flyout host, page container, footer bar, pins, stack, typing piece, every dock, the farewell banner; runs the mount sequence. |
 | `layouts/AuthLayout.vue` | The bare shell for `/auth`, `/connect` and the legal pages: the top rail and a page container. |
-| `components/layout/NavigationBar.vue` | The footer bar (`q-footer`): identity chip, chat strip, label queue, creation buttons, capture hub, pin tack, dashboard button, and the strip of parked dock tabs. |
-| `components/layout/NavHub.vue` | The capture hub on the footer: a core button that opens four petals (camera, recorder, notepad, upload). |
+| `components/layout/NavigationBar.vue` | The footer bar (`q-footer`): identity chip, chat strip, label queue, capture chip, creation buttons, pin tack, dashboard button, and the strip of parked dock tabs. |
+| `components/layout/CaptureChip.vue` | The CAPTURE section of the footer: the glyph and word open the capture window, five inner buttons open it on a new tab of their method. |
 | `components/layout/StackPanel.vue` | The navigation stack: a parked strip of recent stops on the top rail and the expanded panel listing the whole trail. |
 | `components/layout/PinsDrawer.vue` | The pins window on the footer: parked strip or expanded list of the viewer's pins. |
 | `components/layout/SidePanelItem.vue` | One row of the stack or the pins list, in a collapsed (rail button) or expanded (chip + title + meta) form. |
@@ -114,7 +114,7 @@ Render order, top to bottom of the template:
 | `PinsDrawer` | The pins window. |
 | `StackPanel` | The navigation stack. |
 | `TypingPiece` | `components/typing/stack/TypingPiece.vue`, the typing piece on the top rail. |
-| `MakerDock`, `UploaderDock`, `CaptureDock`, `SchemaBuilderDock`, `LabelMakerDock`, `BugDock`, `ChatDock`, `DashboardDock`, `IdentityDock` | The dock windows. Each is always mounted and shows itself from its own store's `isOpen` / `isMinimized`. |
+| `MakerDock`, `CaptureDock`, `SchemaBuilderDock`, `LabelMakerDock`, `BugDock`, `ChatDock`, `DashboardDock`, `IdentityDock` | The dock windows. Each is always mounted and shows itself from its own store's `isOpen` / `isMinimized`. |
 | `FarewellBanner` | `components/trial/FarewellBanner.vue`. |
 | `GuestNotice` | `components/trial/GuestNotice.vue`. |
 
@@ -125,8 +125,7 @@ Footer events and what the layout does with them:
 | Event from `NavigationBar` | Action |
 |---|---|
 | `open-maker` | `makerStore.open()` |
-| `open-uploader` | `uploaderStore.open()` |
-| `open-capture` (mode) | `captureStore.open(mode)` |
+| `open-capture` (method, optional) | `captureStore.open(method)`: a new tab of that method, or the tabs it has |
 | `open-schema-builder` | `joinDoor('skeleton.write')`, else `schemaBuilderStore.open()` |
 | `open-label-maker` | `joinDoor('label.write')`, else `labelMakerStore.open()` |
 | `open-bugs` | `joinDoor('bug.report')`, else `bugsStore.open()` |
@@ -140,7 +139,6 @@ What the docks hand back:
 | Event | Handler | Effect |
 |---|---|---|
 | `MakerDock` `created` | `onPostCreated` | If the schema builder is populating a slot, `deliverFresh('posts', …)` consumes the post. Otherwise the new post opens through `openInSideViewer({ kind: 'ref', ref })`. |
-| `UploaderDock` `created` | `onUploaded` | Offers each node to `deliverFresh('nodes', …)` while `populate` is set. If none is consumed and exactly one node was uploaded, routes to `/nodes/<id>`. |
 | `CaptureDock` `created` | `onCaptured` | Offers each node to `deliverFresh('nodes', …)` while `populate` is set. Never navigates. |
 
 ### Mount sequence (`onMounted` in `MainLayout`)
@@ -169,7 +167,7 @@ The rail's height is `--media-tabs-h`. The rail can slide down the window: its o
 
 ## The footer bar (`components/layout/NavigationBar.vue`)
 
-Props: `pinsRefreshKey` (Number), `showBurger` (Boolean). Emits: the eight events in the table above.
+Props: `pinsRefreshKey` (Number), `showBurger` (Boolean). Emits: the seven events in the table above.
 
 The bar is a `q-footer.nav-footer` containing `.nav-bar`, in five zones:
 
@@ -177,13 +175,13 @@ The bar is a `q-footer.nav-footer` containing `.nav-bar`, in five zones:
 |---|---|
 | `.nav-left` | `IdentityChip`, `ChatStrip`, `LabelQueueButton` (desktop) |
 | `.nav-center` | the bug button and `SettingsButton` (desktop) |
-| centre | `NavHub`, seat `bar` on desktop |
-| `.nav-right` | the creation buttons POST, SCHEMAS, LABELS; on a phone also the bug button, `SettingsButton` and `NavHub` with seat `row`; the pin tack |
+| centre | `CaptureChip` on desktop, centred on the bar |
+| `.nav-right` | the creation buttons POST, SCHEMAS, LABELS; on a phone also the bug button, `SettingsButton` and `CaptureChip`; the pin tack |
 | `.nav-end` | the dashboard button |
 
 `SettingsButton` (`dashboard/src/components/settings/SettingsButton.vue`) is the gear beside the bug button. It opens a small panel over the bar, not a dock window; its one section is the language (`LanguageSwitch`). Another setting is one more `.settings__section` there. In a row saved without an offset for it, it takes the bug button's.
 
-Under the footer, `.minitab-strip` lists `parkedTabs`: one tab per dock that is open and minimized (`maker`, `schemaBuilder`, `labelMaker`, `bugs`, `uploader`, `capture`, `chat`, `dashboard`, `identity`). Clicking a tab calls that store's `restore()`.
+Under the footer, `.minitab-strip` lists `parkedTabs`: one tab per dock that is open and minimized (`maker`, `schemaBuilder`, `labelMaker`, `bugs`, `capture`, `chat`, `dashboard`, `identity`). Clicking a tab calls that store's `restore()`.
 
 Rules the bar enforces:
 
@@ -194,9 +192,11 @@ Rules the bar enforces:
 - On mount the bar installs `installDockDrag`, `installDockSize` and `installPuzzleSeams` (`utils/dockDrag.js`, `utils/dockSize.js`, `utils/puzzleSeams.js`), which give every dock window its drag, edge resize and seam behaviour.
 - Chat, schema builder, label maker and bug buttons pass through `joinDoor` first.
 
-### `NavHub`
+### `CaptureChip`
 
-Props: `lit` (Boolean, the capture dock is expanded), `seat` (`bar` or `row`), `draggableBase` (Boolean, shows the grip). Emits `open-capture` with `camera`, `recorder` or `notepad`, `open-uploader`, and `grip-down` (the pointer event, for the bar's chip drag).
+Props: `lit` (Boolean, the capture window is expanded), `phone` (Boolean, the glyph alone, no grip). Emits `open` with a method or nothing, and `grip-down` (the pointer event, for the bar's chip drag).
+
+The bar measures the room between its two runs (`fitCapture`) and writes what fits on `data-fit`: `full` (word and buttons), `methods` (buttons), `glyph`. The width is snapped to whole cells in `--nav-capture-w`.
 
 ## The navigation stack (`components/layout/StackPanel.vue`)
 
