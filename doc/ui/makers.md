@@ -112,6 +112,7 @@ Emits `update:modelValue`, `confirm`, `cancel`. It calls `accessService.tree` wi
 - `editor/RefControls.vue` sits on every reference in Live and Preview: mini, pill, remove. `editor/RefStrip.vue` lists the references of a plain field with the same controls. Both edit the i-th reference of the text, by `utils/pathosRefs.js`.
 - `catcher` takes what `useLinkCatch` returned; the editor then draws `LinkCatchList` and hands it pastes. Parents call `insertText(text)` through a template ref.
 - The coat is cream; rule, ink and the pressed control take the edited element's ink, or the window's `--dock-*` dials.
+- Under 480px of its own width the big editor drops the layout words and the count, to keep one row. In the chat window on a phone with its keyboard open (`ChatDock.vue`, under 480px of height) the small one hides its bar, so the conversation keeps its room.
 - It registers with the typing recorder (`registerTypingAdapter`), so every layout is one stream.
 
 `components/editor/InPlaceEditor.vue` edits a post's or a note's body where it stands. Props `kind` (`posts` or `nodes`), `id`, `address`, `ownerId`; emits `saved({ content, node })` and `close`. It keeps a server draft while typing, Save publishes a version (`postService.saveContent`, or `nodeService.update` with `audience: 'same'`), Cancel discards after a confirm. On opening, `utils/lostRefs.js` takes out references whose element is gone; a failed request removes nothing.
